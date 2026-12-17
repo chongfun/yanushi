@@ -85,6 +85,6 @@ gem "prawn-table", "~> 0.2.2"
 gem "dry-monads", "~> 1.11.1"
 gem "dry-struct", "~> 1.8.1"
 gem "dry-types", "~> 1.9.2"
-gem "hexapdf", "~> 1.11"
+gem "hexapdf", "~> 1.12"
 
 gem "tailwindcss-rails", "~> 4.7"
