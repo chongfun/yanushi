@@ -1,12 +1,8 @@
 # resolve-type-names: false
 
 interface ::_RbsRailsPathHelpers
-  def rails_mailers_path: (*untyped) -> ::String
-  def rails_info_properties_path: (*untyped) -> ::String
-  def rails_info_routes_path: (*untyped) -> ::String
-  def rails_info_notes_path: (*untyped) -> ::String
-  def rails_info_path: (*untyped) -> ::String
   def root_path: (*untyped) -> ::String
+  def dashboards_index_path: (*untyped) -> ::String
   def portfolio_path: (*untyped) -> ::String
   def money_path: (*untyped) -> ::String
   def inbox_path: (*untyped) -> ::String
@@ -37,6 +33,7 @@ interface ::_RbsRailsPathHelpers
   def new_party_path: (*untyped) -> ::String
   def edit_party_path: (*untyped) -> ::String
   def party_path: (*untyped) -> ::String
+  def tenancy_agreement_path: (*untyped) -> ::String
   def tenancy_receipts_path: (*untyped) -> ::String
   def new_tenancy_receipt_path: (*untyped) -> ::String
   def tenancy_charges_path: (*untyped) -> ::String
@@ -58,7 +55,6 @@ interface ::_RbsRailsPathHelpers
   def new_tenancy_path: (*untyped) -> ::String
   def edit_tenancy_path: (*untyped) -> ::String
   def tenancy_path: (*untyped) -> ::String
-  def tenancy_agreement_path: (*untyped) -> ::String
   def accounts_path: (*untyped) -> ::String
   def account_path: (*untyped) -> ::String
   def journal_entry_path: (*untyped) -> ::String
@@ -93,7 +89,6 @@ interface ::_RbsRailsPathHelpers
   def imported_transactions_path: (*untyped) -> ::String
   def imported_transaction_path: (*untyped) -> ::String
   def new_session_path: (*untyped) -> ::String
-  def edit_session_path: (*untyped) -> ::String
   def session_path: (*untyped) -> ::String
   def passwords_path: (*untyped) -> ::String
   def new_password_path: (*untyped) -> ::String
@@ -127,12 +122,8 @@ interface ::_RbsRailsPathHelpers
   def rails_blob_path: (*untyped) -> ::String
   def rails_storage_proxy_path: (*untyped) -> ::String
   def rails_storage_redirect_path: (*untyped) -> ::String
-  def rails_mailers_url: (*untyped) -> ::String
-  def rails_info_properties_url: (*untyped) -> ::String
-  def rails_info_routes_url: (*untyped) -> ::String
-  def rails_info_notes_url: (*untyped) -> ::String
-  def rails_info_url: (*untyped) -> ::String
   def root_url: (*untyped) -> ::String
+  def dashboards_index_url: (*untyped) -> ::String
   def portfolio_url: (*untyped) -> ::String
   def money_url: (*untyped) -> ::String
   def inbox_url: (*untyped) -> ::String
@@ -163,6 +154,7 @@ interface ::_RbsRailsPathHelpers
   def new_party_url: (*untyped) -> ::String
   def edit_party_url: (*untyped) -> ::String
   def party_url: (*untyped) -> ::String
+  def tenancy_agreement_url: (*untyped) -> ::String
   def tenancy_receipts_url: (*untyped) -> ::String
   def new_tenancy_receipt_url: (*untyped) -> ::String
   def tenancy_charges_url: (*untyped) -> ::String
@@ -184,7 +176,6 @@ interface ::_RbsRailsPathHelpers
   def new_tenancy_url: (*untyped) -> ::String
   def edit_tenancy_url: (*untyped) -> ::String
   def tenancy_url: (*untyped) -> ::String
-  def tenancy_agreement_url: (*untyped) -> ::String
   def accounts_url: (*untyped) -> ::String
   def account_url: (*untyped) -> ::String
   def journal_entry_url: (*untyped) -> ::String
@@ -219,7 +210,6 @@ interface ::_RbsRailsPathHelpers
   def imported_transactions_url: (*untyped) -> ::String
   def imported_transaction_url: (*untyped) -> ::String
   def new_session_url: (*untyped) -> ::String
-  def edit_session_url: (*untyped) -> ::String
   def session_url: (*untyped) -> ::String
   def passwords_url: (*untyped) -> ::String
   def new_password_url: (*untyped) -> ::String

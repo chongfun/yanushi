@@ -439,6 +439,8 @@ class ::Tenancy < ::ApplicationRecord
   def self.other: () -> ::Tenancy::ActiveRecord_Relation
   def self.not_other: () -> ::Tenancy::ActiveRecord_Relation
   def self.active: (?untyped date) -> ::Tenancy::ActiveRecord_Relation
+  def self.upcoming: (?untyped date) -> ::Tenancy::ActiveRecord_Relation
+  def self.past: (?untyped date) -> ::Tenancy::ActiveRecord_Relation
 
   module ::Tenancy::GeneratedRelationMethods
     def agreement_types: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
@@ -456,6 +458,10 @@ class ::Tenancy < ::ApplicationRecord
     def not_other: () -> ::Tenancy::ActiveRecord_Relation
 
     def active: (?untyped date) -> ::Tenancy::ActiveRecord_Relation
+
+    def upcoming: (?untyped date) -> ::Tenancy::ActiveRecord_Relation
+
+    def past: (?untyped date) -> ::Tenancy::ActiveRecord_Relation
   end
 
   class ::Tenancy::ActiveRecord_Relation < ::ActiveRecord::Relation

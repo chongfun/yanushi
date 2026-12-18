@@ -24,7 +24,6 @@ module Accounting
     def project_fallback: () -> ActivityRow
     def build_row: (kind: String, label: String, amount_cents: Integer, primary_posting: Posting?) -> ActivityRow
     def determine_lifecycle_status: () -> Symbol
-    def check_corrected: () -> bool
     def find_posting_by_account_key: (String) -> Posting?
     def fallback_amount_cents: () -> Integer
   end

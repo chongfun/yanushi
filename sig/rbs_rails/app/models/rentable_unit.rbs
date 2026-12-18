@@ -393,7 +393,13 @@ class ::RentableUnit < ::ApplicationRecord
   end
   include ::RentableUnit::GeneratedAssociationMethods
 
+  def self.active: () -> ::RentableUnit::ActiveRecord_Relation
+  def self.inactive: () -> ::RentableUnit::ActiveRecord_Relation
+
   module ::RentableUnit::GeneratedRelationMethods
+    def active: () -> ::RentableUnit::ActiveRecord_Relation
+
+    def inactive: () -> ::RentableUnit::ActiveRecord_Relation
   end
 
   class ::RentableUnit::ActiveRecord_Relation < ::ActiveRecord::Relation

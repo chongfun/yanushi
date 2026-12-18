@@ -253,10 +253,6 @@ module Accounting
         :active
       end
 
-      def check_corrected
-        determine_lifecycle_status == :corrected
-      end
-
       def find_posting_by_account_key(key)
         postings.find { |p| p.account&.key == key }
       end

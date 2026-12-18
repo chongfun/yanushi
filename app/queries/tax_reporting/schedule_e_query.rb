@@ -68,7 +68,7 @@ module TaxReporting
         prop = property
         return Posting.none unless prop
 
-        prop.postings
+        prop.accounting_postings
             .joins(:journal_entry)
             .where(journal_entries: { occurred_on: start_date..end_date })
             .includes(:account, :party, :rentable_unit, :tenancy, journal_entry: [ :source, :reversal, { postings: :account }, reversal_of: [ :source, :reversal, postings: :account ] ])

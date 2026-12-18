@@ -6,7 +6,6 @@ class Property < ApplicationRecord
   has_many :charges, through: :tenancies
   has_many :receipts, through: :tenancies
   has_many :security_deposit_transactions, through: :tenancies
-  has_many :postings, class_name: "Posting", dependent: :restrict_with_error
   has_many :accounting_postings, class_name: "Posting", dependent: :restrict_with_error
   has_many :tax_profiles, class_name: "PropertyTaxProfile", dependent: :destroy
   has_many :tax_review_resolutions, class_name: "PropertyTaxReviewResolution", dependent: :destroy
@@ -27,11 +26,6 @@ class Property < ApplicationRecord
   validates :square_footage, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
   normalizes :address, with: ->(a) { a.strip }
-
-  def financial_items(*args, year: nil)
-    target_year = year || args.first || Date.current.year
-    Accounting::PropertyLedgerQuery.call(property: self, year: target_year)
-  end
 
   def active_years(additional_years = [])
     Accounting::ActiveYearsQuery.call(property: self, additional_years: additional_years)

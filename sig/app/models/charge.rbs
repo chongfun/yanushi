@@ -16,7 +16,6 @@ class Charge < ApplicationRecord
 
   private
 
-  def validate_service_period_presence_and_order: () -> void
   def validate_service_period_range: () -> void
   def validate_kind_specific_invariants: () -> void
   def validate_rent_invariants: () -> void

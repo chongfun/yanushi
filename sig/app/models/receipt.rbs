@@ -1,6 +1,4 @@
 class Receipt < ApplicationRecord
-  VALID_PAYMENT_METHODS: Array[String]
-
   attr_reader amount_error: String?
 
   def self.active: () -> ActiveRecord::Relation
@@ -13,21 +11,17 @@ class Receipt < ApplicationRecord
 
   attr_accessor raw_amount: String?
   def amount: () -> BigDecimal?
-  def amount=: ((BigDecimal | Numeric | String | nil) val) -> void
+  def amount=: ((BigDecimal | Numeric | String | nil) value) -> void
   def formatted_amount: () -> String?
-  def amount_cents=: (Integer?) -> Integer?
 
-  def balance_cents_as_of: (?as_of: Date) -> Integer
-  def balance_as_of: (?as_of: Date) -> BigDecimal
   def accounting_user: () -> User?
 
   private
 
-  def normalize_attributes: () -> void
-  def validate_not_future_dated: () -> void
+  def user_matches_tenancy_owner: () -> void
+  def payer_party_matches_user: () -> void
+  def superseded_by_same_user: () -> void
   def validate_amount_format: () -> void
-  def validate_tenancy_party_alignment: () -> void
-  def ensure_immutable_after_posting: () -> void
-  def prevent_destroy_if_posted: () -> void
-  def parse_amount_to_cents: ((BigDecimal | Numeric | String | nil) value) -> Integer?
+  def prevent_mutation_after_posting: () -> void
+  def prevent_destroy: () -> void
 end
