@@ -737,5 +737,44 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(txn.matched_party).to eq(payer)
       expect(txn.matched_tenancy).to be_nil
     end
+
+    it "persists multiple Chase P2P credits sharing a Web ID, deduplicates identical statements by SHA-256, and flags overlapping statements via possible_duplicates" do
+      statement_one_text = <<~TEXT
+        CHASE TOTAL CHECKING
+        July 01, 2026 through July 31, 2026
+        TRANSACTION DETAIL
+        07/02     Oak Vly Com Bnk  P2P        Jane Doe     Web ID: 9000000021                     300.00        1,300.00
+        07/15     Oak Vly Com Bnk  P2P        Jane Doe     Web ID: 9000000021                     200.00        1,500.00
+      TEXT
+      io1 = create_pdf_io(statement_one_text)
+
+      first_res = described_class.call(user: user, pdf_path_or_io: io1)
+      expect(first_res).to be_success
+      first_txns = first_res.value!.data[:imported_transactions]
+      expect(first_txns.size).to eq(2)
+      expect(first_txns.map(&:amount_cents)).to contain_exactly(30_000, 20_000)
+
+      # Re-uploading identical statement returns the same SourceDocument without creating new transactions
+      io1.rewind
+      expect {
+        repeat_res = described_class.call(user: user, pdf_path_or_io: io1)
+        expect(repeat_res).to be_success
+        expect(repeat_res.value!.data[:source_document].id).to eq(first_res.value!.data[:source_document].id)
+      }.not_to change(ImportedTransaction, :count)
+
+      # Overlapping statement with a matching P2P transaction surfaces possible_duplicates
+      statement_two_text = <<~TEXT
+        CHASE TOTAL CHECKING
+        July 10, 2026 through August 10, 2026
+        TRANSACTION DETAIL
+        07/15     Oak Vly Com Bnk  P2P        Jane Doe     Web ID: 9000000021                     200.00        1,500.00
+      TEXT
+      io2 = create_pdf_io(statement_two_text)
+
+      overlap_res = described_class.call(user: user, pdf_path_or_io: io2)
+      expect(overlap_res).to be_success
+      overlap_txn = overlap_res.value!.data[:imported_transactions].first
+      expect(overlap_txn.possible_duplicates).to contain_exactly(first_txns.find { |t| t.amount_cents == 20_000 })
+    end
   end
 end

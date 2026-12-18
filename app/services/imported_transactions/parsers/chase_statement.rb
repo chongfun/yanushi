@@ -39,8 +39,8 @@ module ImportedTransactions
 
           # 2. P2P ACH Match
           # Example: "04/01     Oak Vly Com Bnk  P2P        John Doe     Web ID: 1770262278                   1,000.00        3,700.00"
-          elsif (p2p_match = line.match(/^\s*(\d{2}\/\d{2})\s+(.+?\bP2P)\s+(.+?)\s+Web ID:\s*(\w+)\s+([\d,]+\.\d{2})\s+[\d,]+\.\d{2}\s*$/i))
-            date_str, raw_payer, web_id, amount_str = p2p_match[1].to_s, p2p_match[3].to_s, p2p_match[4].to_s, p2p_match[5].to_s
+          elsif (p2p_match = line.match(/^\s*(\d{2}\/\d{2})\s+(.+?\bP2P)\s+(.+?)\s+Web ID:\s*\w+\s+([\d,]+\.\d{2})\s+[\d,]+\.\d{2}\s*$/i))
+            date_str, raw_payer, amount_str = p2p_match[1].to_s, p2p_match[3].to_s, p2p_match[4].to_s
             occurred_on = resolve_date(date_str, start_date, end_date)
             cents = (BigDecimal(amount_str.delete(",")) * 100).to_i
 
@@ -52,6 +52,10 @@ module ImportedTransactions
               payer_username: nil,
               amount_cents: cents,
               occurred_on: occurred_on,
+              # Web ID is an originating bank/company identifier shared across distinct
+              # P2P payments, not a unique transaction ID. Identical statement re-uploads
+              # are deduplicated by SourceDocument SHA-256, and overlapping statements
+              # surface possible_duplicates for reviewer confirmation.
               external_reference: nil
             )
           end
