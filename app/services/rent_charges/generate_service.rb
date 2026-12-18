@@ -88,7 +88,7 @@ module RentCharges
 
       def parse_month(val)
         return nil if val.blank?
-        return val.to_date.beginning_of_month if val.is_a?(Date) || val.is_a?(Time) || val.is_a?(DateTime)
+        return val.to_date.beginning_of_month if val.is_a?(Date) || val.is_a?(Time)
         return nil unless val.to_s =~ /\d/
 
         Date.parse(val.to_s).beginning_of_month
