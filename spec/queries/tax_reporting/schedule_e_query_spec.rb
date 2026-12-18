@@ -1503,4 +1503,22 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       }.to raise_error(ArgumentError, /Invalid tax year/)
     end
   end
+
+  describe "charge forgiveness" do
+    it "leaves rents received at the cash collected and needs no tax review" do
+      charge = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "rent", amount_cents: 200_000, charge_date: Date.new(2026, 11, 1)
+      ).value!.data[:charge]
+      [ [ 100_000, Date.new(2026, 11, 3) ], [ 99_963, Date.new(2026, 11, 5) ] ].each do |cents, on|
+        Receipts::CreateService.call(tenancy: tenancy, payer_party: party, amount_cents: cents, received_on: on, payment_method: "zelle")
+      end
+      ChargeWaivers::CreateService.call(charge: charge, amount_cents: 37, occurred_on: Date.new(2026, 11, 30))
+
+      result = described_class.call(property: property, tax_year: 2026)
+
+      expect(result.rents_received_cents).to eq(199_963)
+      expect(result.review_items).to be_empty
+      expect(Accounting::AccountBalanceQuery.call(account: user.accounts.find_by!(key: "rental_income"))).to eq(199_963)
+    end
+  end
 end

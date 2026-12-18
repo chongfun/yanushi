@@ -150,6 +150,13 @@ module Expenses
             )
           end
 
+          if reimb.waivers.active.exists?
+            return failure(
+              "Active reimbursement charge ##{reimb.id} has active forgiveness. Void the forgiveness first.",
+              :active_waivers
+            )
+          end
+
           reimb_tenancy = reimb.tenancy
           if reimb_tenancy&.property&.id != target_prop.id
             return failure(

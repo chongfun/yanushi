@@ -74,4 +74,37 @@ RSpec.describe "Charges UI", type: :system do
     expect(page).to have_content("was successfully voided")
     expect(charge.reload).to be_voided
   end
+
+  it "forgives part of a charge and voids the forgiveness from the charge page", :js do
+    charge = Charges::CreateService.call(
+      tenancy: tenancy,
+      charge_kind: "other",
+      amount_cents: 10_000,
+      charge_date: Date.current - 5.days,
+      description: "Key replacement"
+    ).value!.data[:charge]
+
+    visit charge_path(charge)
+
+    find("summary", text: "Forgive part of this charge").click
+    fill_in "Amount to forgive ($)", with: "12.34"
+    fill_in "Memo (optional)", with: "Goodwill"
+    click_button "Forgive amount"
+
+    expect(page).to have_content("Forgave $12.34 of this charge.")
+    within("#forgiveness") do
+      expect(page).to have_content("Goodwill")
+      expect(page).to have_content("Active")
+      click_button "Void"
+    end
+
+    within("#confirm-modal") do
+      expect(page).to have_text("Void this forgiveness?")
+      click_button "Confirm"
+    end
+
+    expect(page).to have_content("Forgiveness voided. That amount is owed again.")
+    expect(charge.waivers.first.reload).to be_voided
+    expect(tenancy.balance_cents).to eq(10_000)
+  end
 end

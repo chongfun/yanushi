@@ -56,6 +56,14 @@ module Charges
           raise ActiveRecord::Rollback
         end
 
+        if charge.waivers.active.exists?
+          failure_result = ServiceResult.failure(
+            error: "Cannot void a charge with active forgiveness. Void the forgiveness first.",
+            code: :active_waivers
+          )
+          raise ActiveRecord::Rollback
+        end
+
         description = reason.presence || "Void charge ##{charge.id}: #{charge.description || charge.charge_kind}"
         effective_occurred_on = [ resolved_occurred_on, journal_entry.occurred_on ].max
 

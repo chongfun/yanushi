@@ -1,0 +1,14 @@
+class ChargeWaiversController < ApplicationController
+  @charge: Charge
+  @tenancy: Tenancy?
+  @waiver_error: String?
+  @waiver_values: ActionController::Parameters?
+
+  def create: () -> void
+  def void: () -> void
+
+  private
+
+  def set_charge: () -> void
+  def waiver_params: () -> ActionController::Parameters
+end

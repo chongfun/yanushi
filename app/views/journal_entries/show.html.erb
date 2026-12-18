@@ -46,6 +46,8 @@
               <%= link_to "Deposit transaction ##{entry.source.id}", security_deposit_transaction_path(entry.source), class: "yn-link" %>
             <% when SecurityDeposit %>
               <%= link_to "Security deposit", tenancy_security_deposit_path(entry.source.tenancy), class: "yn-link" %>
+            <% when ChargeWaiver %>
+              <%= link_to "Forgiveness on Charge ##{entry.source.charge_id}", charge_path(entry.source.charge_id), class: "yn-link" %>
             <% when nil %>
               <span class="text-stone-500">Not linked</span>
             <% else %>

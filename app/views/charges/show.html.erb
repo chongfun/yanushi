@@ -64,6 +64,20 @@
           <dt class="text-stone-500">Amount</dt>
           <dd class="m-0 font-medium tabular-nums <%= 'line-through text-stone-500' if inactive %>"><%= format_money_cents(charge.amount_cents) %></dd>
         </div>
+        <% deposit_applied_cents = charge.deposit_applied_cents %>
+        <% if deposit_applied_cents.positive? %>
+          <div class="flex justify-between gap-6 py-2.5">
+            <dt class="text-stone-500">Deposit applied</dt>
+            <dd class="m-0 tabular-nums"><%= format_money_cents(deposit_applied_cents) %></dd>
+          </div>
+        <% end %>
+        <% waived_cents = charge.waived_cents %>
+        <% if waived_cents.positive? %>
+          <div class="flex justify-between gap-6 py-2.5">
+            <dt class="text-stone-500">Forgiven</dt>
+            <dd class="m-0 tabular-nums"><%= format_money_cents(waived_cents) %></dd>
+          </div>
+        <% end %>
         <div class="flex justify-between gap-6 py-2.5">
           <dt class="text-stone-500">Type</dt>
           <dd class="m-0"><%= charge.charge_kind.titleize %></dd>
@@ -132,4 +146,6 @@
       </dl>
     </section>
   </div>
+
+  <%= render "charges/forgiveness", charge: charge, tenancy: tenancy, error: @waiver_error, values: @waiver_values %>
 </div>

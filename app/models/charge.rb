@@ -30,6 +30,7 @@ class Charge < ApplicationRecord
     -> { where(transaction_kind: "applied") },
     class_name: "SecurityDepositTransaction",
     dependent: :restrict_with_error
+  has_many :waivers, class_name: "ChargeWaiver", dependent: :restrict_with_error
 
   enum :charge_kind, CHARGE_KINDS.index_by(&:itself), prefix: false, validate: true
 
@@ -100,8 +101,16 @@ class Charge < ApplicationRecord
     security_deposit_applications.active.sum(&:amount_cents)
   end
 
-  def remaining_deposit_application_cents
-    [ amount_cents - deposit_applied_cents, 0 ].max
+  def waived_cents
+    waivers.active.sum(:amount_cents).to_i
+  end
+
+  # Returns the part of the charge not yet settled by a security deposit
+  # application or forgiveness. Both are non-cash credits against this charge,
+  # so together they cannot exceed its amount. Cash receipts are not linked
+  # to a charge, so this does not count them.
+  def remaining_credit_cents
+    [ amount_cents - deposit_applied_cents - waived_cents, 0 ].max
   end
 
   private

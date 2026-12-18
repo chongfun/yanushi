@@ -48,7 +48,7 @@ RSpec.describe SecurityDepositTransactions::ApplyService do
     expect(security_deposit.held_cents).to eq(150_000)
     expect(tenancy.current_balance_cents).to eq(0)
     expect(charge.deposit_applied_cents).to eq(50_000)
-    expect(charge.remaining_deposit_application_cents).to eq(0)
+    expect(charge.remaining_credit_cents).to eq(0)
   end
 
   it "accepts charge_id, numeric amount, integer cents, and string date" do

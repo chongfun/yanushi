@@ -167,6 +167,11 @@ module Charges
           raise ActiveRecord::Rollback
         end
 
+        if charge.waivers.active.exists?
+          failure_result = failure("Cannot correct a charge with active forgiveness. Void the forgiveness first.", :active_waivers)
+          raise ActiveRecord::Rollback
+        end
+
         if charge.voided?
           failure_result = failure("Cannot correct a voided charge", :already_voided)
           raise ActiveRecord::Rollback

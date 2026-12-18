@@ -1,0 +1,110 @@
+<%#
+  Forgiveness on one charge: what has been forgiven so far, and a form to
+  forgive part of what is still owed. Locals: charge, tenancy, error (String
+  or nil, from a failed submit), values (the submitted params, or nil).
+%>
+<%
+  error = local_assigns[:error]
+  values = local_assigns[:values] || {}
+  waivers = charge.waivers.order(occurred_on: :desc, id: :desc).to_a
+  forgivable = charge.posted? && charge.active?
+  owed_cents = [ Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: tenancy, as_of: Date.current), 0 ].max
+  max_cents = [ charge.remaining_credit_cents, owed_cents ].min
+  default_amount = values[:amount].presence || (max_cents.positive? ? sprintf("%.2f", max_cents / 100.0) : nil)
+%>
+<% if forgivable || waivers.any? %>
+<section aria-labelledby="charge-forgiveness-heading" class="mt-10" id="forgiveness">
+  <h2 id="charge-forgiveness-heading" class="text-sm font-semibold mb-1">Forgiveness</h2>
+  <p class="text-sm text-stone-500 mb-4">
+    For a small shortfall the tenant does not need to pay. The tenant then owes that much less.
+    Forgiven amounts are not rent received, so they stay off Schedule E.
+  </p>
+
+  <% if waivers.any? %>
+    <%= render layout: "shared/table_scroll", locals: { label: "Forgiveness on this charge" } do %>
+      <table class="yn-table mb-6">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col" class="text-right">Amount</th>
+            <th scope="col">Memo</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% waivers.each do |waiver| %>
+            <tr class="<%= 'opacity-60' if waiver.voided? %>">
+              <td class="whitespace-nowrap"><%= waiver.occurred_on.strftime("%b %-d, %Y") %></td>
+              <td class="text-right tabular-nums <%= 'line-through' if waiver.voided? %>"><%= format_money_cents(waiver.amount_cents) %></td>
+              <td class="text-stone-600"><%= waiver.memo.presence || "—" %></td>
+              <td>
+                <% if waiver.voided? %>
+                  <%= render "shared/status", text: "Voided", tone: :neutral, size: :sm %>
+                <% else %>
+                  <%= render "shared/status", text: "Active", tone: :ok, size: :sm %>
+                <% end %>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <% if waiver.active? %>
+                  <%= button_to "Void", void_charge_waiver_path(charge, waiver), method: :post,
+                        class: "yn-link text-[13px]",
+                        aria: { label: "Void #{format_money_cents(waiver.amount_cents)} forgiven on #{waiver.occurred_on.strftime('%b %-d, %Y')}" },
+                        data: { turbo_confirm: "Void this forgiveness? The tenant will owe #{format_money_cents(waiver.amount_cents)} again." } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% end %>
+
+  <% if forgivable %>
+    <details class="yn-surface p-4" <%= "open" if error %>>
+      <summary class="cursor-pointer text-sm font-medium">Forgive part of this charge</summary>
+
+      <% if max_cents.positive? || error %>
+        <%= form_with url: charge_waivers_path(charge), scope: :waiver, method: :post, class: "mt-4 space-y-3" do |f| %>
+          <% if error %>
+            <div class="yn-alert yn-alert-danger" role="alert" id="waiver-error"><%= error %></div>
+          <% end %>
+
+          <p class="text-sm text-stone-600">
+            Up to <strong class="tabular-nums"><%= format_money_cents(max_cents) %></strong> can be forgiven now.
+            That is the smaller of what is left of this charge and what the tenant owes.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <%= f.label :amount, "Amount to forgive ($)", class: "yn-label", for: "waiver-amount" %>
+              <%= f.number_field :amount, value: default_amount, step: "0.01", min: "0.01",
+                    class: "yn-input tabular-nums", id: "waiver-amount", required: true,
+                    "aria-invalid": (error ? "true" : nil), "aria-describedby": (error ? "waiver-error" : nil) %>
+            </div>
+            <div>
+              <%= f.label :occurred_on, "Date", class: "yn-label", for: "waiver-occurred-on" %>
+              <%= f.date_field :occurred_on, value: values[:occurred_on].presence || Date.current,
+                    min: charge.charge_date, max: Date.current,
+                    class: "yn-input", id: "waiver-occurred-on", required: true %>
+            </div>
+          </div>
+
+          <div>
+            <%= f.label :memo, "Memo (optional)", class: "yn-label", for: "waiver-memo" %>
+            <%= f.text_field :memo, value: values[:memo], placeholder: "Forgave shortfall across split payments",
+                  class: "yn-input", id: "waiver-memo" %>
+          </div>
+
+          <%= f.submit "Forgive amount", class: "yn-btn yn-btn-primary" %>
+        <% end %>
+      <% else %>
+        <p class="mt-3 text-sm text-stone-600">
+          Nothing can be forgiven right now. Either the tenant owes nothing, or deposit applications
+          and earlier forgiveness already cover this whole charge.
+        </p>
+      <% end %>
+    </details>
+  <% end %>
+</section>
+<% end %>

@@ -226,4 +226,16 @@ RSpec.describe TaxReporting::ScheduleEEventMap do
       expect(described_class.reviewable?(nil)).to be false
     end
   end
+
+  it "excludes charge forgiveness and its reversal from Schedule E" do
+    charge = Charges::CreateService.call(
+      tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 1, 1)
+    ).value!.data[:charge]
+    forgiveness = ChargeWaivers::CreateService.call(charge: charge, amount_cents: 500, occurred_on: Date.new(2026, 1, 2)).value!.data
+    reversal = ChargeWaivers::VoidService.call(waiver: forgiveness[:waiver]).value!.data[:journal_entry]
+
+    expect(described_class.classify_income_event(forgiveness[:journal_entry])).to eq(:excluded)
+    expect(described_class.classify_income_event(reversal)).to eq(:excluded)
+    expect(described_class.reviewable?(forgiveness[:journal_entry], property: property)).to be false
+  end
 end

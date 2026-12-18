@@ -76,7 +76,7 @@ module SecurityDepositTransactions
           raise ActiveRecord::Rollback
         end
 
-        remaining_charge_cap = res_charge.remaining_deposit_application_cents
+        remaining_charge_cap = res_charge.remaining_credit_cents
         if cents > remaining_charge_cap
           failure_res = ServiceResult.failure(
             error: "Applied amount (#{format_money(cents)}) exceeds charge remaining capacity (#{format_money(remaining_charge_cap)})",
