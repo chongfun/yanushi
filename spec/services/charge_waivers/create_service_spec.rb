@@ -98,7 +98,21 @@ RSpec.describe ChargeWaivers::CreateService do
       expect(result.value!.data[:journal_entry].description).to eq("Forgave $0.37 of November 2026 Rent")
     end
 
-    it "accepts a numeric amount" do
+    it "accepts a numeric or BigDecimal amount, a timestamp date, and strips memo whitespace" do
+      result = described_class.call(
+        charge: rent_charge,
+        amount: BigDecimal("0.37"),
+        occurred_on: Time.zone.local(2026, 11, 30, 14, 30),
+        memo: "  Shortfall across split payments  "
+      )
+      expect(result).to be_success
+      waiver = result.value!.data[:waiver]
+      expect(waiver.amount_cents).to eq(37)
+      expect(waiver.occurred_on).to eq(Date.new(2026, 11, 30))
+      expect(waiver.memo).to eq("Shortfall across split payments")
+    end
+
+    it "accepts a float amount" do
       result = described_class.call(charge: rent_charge, amount: 0.37, occurred_on: Date.new(2026, 11, 30))
       expect(result).to be_success
       expect(result.value!.data[:waiver].amount_cents).to eq(37)
@@ -245,5 +259,112 @@ RSpec.describe ChargeWaivers::CreateService do
 
     expect(result.failure.code).to eq(:posting_failed)
     expect(ChargeWaiver.count).to eq(0)
+  end
+
+  context "concurrent requests" do
+    self.use_transactional_tests = false
+
+    after do
+      ActiveRecord::Tasks::DatabaseTasks.truncate_all
+    end
+
+    it "serializes concurrent forgiveness across different charges against the tenancy balance" do
+      charge_a = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1), description: "Charge A"
+      ).value!.data[:charge]
+      charge_b = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 2), description: "Charge B"
+      ).value!.data[:charge]
+      pay(15_000, Date.new(2026, 11, 5))
+      expect(tenancy.balance_cents).to eq(5_000)
+
+      in_first_tx = Queue.new
+      allow(Accounting::PostEntryService).to receive(:call).and_wrap_original do |original, **kwargs|
+        if Thread.current[:hold_before_post]
+          in_first_tx.push(true)
+          sleep 0.15
+        end
+        original.call(**kwargs)
+      end
+
+      res_a = nil
+      res_b = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_before_post] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          res_a = described_class.call(charge: Charge.find(charge_a.id), amount_cents: 5_000, occurred_on: Date.new(2026, 11, 10))
+        end
+      end
+
+      t2 = Thread.new do
+        in_first_tx.pop
+        ActiveRecord::Base.connection_pool.with_connection do
+          res_b = described_class.call(charge: Charge.find(charge_b.id), amount_cents: 5_000, occurred_on: Date.new(2026, 11, 10))
+        end
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect([ res_a.success?, res_b.success? ].count(true)).to eq(1)
+      failed = [ res_a, res_b ].find(&:failure?)
+      expect(failed.failure.code).to eq(:exceeds_tenancy_balance)
+      expect(tenancy.balance_cents).to eq(0)
+      expect(ChargeWaiver.active.sum(:amount_cents)).to eq(5_000)
+    end
+
+    it "serializes concurrent forgiveness and deposit application on sibling charges" do
+      charge_a = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1), description: "Charge A"
+      ).value!.data[:charge]
+      charge_b = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 2), description: "Charge B"
+      ).value!.data[:charge]
+      pay(15_000, Date.new(2026, 11, 5))
+
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 10_000)
+      SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: deposit, party: party, amount_cents: 10_000, occurred_on: Date.new(2026, 1, 1)
+      ).value!
+      expect(tenancy.balance_cents).to eq(5_000)
+
+      in_first_tx = Queue.new
+      allow(Accounting::PostEntryService).to receive(:call).and_wrap_original do |original, **kwargs|
+        if Thread.current[:hold_before_post]
+          in_first_tx.push(true)
+          sleep 0.15
+        end
+        original.call(**kwargs)
+      end
+
+      waiver_res = nil
+      apply_res = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_before_post] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          waiver_res = described_class.call(charge: Charge.find(charge_a.id), amount_cents: 5_000, occurred_on: Date.new(2026, 11, 10))
+        end
+      end
+
+      t2 = Thread.new do
+        in_first_tx.pop
+        ActiveRecord::Base.connection_pool.with_connection do
+          apply_res = SecurityDepositTransactions::ApplyService.call(
+            security_deposit: SecurityDeposit.find(deposit.id),
+            charge: Charge.find(charge_b.id),
+            amount_cents: 5_000,
+            occurred_on: Date.new(2026, 11, 10)
+          )
+        end
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect([ waiver_res.success?, apply_res.success? ].count(true)).to eq(1)
+      failed = [ waiver_res, apply_res ].find(&:failure?)
+      expect(failed.failure.code).to eq(:exceeds_tenancy_balance)
+      expect(tenancy.balance_cents).to eq(0)
+    end
   end
 end

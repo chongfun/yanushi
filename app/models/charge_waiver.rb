@@ -17,7 +17,8 @@ class ChargeWaiver < ApplicationRecord
   # the one from the journal_entries restriction.
   before_destroy :prevent_destroy_if_posted, prepend: true
 
-  scope :active, -> { where(voided_at: nil) }
+  scope :posted, -> { where.not(posted_at: nil) }
+  scope :active, -> { posted.where(voided_at: nil) }
 
   def posted?
     posted_at.present?

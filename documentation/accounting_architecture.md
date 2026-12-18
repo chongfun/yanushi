@@ -149,7 +149,7 @@ Forgiveness cancels part or all of a posted charge without cash, such as a few c
 | `charge_waived` | The charge's income account, e.g. `rental_income` (+amount) | `tenant_receivable` (-amount) | Tenancy, Unit, Property |
 
 - **Ledger effect:** The tenancy balance drops by the forgiven amount, and the income account reads as billed minus forgiven.
-- **Limits:** `ChargeWaivers::CreateService` locks the charge, then caps the amount at `Charge#remaining_credit_cents` (the charge less active deposit applications and earlier forgiveness) and at the tenancy balance owed on both the forgiveness date and today, so forgiveness cannot create a tenant credit. Deposit applications count forgiveness against the same capacity.
+- **Limits:** `ChargeWaivers::CreateService` locks the tenancy and the charge, then caps the amount at `Charge#remaining_credit_cents` (the charge less active deposit applications and earlier forgiveness) and at the tenancy balance owed on both the forgiveness date and today, so forgiveness cannot create a tenant credit. Deposit applications lock the tenancy as well and count forgiveness against the same capacity.
 - **Voiding:** `ChargeWaivers::VoidService` posts a reversal dated on the original forgiveness date. While a charge has active forgiveness, voiding or correcting the charge (or correcting the expense behind a reimbursement charge) is refused until the forgiveness is voided.
 - **Full waivers:** Voiding a charge still reads as a full waiver in activity, for example "Rent Waived". Forgiveness is for part of a charge, or for what is left after payments.
 

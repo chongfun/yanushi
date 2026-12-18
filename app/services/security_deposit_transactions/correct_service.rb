@@ -142,7 +142,8 @@ module SecurityDepositTransactions
       success_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       SecurityDeposit.transaction do
-        # Enforce lock order: SecurityDeposit -> Charge(s) -> SecurityDepositTransaction
+        # Enforce lock order: Tenancy -> SecurityDeposit -> Charge(s) -> SecurityDepositTransaction
+        deposit.tenancy.lock!
         deposit.lock!
 
         charges_to_lock = [ transaction.charge, res_charge ].compact.uniq.sort_by(&:id)

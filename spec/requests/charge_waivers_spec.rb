@@ -90,6 +90,22 @@ RSpec.describe "Charge forgiveness", type: :request do
       expect(response.body).to include("Voided")
       expect(response.body).not_to include("Forgive part of this charge")
     end
+
+    it "explains when a future-dated charge cannot be forgiven yet" do
+      future_charge = Charges::CreateService.call(
+        tenancy: tenancy,
+        charge_kind: "other",
+        amount_cents: 10_000,
+        charge_date: Date.current + 5.days,
+        description: "Future charge"
+      ).value!.data[:charge]
+
+      get charge_path(future_charge)
+
+      expect(response).to be_successful
+      expect(response.body).to include("cannot be forgiven before its charge date")
+      expect(response.body).not_to include(%(action="#{charge_waivers_path(future_charge)}"))
+    end
   end
 
   describe "POST /charges/:charge_id/waivers" do
@@ -134,6 +150,13 @@ RSpec.describe "Charge forgiveness", type: :request do
       post charge_waivers_path(other_charge), params: { waiver: { amount: "1.00", occurred_on: "2026-11-10" } }
 
       expect(response).to have_http_status(:not_found)
+      expect(ChargeWaiver.count).to eq(0)
+    end
+
+    it "returns 422 instead of 500 when waiver params are malformed" do
+      post charge_waivers_path(charge), params: { waiver: "not-a-hash" }
+
+      expect(response).to have_http_status(:unprocessable_content)
       expect(ChargeWaiver.count).to eq(0)
     end
   end

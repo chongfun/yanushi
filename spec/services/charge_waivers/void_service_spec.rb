@@ -44,9 +44,16 @@ RSpec.describe ChargeWaivers::VoidService do
     expect(reversal.postings.sum(:amount_cents)).to eq(0)
   end
 
-  it "uses a default description" do
+  it "uses a default description and strips whitespace from reason" do
     result = described_class.call(waiver: waiver)
     expect(result.value!.data[:journal_entry].description).to eq("Void forgiveness ##{waiver.id}")
+
+    other_waiver = ChargeWaivers::CreateService.call(
+      charge: charge.reload, amount: "10.00", occurred_on: Date.new(2026, 11, 11)
+    ).value!.data[:waiver]
+    trimmed = described_class.call(waiver: other_waiver, reason: "  Entered in error  ")
+    expect(trimmed).to be_success
+    expect(trimmed.value!.data[:journal_entry].description).to eq("Entered in error")
   end
 
   it "returns the existing reversal when the same void is retried" do

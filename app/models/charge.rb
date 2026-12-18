@@ -98,11 +98,19 @@ class Charge < ApplicationRecord
   end
 
   def deposit_applied_cents
-    security_deposit_applications.active.sum(&:amount_cents)
+    if security_deposit_applications.loaded?
+      security_deposit_applications.select { |t| t.voided_at.nil? }.sum(&:amount_cents)
+    else
+      security_deposit_applications.active.sum(:amount_cents).to_i
+    end
   end
 
   def waived_cents
-    waivers.active.sum(:amount_cents).to_i
+    if waivers.loaded?
+      waivers.select(&:active?).sum(&:amount_cents)
+    else
+      waivers.active.sum(:amount_cents).to_i
+    end
   end
 
   # Returns the part of the charge not yet settled by a security deposit

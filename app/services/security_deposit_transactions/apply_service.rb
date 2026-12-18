@@ -59,7 +59,10 @@ module SecurityDepositTransactions
       failure_res = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       SecurityDeposit.transaction do
-        # Enforce lock order: SecurityDeposit -> Charge
+        # Enforce lock order: Tenancy -> SecurityDeposit -> Charge
+        # Locking tenancy serializes tenancy-wide balance checks against
+        # concurrent deposit applications and charge forgiveness on sibling charges.
+        security_deposit.tenancy.lock!
         security_deposit.lock!
         res_charge.lock!
 

@@ -6,8 +6,9 @@
 <%
   error = local_assigns[:error]
   values = local_assigns[:values] || {}
-  waivers = charge.waivers.order(occurred_on: :desc, id: :desc).to_a
+  waivers = charge.waivers.posted.order(occurred_on: :desc, id: :desc).to_a
   forgivable = charge.posted? && charge.active?
+  not_yet_charged = charge.charge_date > Date.current
   owed_cents = [ Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: tenancy, as_of: Date.current), 0 ].max
   max_cents = [ charge.remaining_credit_cents, owed_cents ].min
   default_amount = values[:amount].presence || (max_cents.positive? ? sprintf("%.2f", max_cents / 100.0) : nil)
@@ -64,7 +65,11 @@
     <details class="yn-surface p-4" <%= "open" if error %>>
       <summary class="cursor-pointer text-sm font-medium">Forgive part of this charge</summary>
 
-      <% if max_cents.positive? || error %>
+      <% if not_yet_charged && !error %>
+        <p class="mt-3 text-sm text-stone-600">
+          This charge cannot be forgiven before its charge date (<%= charge.charge_date.strftime("%b %-d, %Y") %>).
+        </p>
+      <% elsif max_cents.positive? || error %>
         <%= form_with url: charge_waivers_path(charge), scope: :waiver, method: :post, class: "mt-4 space-y-3" do |f| %>
           <% if error %>
             <div class="yn-alert yn-alert-danger" role="alert" id="waiver-error"><%= error %></div>
@@ -85,7 +90,7 @@
             <div>
               <%= f.label :occurred_on, "Date", class: "yn-label", for: "waiver-occurred-on" %>
               <%= f.date_field :occurred_on, value: values[:occurred_on].presence || Date.current,
-                    min: charge.charge_date, max: Date.current,
+                    min: (charge.charge_date unless not_yet_charged), max: Date.current,
                     class: "yn-input", id: "waiver-occurred-on", required: true %>
             </div>
           </div>

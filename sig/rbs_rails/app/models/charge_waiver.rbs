@@ -425,9 +425,11 @@ class ::ChargeWaiver < ::ApplicationRecord
   end
   include ::ChargeWaiver::GeneratedAssociationMethods
 
+  def self.posted: () -> ::ChargeWaiver::ActiveRecord_Relation
   def self.active: () -> ::ChargeWaiver::ActiveRecord_Relation
 
   module ::ChargeWaiver::GeneratedRelationMethods
+    def posted: () -> ::ChargeWaiver::ActiveRecord_Relation
     def active: () -> ::ChargeWaiver::ActiveRecord_Relation
   end
 

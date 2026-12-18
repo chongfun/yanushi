@@ -14,13 +14,16 @@ module ChargeWaivers
       @raw_amount = amount
       @raw_cents = amount_cents
       @raw_occurred_on = occurred_on
-      @memo = memo.presence
+      @memo = memo.is_a?(String) ? memo.strip.presence : memo.presence
     end
 
     def call
       unless charge.is_a?(Charge) && charge.persisted? && !charge.destroyed?
         return failure("Charge must be a persisted record", :invalid_charge)
       end
+
+      tenancy = charge.tenancy
+      return failure("Charge must belong to a tenancy", :invalid_charge) unless tenancy
 
       cents = resolve_cents
       return failure("Amount must be greater than zero", :invalid_input) unless cents&.positive?
@@ -36,8 +39,10 @@ module ChargeWaivers
       failure_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       Charge.transaction do
-        # Deposit applications and charge voids/corrections also lock the
-        # charge, so the capacity check below cannot race them.
+        # Lock the tenancy before the charge so concurrent forgiveness or
+        # deposit applications on sibling charges serialize their tenancy-wide
+        # balance checks (global order: tenancy -> security_deposit -> charge).
+        tenancy.lock!
         charge.lock!
 
         unless charge.posted? && charge.active?
@@ -62,7 +67,6 @@ module ChargeWaivers
         # Forgiveness only cancels debt. Checking today's balance as well as
         # the balance on the forgiveness date keeps a backdated forgiveness
         # from turning a later payment into a tenant credit.
-        tenancy = charge.tenancy
         owed_cents = [ tenancy.balance_cents(as_of: occurred_on), tenancy.balance_cents(as_of: Date.current) ].min
         if cents > owed_cents
           failure_result = failure(
@@ -126,7 +130,11 @@ module ChargeWaivers
         amount = raw_amount
         return nil if amount.blank?
 
-        str = amount.is_a?(Numeric) ? amount.to_s : amount.to_s.strip
+        str = case amount
+        when BigDecimal then amount.to_s("F")
+        when Numeric then amount.to_s
+        else amount.to_s.strip
+        end
         return nil unless str.match?(AMOUNT_FORMAT)
 
         (BigDecimal(str) * 100).round
@@ -134,10 +142,11 @@ module ChargeWaivers
 
       def resolve_occurred_on
         value = raw_occurred_on
-        return value if value.is_a?(Date)
+        return value if value.instance_of?(Date)
+        return value.to_date if value.respond_to?(:to_date)
 
         Date.parse(value.to_s)
-      rescue ArgumentError
+      rescue ArgumentError, Date::Error
         nil
       end
 

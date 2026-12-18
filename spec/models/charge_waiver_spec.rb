@@ -81,14 +81,42 @@ RSpec.describe ChargeWaiver do
   end
 
   it "is active only while posted and not voided" do
-    expect(build_waiver).not_to be_active
+    draft = build_waiver.tap(&:save!)
+    expect(draft).not_to be_active
+    expect(described_class.active).not_to include(draft)
+    expect(charge.reload.waived_cents).to eq(0)
+    expect(Charges::VoidService.call(charge: charge)).to be_success
 
-    waiver = posted_waiver
+    fresh_charge = Charges::CreateService.call(
+      tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
+    ).value!.data[:charge]
+    waiver = ChargeWaivers::CreateService.call(charge: fresh_charge, amount: "5.00", occurred_on: Date.new(2026, 11, 5)).value!.data[:waiver]
     expect(waiver).to be_active
     expect(described_class.active).to include(waiver)
 
     ChargeWaivers::VoidService.call(waiver: waiver)
     expect(waiver.reload).not_to be_active
     expect(described_class.active).not_to include(waiver)
+  end
+
+  it "computes waived_cents and deposit_applied_cents accurately whether associations are loaded or not" do
+    party = create(:party, user: user)
+    deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 50_000)
+    SecurityDepositTransactions::ReceiveService.call(
+      security_deposit: deposit, party: party, amount_cents: 50_000, occurred_on: Date.new(2026, 1, 1)
+    )
+    SecurityDepositTransactions::ApplyService.call(
+      security_deposit: deposit, charge: charge, amount_cents: 3_000, occurred_on: Date.new(2026, 11, 2)
+    )
+    posted_waiver
+
+    expect(charge.deposit_applied_cents).to eq(3_000)
+    expect(charge.waived_cents).to eq(500)
+
+    preloaded = Charge.includes(:security_deposit_applications, :waivers).find(charge.id)
+    expect(preloaded.security_deposit_applications).to be_loaded
+    expect(preloaded.waivers).to be_loaded
+    expect(preloaded.deposit_applied_cents).to eq(3_000)
+    expect(preloaded.waived_cents).to eq(500)
   end
 end

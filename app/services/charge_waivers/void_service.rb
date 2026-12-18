@@ -20,16 +20,17 @@ module ChargeWaivers
       journal_entry = waiver.journal_entries.find_by(event_type: "charge_waived")
       return failure("Journal entry not found for forgiveness", :not_found) unless journal_entry
 
-      description = reason.presence || "Void forgiveness ##{waiver.id}"
+      description = reason&.strip.presence || "Void forgiveness ##{waiver.id}"
       result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       Charge.transaction do
-        # Lock in the same order as ChargeWaivers::CreateService: charge, then waiver.
+        # Lock in the same order as ChargeWaivers::CreateService: tenancy, charge, then waiver.
+        waiver.charge.tenancy&.lock!
         waiver.charge.lock!
         waiver.lock!
 
         if waiver.voided?
-          existing = journal_entry.reversal
+          existing = journal_entry.reload.reversal
           result = if existing && existing.description.to_s.strip == description.to_s.strip
             ServiceResult.success(waiver: waiver, journal_entry: existing)
           else

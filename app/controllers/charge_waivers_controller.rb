@@ -40,6 +40,7 @@ class ChargeWaiversController < ApplicationController
     end
 
     def waiver_params
-      params.fetch(:waiver, {}).permit(:amount, :occurred_on, :memo)
+      raw = params[:waiver]
+      raw.is_a?(ActionController::Parameters) ? raw.permit(:amount, :occurred_on, :memo) : ActionController::Parameters.new
     end
 end
