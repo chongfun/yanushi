@@ -68,7 +68,6 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
-  gem "csv"
 end
 
 group :test do
@@ -80,6 +79,7 @@ end
 
 gem "prawn", "~> 2.5.0"
 gem "prawn-table", "~> 0.2.2"
+gem "csv"
 
 # Typed result objects for service workflows.
 gem "dry-monads", "~> 1.11.1"
