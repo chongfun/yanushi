@@ -143,7 +143,7 @@ module SecurityDepositTransactions
 
       SecurityDeposit.transaction do
         # Enforce lock order: Tenancy -> SecurityDeposit -> Charge(s) -> SecurityDepositTransaction
-        deposit.tenancy.lock!
+        deposit.tenancy.lock!("FOR NO KEY UPDATE")
         deposit.lock!
 
         charges_to_lock = [ transaction.charge, res_charge ].compact.uniq.sort_by(&:id)

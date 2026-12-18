@@ -60,9 +60,9 @@ module SecurityDepositTransactions
 
       SecurityDeposit.transaction do
         # Enforce lock order: Tenancy -> SecurityDeposit -> Charge
-        # Locking tenancy serializes tenancy-wide balance checks against
-        # concurrent deposit applications and charge forgiveness on sibling charges.
-        security_deposit.tenancy.lock!
+        # Locking tenancy with FOR NO KEY UPDATE serializes tenancy-wide balance
+        # checks without blocking PostgreSQL FK FOR KEY SHARE locks on postings.
+        security_deposit.tenancy.lock!("FOR NO KEY UPDATE")
         security_deposit.lock!
         res_charge.lock!
 

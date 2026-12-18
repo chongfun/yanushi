@@ -30,6 +30,8 @@ module SecurityDepositTransactions
       success_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       SecurityDeposit.transaction do
+        # Enforce lock order: Tenancy -> SecurityDeposit -> SecurityDepositTransaction
+        deposit.tenancy.lock!("FOR NO KEY UPDATE")
         deposit.lock!
         transaction.lock!
 

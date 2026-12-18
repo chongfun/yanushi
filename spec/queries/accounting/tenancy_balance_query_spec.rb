@@ -72,6 +72,58 @@ RSpec.describe Accounting::TenancyBalanceQuery do
 
     it "handles nil tenancy or missing account gracefully" do
       expect(described_class.call(tenancy: nil)).to eq(BigDecimal("0.0"))
+      expect(described_class.min_balance_cents_between(tenancy: nil, from: Date.new(2026, 1, 1))).to eq(0)
+
+      tenancy_without_accounts = create(:tenancy)
+      expect(described_class.min_balance_cents_between(tenancy: tenancy_without_accounts, from: Date.new(2026, 1, 1))).to eq(0)
+    end
+  end
+
+  describe ".min_balance_cents_between" do
+    it "returns the balance as of `from` when `from` is on or after `through`" do
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
+      )
+
+      expect(
+        described_class.min_balance_cents_between(tenancy: tenancy, from: Date.new(2026, 11, 5), through: Date.new(2026, 11, 5))
+      ).to eq(10_000)
+    end
+
+    it "captures an intervening settlement even when a later charge raises the balance again" do
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
+      )
+      Receipts::CreateService.call(
+        tenancy: tenancy, payer_party: party, amount_cents: 10_000, received_on: Date.new(2026, 11, 5), payment_method: "zelle"
+      )
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 12, 1)
+      )
+
+      expect(
+        described_class.min_balance_cents_between(tenancy: tenancy, from: Date.new(2026, 11, 2), through: Date.new(2026, 12, 5))
+      ).to eq(0)
+    end
+
+    it "returns the lowest partial balance across the range and nets same-day entries" do
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
+      )
+      Receipts::CreateService.call(
+        tenancy: tenancy, payer_party: party, amount_cents: 6_000, received_on: Date.new(2026, 11, 5), payment_method: "zelle"
+      )
+      # Same-day charge + payment on Nov 10 leave the end-of-day balance above $40.
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 10)
+      )
+      Receipts::CreateService.call(
+        tenancy: tenancy, payer_party: party, amount_cents: 5_000, received_on: Date.new(2026, 11, 10), payment_method: "zelle"
+      )
+
+      expect(
+        described_class.min_balance_cents_between(tenancy: tenancy, from: Date.new(2026, 11, 2), through: Date.new(2026, 11, 15))
+      ).to eq(4_000)
     end
   end
 end

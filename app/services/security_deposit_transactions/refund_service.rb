@@ -60,7 +60,10 @@ module SecurityDepositTransactions
       journal_entry = nil # : JournalEntry?
       failure_res = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
-      security_deposit.with_lock do
+      SecurityDeposit.transaction do
+        # Enforce lock order: Tenancy -> SecurityDeposit
+        security_deposit.tenancy.lock!("FOR NO KEY UPDATE")
+        security_deposit.lock!
         timeline_res = SecurityDeposits::LiabilityTimeline.validate(
           security_deposit: security_deposit,
           additions: [ { occurred_on: occ_date, delta_cents: -cents } ]

@@ -137,6 +137,46 @@ RSpec.describe ChargeWaivers::CreateService do
       expect(tenancy.balance_cents).to eq(0)
     end
 
+    it "rejects a backdated forgiveness when an intervening payment settled the balance before a later charge" do
+      nov_charge = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
+      ).value!.data[:charge]
+      # Pay off the November rent + November $100 charge on Nov 5.
+      pay(10_037, Date.new(2026, 11, 5))
+      # Add a December $100 charge so today's balance is positive again ($100).
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 12, 1)
+      )
+
+      result = described_class.call(charge: nov_charge, amount: "1.00", occurred_on: Date.new(2026, 11, 2))
+
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:exceeds_tenancy_balance)
+      expect(result.failure.error).to include("$0.00")
+      expect(tenancy.balance_cents).to eq(10_000)
+    end
+
+    it "caps a backdated forgiveness at the lowest intervening balance" do
+      nov_charge = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
+      ).value!.data[:charge]
+      # Nov 5 payment drops balance from $100.37 to $40.00, then Dec 1 charge raises it to $140.00.
+      pay(6_037, Date.new(2026, 11, 5))
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 12, 1)
+      )
+
+      too_much = described_class.call(charge: nov_charge, amount: "40.01", occurred_on: Date.new(2026, 11, 2))
+      expect(too_much).to be_failure
+      expect(too_much.failure.code).to eq(:exceeds_tenancy_balance)
+      expect(too_much.failure.error).to include("$40.00")
+
+      exact = described_class.call(charge: nov_charge, amount: "40.00", occurred_on: Date.new(2026, 11, 2))
+      expect(exact).to be_success
+      expect(tenancy.balance_cents(as_of: Date.new(2026, 11, 5))).to eq(0)
+      expect(tenancy.balance_cents).to eq(10_000)
+    end
+
     it "allows several forgiveness entries up to the balance owed" do
       first = described_class.call(charge: rent_charge, amount: "0.20", occurred_on: Date.new(2026, 11, 30))
       second = described_class.call(charge: rent_charge, amount: "0.17", occurred_on: Date.new(2026, 12, 1))
@@ -364,6 +404,102 @@ RSpec.describe ChargeWaivers::CreateService do
       expect([ waiver_res.success?, apply_res.success? ].count(true)).to eq(1)
       failed = [ waiver_res, apply_res ].find(&:failure?)
       expect(failed.failure.code).to eq(:exceeds_tenancy_balance)
+      expect(tenancy.balance_cents).to eq(0)
+    end
+
+    it "does not deadlock between concurrent deposit receive and deposit apply on the same tenancy" do
+      charge = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1), description: "Charge A"
+      ).value!.data[:charge]
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 10_000)
+      SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: deposit, party: party, amount_cents: 5_000, occurred_on: Date.new(2026, 1, 1)
+      ).value!
+
+      in_first_tx = Queue.new
+      allow(Accounting::PostEntryService).to receive(:call).and_wrap_original do |original, **kwargs|
+        if Thread.current[:hold_before_post]
+          in_first_tx.push(true)
+          sleep 0.15
+        end
+        original.call(**kwargs)
+      end
+
+      receive_res = nil
+      apply_res = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_before_post] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          receive_res = SecurityDepositTransactions::ReceiveService.call(
+            security_deposit: SecurityDeposit.find(deposit.id),
+            party: Party.find(party.id),
+            amount_cents: 5_000,
+            occurred_on: Date.new(2026, 11, 5)
+          )
+        end
+      end
+
+      t2 = Thread.new do
+        in_first_tx.pop
+        ActiveRecord::Base.connection_pool.with_connection do
+          apply_res = SecurityDepositTransactions::ApplyService.call(
+            security_deposit: SecurityDeposit.find(deposit.id),
+            charge: Charge.find(charge.id),
+            amount_cents: 5_000,
+            occurred_on: Date.new(2026, 11, 10)
+          )
+        end
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(receive_res).to be_success
+      expect(apply_res).to be_success
+      expect(deposit.reload.held_cents).to eq(5_000)
+      expect(tenancy.balance_cents).to eq(5_000)
+    end
+
+    it "does not deadlock between concurrent charge void and forgiveness on the same charge" do
+      charge = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1), description: "Charge A"
+      ).value!.data[:charge]
+
+      in_first_tx = Queue.new
+      allow(Accounting::ReverseEntryService).to receive(:call).and_wrap_original do |original, **kwargs|
+        if Thread.current[:hold_before_reverse]
+          in_first_tx.push(true)
+          sleep 0.15
+        end
+        original.call(**kwargs)
+      end
+
+      void_res = nil
+      waiver_res = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_before_reverse] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          void_res = Charges::VoidService.call(charge: Charge.find(charge.id))
+        end
+      end
+
+      t2 = Thread.new do
+        in_first_tx.pop
+        ActiveRecord::Base.connection_pool.with_connection do
+          waiver_res = described_class.call(
+            charge: Charge.find(charge.id),
+            amount_cents: 5_000,
+            occurred_on: Date.new(2026, 11, 10)
+          )
+        end
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(void_res).to be_success
+      expect(waiver_res).to be_failure
+      expect(waiver_res.failure.code).to eq(:invalid_charge_state)
       expect(tenancy.balance_cents).to eq(0)
     end
   end

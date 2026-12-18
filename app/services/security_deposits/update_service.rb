@@ -41,7 +41,10 @@ module SecurityDeposits
         return ServiceResult.failure(error: "Invalid due date", code: :invalid_due_on)
       end
 
-      security_deposit.with_lock do
+      SecurityDeposit.transaction do
+        # Enforce lock order: Tenancy -> SecurityDeposit
+        security_deposit.tenancy.lock!("FOR NO KEY UPDATE")
+        security_deposit.lock!
         if security_deposit.transactions.exists?
           return ServiceResult.failure(
             error: "Security deposit requirement cannot be updated after transactions exist",

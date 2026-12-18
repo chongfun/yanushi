@@ -39,10 +39,10 @@ module ChargeWaivers
       failure_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       Charge.transaction do
-        # Lock the tenancy before the charge so concurrent forgiveness or
-        # deposit applications on sibling charges serialize their tenancy-wide
-        # balance checks (global order: tenancy -> security_deposit -> charge).
-        tenancy.lock!
+        # Lock the tenancy with FOR NO KEY UPDATE before the charge so
+        # concurrent balance/deposit writers serialize while remaining
+        # compatible with PostgreSQL FK FOR KEY SHARE locks from postings.
+        tenancy.lock!("FOR NO KEY UPDATE")
         charge.lock!
 
         unless charge.posted? && charge.active?
@@ -64,10 +64,14 @@ module ChargeWaivers
           raise ActiveRecord::Rollback
         end
 
-        # Forgiveness only cancels debt. Checking today's balance as well as
-        # the balance on the forgiveness date keeps a backdated forgiveness
-        # from turning a later payment into a tenant credit.
-        owed_cents = [ tenancy.balance_cents(as_of: occurred_on), tenancy.balance_cents(as_of: Date.current) ].min
+        # Forgiveness only cancels debt. Checking the lowest balance from the
+        # forgiveness date through today keeps a backdated forgiveness from
+        # creating a historical tenant credit after an intervening payment.
+        owed_cents = Accounting::TenancyBalanceQuery.min_balance_cents_between(
+          tenancy: tenancy,
+          from: occurred_on,
+          through: Date.current
+        )
         if cents > owed_cents
           failure_result = failure(
             "Forgiven amount (#{format_money(cents)}) exceeds the balance the tenant owes (#{format_money([ owed_cents, 0 ].max)})",

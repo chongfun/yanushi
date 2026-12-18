@@ -1,4 +1,11 @@
 module ActiveRecord
+  module Locking
+    module Pessimistic
+      def lock!: (String lock) -> self
+               | ...
+    end
+  end
+
   class Base
     def accounting_user: () -> User?
     def user: () -> User?
