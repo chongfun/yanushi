@@ -68,18 +68,22 @@ RSpec.describe SourceDocuments::DestroyService do
       destroy_res = nil
       confirm_res = nil
 
+      # Load both records before the threads start, the way each request
+      # would before calling its service. Loading inside a thread races the
+      # other thread: if the destroy commits first, the transaction is gone
+      # and find raises before the confirm service can report :gone.
+      document = SourceDocument.find(source_document.id)
+      transaction = ImportedTransaction.find(txn.id)
+
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          destroy_res = described_class.call(user: user, document: SourceDocument.find(source_document.id))
+          destroy_res = described_class.call(user: user, document: document)
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          confirm_res = ImportedTransactions::ConfirmService.call(
-            user: user,
-            transaction: ImportedTransaction.find(txn.id)
-          )
+          confirm_res = ImportedTransactions::ConfirmService.call(user: user, transaction: transaction)
         end
       end
 
