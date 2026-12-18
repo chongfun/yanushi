@@ -9,6 +9,8 @@
   </div>
 <% end %>
 
+<%= render "imported_transactions/possible_duplicates", transaction: transaction %>
+
 <% proposed_alias = imported_transaction_alias_proposal(transaction) %>
 <% create_alias_checked = params[:imported_transaction].present? ? (params[:create_alias] == "1") : true %>
 <% current_party_name = transaction.matched_party&.display_name || parties.find { |p| p.id == transaction.matched_party_id }&.display_name %>

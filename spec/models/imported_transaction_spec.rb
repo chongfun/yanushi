@@ -521,12 +521,35 @@ RSpec.describe ImportedTransaction, type: :model do
       expect(again.possible_duplicates).to be_empty
     end
 
-    it "finds nothing without an amount, a date, or a payer" do
+    it "finds nothing without an amount, a date, a payment method, or a payer" do
       p2p(statement)
+      p2p(statement, payment_method: nil, status: "failed")
+      p2p(statement, payment_method: "")
 
       expect(p2p(statement_again, amount_cents: nil, status: "failed").possible_duplicates).to be_empty
       expect(p2p(statement_again, occurred_on: nil, status: "failed").possible_duplicates).to be_empty
+      expect(p2p(statement_again, payment_method: nil, status: "failed").possible_duplicates).to be_empty
+      expect(p2p(statement_again, payment_method: "").possible_duplicates).to be_empty
       expect(p2p(statement_again, payer_name: nil).possible_duplicates).to be_empty
+    end
+
+    it "normalizes tabs and newlines in payer_name" do
+      original = p2p(statement, payer_name: "Sam Lopez")
+      again = p2p(statement_again, payer_name: "\tSAM\n  lopez\r\n")
+
+      expect(again.possible_duplicates).to contain_exactly(original)
+      expect(original.possible_duplicates).to contain_exactly(again)
+    end
+
+    it "does not match transactions assigned to different parties even with the same payer_name" do
+      other_party = create(:party, user: user, display_name: "Sam Lopez")
+      for_party = p2p(statement, matched_party: party, payer_name: "Sam Lopez")
+      for_other_party = p2p(statement_again, matched_party: other_party, payer_name: "Sam Lopez")
+      unmatched = p2p(create(:source_document, user: user), matched_party: nil, payer_name: "Sam Lopez")
+
+      expect(for_party.possible_duplicates).to contain_exactly(unmatched)
+      expect(for_other_party.possible_duplicates).to contain_exactly(unmatched)
+      expect(unmatched.possible_duplicates).to contain_exactly(for_party, for_other_party)
     end
   end
 end

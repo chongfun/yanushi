@@ -1,6 +1,6 @@
 <%# Warns when another uploaded document has what looks like the same
     payment, so it is not recorded twice. Local: transaction %>
-<% duplicates = transaction.confirmed? ? [] : transaction.possible_duplicates.includes(:source_document).to_a %>
+<% duplicates = transaction.confirmed? ? [] : transaction.possible_duplicates.joins(:source_document).pluck("source_documents.attachment_filename", "imported_transactions.status") %>
 <% if duplicates.any? %>
   <div class="yn-alert yn-alert-warn mb-4" role="status" id="possible_duplicate_alert">
     <div>
@@ -10,10 +10,10 @@
         with the same date, amount, payer, and payment method:
       </p>
       <ul class="m-0 mt-1 pl-5 list-disc">
-        <% duplicates.each do |duplicate| %>
+        <% duplicates.each do |filename, status| %>
           <li>
-            <%= duplicate.source_document.attachment_filename %>,
-            <%= duplicate.confirmed? ? "already recorded" : "not recorded yet" %>
+            <%= filename %>,
+            <%= status == "confirmed" ? "already recorded" : "not recorded yet" %>
           </li>
         <% end %>
       </ul>
