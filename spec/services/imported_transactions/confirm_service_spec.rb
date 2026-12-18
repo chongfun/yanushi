@@ -353,6 +353,31 @@ RSpec.describe ImportedTransactions::ConfirmService do
       expect(result.failure.error).to include("not found")
     end
 
+    it "returns :gone when the source document is deleted before lock acquisition" do
+      txn = create(
+        :imported_transaction,
+        user: user,
+        source_document: source_document,
+        transaction_kind: "tenant_receipt",
+        status: "matched",
+        matched_party: party,
+        matched_tenancy: tenancy,
+        amount_cents: 125_000,
+        occurred_on: Date.new(2026, 3, 24),
+        payment_method: "zelle"
+      )
+      stale = ImportedTransaction.find(txn.id)
+      stale.source_document # loaded before the delete, as a request would have it
+
+      expect(SourceDocuments::DestroyService.call(user: user, document: SourceDocument.find(source_document.id))).to be_success
+
+      result = described_class.call(user: user, transaction: stale)
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:gone)
+      expect(result.failure.error).to eq("Imported transaction was not found.")
+      expect(Receipt.count).to eq(0)
+    end
+
     it "creates username alias when create_alias: true and payer_username is a candidate" do
       txn = create(
         :imported_transaction,
