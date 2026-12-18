@@ -112,7 +112,7 @@ class SecurityDepositsController < ApplicationController
                                        .includes(:party, :charge, :superseded_by, :superseded_transaction)
                                        .order(occurred_on: :desc, id: :desc)
       @parties = authenticated_user.parties.order(:display_name)
-      @active_charges = @tenancy.charges.posted.active.includes(:security_deposit_applications).order(charge_date: :desc)
+      @active_charges = @tenancy.charges.posted.active.includes(:security_deposit_applications, :waivers).order(charge_date: :desc)
 
       # The ledger balance is one SUM; derive everything the page shows from it
       # rather than re-querying through each model helper.

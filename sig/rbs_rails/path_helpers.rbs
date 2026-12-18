@@ -81,6 +81,8 @@ interface ::_RbsRailsPathHelpers
   def new_receipt_path: (*untyped) -> ::String
   def receipt_path: (*untyped) -> ::String
   def void_charge_path: (*untyped) -> ::String
+  def void_charge_waiver_path: (*untyped) -> ::String
+  def charge_waivers_path: (*untyped) -> ::String
   def charge_path: (*untyped) -> ::String
   def download_source_document_path: (*untyped) -> ::String
   def retry_source_document_path: (*untyped) -> ::String
@@ -205,6 +207,8 @@ interface ::_RbsRailsPathHelpers
   def new_receipt_url: (*untyped) -> ::String
   def receipt_url: (*untyped) -> ::String
   def void_charge_url: (*untyped) -> ::String
+  def void_charge_waiver_url: (*untyped) -> ::String
+  def charge_waivers_url: (*untyped) -> ::String
   def charge_url: (*untyped) -> ::String
   def download_source_document_url: (*untyped) -> ::String
   def retry_source_document_url: (*untyped) -> ::String

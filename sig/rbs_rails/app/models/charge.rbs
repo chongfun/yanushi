@@ -697,6 +697,10 @@ class ::Charge < ::ApplicationRecord
   def security_deposit_applications=: (::SecurityDepositTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::SecurityDepositTransaction]) -> (::SecurityDepositTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::SecurityDepositTransaction])
   def security_deposit_application_ids: () -> ::Array[::Integer]
   def security_deposit_application_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def waivers: () -> ::ChargeWaiver::ActiveRecord_Associations_CollectionProxy
+  def waivers=: (::ChargeWaiver::ActiveRecord_Associations_CollectionProxy | ::Array[::ChargeWaiver]) -> (::ChargeWaiver::ActiveRecord_Associations_CollectionProxy | ::Array[::ChargeWaiver])
+  def waiver_ids: () -> ::Array[::Integer]
+  def waiver_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   def superseded_charge: () -> ::Charge?
   def superseded_charge=: (::Charge?) -> ::Charge?
@@ -816,6 +820,10 @@ end
 class ::SecurityDepositTransaction < ::ApplicationRecord
 end
 class ::SecurityDepositTransaction::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::ChargeWaiver < ::ApplicationRecord
+end
+class ::ChargeWaiver::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Charge < ::ApplicationRecord
 end

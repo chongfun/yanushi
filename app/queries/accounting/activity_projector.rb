@@ -34,6 +34,9 @@ module Accounting
         if is_charge_waiver
           label = "#{orig_label} Waived"
           kind = "waiver"
+        elsif orig_source.is_a?(ChargeWaiver)
+          label = "#{charge_kind_label(orig_source.charge&.charge_kind)} Forgiveness Voided"
+          kind = "reversal"
         else
           label = "Correction of #{orig_label}"
           kind = "reversal"
@@ -76,6 +79,8 @@ module Accounting
           project_deposit_refunded
         when "deposit_applied"
           project_deposit_applied
+        when "charge_waived"
+          project_charge_waiver
         else
           project_fallback
         end
@@ -83,12 +88,7 @@ module Accounting
 
       def project_charge
         charge_kind = source.respond_to?(:charge_kind) ? source.charge_kind.to_s : "charge"
-        label = case charge_kind
-        when "rent" then "Rent"
-        when "late_fee" then "Late Fee"
-        when "reimbursement" then "Reimbursement"
-        else "Charge"
-        end
+        label = charge_kind_label(charge_kind)
 
         ar_posting = find_posting_by_account_key("tenant_receivable")
         amount_cents = ar_posting ? ar_posting.amount_cents : fallback_amount_cents
@@ -164,6 +164,29 @@ module Accounting
         )
       end
 
+      def project_charge_waiver
+        charge = source.is_a?(ChargeWaiver) ? source.charge : nil
+        ar_posting = find_posting_by_account_key("tenant_receivable")
+        # Forgiveness reduces the receivable balance, like a payment
+        amount_cents = ar_posting ? ar_posting.amount_cents : -fallback_amount_cents
+
+        build_row(
+          kind: "waiver",
+          label: "#{charge_kind_label(charge&.charge_kind)} Forgiven",
+          amount_cents: amount_cents,
+          primary_posting: ar_posting
+        )
+      end
+
+      def charge_kind_label(charge_kind)
+        case charge_kind.to_s
+        when "rent" then "Rent"
+        when "late_fee" then "Late Fee"
+        when "reimbursement" then "Reimbursement"
+        else "Charge"
+        end
+      end
+
       def project_fallback
         first_posting = postings.first
         build_row(
@@ -215,7 +238,7 @@ module Accounting
           return :corrected
         end
 
-        if source.is_a?(Charge) && source.voided?
+        if (source.is_a?(Charge) || source.is_a?(ChargeWaiver)) && source.voided?
           return :voided
         end
 

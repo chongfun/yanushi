@@ -11,7 +11,8 @@ class Charge < ApplicationRecord
   def lifecycle_status: () -> Symbol
   def accounting_user: () -> User?
   def deposit_applied_cents: () -> Integer
-  def remaining_deposit_application_cents: () -> Integer
+  def waived_cents: () -> Integer
+  def remaining_credit_cents: () -> Integer
 
   private
 

@@ -59,7 +59,10 @@ module SecurityDepositTransactions
       failure_res = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       SecurityDeposit.transaction do
-        # Enforce lock order: SecurityDeposit -> Charge
+        # Enforce lock order: Tenancy -> SecurityDeposit -> Charge
+        # Locking tenancy with FOR NO KEY UPDATE serializes tenancy-wide balance
+        # checks without blocking PostgreSQL FK FOR KEY SHARE locks on postings.
+        security_deposit.tenancy.lock!("FOR NO KEY UPDATE")
         security_deposit.lock!
         res_charge.lock!
 
@@ -76,7 +79,7 @@ module SecurityDepositTransactions
           raise ActiveRecord::Rollback
         end
 
-        remaining_charge_cap = res_charge.remaining_deposit_application_cents
+        remaining_charge_cap = res_charge.remaining_credit_cents
         if cents > remaining_charge_cap
           failure_res = ServiceResult.failure(
             error: "Applied amount (#{format_money(cents)}) exceeds charge remaining capacity (#{format_money(remaining_charge_cap)})",

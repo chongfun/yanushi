@@ -421,4 +421,60 @@ RSpec.describe Accounting::ActivityProjector do
       expect(row.amount_cents).to eq(10_000)
     end
   end
+
+  describe "charge forgiveness" do
+    let(:rent_charge) do
+      Charges::CreateService.call(
+        tenancy: tenancy,
+        charge_kind: "rent",
+        amount_cents: 200_000,
+        charge_date: Date.new(2026, 11, 1),
+        description: "November 2026 Rent"
+      ).value!.data[:charge]
+    end
+    let(:forgiveness) do
+      ChargeWaivers::CreateService.call(
+        charge: rent_charge,
+        amount_cents: 37,
+        occurred_on: Date.new(2026, 11, 30),
+        memo: "Shortfall across split payments"
+      ).value!.data
+    end
+
+    it "projects forgiveness as a credit labeled by the charge kind" do
+      row = described_class.project(forgiveness[:journal_entry])
+
+      expect(row.kind).to eq("waiver")
+      expect(row.label).to eq("Rent Forgiven")
+      expect(row.description).to eq("Shortfall across split payments")
+      expect(row.amount_cents).to eq(-37)
+      expect(row.tenancy).to eq(tenancy)
+      expect(row.source).to eq(forgiveness[:waiver])
+      expect(row.reversal).to be false
+      expect(row.lifecycle_status).to eq(:active)
+    end
+
+    it "labels forgiveness on other charge kinds" do
+      fee = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "late_fee", amount_cents: 5_000, charge_date: Date.new(2026, 11, 6)
+      ).value!.data[:charge]
+      entry = ChargeWaivers::CreateService.call(charge: fee, amount_cents: 5_000, occurred_on: Date.new(2026, 11, 6)).value!.data[:journal_entry]
+
+      expect(described_class.project(entry).label).to eq("Late Fee Forgiven")
+    end
+
+    it "marks voided forgiveness and labels its reversal" do
+      void = ChargeWaivers::VoidService.call(waiver: forgiveness[:waiver]).value!.data
+
+      original_row = described_class.project(forgiveness[:journal_entry].reload)
+      expect(original_row.lifecycle_status).to eq(:voided)
+      expect(original_row).to be_voided
+
+      reversal_row = described_class.project(void[:journal_entry])
+      expect(reversal_row.label).to eq("Rent Forgiveness Voided")
+      expect(reversal_row.kind).to eq("reversal")
+      expect(reversal_row.reversal).to be true
+      expect(reversal_row.amount_cents).to eq(37)
+    end
+  end
 end

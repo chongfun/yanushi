@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_30_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,6 +25,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_30_000001) do
     t.index ["user_id", "key"], name: "index_accounts_on_user_id_and_key", unique: true
     t.index ["user_id"], name: "index_accounts_on_user_id"
     t.check_constraint "account_type::text = ANY (ARRAY['asset'::character varying::text, 'liability'::character varying::text, 'equity'::character varying::text, 'income'::character varying::text, 'expense'::character varying::text])", name: "check_accounts_account_type"
+  end
+
+  create_table "charge_waivers", force: :cascade do |t|
+    t.bigint "charge_id", null: false
+    t.bigint "amount_cents", null: false
+    t.date "occurred_on", null: false
+    t.text "memo"
+    t.datetime "posted_at"
+    t.datetime "voided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["charge_id"], name: "index_charge_waivers_on_charge_id"
+    t.index ["voided_at"], name: "index_charge_waivers_on_voided_at"
+    t.check_constraint "amount_cents > 0", name: "charge_waivers_amount_cents_positive"
   end
 
   create_table "charges", force: :cascade do |t|
@@ -361,6 +375,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_30_000001) do
   end
 
   add_foreign_key "accounts", "users"
+  add_foreign_key "charge_waivers", "charges"
   add_foreign_key "charges", "charges", column: "superseded_by_id"
   add_foreign_key "charges", "expenses", column: "source_expense_id"
   add_foreign_key "charges", "rent_terms"

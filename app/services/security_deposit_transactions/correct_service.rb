@@ -142,7 +142,8 @@ module SecurityDepositTransactions
       success_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       SecurityDeposit.transaction do
-        # Enforce lock order: SecurityDeposit -> Charge(s) -> SecurityDepositTransaction
+        # Enforce lock order: Tenancy -> SecurityDeposit -> Charge(s) -> SecurityDepositTransaction
+        deposit.tenancy.lock!("FOR NO KEY UPDATE")
         deposit.lock!
 
         charges_to_lock = [ transaction.charge, res_charge ].compact.uniq.sort_by(&:id)
@@ -211,7 +212,7 @@ module SecurityDepositTransactions
           end
 
           prior_apps_cents = res_charge.security_deposit_applications.active.where.not(id: transaction.id).sum(:amount_cents)
-          remaining_cap = res_charge.amount_cents.to_i - prior_apps_cents.to_i
+          remaining_cap = res_charge.amount_cents.to_i - prior_apps_cents.to_i - res_charge.waived_cents
           if cents > remaining_cap
             failure_result = ServiceResult.failure(
               error: "Applied amount (#{format_money(cents)}) exceeds remaining capacity for this charge (#{format_money(remaining_cap)})",

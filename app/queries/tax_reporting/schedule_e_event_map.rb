@@ -2,6 +2,7 @@ module TaxReporting
   class ScheduleEEventMap
     KNOWN_EXCLUDED_EVENT_TYPES = %w[
       charge_posted
+      charge_waived
       charge_waiver
       deposit_received
       deposit_refunded
@@ -26,6 +27,9 @@ module TaxReporting
            [ "Charge", "charge_posted" ],
            [ "Charge", "charge_waiver" ],
            [ "Charge", "reversal" ],
+           # Forgiven charges were never received. On cash basis they are not
+           # rents, and unpaid rent is not deductible either.
+           [ "ChargeWaiver", "charge_waived" ],
            [ "SecurityDepositTransaction", "deposit_received" ],
            [ "SecurityDepositTransaction", "deposit_refunded" ]
         :excluded
@@ -50,6 +54,7 @@ module TaxReporting
       when [ "Expense", "expense_posted" ],
            [ "Charge", "charge_posted" ],
            [ "Charge", "charge_waiver" ],
+           [ "ChargeWaiver", "charge_waived" ],
            [ "SecurityDepositTransaction", "deposit_received" ],
            [ "SecurityDepositTransaction", "deposit_refunded" ]
         :excluded

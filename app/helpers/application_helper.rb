@@ -10,6 +10,8 @@ module ApplicationHelper
       polymorphic_path(source)
     when SecurityDeposit
       tenancy_security_deposit_path(source.tenancy)
+    when ChargeWaiver
+      charge_path(source.charge_id)
     else
       journal_entry_path(row.journal_entry)
     end

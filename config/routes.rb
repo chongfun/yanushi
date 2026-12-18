@@ -75,6 +75,11 @@ Rails.application.routes.draw do
     member do
       post :void
     end
+    resources :waivers, only: %i[create], controller: "charge_waivers" do
+      member do
+        post :void
+      end
+    end
   end
   resources :source_documents, only: %i[new create destroy] do
     member do

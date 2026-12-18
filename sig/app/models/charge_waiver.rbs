@@ -1,0 +1,13 @@
+class ChargeWaiver < ApplicationRecord
+  def posted?: () -> bool
+  def voided?: () -> bool
+  def active?: () -> bool
+  def tenancy: () -> Tenancy?
+  def accounting_user: () -> User?
+
+  private
+  def validate_occurred_on_window: () -> void
+  def prevent_direct_lifecycle_assignment: () -> void
+  def validate_immutability_when_posted: () -> void
+  def prevent_destroy_if_posted: () -> void
+end
