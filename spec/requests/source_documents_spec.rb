@@ -70,6 +70,15 @@ RSpec.describe "SourceDocuments", type: :request do
       expect(response.body).to include("This document previously failed processing. Use Retry on the Processing tab to run it again.")
     end
 
+    it "normalizes spoofed upload content_type to application/pdf" do
+      pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "text/html")
+
+      post source_documents_path, params: { source_document: { pdf_file: pdf_file } }
+
+      expect(response).to redirect_to(inbox_path(view: "processing"))
+      expect(user.source_documents.last.attachment_content_type).to eq("application/pdf")
+    end
+
     it "redirects to new on upload failure" do
       post source_documents_path, params: {
         source_document: {
@@ -84,13 +93,15 @@ RSpec.describe "SourceDocuments", type: :request do
   end
 
   describe "GET /source_documents/:id/download" do
-    it "sends document attachment inline" do
-      doc = create(:source_document, user: user, attachment_file: "test bytes", attachment_filename: "doc.pdf", attachment_content_type: "application/pdf")
+    it "sends document as a safe attachment with application/pdf and nosniff" do
+      doc = create(:source_document, user: user, attachment_file: "test bytes", attachment_filename: "doc.pdf", attachment_content_type: "text/html")
 
       get download_source_document_path(doc)
       expect(response).to have_http_status(:ok)
       expect(response.body).to eq("test bytes")
       expect(response.content_type).to eq("application/pdf")
+      expect(response.headers["Content-Disposition"]).to start_with("attachment")
+      expect(response.headers["X-Content-Type-Options"]).to eq("nosniff")
     end
 
     it "redirects with alert if attachment is missing" do

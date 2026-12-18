@@ -30,7 +30,7 @@ module SourceDocuments
           doc = user.source_documents.create!(
             attachment_file: file_bytes,
             attachment_filename: pdf_param.original_filename,
-            attachment_content_type: pdf_param.content_type,
+            attachment_content_type: "application/pdf",
             attachment_sha256: sha256,
             status: "processing",
             document_type: "unknown"

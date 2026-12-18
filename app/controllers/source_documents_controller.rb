@@ -37,9 +37,10 @@ class SourceDocumentsController < ApplicationController
 
   def download
     if @source_document.attachment_file.present?
+      response.headers["X-Content-Type-Options"] = "nosniff"
       send_data @source_document.attachment_file,
-                type: @source_document.attachment_content_type,
-                disposition: "inline",
+                type: "application/pdf",
+                disposition: "attachment",
                 filename: @source_document.attachment_filename
     else
       redirect_to inbox_path(view: "processing"), alert: "Document attachment data is missing.", status: :see_other

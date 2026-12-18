@@ -56,4 +56,36 @@ RSpec.describe "Sessions", type: :request do
       expect(response).to redirect_to(new_session_path)
     end
   end
+
+  describe "session expiration" do
+    it "rejects and destroys an expired session (absolute TTL)" do
+      session = sign_in_as(user)
+      session.update_columns(expires_at: 1.minute.ago)
+
+      get root_path
+      expect(response).to redirect_to(new_session_path)
+      expect(cookies[:session_id]).to be_blank
+      expect(Session.exists?(session.id)).to be(false)
+    end
+
+    it "rejects and destroys an idle expired session (idle TTL)" do
+      session = sign_in_as(user)
+      session.update_columns(last_active_at: (Session::IDLE_TTL + 1.minute).ago)
+
+      get root_path
+      expect(response).to redirect_to(new_session_path)
+      expect(cookies[:session_id]).to be_blank
+      expect(Session.exists?(session.id)).to be(false)
+    end
+
+    it "refreshes last_active_at for an active session after the touch interval" do
+      session = sign_in_as(user)
+      stale_time = 2.hours.ago
+      session.update_columns(last_active_at: stale_time)
+
+      get root_path
+      expect(response).to have_http_status(:ok)
+      expect(session.reload.last_active_at).to be > stale_time
+    end
+  end
 end
