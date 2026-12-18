@@ -1,0 +1,34 @@
+<% content_for :title, "Settings" %>
+
+<div class="max-w-xl">
+  <%= render "shared/page_header",
+        title: "Settings",
+        meta: "Configure your account preferences and time zone." %>
+
+  <div class="yn-surface p-6">
+    <%= form_with(model: @user, url: settings_path, method: :patch, class: "space-y-4") do |form| %>
+      <% if @user.errors.any? %>
+        <div class="yn-alert yn-alert-danger" role="alert">
+          <div>
+            <h3 class="font-bold text-sm"><%= pluralize(@user.errors.count, "error") %> prohibited settings from being saved:</h3>
+            <ul class="list-disc pl-5 mt-1 text-sm">
+              <% @user.errors.each do |error| %>
+                <li><%= error.full_message %></li>
+              <% end %>
+            </ul>
+          </div>
+        </div>
+      <% end %>
+
+      <div>
+        <%= form.label :timezone, "Time zone", class: "yn-label" %>
+        <%= form.time_zone_select :timezone, ActiveSupport::TimeZone.us_zones, {}, { class: "yn-select" } %>
+        <p class="mt-1 text-xs text-stone-500">Used for dashboard dates, rent charge generation, and imported statement timestamps.</p>
+      </div>
+
+      <div class="pt-2">
+        <%= form.submit "Save settings", class: "yn-btn yn-btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

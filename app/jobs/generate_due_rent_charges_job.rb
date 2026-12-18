@@ -4,15 +4,22 @@ class GenerateDueRentChargesJob < ApplicationJob
   class GenerationError < StandardError; end
 
   def perform(as_of = nil)
-    through_date = as_of.present? ? as_of.to_date : Date.current
     failures = [] # : Array[String]
 
-    Tenancy.where("commencement_date <= ?", through_date).find_each do |tenancy|
-      result = RentCharges::GenerateThroughService.call(tenancy: tenancy, through: through_date)
-      if result.failure?
-        error_msg = "Tenancy ##{tenancy.id}: [#{result.failure.code}] #{result.failure.error}"
-        Rails.logger.error("[GenerateDueRentChargesJob] #{error_msg}")
-        failures << error_msg
+    if as_of.present?
+      through_date = as_of.to_date
+      Tenancy.where("commencement_date <= ?", through_date).find_each do |tenancy|
+        generate_for_tenancy(tenancy, through_date, failures)
+      end
+    else
+      User.find_each do |user|
+        tz = user.timezone.presence || "UTC"
+        Time.use_zone(tz) do
+          through_date = Date.current
+          user.tenancies.where("tenancies.commencement_date <= ?", through_date).find_each do |tenancy|
+            generate_for_tenancy(tenancy, through_date, failures)
+          end
+        end
       end
     end
 
@@ -20,4 +27,15 @@ class GenerateDueRentChargesJob < ApplicationJob
       raise GenerationError, "Failed to generate rent charges for #{failures.size} tenancies:\n#{failures.join("\n")}"
     end
   end
+
+  private
+
+    def generate_for_tenancy(tenancy, through_date, failures)
+      result = RentCharges::GenerateThroughService.call(tenancy: tenancy, through: through_date)
+      if result.failure?
+        error_msg = "Tenancy ##{tenancy.id}: [#{result.failure.code}] #{result.failure.error}"
+        Rails.logger.error("[GenerateDueRentChargesJob] #{error_msg}")
+        failures << error_msg
+      end
+    end
 end

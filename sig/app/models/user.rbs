@@ -4,4 +4,8 @@ class User
   def accounting_user: () -> User
   def increment_inbox_revision!: () -> User
   def inbox_revision: () -> Integer
+
+  private
+
+  def timezone_must_be_valid: () -> void
 end

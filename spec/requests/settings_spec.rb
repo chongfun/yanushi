@@ -1,0 +1,61 @@
+require "rails_helper"
+
+RSpec.describe "Settings", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
+  let(:user) { create(:user, timezone: "UTC") }
+
+  before do
+    sign_in_as(user)
+  end
+
+  describe "GET /settings" do
+    it "renders the settings page" do
+      get settings_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Settings")
+      expect(response.body).to include("Time zone")
+    end
+  end
+
+  describe "PATCH /settings" do
+    it "updates the user's timezone" do
+      patch settings_path, params: { user: { timezone: "Pacific Time (US & Canada)" } }
+
+      expect(response).to redirect_to(settings_path)
+      expect(response).to have_http_status(:see_other)
+      expect(user.reload.timezone).to eq("Pacific Time (US & Canada)")
+    end
+
+    it "returns unprocessable_content for an invalid timezone" do
+      patch settings_path, params: { user: { timezone: "Invalid/Zone" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("is not a recognized time zone")
+      expect(user.reload.timezone).to eq("UTC")
+    end
+  end
+
+  describe "request time zone handling" do
+    it "executes authenticated requests inside the user's configured time zone" do
+      user.update!(timezone: "America/Los_Angeles")
+      observed_date = nil
+      observed_zone = nil
+
+      allow(Dashboards::OverviewQuery).to receive(:call).and_wrap_original do |method, **kwargs|
+        observed_date = Date.current
+        observed_zone = Time.zone.name
+        method.call(**kwargs)
+      end
+
+      travel_to Time.utc(2026, 1, 1, 1, 0, 0) do
+        get root_path
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(observed_zone).to eq("America/Los_Angeles")
+      expect(observed_date).to eq(Date.new(2025, 12, 31))
+    end
+  end
+end
