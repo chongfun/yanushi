@@ -123,7 +123,7 @@
          class="<%= 'hidden' if proposed_alias.blank? || current_party_name.blank? %>">
       <%= hidden_field_tag :proposed_alias, proposed_alias, id: "rev_proposed_alias_#{transaction.id}", data: { imported_transaction_form_target: "proposedAliasInput" } %>
       <label class="flex items-start gap-2.5 text-sm text-stone-600">
-        <%= check_box_tag :create_alias, "1", create_alias_checked, class: "mt-0.5 accent-stone-900", data: { imported_transaction_form_target: "aliasCheckbox" } %>
+        <%= check_box_tag :create_alias, "1", create_alias_checked, class: "mt-0.5 accent-stone-900" %>
         <span data-imported-transaction-form-target="aliasLabel">
           <% if proposed_alias.present? && current_party_name.present? %>
             Remember “<%= proposed_alias %>” as <%= current_party_name %> for future imports
@@ -162,7 +162,6 @@
                    type: :submit,
                    id: "confirm_btn_#{transaction.id}",
                    data: {
-                     inbox_focus_target: "primary",
                      imported_transaction_form_target: "confirmButton"
                    },
                    class: "yn-btn yn-btn-primary" %>

@@ -8,12 +8,7 @@ export default class extends Controller {
     "confirmButton",
     "aliasContainer",
     "aliasLabel",
-    "aliasCheckbox",
-    "proposedAliasInput",
-    "receiptExplanation",
-    "depositExplanation",
-    "unknownExplanation",
-    "depositContext"
+    "proposedAliasInput"
   ]
 
   static values = {
@@ -74,19 +69,6 @@ export default class extends Controller {
       } else {
         this.confirmButtonTarget.textContent = "Confirm receipt"
       }
-    }
-
-    if (this.hasReceiptExplanationTarget) {
-      this.receiptExplanationTarget.classList.toggle("hidden", kind !== "tenant_receipt")
-    }
-    if (this.hasDepositExplanationTarget) {
-      this.depositExplanationTarget.classList.toggle("hidden", kind !== "security_deposit")
-    }
-    if (this.hasUnknownExplanationTarget) {
-      this.unknownExplanationTarget.classList.toggle("hidden", kind !== "unknown" && kind !== "")
-    }
-    if (this.hasDepositContextTarget) {
-      this.depositContextTarget.classList.toggle("hidden", kind !== "security_deposit")
     }
   }
 

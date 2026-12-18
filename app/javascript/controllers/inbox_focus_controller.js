@@ -1,7 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["primary"]
   static values = { autofocus: { type: Boolean, default: false } }
 
   connect() {
