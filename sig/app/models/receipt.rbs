@@ -1,9 +1,6 @@
 class Receipt < ApplicationRecord
   attr_reader amount_error: String?
 
-  def self.active: () -> ActiveRecord::Relation
-  def self.voided: () -> ActiveRecord::Relation
-
   def posted?: () -> bool
   def voided?: () -> bool
   def superseded?: () -> bool
@@ -13,6 +10,7 @@ class Receipt < ApplicationRecord
   def amount: () -> BigDecimal?
   def amount=: ((BigDecimal | Numeric | String | nil) value) -> void
   def formatted_amount: () -> String?
+  def amount_cents=: (Integer?) -> Integer?
 
   def accounting_user: () -> User?
 

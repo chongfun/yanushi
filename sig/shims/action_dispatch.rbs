@@ -1,0 +1,10 @@
+# Expose rbs_rails path helpers on Rails.application.routes.url_helpers.
+module ActionDispatch
+  module Routing
+    class RouteSet
+      module RouteSet_AnonymousModule
+        extend ::_RbsRailsPathHelpers
+      end
+    end
+  end
+end

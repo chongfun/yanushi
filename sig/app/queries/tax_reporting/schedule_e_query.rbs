@@ -12,7 +12,7 @@ module TaxReporting
     def load_resolutions: () -> Hash[Integer, PropertyTaxReviewResolution]
     def start_date: () -> Date
     def end_date: () -> Date
-    def load_period_postings: () -> Posting::ActiveRecord_Relation
+    def load_period_postings: () -> (Posting::ActiveRecord_Relation | Posting::ActiveRecord_Associations_CollectionProxy)
     def calculate_rents_received: (untyped, ?Hash[Integer, PropertyTaxReviewResolution]) -> [Integer, Array[ScheduleEResult::IncomeDrilldownItem]]
     def extract_review_item_amount: (JournalEntry, untyped) -> Integer
     def calculate_expenses: (untyped, ?Hash[Integer, PropertyTaxReviewResolution]) -> [Hash[Symbol, Integer], Integer, Array[ScheduleEResult::OtherExpenseDetail], Hash[Symbol, Array[ScheduleEResult::ExpenseDrilldownItem]], Array[ScheduleEResult::TaxReviewItem]]

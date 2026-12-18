@@ -59,7 +59,7 @@ module Accounting
 
           user = journal_entry.user
 
-          reversal = user.journal_entries.create!(
+          created_reversal = user.journal_entries.create!(
             source_type: "JournalEntry",
             source_id: journal_entry.id,
             event_type: "reversal",
@@ -68,9 +68,10 @@ module Accounting
             reversal_of_id: journal_entry.id,
             posted_at: Time.current
           )
+          reversal = created_reversal
 
           journal_entry.postings.find_each do |original_posting|
-            reversal.postings.create!(
+            created_reversal.postings.create!(
               account_id: original_posting.account_id,
               amount_cents: -original_posting.amount_cents,
               property_id: original_posting.property_id,
