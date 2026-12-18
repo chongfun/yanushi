@@ -36,7 +36,7 @@ class Receipt < ApplicationRecord
 
   def tenancy=(t)
     super
-    self.user ||= t.accounting_user if t.respond_to?(:accounting_user)
+    self.user ||= t.accounting_user if t && t.respond_to?(:accounting_user)
   end
 
   def posted?
@@ -117,13 +117,15 @@ class Receipt < ApplicationRecord
     end
 
     def superseded_by_same_user
-      if superseded_by.present? && superseded_by.user_id != user_id
+      superseded = superseded_by
+      if superseded && superseded.user_id != user_id
         errors.add(:superseded_by, "must belong to the same user")
       end
     end
 
     def validate_amount_format
-      errors.add(:amount, @amount_error) if @amount_error.present?
+      amount_error = @amount_error
+      errors.add(:amount, amount_error) if amount_error && amount_error.present?
       if amount_cents.present? && amount_cents <= 0
         errors.add(:amount, "must be greater than 0")
       end

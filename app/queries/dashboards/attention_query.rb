@@ -44,7 +44,8 @@ module Dashboards
           end
           payer = newest.payer_name.presence || newest.payer_username.presence
           parts << "from #{payer}" if payer
-          parts << newest.occurred_on.strftime("%b %-d") if newest.occurred_on
+          occurred_on = newest.occurred_on
+          parts << occurred_on.strftime("%b %-d") if occurred_on
           parts.join(", ")
         else
           "Imported transactions awaiting review"

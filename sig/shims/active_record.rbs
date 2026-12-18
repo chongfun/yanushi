@@ -11,17 +11,4 @@ module ActiveRecord
     def user: () -> User?
     def user_id: () -> Integer?
   end
-
-  class Relation
-    module Methods[Model, PrimaryKey]
-      def each: () { (Model) -> void } -> void
-    end
-  end
-
-  module Associations
-    class Preloader
-      def initialize: (?records: untyped, ?associations: untyped) -> void
-      def call: () -> untyped
-    end
-  end
 end

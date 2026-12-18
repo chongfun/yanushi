@@ -34,7 +34,7 @@ module Dashboards
       props = u.properties.order(:address).includes(
         rentable_units: { tenancies: { tenancy_parties: :party } }
       ).to_a
-      all_tenancies = props.flat_map { |p| p.rentable_units.flat_map(&:tenancies) }
+      all_tenancies = props.flat_map { |p| p.rentable_units.flat_map { |u| u.tenancies.to_a } }
       balances = Accounting::TenancyBalancesQuery.call(tenancies: all_tenancies, as_of: Date.current)
 
       attention_items = Dashboards::AttentionQuery.call(user: user, tenancies: all_tenancies, balances: balances)
@@ -64,7 +64,7 @@ module Dashboards
       props.map do |property|
         units = property.rentable_units.select(&:active?)
         occupied_units = units.count { |unit| unit.tenancies.any?(&:active?) }
-        prop_tenancies = property.rentable_units.flat_map(&:tenancies)
+        prop_tenancies = property.rentable_units.flat_map { |u| u.tenancies.to_a }
         prop_balances = prop_tenancies.map { |t| balances[t.id] || 0 }
         due_cents = prop_balances.select(&:positive?).sum
         credit_cents = prop_balances.select(&:negative?).sum

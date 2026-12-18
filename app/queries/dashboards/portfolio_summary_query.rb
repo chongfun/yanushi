@@ -103,8 +103,11 @@ module Dashboards
       end
 
       def compute_financials
+        u = user
+        return { income_cents: 0, expenses_cents: 0, net_income_cents: 0 } unless u
+
         period_scope = Posting.joins(:account, :journal_entry)
-                              .where(journal_entries: { user_id: user.id })
+                              .where(journal_entries: { user_id: u.id })
 
         if date_range.from
           period_scope = period_scope.where("journal_entries.occurred_on BETWEEN ? AND ?", date_range.from, date_range.through)
