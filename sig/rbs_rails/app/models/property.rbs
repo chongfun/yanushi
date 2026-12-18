@@ -353,10 +353,6 @@ class ::Property < ::ApplicationRecord
   def security_deposit_transactions=: (::SecurityDepositTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::SecurityDepositTransaction]) -> (::SecurityDepositTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::SecurityDepositTransaction])
   def security_deposit_transaction_ids: () -> ::Array[::Integer]
   def security_deposit_transaction_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def postings: () -> ::Posting::ActiveRecord_Associations_CollectionProxy
-  def postings=: (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting]) -> (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting])
-  def posting_ids: () -> ::Array[::Integer]
-  def posting_ids=: (::Array[::Integer]) -> ::Array[::Integer]
   def accounting_postings: () -> ::Posting::ActiveRecord_Associations_CollectionProxy
   def accounting_postings=: (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting]) -> (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting])
   def accounting_posting_ids: () -> ::Array[::Integer]

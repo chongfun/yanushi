@@ -24,7 +24,6 @@ module TaxReporting
 
       def resolved?: () -> bool
       def unresolved?: () -> bool
-      def treatment?: () -> String?
       def treatment: () -> String?
       def income?: () -> bool
       def expense?: () -> bool

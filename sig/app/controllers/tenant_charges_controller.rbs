@@ -1,9 +1,0 @@
-class TenantChargesController < ApplicationController
-  def show: () -> untyped
-
-  def destroy: () -> untyped
-
-  private
-
-  def set_tenant_charge: () -> untyped
-end

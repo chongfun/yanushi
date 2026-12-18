@@ -14,7 +14,7 @@ Rails.application.routes.draw do
       resource :activity, only: :show
       resource :tax, only: :show
     end
-    resources :rentable_units
+    resources :rentable_units, only: %i[new create edit update destroy]
     resources :expenses, only: %i[new create]
     resources :tax_profiles, controller: "property_tax_profiles", only: %i[new create edit update]
     resources :tax_review_resolutions, controller: "property_tax_review_resolutions", only: %i[create destroy]
@@ -93,8 +93,8 @@ Rails.application.routes.draw do
     end
   end
 
-  resource :session
-  resources :passwords, param: :token
+  resource :session, only: %i[new create destroy]
+  resources :passwords, param: :token, only: %i[new create edit update]
 
   get "up" => "rails/health#show", as: :rails_health_check
 end

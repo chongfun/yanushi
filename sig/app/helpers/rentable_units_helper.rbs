@@ -1,2 +1,0 @@
-module RentableUnitsHelper
-end

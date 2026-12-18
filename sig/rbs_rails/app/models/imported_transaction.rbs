@@ -284,6 +284,46 @@ class ::ImportedTransaction < ::ApplicationRecord
 
     def external_reference_for_database: () -> ::String?
 
+    def lock_version: () -> ::Integer
+
+    def lock_version=: (::Integer) -> ::Integer
+
+    def lock_version?: () -> bool
+
+    def lock_version_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def lock_version_change: () -> [ ::Integer?, ::Integer? ]
+
+    def lock_version_will_change!: () -> void
+
+    def lock_version_was: () -> ::Integer?
+
+    def lock_version_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def lock_version_previous_change: () -> ::Array[::Integer?]?
+
+    def lock_version_previously_was: () -> ::Integer?
+
+    def lock_version_before_last_save: () -> ::Integer?
+
+    def lock_version_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def lock_version_in_database: () -> ::Integer?
+
+    def saved_change_to_lock_version: () -> ::Array[::Integer?]?
+
+    def saved_change_to_lock_version?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_lock_version?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_lock_version!: () -> void
+
+    def clear_lock_version_change: () -> void
+
+    def lock_version_before_type_cast: () -> ::Integer
+
+    def lock_version_for_database: () -> ::Integer
+
     def matched_party_id: () -> ::Integer?
 
     def matched_party_id=: (::Integer?) -> ::Integer?

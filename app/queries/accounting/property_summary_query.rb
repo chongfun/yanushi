@@ -168,7 +168,7 @@ module Accounting
         prop = property
         return Posting.none unless prop
 
-        scope = prop.postings.joins(:journal_entry)
+        scope = prop.accounting_postings.joins(:journal_entry)
         if date_range.from
           scope.where("journal_entries.occurred_on BETWEEN ? AND ?", date_range.from, date_range.through)
         else
