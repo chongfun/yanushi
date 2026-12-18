@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Milestone 6 UX Acceptance", type: :system do
+RSpec.describe "UX Acceptance", type: :system do
   let!(:user) { create(:user) }
   let!(:property) { create(:property, user: user, address: "100 Elm Street") }
   let!(:unit) { create(:rentable_unit, property: property, name: "Unit A") }

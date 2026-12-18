@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Milestone 6 Acceptance: Double-Entry Security Deposits", type: :feature do
+RSpec.describe "Security Deposits Acceptance", type: :feature do
   let(:user) { create(:user) }
   let(:property) { create(:property, user: user) }
   let(:unit) { create(:rentable_unit, property: property) }
@@ -11,7 +11,7 @@ RSpec.describe "Milestone 6 Acceptance: Double-Entry Security Deposits", type: :
     Accounting::ChartOfAccounts.ensure_for(user)
   end
 
-  it "verifies full Milestone 6 end-to-end security deposit lifecycle and accounting invariants" do
+  it "verifies full end-to-end security deposit lifecycle and accounting invariants" do
     # 1. Set up contractual deposit requirement
     create_deposit_res = SecurityDeposits::CreateService.call(
       tenancy: tenancy,

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Milestone 5 Acceptance: Expenses and Reimbursements", type: :feature do
+RSpec.describe "Expenses and Reimbursements Acceptance", type: :feature do
   let(:user) { create(:user) }
   let(:property) { create(:property, user: user) }
   let(:unit_a) { create(:rentable_unit, property: property, name: "Unit A") }

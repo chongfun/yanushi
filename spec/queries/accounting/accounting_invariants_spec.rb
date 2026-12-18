@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Double-Entry Accounting Milestone 8 Invariants", type: :model do
+RSpec.describe "Double-Entry Accounting Operational Invariants", type: :model do
   let(:user) { create(:user) }
   let(:property_a) { create(:property, user: user, address: "Property A") }
   let(:property_b) { create(:property, user: user, address: "Property B") }
