@@ -124,6 +124,31 @@ class ImportedTransaction < ApplicationRecord
     user
   end
 
+  # Returns transactions from other documents with the same date, amount,
+  # payment method and payer. A tenant can send two equal payments on one day,
+  # so callers warn about these rather than skip them.
+  def possible_duplicates
+    payer_key = payer_name.to_s.squish.downcase.presence
+    party_id = matched_party_id
+    return ImportedTransaction.none if amount_cents.nil? || occurred_on.nil?
+    return ImportedTransaction.none if party_id.nil? && payer_key.nil?
+
+    candidates = ImportedTransaction
+      .where(user_id: user_id, amount_cents: amount_cents, occurred_on: occurred_on, payment_method: payment_method)
+      .where.not(source_document_id: source_document_id)
+    same_name_sql = "REGEXP_REPLACE(LOWER(BTRIM(payer_name)), '\\s+', ' ', 'g') = ?"
+
+    matches =
+      if party_id && payer_key
+        candidates.where(matched_party_id: party_id).or(candidates.where(same_name_sql, payer_key))
+      elsif party_id
+        candidates.where(matched_party_id: party_id)
+      else
+        candidates.where(same_name_sql, payer_key)
+      end
+    matches.order(:id)
+  end
+
   def proposed_alias_for(party = matched_party)
     return unless party
 
