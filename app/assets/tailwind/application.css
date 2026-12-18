@@ -1,12 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Yanushi UI — first-party component layer for the UX refresh.
- *
- * This file is NORMATIVE. The implementing agent copies these rules into
- * `app/assets/tailwind/application.css` (below the `@import "tailwindcss";`
- * line) during Milestone 1, and the mockups in this directory link to it
- * directly so mockup markup and production ERB markup stay identical.
+ * Yanushi UI — first-party component layer.
  *
  * Rules of the system:
  *  - Layout, spacing, and typography come from Tailwind utility classes in
@@ -18,8 +13,7 @@
  *    state: success/active, needs-attention, error/destructive.
  *  - The `.modal-dialog` / `.modal-inner` / `.modal-header` / `.modal-close`
  *    / `.modal-body` class names are load-bearing: `modal_controller.js`
- *    and both `_modal_form` partials depend on them. They are restyled here
- *    but must not be renamed.
+ *    depends on them and they must not be renamed.
  */
 
 :root {
@@ -72,7 +66,7 @@
 @layer components {
 
 /* ---------------------------------------------------------------------------
- * Base (mockup viewing only — the app gets this from Tailwind preflight)
+ * Base document typography and surface defaults
  * ------------------------------------------------------------------------ */
 
 .yn-body {
@@ -89,7 +83,7 @@
 /* ---------------------------------------------------------------------------
  * Buttons
  *
- * Hierarchy per PRD §3.2/§17: at most ONE .yn-btn-primary per screen.
+ * Hierarchy: at most ONE .yn-btn-primary per screen.
  * Secondary = bordered. Ghost = toolbar/inline. Danger = destructive
  * confirmations only (normally inside the confirm dialog or overflow menu).
  * ------------------------------------------------------------------------ */
@@ -215,7 +209,7 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Status — dot + text, never color alone (PRD §17.4, §20)
+ * Status — dot + text, never color alone
  * ------------------------------------------------------------------------ */
 
 .yn-status {
@@ -258,7 +252,7 @@
 .yn-count-neutral { background: var(--yn-border); color: var(--yn-ink-soft); }
 
 /* ---------------------------------------------------------------------------
- * Tabs — server-addressable Rails links (PRD §7.2). Mark the active tab
+ * Tabs — server-addressable Rails links. Mark the active tab
  * with aria-current="page"; weight + underline carry the state, not color.
  * ------------------------------------------------------------------------ */
 
@@ -295,7 +289,7 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Tables — dense data (PRD §18). Money columns: add `text-right tabular-nums`
+ * Tables — dense data. Money columns: add `text-right tabular-nums`
  * on both th and td in markup.
  * ------------------------------------------------------------------------ */
 
@@ -425,7 +419,7 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Empty states (PRD §19)
+ * Empty states
  * ------------------------------------------------------------------------ */
 
 .yn-empty {
@@ -536,7 +530,7 @@ turbo-frame[busy] {
 
 
 /* ---------------------------------------------------------------------------
- * Motion (PRD §20): honor the reduced-motion preference.
+ * Motion: honor the reduced-motion preference.
  * ------------------------------------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {
