@@ -110,6 +110,72 @@ RSpec.describe "ImportedTransactions", type: :request do
       expect(response.body).to include("Save without confirming")
     end
 
+    it "warns when another document has a likely duplicate payment" do
+      statement = create(:source_document, user: user, status: "success", attachment_filename: "november.pdf")
+      recorded = create(:imported_transaction, :confirmed_receipt, user: user, source_document: statement,
+                        matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe",
+                        amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
+      waiting = create(:imported_transaction, :unmatched, user: user,
+                       source_document: create(:source_document, user: user, status: "success", attachment_filename: "zelle.pdf"),
+                       payment_method: "zelle", payer_name: "Jane Doe", amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
+      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+                   matched_party: party, matched_tenancy: tenancy, payer_name: "JANE DOE",
+                   amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
+
+      get imported_transaction_path(txn), headers: { "Turbo-Frame" => "inbox_review" }
+
+      expect(response.body).to include(%(id="possible_duplicate_alert"))
+      expect(response.body).to include("Other documents have payments")
+      expect(response.body).to match(/november\.pdf,\s+already recorded/)
+      expect(response.body).to match(/zelle\.pdf,\s+not recorded yet/)
+      expect(response.body).to include("delete this one instead of confirming it")
+      expect(recorded).to be_confirmed
+      expect(waiting).not_to be_confirmed
+    end
+
+    it "shows no duplicate warning for a payment found in one document only" do
+      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+                   matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe")
+
+      get imported_transaction_path(txn), headers: { "Turbo-Frame" => "inbox_review" }
+
+      expect(response.body).not_to include("possible_duplicate_alert")
+    end
+
+    it "warns on the standalone review page when another document has a likely duplicate payment" do
+      statement = create(:source_document, user: user, status: "success", attachment_filename: "november.pdf")
+      recorded = create(:imported_transaction, :confirmed_receipt, user: user, source_document: statement,
+                        matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe",
+                        amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
+      waiting = create(:imported_transaction, :unmatched, user: user,
+                       source_document: create(:source_document, user: user, status: "success", attachment_filename: "zelle.pdf"),
+                       payment_method: "zelle", payer_name: "Jane Doe", amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
+      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+                   matched_party: party, matched_tenancy: tenancy, payer_name: "JANE DOE",
+                   amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
+
+      get imported_transaction_path(txn)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(%(id="possible_duplicate_alert"))
+      expect(response.body).to include("Other documents have payments")
+      expect(response.body).to match(/november\.pdf,\s+already recorded/)
+      expect(response.body).to match(/zelle\.pdf,\s+not recorded yet/)
+      expect(response.body).to include("delete this one instead of confirming it")
+      expect(recorded).to be_confirmed
+      expect(waiting).not_to be_confirmed
+    end
+
+    it "shows no duplicate warning on the standalone review page for a payment found in one document only" do
+      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+                   matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe")
+
+      get imported_transaction_path(txn)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include("possible_duplicate_alert")
+    end
+
     it "renders review_detail partial within inbox_review frame with revision tag for turbo frame requests" do
       txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
 

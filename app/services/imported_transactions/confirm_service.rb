@@ -19,8 +19,10 @@ module ImportedTransactions
       failure_result = nil # : (Dry::Monads::Result::Failure | Dry::Monads::Result::Success)?
 
       transaction.transaction do
-        transaction.source_document&.lock!
         begin
+          # Deleting a document deletes its transactions, so either lock
+          # failing means this transaction is gone.
+          transaction.source_document&.lock!
           transaction.lock!
           transaction.reload
         rescue ActiveRecord::RecordNotFound

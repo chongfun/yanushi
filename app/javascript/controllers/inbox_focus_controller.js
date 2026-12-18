@@ -5,7 +5,7 @@ export default class extends Controller {
   static values = { autofocus: { type: Boolean, default: false } }
 
   connect() {
-    const hasErrors = !!this.element.querySelector('[aria-invalid="true"], .yn-field-invalid, .field_with_errors input, .field_with_errors select, [role="alert"], .yn-alert, #form_error_alert')
+    const hasErrors = !!this.element.querySelector('[aria-invalid="true"], .yn-field-invalid, .field_with_errors input, .field_with_errors select, [role="alert"], .yn-alert-danger, #form_error_alert')
     if (!this.autofocusValue && !hasErrors) {
       return
     }
@@ -19,7 +19,7 @@ export default class extends Controller {
       }
 
       // 2. Prefer error alert if present
-      const errorAlert = this.element.querySelector('[role="alert"], .yn-alert, #form_error_alert')
+      const errorAlert = this.element.querySelector('[role="alert"], .yn-alert-danger, #form_error_alert')
       if (errorAlert) {
         errorAlert.setAttribute("tabindex", "-1")
         errorAlert.focus()

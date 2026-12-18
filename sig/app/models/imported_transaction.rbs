@@ -8,6 +8,7 @@ class ImportedTransaction < ApplicationRecord
   def amount=: (untyped) -> void
   def confirmable?: () -> bool
   def reviewable?: () -> bool
+  def possible_duplicates: () -> ImportedTransaction::ActiveRecord_Relation
   def proposed_alias_for: (?Party? party) -> String?
   def accounting_user: () -> User?
 

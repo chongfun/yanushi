@@ -460,4 +460,96 @@ RSpec.describe ImportedTransaction, type: :model do
       expect(described_class.exists?(confirmed_txn.id)).to be(true)
     end
   end
+
+  describe "#possible_duplicates" do
+    let(:statement) { create(:source_document, user: user, attachment_filename: "statement.pdf") }
+    let(:statement_again) { create(:source_document, user: user, attachment_filename: "statement (1).pdf") }
+
+    def p2p(document, **attrs)
+      create(:imported_transaction, :unmatched, {
+        user: user,
+        source_document: document,
+        payment_method: "p2p",
+        payer_name: "Sam Lopez",
+        amount_cents: 100_000,
+        occurred_on: Date.new(2026, 11, 3)
+      }.merge(attrs))
+    end
+
+    it "finds the same payment imported from another document" do
+      original = p2p(statement)
+      again = p2p(statement_again, payer_name: "  SAM   lopez ")
+
+      expect(again.possible_duplicates).to contain_exactly(original)
+      expect(original.possible_duplicates).to contain_exactly(again)
+    end
+
+    it "matches on the tenant when the payer names differ" do
+      original = p2p(statement, matched_party: party, payer_name: "Samuel Lopez")
+      again = p2p(statement_again, matched_party: party)
+      unnamed = p2p(create(:source_document, user: user), matched_party: party, payer_name: nil)
+
+      expect(again.possible_duplicates).to contain_exactly(original, unnamed)
+      expect(unnamed.possible_duplicates).to contain_exactly(original, again)
+    end
+
+    it "includes payments already recorded" do
+      recorded = create(:imported_transaction, :confirmed_receipt, user: user, source_document: statement,
+                        payer_name: "Sam Lopez", amount_cents: 100_000, occurred_on: Date.new(2026, 11, 3))
+      again = p2p(statement_again, payment_method: "zelle")
+
+      expect(again.possible_duplicates).to contain_exactly(recorded)
+    end
+
+    it "treats equal payments on one document as separate payments" do
+      first = p2p(statement)
+      p2p(statement)
+
+      expect(first.possible_duplicates).to be_empty
+    end
+
+    it "ignores payments that differ in date, amount, method, payer, or owner" do
+      again = p2p(statement_again)
+      p2p(statement, occurred_on: Date.new(2026, 11, 4))
+      p2p(statement, amount_cents: 99_963)
+      p2p(statement, payment_method: "zelle")
+      p2p(statement, payer_name: "Jane Doe")
+      other_user = create(:user)
+      create(:imported_transaction, :unmatched, user: other_user, payment_method: "p2p", payer_name: "Sam Lopez",
+                                                amount_cents: 100_000, occurred_on: Date.new(2026, 11, 3))
+
+      expect(again.possible_duplicates).to be_empty
+    end
+
+    it "finds nothing without an amount, a date, a payment method, or a payer" do
+      p2p(statement)
+      p2p(statement, payment_method: nil, status: "failed")
+      p2p(statement, payment_method: "")
+
+      expect(p2p(statement_again, amount_cents: nil, status: "failed").possible_duplicates).to be_empty
+      expect(p2p(statement_again, occurred_on: nil, status: "failed").possible_duplicates).to be_empty
+      expect(p2p(statement_again, payment_method: nil, status: "failed").possible_duplicates).to be_empty
+      expect(p2p(statement_again, payment_method: "").possible_duplicates).to be_empty
+      expect(p2p(statement_again, payer_name: nil).possible_duplicates).to be_empty
+    end
+
+    it "normalizes tabs and newlines in payer_name" do
+      original = p2p(statement, payer_name: "Sam Lopez")
+      again = p2p(statement_again, payer_name: "\tSAM\n  lopez\r\n")
+
+      expect(again.possible_duplicates).to contain_exactly(original)
+      expect(original.possible_duplicates).to contain_exactly(again)
+    end
+
+    it "does not match transactions assigned to different parties even with the same payer_name" do
+      other_party = create(:party, user: user, display_name: "Sam Lopez")
+      for_party = p2p(statement, matched_party: party, payer_name: "Sam Lopez")
+      for_other_party = p2p(statement_again, matched_party: other_party, payer_name: "Sam Lopez")
+      unmatched = p2p(create(:source_document, user: user), matched_party: nil, payer_name: "Sam Lopez")
+
+      expect(for_party.possible_duplicates).to contain_exactly(unmatched)
+      expect(for_other_party.possible_duplicates).to contain_exactly(unmatched)
+      expect(unmatched.possible_duplicates).to contain_exactly(for_party, for_other_party)
+    end
+  end
 end
