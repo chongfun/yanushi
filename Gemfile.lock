@@ -163,7 +163,7 @@ GEM
     geom2d (0.5.0)
     globalid (1.4.0)
       activesupport (>= 6.1)
-    hexapdf (1.12.1)
+    hexapdf (1.13.0)
       cmdparse (~> 3.0, >= 3.0.3)
       geom2d (~> 0.4, >= 0.4.1)
       openssl (>= 2.2.1)
@@ -517,7 +517,7 @@ DEPENDENCIES
   dry-struct (~> 1.8.1)
   dry-types (~> 1.9.2)
   factory_bot_rails (~> 6.5.1)
-  hexapdf (~> 1.12)
+  hexapdf (~> 1.13)
   image_processing (~> 2.3)
   importmap-rails (~> 2.2.3)
   jbuilder (~> 2.15.1)
@@ -608,7 +608,7 @@ CHECKSUMS
   fugit (1.14.0) sha256=e311a9cc85a54bb67649df45060e721282a1e2c8ebad40e41874a3a7d576f37e
   geom2d (0.5.0) sha256=8e96336f4fcddfe5d7858b225744f6198b271b87d5ad5063fe07d6c01efbfb98
   globalid (1.4.0) sha256=037f12fbf1d9d7a014d501c2d5c77356fd4ddd96d7a7991d6700bba96706f427
-  hexapdf (1.12.1) sha256=ac08665af27b30c7f6fdd06ddc7b4568a9aa14a7d55c4bffa26b1145065c19d3
+  hexapdf (1.13.0) sha256=6bede163a035ffecab1718ceda4febb9a265b5246868230849dc849940410254
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   ice_nine (0.11.2) sha256=5d506a7d2723d5592dc121b9928e4931742730131f22a1a37649df1c1e2e63db
   image_processing (2.3.1) sha256=e945d18561dfef020ab4e8c1b672bd682642581313605db91332b95f2c7d5f74

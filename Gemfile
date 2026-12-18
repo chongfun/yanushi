@@ -85,6 +85,6 @@ gem "csv"
 gem "dry-monads", "~> 1.11.1"
 gem "dry-struct", "~> 1.8.1"
 gem "dry-types", "~> 1.9.2"
-gem "hexapdf", "~> 1.12"
+gem "hexapdf", "~> 1.13"
 
 gem "tailwindcss-rails", "~> 4.7"
