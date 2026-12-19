@@ -247,4 +247,10 @@
       <p class="text-sm text-stone-500 m-0">No tenant reimbursement charges have been posted for this expense.</p>
     <% end %>
   </section>
+
+  <%= render "shared/document_attachments",
+        attachable: @expense,
+        document_attachments: @document_attachments,
+        upload_url: expense_document_attachments_path(@expense),
+        subtitle: "Attach vendor receipts or invoices (PDF, JPEG, PNG, WebP up to 10 MB)." %>
 </div>

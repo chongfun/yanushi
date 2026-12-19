@@ -143,10 +143,48 @@ FactoryBot.define do
   factory :source_document do
     association :entity
     document_type { "unknown" }
-    sequence(:attachment_file) { |n| "%PDF-1.4\nattachment_file_#{n}" }
     attachment_filename { "receipt.pdf" }
     attachment_content_type { "application/pdf" }
     status { "processing" }
+
+    transient do
+      sequence(:attachment_file) { |n| "%PDF-1.4\nattachment_file_#{n}" }
+    end
+
+    after(:build) do |doc, evaluator|
+      if !doc.file.attached? && evaluator.attachment_file.present?
+        doc.file.attach(
+          io: StringIO.new(evaluator.attachment_file),
+          filename: doc.attachment_filename || "receipt.pdf",
+          content_type: doc.attachment_content_type || "application/pdf"
+        )
+      end
+    end
+  end
+
+  factory :document_attachment do
+    association :entity
+    attachable { association :expense, entity: entity }
+    category { "receipt" }
+    description { "Vendor receipt" }
+    filename { "receipt.pdf" }
+    content_type { "application/pdf" }
+    byte_size { 15 }
+    sha256 { Digest::SHA256.hexdigest("%PDF-1.4 receipt") }
+
+    transient do
+      file_bytes { "%PDF-1.4 receipt" }
+    end
+
+    after(:build) do |attachment, evaluator|
+      if !attachment.file.attached? && evaluator.file_bytes.present?
+        attachment.file.attach(
+          io: StringIO.new(evaluator.file_bytes),
+          filename: attachment.filename || "receipt.pdf",
+          content_type: attachment.content_type || "application/pdf"
+        )
+      end
+    end
   end
 
   factory :imported_transaction do

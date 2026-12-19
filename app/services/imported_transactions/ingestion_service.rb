@@ -142,8 +142,13 @@ module ImportedTransactions
       def extract_pdf_data(pdf_path_or_io, entity)
         if pdf_path_or_io.is_a?(SourceDocument)
           source_document = pdf_path_or_io
-          pdf_bytes = source_document.has_attribute?(:attachment_file) ? source_document.attachment_file : SourceDocument.where(id: source_document.id).pluck(:attachment_file).first
-          raise StandardError, "Source document is missing attachment data" unless pdf_bytes
+          raise StandardError, "Source document is missing attachment data" unless source_document.file.attached?
+
+          pdf_bytes = begin
+            source_document.file.open { |tempfile| File.binread(tempfile.path.to_s) }
+          rescue ActiveStorage::FileNotFoundError
+            raise StandardError, "Source document is missing attachment data"
+          end
 
           filename = source_document.attachment_filename
           io = StringIO.new(pdf_bytes)
@@ -163,13 +168,20 @@ module ImportedTransactions
           filename = "receipt.pdf" if filename.blank? || filename.include?("#<")
 
           sha256 = Digest::SHA256.hexdigest(pdf_bytes)
-          source_document = entity.source_documents.find_by(attachment_sha256: sha256) || SourceDocument.new(
-            entity: entity,
-            attachment_file: pdf_bytes,
-            attachment_filename: filename,
-            attachment_content_type: "application/pdf",
-            attachment_sha256: sha256
-          )
+          source_document = entity.source_documents.find_by(attachment_sha256: sha256)
+          unless source_document
+            source_document = SourceDocument.new(
+              entity: entity,
+              attachment_filename: filename,
+              attachment_content_type: "application/pdf",
+              attachment_sha256: sha256
+            )
+            source_document.file.attach(
+              io: StringIO.new(pdf_bytes),
+              filename: filename,
+              content_type: "application/pdf"
+            )
+          end
         end
 
         page_count = doc.pages.count

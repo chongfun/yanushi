@@ -6,6 +6,7 @@ class PropertiesController < ApplicationController
   @ytd_summary: Accounting::PropertySummaryQuery::SummaryResult
   @recent_activity: Array[Accounting::ActivityRow]
   @security_deposits_held_cents: Integer
+  @document_attachments: Array[DocumentAttachment]
   @date_range: Accounting::DateRange
   @year: Integer
   @schedule_e_result: TaxReporting::ScheduleEResult

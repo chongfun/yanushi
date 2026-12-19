@@ -1,0 +1,103 @@
+<%
+  attachments = local_assigns.fetch(:document_attachments) { attachable.document_attachments.recent_first }
+  heading_id = local_assigns.fetch(:heading_id, "documents-heading")
+  categories = DocumentAttachment.categories_for(attachable)
+  default_tax_year = local_assigns[:default_tax_year]
+  return_to = local_assigns[:return_to]
+  subtitle = local_assigns[:subtitle] || "PDF, JPEG, PNG, or WebP up to 10 MB."
+  show_tax_year = attachable.is_a?(Property)
+%>
+
+<section aria-labelledby="<%= heading_id %>" class="<%= local_assigns.fetch(:section_class, 'mt-8 max-w-4xl') %>">
+  <div class="mb-3">
+    <h2 id="<%= heading_id %>" class="text-base font-semibold text-stone-900 m-0">Documents</h2>
+    <p class="text-sm text-stone-500 m-0"><%= subtitle %></p>
+  </div>
+
+  <% if attachments.any? %>
+    <div class="mb-4">
+      <%= render layout: "shared/table_scroll", locals: { label: "Documents" } do %>
+        <table class="yn-table">
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Category</th>
+              <% if show_tax_year %>
+                <th scope="col">Tax year</th>
+              <% end %>
+              <th scope="col" class="text-right tabular-nums">Size</th>
+              <th scope="col" class="text-right"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% attachments.each do |attachment| %>
+              <tr>
+                <td>
+                  <span class="font-medium text-stone-900"><%= attachment.filename %></span>
+                  <% if attachment.description.present? %>
+                    <span class="block text-[13px] text-stone-500"><%= attachment.description %></span>
+                  <% end %>
+                </td>
+                <td><%= attachment.category_label %></td>
+                <% if show_tax_year %>
+                  <td class="tabular-nums text-stone-600"><%= attachment.tax_year || "—" %></td>
+                <% end %>
+                <td class="text-right tabular-nums whitespace-nowrap text-stone-600"><%= number_to_human_size(attachment.byte_size) %></td>
+                <td class="text-right whitespace-nowrap">
+                  <%= link_to "Download", download_document_attachment_path(attachment), class: "yn-link text-[13px]", data: { turbo: false } %>
+                  <% if attachment.locked_by_accounting_period? %>
+                    <span class="text-xs text-stone-400 ml-3" title="Accounting period closed">Locked</span>
+                  <% else %>
+                    <%= button_to "Delete", document_attachment_path(attachment),
+                          method: :delete,
+                          class: "yn-link text-[13px] ml-3 text-red-700",
+                          form: { class: "inline", data: { turbo_confirm: "Delete #{attachment.filename}?" } } %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="text-sm text-stone-500 mb-4">No documents attached yet.</p>
+  <% end %>
+
+  <%= form_with url: upload_url, scope: :document_attachment, method: :post, multipart: true, class: "yn-surface p-4 grid gap-3 sm:grid-cols-12 items-end" do |f| %>
+    <% if return_to.present? %>
+      <%= f.hidden_field :return_to, value: return_to %>
+    <% end %>
+
+    <div class="<%= show_tax_year ? 'sm:col-span-4' : 'sm:col-span-5' %>">
+      <%= f.label :file, "File", class: "yn-label" %>
+      <%= f.file_field :file,
+            accept: DocumentAttachment::ALLOWED_CONTENT_TYPES.join(","),
+            required: true,
+            class: "yn-input file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-stone-100 file:text-stone-700 hover:file:bg-stone-200 cursor-pointer" %>
+    </div>
+
+    <div class="sm:col-span-3">
+      <%= f.label :category, "Category", class: "yn-label" %>
+      <%= f.select :category,
+            categories.map { |c| [ DocumentAttachment::CATEGORY_LABELS.fetch(c, c.humanize), c ] },
+            {},
+            class: "yn-input" %>
+    </div>
+
+    <% if show_tax_year %>
+      <div class="sm:col-span-2">
+        <%= f.label :tax_year, "Tax year", class: "yn-label" %>
+        <%= f.number_field :tax_year, value: default_tax_year, min: 1900, max: 2200, placeholder: "Optional", class: "yn-input tabular-nums" %>
+      </div>
+    <% end %>
+
+    <div class="<%= show_tax_year ? 'sm:col-span-3' : 'sm:col-span-4' %> flex gap-2 items-end">
+      <div class="flex-1">
+        <%= f.label :description, "Note", class: "yn-label" %>
+        <%= f.text_field :description, placeholder: "Optional description", class: "yn-input" %>
+      </div>
+      <%= f.submit "Upload", class: "yn-btn yn-btn-secondary yn-btn-sm shrink-0" %>
+    </div>
+  <% end %>
+</section>

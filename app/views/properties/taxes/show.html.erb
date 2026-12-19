@@ -96,4 +96,11 @@
       <p class="text-sm text-stone-500">No capital assets recorded for this property yet.</p>
     <% end %>
   </section>
+
+  <%= render "shared/document_attachments",
+        attachable: @property,
+        document_attachments: @document_attachments,
+        upload_url: property_document_attachments_path(@property),
+        default_tax_year: @year,
+        subtitle: "Attach insurance policies, property tax bills, or Form 1098 statements (PDF, JPEG, PNG, WebP up to 10 MB)." %>
 </div>

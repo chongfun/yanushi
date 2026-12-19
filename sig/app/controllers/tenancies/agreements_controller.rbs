@@ -4,6 +4,7 @@ module Tenancies
     @current_rent_term: RentTerm?
     @security_deposit_held_cents: Integer
     @balance_cents: Integer
+    @document_attachments: Array[DocumentAttachment]
 
     def show: () -> void
 

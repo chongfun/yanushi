@@ -11,6 +11,7 @@ class Tenancy < ApplicationRecord
   has_one :security_deposit, dependent: :restrict_with_error
   has_many :security_deposit_transactions, through: :security_deposit, source: :transactions
   has_many :imported_transactions, foreign_key: :matched_tenancy_id, dependent: :nullify
+  has_many :document_attachments, as: :attachable, dependent: :destroy
 
   AGREEMENT_TYPES = %w[
     fixed_term

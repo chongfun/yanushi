@@ -21,6 +21,7 @@ Rails.application.routes.draw do
       end
       resources :rentable_units, only: %i[new create edit update destroy]
       resources :expenses, only: %i[new create]
+      resources :document_attachments, only: :create
       resources :tax_profiles, controller: "property_tax_profiles", only: %i[new create edit update]
       resources :tax_review_resolutions, controller: "property_tax_review_resolutions", only: %i[create destroy]
       resources :capital_assets, only: %i[new create show] do
@@ -46,6 +47,7 @@ Rails.application.routes.draw do
       end
       resources :receipts, only: %i[new create]
       resources :charges, only: %i[new create]
+      resources :document_attachments, only: :create
       resources :tenancy_parties, only: %i[new create edit update destroy]
       resources :rent_terms, only: %i[new create]
       resource :security_deposit, only: %i[new create show edit update] do
@@ -83,6 +85,7 @@ Rails.application.routes.draw do
 
     resources :expenses, only: %i[index show new create] do
       resources :reimbursements, only: %i[new create], controller: "expense_reimbursements"
+      resources :document_attachments, only: :create
       member do
         get :correction
         post :correct
@@ -110,6 +113,11 @@ Rails.application.routes.draw do
       member do
         get :download
         post :retry
+      end
+    end
+    resources :document_attachments, only: :destroy do
+      member do
+        get :download
       end
     end
     resources :imported_transactions, only: %i[index show update destroy] do

@@ -155,6 +155,105 @@ ALTER SEQUENCE public.accounts_id_seq OWNED BY public.accounts.id;
 
 
 --
+-- Name: active_storage_attachments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.active_storage_attachments (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    record_type character varying NOT NULL,
+    record_id bigint NOT NULL,
+    blob_id bigint NOT NULL,
+    created_at timestamp(6) with time zone NOT NULL
+);
+
+
+--
+-- Name: active_storage_attachments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.active_storage_attachments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: active_storage_attachments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.active_storage_attachments_id_seq OWNED BY public.active_storage_attachments.id;
+
+
+--
+-- Name: active_storage_blobs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.active_storage_blobs (
+    id bigint NOT NULL,
+    key character varying NOT NULL,
+    filename character varying NOT NULL,
+    content_type character varying,
+    metadata text,
+    service_name character varying NOT NULL,
+    byte_size bigint NOT NULL,
+    checksum character varying,
+    created_at timestamp(6) with time zone NOT NULL
+);
+
+
+--
+-- Name: active_storage_blobs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.active_storage_blobs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: active_storage_blobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.active_storage_blobs_id_seq OWNED BY public.active_storage_blobs.id;
+
+
+--
+-- Name: active_storage_variant_records; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.active_storage_variant_records (
+    id bigint NOT NULL,
+    blob_id bigint NOT NULL,
+    variation_digest character varying NOT NULL
+);
+
+
+--
+-- Name: active_storage_variant_records_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.active_storage_variant_records_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: active_storage_variant_records_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.active_storage_variant_records_id_seq OWNED BY public.active_storage_variant_records.id;
+
+
+--
 -- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -340,6 +439,50 @@ CREATE SEQUENCE public.depreciation_entries_id_seq
 --
 
 ALTER SEQUENCE public.depreciation_entries_id_seq OWNED BY public.depreciation_entries.id;
+
+
+--
+-- Name: document_attachments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_attachments (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    attachable_type character varying NOT NULL,
+    attachable_id bigint NOT NULL,
+    category character varying DEFAULT 'other'::character varying NOT NULL,
+    description character varying,
+    tax_year integer,
+    filename character varying NOT NULL,
+    content_type character varying NOT NULL,
+    byte_size bigint NOT NULL,
+    sha256 character varying NOT NULL,
+    created_at timestamp(6) with time zone NOT NULL,
+    updated_at timestamp(6) with time zone NOT NULL,
+    CONSTRAINT chk_document_attachments_attachable_type CHECK (((attachable_type)::text = ANY ((ARRAY['Expense'::character varying, 'Tenancy'::character varying, 'Property'::character varying])::text[]))),
+    CONSTRAINT chk_document_attachments_byte_size_positive CHECK ((byte_size > 0)),
+    CONSTRAINT chk_document_attachments_category CHECK (((category)::text = ANY ((ARRAY['receipt'::character varying, 'invoice'::character varying, 'lease_agreement'::character varying, 'lease_addendum'::character varying, 'insurance_policy'::character varying, 'tax_bill'::character varying, 'form_1098'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT chk_document_attachments_tax_year_range CHECK (((tax_year IS NULL) OR ((tax_year >= 1900) AND (tax_year <= 2200))))
+);
+
+
+--
+-- Name: document_attachments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.document_attachments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: document_attachments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.document_attachments_id_seq OWNED BY public.document_attachments.id;
 
 
 --
@@ -1043,7 +1186,6 @@ ALTER SEQUENCE public.sessions_id_seq OWNED BY public.sessions.id;
 CREATE TABLE public.source_documents (
     id bigint NOT NULL,
     attachment_content_type character varying,
-    attachment_file bytea,
     attachment_filename character varying,
     attachment_sha256 character varying NOT NULL,
     created_at timestamp(6) with time zone NOT NULL,
@@ -1234,6 +1376,27 @@ ALTER TABLE ONLY public.accounts ALTER COLUMN id SET DEFAULT nextval('public.acc
 
 
 --
+-- Name: active_storage_attachments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_attachments ALTER COLUMN id SET DEFAULT nextval('public.active_storage_attachments_id_seq'::regclass);
+
+
+--
+-- Name: active_storage_blobs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_blobs ALTER COLUMN id SET DEFAULT nextval('public.active_storage_blobs_id_seq'::regclass);
+
+
+--
+-- Name: active_storage_variant_records id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_variant_records ALTER COLUMN id SET DEFAULT nextval('public.active_storage_variant_records_id_seq'::regclass);
+
+
+--
 -- Name: capital_assets id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1259,6 +1422,13 @@ ALTER TABLE ONLY public.charges ALTER COLUMN id SET DEFAULT nextval('public.char
 --
 
 ALTER TABLE ONLY public.depreciation_entries ALTER COLUMN id SET DEFAULT nextval('public.depreciation_entries_id_seq'::regclass);
+
+
+--
+-- Name: document_attachments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_attachments ALTER COLUMN id SET DEFAULT nextval('public.document_attachments_id_seq'::regclass);
 
 
 --
@@ -1439,6 +1609,30 @@ ALTER TABLE ONLY public.accounts
 
 
 --
+-- Name: active_storage_attachments active_storage_attachments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_attachments
+    ADD CONSTRAINT active_storage_attachments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: active_storage_blobs active_storage_blobs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_blobs
+    ADD CONSTRAINT active_storage_blobs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: active_storage_variant_records active_storage_variant_records_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_variant_records
+    ADD CONSTRAINT active_storage_variant_records_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: ar_internal_metadata ar_internal_metadata_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1476,6 +1670,14 @@ ALTER TABLE ONLY public.charges
 
 ALTER TABLE ONLY public.depreciation_entries
     ADD CONSTRAINT depreciation_entries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: document_attachments document_attachments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_attachments
+    ADD CONSTRAINT document_attachments_pkey PRIMARY KEY (id);
 
 
 --
@@ -1785,6 +1987,34 @@ CREATE UNIQUE INDEX index_accounts_on_entity_id_and_key ON public.accounts USING
 
 
 --
+-- Name: index_active_storage_attachments_on_blob_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_active_storage_attachments_on_blob_id ON public.active_storage_attachments USING btree (blob_id);
+
+
+--
+-- Name: index_active_storage_attachments_uniqueness; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_active_storage_attachments_uniqueness ON public.active_storage_attachments USING btree (record_type, record_id, name, blob_id);
+
+
+--
+-- Name: index_active_storage_blobs_on_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_active_storage_blobs_on_key ON public.active_storage_blobs USING btree (key);
+
+
+--
+-- Name: index_active_storage_variant_records_uniqueness; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.active_storage_variant_records USING btree (blob_id, variation_digest);
+
+
+--
 -- Name: index_capital_assets_on_entity_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1943,6 +2173,27 @@ CREATE INDEX index_depreciation_entries_on_superseded_by_id ON public.depreciati
 --
 
 CREATE UNIQUE INDEX index_depreciation_entries_unique_active_per_year ON public.depreciation_entries USING btree (capital_asset_id, tax_year) WHERE (voided_at IS NULL);
+
+
+--
+-- Name: index_document_attachments_on_attachable; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_document_attachments_on_attachable ON public.document_attachments USING btree (attachable_type, attachable_id);
+
+
+--
+-- Name: index_document_attachments_on_entity_and_attachable; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_document_attachments_on_entity_and_attachable ON public.document_attachments USING btree (entity_id, attachable_type, attachable_id);
+
+
+--
+-- Name: index_document_attachments_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_document_attachments_on_entity_id ON public.document_attachments USING btree (entity_id);
 
 
 --
@@ -2750,6 +3001,14 @@ ALTER TABLE ONLY public.journal_entries
 
 
 --
+-- Name: document_attachments fk_rails_7332121c54; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_attachments
+    ADD CONSTRAINT fk_rails_7332121c54 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
+
+
+--
 -- Name: expense_lines fk_rails_744c0bedb5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2846,6 +3105,14 @@ ALTER TABLE ONLY public.memberships
 
 
 --
+-- Name: active_storage_variant_records fk_rails_993965df05; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_variant_records
+    ADD CONSTRAINT fk_rails_993965df05 FOREIGN KEY (blob_id) REFERENCES public.active_storage_blobs(id);
+
+
+--
 -- Name: depreciation_entries fk_rails_9db613890b; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2939,6 +3206,14 @@ ALTER TABLE ONLY public.imported_transactions
 
 ALTER TABLE ONLY public.expense_lines
     ADD CONSTRAINT fk_rails_c18d7c463d FOREIGN KEY (rentable_unit_id) REFERENCES public.rentable_units(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: active_storage_attachments fk_rails_c3b3935057; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.active_storage_attachments
+    ADD CONSTRAINT fk_rails_c3b3935057 FOREIGN KEY (blob_id) REFERENCES public.active_storage_blobs(id);
 
 
 --
@@ -3100,6 +3375,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000008'),
 ('20261219000007'),
 ('20261219000006'),
 ('20261219000005'),
