@@ -29,7 +29,16 @@
               (<%= @tax_profile.other_description %>)
             <% end %>
             &middot; Tax year <%= @year %>
+            <% if @tax_profile.fair_rental_days.present? || @tax_profile.personal_use_days.present? %>
+              &middot; Rental days: <%= @tax_profile.fair_rental_days || "—" %> &middot; Personal days: <%= @tax_profile.personal_use_days || "—" %>
+            <% end %>
+            <% if @tax_profile.qjv? %>
+              &middot; QJV
+            <% end %>
           </p>
+          <% if @tax_profile.mixed_use_warning? %>
+            <p class="text-xs text-amber-800 mt-1 mb-0">Mixed-use notice: personal use exceeds 14 days or 10% of fair rental days (IRC &sect;280A).</p>
+          <% end %>
         </div>
         <%= link_to "Edit profile", edit_property_tax_profile_path(@property, @tax_profile, year: @year), class: "yn-link text-sm whitespace-nowrap" %>
       </div>

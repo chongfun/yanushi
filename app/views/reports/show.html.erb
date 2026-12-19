@@ -34,7 +34,13 @@
       <% end %>
     </div>
 
-    <div class="shrink-0">
+    <div class="shrink-0 flex flex-wrap items-center gap-2">
+      <% if @statuses.any? && @needs_work_statuses.empty? && @pdf_available %>
+        <%= link_to "Download Portfolio Schedule E PDF",
+                    reports_schedule_e_pdf_path(year: @year),
+                    data: { turbo: false },
+                    class: "yn-btn yn-btn-primary yn-btn-sm" %>
+      <% end %>
       <% if current_entity.tax_year_closed?(@year) %>
         <details class="relative">
           <summary class="yn-btn yn-btn-secondary yn-btn-sm list-none cursor-pointer">Reopen period…</summary>

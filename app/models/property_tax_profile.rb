@@ -24,7 +24,10 @@ class PropertyTaxProfile < ApplicationRecord
                        uniqueness: { scope: :property_id }
   validates :schedule_e_property_type, presence: true
   validates :other_description, presence: true, if: :other?
+  validates :fair_rental_days, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 366 }, allow_nil: true
+  validates :personal_use_days, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 366 }, allow_nil: true
   validate :validate_other_description_blank_unless_other
+  validate :validate_days_within_year
   validate :validate_tax_year_not_closed
 
   before_save :prevent_mutation_if_tax_year_closed
@@ -70,7 +73,29 @@ class PropertyTaxProfile < ApplicationRecord
     property&.entity
   end
 
+  def days_in_tax_year
+    yr = tax_year.to_i
+    Date.gregorian_leap?(yr) ? 366 : 365
+  end
+
+  def mixed_use_warning?
+    personal = personal_use_days.to_i
+    rental = fair_rental_days.to_i
+    personal > 14 || (rental.positive? && personal > (rental * 0.1))
+  end
+
   private
+
+    def validate_days_within_year
+      return unless tax_year
+      return if fair_rental_days.nil? && personal_use_days.nil?
+
+      total_days = (fair_rental_days || 0) + (personal_use_days || 0)
+      max_days = days_in_tax_year
+      return if total_days <= max_days
+
+      errors.add(:personal_use_days, "plus fair rental days cannot exceed #{max_days} days in #{tax_year}")
+    end
 
     def validate_other_description_blank_unless_other
       return if other?
