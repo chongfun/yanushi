@@ -111,4 +111,20 @@ RSpec.describe ImportedTransactions::Parsers::ChaseStatement do
     expect(results.first.failure?).to be(true)
     expect(results.first.failure.error_message).to eq("Corrupted date resolver")
   end
+
+  it "parses debit withdrawal lines as outflows" do
+    pdf_text = <<~TEXT
+      March 18, 2026 through April 16, 2026
+      TRANSACTION DETAIL
+      04/05     Home Depot #1234                          -245.67        2,604.33
+    TEXT
+
+    results = parser.parse(pdf_text)
+    expect(results.size).to eq(1)
+    r = results.first.value!
+    expect(r.direction).to eq("outflow")
+    expect(r.amount_cents).to eq(24_567)
+    expect(r.occurred_on).to eq(Date.new(2026, 4, 5))
+    expect(r.vendor_name).to eq("Home Depot 1234")
+  end
 end

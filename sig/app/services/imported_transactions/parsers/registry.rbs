@@ -1,0 +1,41 @@
+module ImportedTransactions
+  module Parsers
+    class Ofx < Base
+      def parse: (String raw_content) -> Array[untyped]
+
+      private
+
+      def extract_tag: (String block, String tag) -> String?
+      def parse_signed_cents: (String text) -> Integer?
+      def parse_ofx_date: (String? raw) -> Date?
+      def map_payment_method: (String trn_type) -> String
+    end
+
+    class Csv < Base
+      DATE_HEADERS: Array[String]
+      DESCRIPTION_HEADERS: Array[String]
+      MEMO_HEADERS: Array[String]
+      AMOUNT_HEADERS: Array[String]
+      DEBIT_HEADERS: Array[String]
+      CREDIT_HEADERS: Array[String]
+      REFERENCE_HEADERS: Array[String]
+      TYPE_HEADERS: Array[String]
+
+      def parse: (String raw_content) -> Array[untyped]
+
+      private
+
+      def first_present: (Hash[String, String] row_hash, Array[String] keys) -> String?
+      def extract_direction_and_cents: (Hash[String, String] row_hash) -> [String?, Integer?]
+      def extract_date: (Hash[String, String] row_hash) -> Date?
+      def parse_signed_cents: (String text) -> Integer?
+      def infer_payment_method: (String? raw_type, String? raw_desc) -> String
+    end
+
+    class Registry
+      def self.parser_for: (String? document_type) -> Base?
+      def self.detect_pdf_type: (String? raw_text) -> String
+      def self.detect_source_format: (source_document: SourceDocument, filename: String?, bytes: String?) -> Symbol
+    end
+  end
+end

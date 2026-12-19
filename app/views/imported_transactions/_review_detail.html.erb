@@ -12,14 +12,17 @@
       <div class="flex items-start justify-between gap-4 mb-4">
         <div>
           <h2 class="text-base font-semibold m-0" id="review_detail_title" tabindex="-1">
-            <%= [transaction.payment_method&.titleize || "Imported payment", transaction.occurred_on&.strftime("%b %d, %Y")].compact.join(" · ") %>
+            <%= [transaction.payment_method&.titleize || "Imported transaction", transaction.occurred_on&.strftime("%b %d, %Y")].compact.join(" · ") %>
           </h2>
           <p class="text-sm text-stone-500 m-0 mt-0.5">
-            <%= [transaction.payer_name ? "“#{transaction.payer_name}”" : nil, transaction.source_document ? "from #{transaction.source_document.attachment_filename}" : nil].compact.join(" · ") %>
+            <%= [
+                  transaction.outflow? ? (transaction.vendor_name || transaction.description)&.then { |v| "“#{v}”" } : (transaction.payer_name ? "“#{transaction.payer_name}”" : nil),
+                  transaction.source_document ? "from #{transaction.source_document.attachment_filename}" : nil
+                ].compact.join(" · ") %>
           </p>
         </div>
-        <p class="text-xl font-semibold tabular-nums whitespace-nowrap m-0">
-          <%= format_money_cents(transaction.amount_cents) %>
+        <p class="text-xl font-semibold tabular-nums whitespace-nowrap m-0 <%= 'text-red-700' if transaction.outflow? %>">
+          <%= "-" if transaction.outflow? %><%= format_money_cents(transaction.amount_cents) %>
         </p>
       </div>
 
@@ -28,6 +31,9 @@
                  review_context: review_context,
                  parties: parties,
                  tenancies: tenancies,
+                 properties: local_assigns[:properties],
+                 rentable_units: local_assigns[:rentable_units],
+                 financial_accounts: local_assigns[:financial_accounts],
                  party_tenancies_map: party_tenancies_map,
                  tenancy_parties_map: tenancy_parties_map %>
     </div>

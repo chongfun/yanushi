@@ -1,4 +1,6 @@
 module ImportedTransactionsHelper
   def imported_transaction_alias_proposal: (ImportedTransaction transaction) -> String?
+  def imported_transaction_kind_options: (ImportedTransaction transaction) -> Array[[ String, String ]]
+  def imported_transaction_primary_label: (ImportedTransaction transaction) -> String
   def imported_transaction_source_description: (ImportedTransaction transaction) -> String
 end

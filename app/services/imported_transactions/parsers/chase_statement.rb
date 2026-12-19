@@ -58,6 +58,27 @@ module ImportedTransactions
               # surface possible_duplicates for reviewer confirmation.
               external_reference: nil
             )
+
+          # 3. Debit / Withdrawal outflow line (e.g. "04/05 Home Depot #123 -245.67 2,604.33")
+          elsif (debit_match = line.match(/^\s*(\d{2}\/\d{2})\s+(.+?)\s+-([\d,]+\.\d{2})\s+[\d,]+\.\d{2}\s*$/))
+            date_str, raw_desc, amount_str = debit_match[1].to_s, debit_match[2].to_s, debit_match[3].to_s
+            occurred_on = resolve_date(date_str, start_date, end_date)
+            cents = (BigDecimal(amount_str.delete(",")) * 100).to_i
+            vendor = clean_name(raw_desc)
+
+            results << IngestionResult.success(
+              document_type: "chase_statement",
+              direction: "outflow",
+              payment_method: "bank_transfer",
+              raw_text: line,
+              payer_name: nil,
+              payer_username: nil,
+              vendor_name: vendor,
+              description: vendor,
+              amount_cents: cents,
+              occurred_on: occurred_on,
+              external_reference: nil
+            )
           end
         end
 

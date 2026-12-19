@@ -3,12 +3,14 @@ class SourceDocumentsController < ApplicationController
 
   def new
     @source_document = current_entity.source_documents.build
+    @financial_accounts = current_entity.accounts.financial.active.order(:name)
   end
 
   def create
     result = SourceDocuments::UploadService.call(
       entity: current_entity,
-      pdf_param: params.dig(:source_document, :pdf_file)
+      pdf_param: params.dig(:source_document, :pdf_file),
+      payment_account_id: params.dig(:source_document, :payment_account_id)
     )
     if result.success?
       case result.value!.data[:upload_status]
@@ -38,10 +40,11 @@ class SourceDocumentsController < ApplicationController
   def download
     if @source_document.file.attached?
       bytes = @source_document.file.download
+      content_type = @source_document.attachment_content_type.in?(SourceDocument::SAFE_DOWNLOAD_CONTENT_TYPES) ? @source_document.attachment_content_type : "application/pdf"
       response.headers["X-Content-Type-Options"] = "nosniff"
       response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
       send_data bytes,
-                type: "application/pdf",
+                type: content_type,
                 disposition: "attachment",
                 filename: @source_document.attachment_filename
     else

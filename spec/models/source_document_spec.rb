@@ -16,6 +16,17 @@ RSpec.describe SourceDocument, type: :model do
       expect(build(:source_document, attachment_content_type: nil)).not_to be_valid
     end
 
+    it "validates optional payment_account belongs to entity and is financial" do
+      other_entity = create(:entity)
+      foreign_acct = create(:account, :operating_cash, entity: other_entity, name: "Other")
+      system_acct = user.accounts.find_by!(account_subtype: "system")
+      cash_acct = create(:account, :operating_cash, entity: user, name: "Operating")
+
+      expect(build(:source_document, entity: user, payment_account: cash_acct)).to be_valid
+      expect(build(:source_document, entity: user, payment_account: foreign_acct)).not_to be_valid
+      expect(build(:source_document, entity: user, payment_account: system_acct)).not_to be_valid
+    end
+
     it "rejects empty or oversized files" do
       empty_doc = build(:source_document, entity: user, attachment_file: nil)
       empty_doc.file.attach(io: StringIO.new(""), filename: "empty.pdf", content_type: "application/pdf")

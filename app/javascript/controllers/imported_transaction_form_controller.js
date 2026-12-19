@@ -8,7 +8,11 @@ export default class extends Controller {
     "confirmButton",
     "aliasContainer",
     "aliasLabel",
-    "proposedAliasInput"
+    "proposedAliasInput",
+    "partyTenancySection",
+    "expenseSection",
+    "transferSection",
+    "paymentMethodSection"
   ]
 
   static values = {
@@ -24,6 +28,8 @@ export default class extends Controller {
   }
 
   partyChanged() {
+    if (!this.hasPartySelectTarget || !this.hasTenancySelectTarget) return
+
     const selectedPartyId = this.partySelectTarget.value
     const currentTenancyId = this.tenancySelectTarget.value
 
@@ -38,6 +44,8 @@ export default class extends Controller {
   }
 
   tenancyChanged() {
+    if (!this.hasTenancySelectTarget || !this.hasPartySelectTarget) return
+
     const selectedTenancyId = this.tenancySelectTarget.value
     const currentPartyId = this.partySelectTarget.value
 
@@ -58,14 +66,39 @@ export default class extends Controller {
     if (!this.hasKindSelectTarget) return
     const kind = this.kindSelectTarget.value
 
+    if (this.hasPartyTenancySectionTarget) {
+      const showPartyTenancy = ["unknown", "tenant_receipt", "security_deposit", "security_deposit_received", "security_deposit_refunded"].includes(kind)
+      this.partyTenancySectionTarget.classList.toggle("hidden", !showPartyTenancy)
+    }
+
+    if (this.hasExpenseSectionTarget) {
+      this.expenseSectionTarget.classList.toggle("hidden", kind !== "expense")
+    }
+
+    if (this.hasTransferSectionTarget) {
+      this.transferSectionTarget.classList.toggle("hidden", kind !== "transfer")
+    }
+
+    if (this.hasPaymentMethodSectionTarget) {
+      this.paymentMethodSectionTarget.classList.toggle("hidden", kind === "ignored")
+    }
+
     // Presentation only: the label mirrors the chosen classification. The
     // button stays enabled so the server's validation (a 422 with the reason,
     // focused by inbox_focus) is the single rule, and no-JS behaves the same.
     if (this.hasConfirmButtonTarget) {
       if (kind === "unknown" || !kind) {
         this.confirmButtonTarget.textContent = "Choose classification"
-      } else if (kind === "security_deposit") {
+      } else if (kind === "security_deposit" || kind === "security_deposit_received") {
         this.confirmButtonTarget.textContent = "Confirm deposit"
+      } else if (kind === "security_deposit_refunded") {
+        this.confirmButtonTarget.textContent = "Confirm refund"
+      } else if (kind === "expense") {
+        this.confirmButtonTarget.textContent = "Confirm expense"
+      } else if (kind === "transfer") {
+        this.confirmButtonTarget.textContent = "Confirm transfer"
+      } else if (kind === "ignored") {
+        this.confirmButtonTarget.textContent = "Dismiss as ignored"
       } else {
         this.confirmButtonTarget.textContent = "Confirm receipt"
       }

@@ -251,5 +251,32 @@ RSpec.describe SourceDocuments::UploadService do
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unexpected_error)
     end
+
+    it "accepts CSV and OFX uploads with valid payment_account and rejects invalid payment_account or empty files" do
+      checking = create(:account, :operating_cash, entity: user, name: "Checking")
+      other_entity = create(:entity)
+      foreign_acct = create(:account, :operating_cash, entity: other_entity, name: "Foreign")
+
+      csv = StringIO.new("Date,Amount\n2026-04-01,-10.00\n")
+      csv.define_singleton_method(:original_filename) { "stmt.csv" }
+      res_bad_acct = described_class.call(entity: user, pdf_param: csv, payment_account_id: foreign_acct.id)
+      expect(res_bad_acct).to be_failure
+      expect(res_bad_acct.failure.code).to eq(:invalid_payment_account)
+
+      empty_file = StringIO.new("")
+      empty_file.define_singleton_method(:original_filename) { "empty.csv" }
+      expect(described_class.call(entity: user, pdf_param: empty_file).failure.code).to eq(:invalid_file_type)
+
+      res_csv = described_class.call(entity: user, pdf_param: csv, payment_account_id: checking.id)
+      expect(res_csv).to be_success
+      expect(res_csv.value!.data[:source_document].attachment_content_type).to eq("text/csv")
+      expect(res_csv.value!.data[:source_document].payment_account).to eq(checking)
+
+      ofx = StringIO.new("OFXHEADER:100\n<OFX><STMTTRN><TRNAMT>-10.00</STMTTRN></OFX>")
+      ofx.define_singleton_method(:original_filename) { "stmt.qfx" }
+      res_ofx = described_class.call(entity: user, pdf_param: ofx)
+      expect(res_ofx).to be_success
+      expect(res_ofx.value!.data[:source_document].attachment_content_type).to eq("application/x-ofx")
+    end
   end
 end
