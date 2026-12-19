@@ -22,7 +22,7 @@
 
       <div>
         <%= form.label :timezone, "Time zone", class: "yn-label" %>
-        <%= form.time_zone_select :timezone, ActiveSupport::TimeZone.us_zones, {}, { class: "yn-select" } %>
+        <%= form.select :timezone, settings_time_zone_options(@user.timezone), {}, { class: "yn-select" } %>
         <p class="mt-1 text-xs text-stone-500">Used for dashboard dates, rent charge generation, and imported statement timestamps.</p>
       </div>
 

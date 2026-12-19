@@ -17,6 +17,34 @@ RSpec.describe "Settings", type: :request do
       expect(response.body).to include("Settings")
       expect(response.body).to include("Time zone")
     end
+
+    it "preserves and selects an IANA time zone option" do
+      user.update!(timezone: "America/Los_Angeles")
+
+      get settings_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('<option selected="selected" value="America/Los_Angeles">')
+    end
+
+    it "preserves and selects an unmapped IANA time zone option" do
+      user.update!(timezone: "America/Boise")
+
+      get settings_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('<option selected="selected" value="America/Boise">')
+    end
+
+    it "selects a standard Rails time zone once without duplicating options" do
+      user.update!(timezone: "Pacific Time (US & Canada)")
+
+      get settings_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body.scan('value="Pacific Time (US &amp; Canada)"').size).to eq(1)
+      expect(response.body).to include('<option selected="selected" value="Pacific Time (US &amp; Canada)">')
+    end
   end
 
   describe "PATCH /settings" do
@@ -28,11 +56,12 @@ RSpec.describe "Settings", type: :request do
       expect(user.reload.timezone).to eq("Pacific Time (US & Canada)")
     end
 
-    it "returns unprocessable_content for an invalid timezone" do
+    it "returns unprocessable_content for an invalid timezone without rendering it as an option" do
       patch settings_path, params: { user: { timezone: "Invalid/Zone" } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("is not a recognized time zone")
+      expect(response.body).not_to include('value="Invalid/Zone"')
       expect(user.reload.timezone).to eq("UTC")
     end
   end
