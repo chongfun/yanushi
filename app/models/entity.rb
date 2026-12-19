@@ -44,7 +44,9 @@ class Entity < ApplicationRecord
   end
 
   def default_operating_account
-    accounts.find_by(key: "cash") || accounts.cash_accounts.active.order(:id).first
+    accounts.active.find_by(key: "cash") ||
+      accounts.active.where(account_subtype: "operating_cash").order(:id).first ||
+      accounts.cash_accounts.active.order(:id).first
   end
 
   def default_escrow_account

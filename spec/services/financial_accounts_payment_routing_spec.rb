@@ -208,4 +208,40 @@ RSpec.describe "Financial Accounts Payment Routing Edge Cases" do
       expect(refund_by_obj.value!.data[:transaction].payment_account).to eq(checking)
     end
   end
+
+  describe "Entity#default_operating_account when built-in cash is inactive" do
+    it "prefers an active operating_cash account over escrow_cash, falls back to escrow_cash, and confirms imported receipts" do
+      builtin_cash = entity.accounts.find_by!(key: "cash")
+      builtin_cash.update!(active: false)
+
+      escrow_first = create(:account, :escrow_cash, entity: entity, name: "Escrow First")
+      operating_second = create(:account, :operating_cash, entity: entity, name: "Operating Second")
+
+      expect(entity.default_operating_account).to eq(operating_second)
+
+      doc = create(:source_document, entity: entity, status: "success")
+      txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        transaction_kind: "tenant_receipt",
+        status: "matched",
+        matched_party: party,
+        matched_tenancy: tenancy,
+        amount_cents: 120_000,
+        occurred_on: Date.new(2026, 4, 1),
+        payment_method: "zelle",
+        external_reference: "FALLBACK-OP-1"
+      )
+
+      confirm_res = ImportedTransactions::ConfirmService.call(entity: entity, transaction: txn)
+      expect(confirm_res).to be_success
+      receipt = confirm_res.value!.data[:source]
+      expect(receipt.payment_account).to eq(operating_second)
+
+      operating_second.update!(active: false)
+      checking.update!(active: false)
+      expect(entity.default_operating_account).to eq(escrow_first)
+    end
+  end
 end

@@ -171,6 +171,7 @@ class ReceiptsController < ApplicationController
     @replacement_receipt = Receipt.new(
       tenancy: @receipt.tenancy,
       payer_party: @receipt.payer_party,
+      payment_account_id: @receipt.payment_account_id,
       amount_cents: @receipt.amount_cents,
       received_on: @receipt.received_on,
       payment_method: @receipt.payment_method,
@@ -207,6 +208,7 @@ class ReceiptsController < ApplicationController
     @replacement_receipt.payer_party = target_payer
 
     # Default omitted fields to current values for validation
+    @replacement_receipt.payment_account_id = @receipt.payment_account_id unless receipt_params.key?(:payment_account_id)
     @replacement_receipt.amount_cents = @receipt.amount_cents unless receipt_params.key?(:amount)
     @replacement_receipt.received_on = @receipt.received_on unless receipt_params.key?(:received_on)
     @replacement_receipt.payment_method = @receipt.payment_method unless receipt_params.key?(:payment_method)

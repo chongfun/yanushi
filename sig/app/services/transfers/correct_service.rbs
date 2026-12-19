@@ -42,7 +42,7 @@ module Transfers
     attr_reader raw_memo: untyped
     attr_reader raw_external_reference: untyped
 
-    def resolve_account: (Entity entity, Account? account_obj, (Integer | String)? account_id_val) -> Account?
+    def resolve_target_account: (Entity entity, untyped account_obj, (Integer | String)? account_id_val, Account fallback, String label) -> (Account | Dry::Monads::Result::Failure)
     def parse_date: (untyped val) -> Date?
     def resolve_amount_cents: () -> Integer?
     def identical_replacement?: (Transfer rep, Account f_acc, Account t_acc, Integer cents, Date date, String? memo_val, String? ref_val) -> bool

@@ -257,4 +257,136 @@ RSpec.describe "Financial Accounts and Transfers", type: :request do
       expect(response.body).to include("Transfer has already been voided")
     end
   end
+
+  describe "inactive original accounts in correction forms" do
+    it "preserves the inactive original account and rejects saving until replaced or reactivated across expense, receipt, deposit, and transfer corrections" do
+      replacement_cash = create(:account, :operating_cash, entity: entity, name: "Replacement Checking")
+      original_card = create(:account, :credit_card, entity: entity, name: "Closed Visa", last_four: "9999")
+      original_bank = create(:account, :operating_cash, entity: entity, name: "Closed Bank", last_four: "8888")
+
+      expense = Expenses::CreateService.call(
+        property: property,
+        expense_kind: "repairs",
+        paid_on: Date.new(2026, 3, 5),
+        amount: "120.00",
+        payment_account: original_card,
+        vendor_name: "Original Vendor"
+      ).value!.data[:expense]
+
+      receipt = Receipts::CreateService.call(
+        tenancy: tenancy,
+        payer_party: party,
+        received_on: Date.new(2026, 3, 6),
+        payment_method: "ach",
+        amount: "500.00",
+        payment_account: original_bank
+      ).value!.data[:receipt]
+
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 100_000)
+      deposit_txn = SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: deposit,
+        party: party,
+        occurred_on: Date.new(2026, 3, 7),
+        amount: "300.00",
+        payment_account: original_bank
+      ).value!.data[:transaction]
+
+      xfer = Transfers::CreateService.call(
+        entity: entity,
+        from_account: original_bank,
+        to_account: original_card,
+        amount: "200.00",
+        occurred_on: Date.new(2026, 3, 8)
+      ).value!.data[:transfer]
+
+      original_card.update!(active: false)
+      original_bank.update!(active: false)
+
+      # 1. Expense correction preserves inactive account and fails validation if unchanged
+      get correction_expense_path(expense)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(%(<option selected="selected" value="#{original_card.id}">#{ERB::Util.html_escape(original_card.select_label)}</option>))
+      expect(response.body).to include("Original account is inactive")
+
+      post correct_expense_path(expense), params: {
+        expense: { payment_account_id: original_card.id, vendor_name: "Updated Vendor" }
+      }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(expense.reload).not_to be_voided
+      expect(response.body).to include(%(<option selected="selected" value="#{original_card.id}">#{ERB::Util.html_escape(original_card.select_label)}</option>))
+
+      post correct_expense_path(expense), params: {
+        expense: { payment_account_id: replacement_cash.id, vendor_name: "Updated Vendor" }
+      }
+      expect(response).to redirect_to(expense_path(entity.expenses.order(:id).last!))
+
+      # 2. Receipt correction preserves inactive account and fails validation even if payment_account_id is omitted or unchanged
+      get correction_receipt_path(receipt)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(%(<option selected="selected" value="#{original_bank.id}">#{ERB::Util.html_escape(original_bank.select_label)}</option>))
+
+      post correct_receipt_path(receipt), params: {
+        receipt: { payment_account_id: original_bank.id, memo: "Updated memo" }
+      }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(receipt.reload).not_to be_voided
+      expect(response.body).to include(%(<option selected="selected" value="#{original_bank.id}">#{ERB::Util.html_escape(original_bank.select_label)}</option>))
+
+      post correct_receipt_path(receipt), params: { receipt: { memo: "Omitted account" } }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(receipt.reload).not_to be_voided
+
+      post correct_receipt_path(receipt), params: {
+        receipt: { payment_account_id: replacement_cash.id, memo: "Moved to replacement" }
+      }
+      expect(response).to redirect_to(receipt_path(entity.receipts.order(:id).last!))
+
+      # 3. Security deposit transaction correction preserves inactive account
+      get correction_security_deposit_transaction_path(deposit_txn)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(%(<option selected="selected" value="#{original_bank.id}">#{ERB::Util.html_escape(original_bank.select_label)}</option>))
+
+      post correct_security_deposit_transaction_path(deposit_txn), params: {
+        security_deposit_transaction: {
+          amount: "300.00",
+          occurred_on: "2026-03-07",
+          party_id: party.id,
+          payment_account_id: original_bank.id,
+          memo: "Updated deposit memo"
+        }
+      }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(deposit_txn.reload).not_to be_voided
+      expect(response.body).to include(%(<option selected="selected" value="#{original_bank.id}">#{ERB::Util.html_escape(original_bank.select_label)}</option>))
+
+      post correct_security_deposit_transaction_path(deposit_txn), params: {
+        security_deposit_transaction: {
+          amount: "300.00",
+          occurred_on: "2026-03-07",
+          party_id: party.id,
+          payment_account_id: replacement_cash.id,
+          memo: "Moved deposit account"
+        }
+      }
+      expect(response).to redirect_to(security_deposit_transaction_path(SecurityDepositTransaction.order(:id).last!))
+
+      # 4. Transfer correction preserves both inactive accounts and blocks saving until replaced
+      get correction_transfer_path(xfer)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(%(<option selected="selected" value="#{original_bank.id}">#{ERB::Util.html_escape(original_bank.select_label)}</option>))
+      expect(response.body).to include(%(<option selected="selected" value="#{original_card.id}">#{ERB::Util.html_escape(original_card.select_label)}</option>))
+      expect(response.body).to include("An original account on this transfer is inactive")
+
+      post correct_transfer_path(xfer), params: {
+        transfer: { from_account_id: original_bank.id, to_account_id: original_card.id, amount: "250.00" }
+      }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(xfer.reload).not_to be_voided
+
+      post correct_transfer_path(xfer), params: {
+        transfer: { from_account_id: entity.default_operating_account.id, to_account_id: replacement_cash.id, amount: "250.00" }
+      }
+      expect(response).to redirect_to(transfer_path(entity.transfers.order(:id).last!))
+    end
+  end
 end

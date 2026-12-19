@@ -53,6 +53,14 @@ class Account < ApplicationRecord
   normalizes :institution_name, with: ->(v) { v.to_s.strip.presence }
   normalizes :last_four, with: ->(v) { v.to_s.strip.presence }
 
+  def self.for_correction_select(base_scope, *included_accounts)
+    accounts = base_scope.to_a
+    included_accounts.compact.uniq(&:id).each do |account|
+      accounts << account unless accounts.any? { |a| a.id == account.id }
+    end
+    accounts
+  end
+
   def accounting_entity
     entity
   end
@@ -67,6 +75,10 @@ class Account < ApplicationRecord
 
   def display_label
     last_four.present? ? "#{name} (••••#{last_four})" : name
+  end
+
+  def select_label
+    active? ? display_label : "#{display_label} (Inactive)"
   end
 
   private

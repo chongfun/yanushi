@@ -173,6 +173,18 @@ RSpec.describe Account, type: :model do
       expect(user.accounts.payment_sources_for_expenses).not_to include(inactive_card, system_acct)
       expect(user.accounts.payment_sources_for_cash).to include(operating, escrow)
       expect(user.accounts.payment_sources_for_cash).not_to include(card, inactive_card)
+
+      expect(operating.select_label).to eq(operating.display_label)
+      expect(inactive_card.select_label).to eq("#{inactive_card.display_label} (Inactive)")
+
+      correction_list = described_class.for_correction_select(
+        user.accounts.payment_sources_for_expenses,
+        operating,
+        inactive_card,
+        nil
+      )
+      expect(correction_list.count { |a| a.id == operating.id }).to eq(1)
+      expect(correction_list.last).to eq(inactive_card)
     end
   end
 end

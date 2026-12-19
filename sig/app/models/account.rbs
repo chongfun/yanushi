@@ -4,10 +4,13 @@ class Account < ApplicationRecord
   FINANCIAL_SUBTYPES: Array[String]
   CASH_SUBTYPES: Array[String]
 
+  def self.for_correction_select: (ActiveRecord::Relation base_scope, *Account? included_accounts) -> Array[Account]
+
   def accounting_entity: () -> Entity?
   def financial?: () -> bool
   def cash_account?: () -> bool
   def display_label: () -> String
+  def select_label: () -> String
 
   private
 

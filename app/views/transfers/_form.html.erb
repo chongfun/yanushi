@@ -12,13 +12,13 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
       <%= form.label :from_account_id, "From account", class: "yn-label" %>
-      <%= form.collection_select :from_account_id, @financial_accounts, :id, :display_label,
+      <%= form.collection_select :from_account_id, @financial_accounts, :id, :select_label,
             { prompt: "Select source account" },
             { class: "yn-select", required: true } %>
     </div>
     <div>
       <%= form.label :to_account_id, "To account", class: "yn-label" %>
-      <%= form.collection_select :to_account_id, @financial_accounts, :id, :display_label,
+      <%= form.collection_select :to_account_id, @financial_accounts, :id, :select_label,
             { prompt: "Select destination account" },
             { class: "yn-select", required: true } %>
     </div>

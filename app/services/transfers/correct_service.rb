@@ -66,14 +66,11 @@ module Transfers
       end
 
       entity = transfer.entity
-      target_from = resolve_account(entity, from_account, from_account_id) || transfer.from_account
-      target_to = resolve_account(entity, to_account, to_account_id) || transfer.to_account
-      if (from_account.present? || from_account_id.present?) && target_from.entity_id != entity.id
-        return ServiceResult.failure(error: "Source account does not belong to entity", code: :ownership_mismatch)
-      end
-      if (to_account.present? || to_account_id.present?) && target_to.entity_id != entity.id
-        return ServiceResult.failure(error: "Destination account does not belong to entity", code: :ownership_mismatch)
-      end
+      target_from = resolve_target_account(entity, from_account, from_account_id, transfer.from_account, "Source")
+      return target_from if target_from.is_a?(Dry::Monads::Result::Failure)
+
+      target_to = resolve_target_account(entity, to_account, to_account_id, transfer.to_account, "Destination")
+      return target_to if target_to.is_a?(Dry::Monads::Result::Failure)
 
       target_date = occurred_on || transfer.occurred_on
       target_memo = raw_memo == :not_set ? transfer.memo : raw_memo.to_s.strip.presence
@@ -152,11 +149,22 @@ module Transfers
                   :raw_amount, :raw_amount_cents, :raw_occurred_on, :occurred_on,
                   :raw_memo, :raw_external_reference
 
-      def resolve_account(entity, account_obj, account_id_val)
-        return account_obj if account_obj.is_a?(Account)
-        return entity.accounts.find_by(id: account_id_val) if account_id_val.present?
+      def resolve_target_account(entity, account_obj, account_id_val, fallback, label)
+        if account_obj.present?
+          return ServiceResult.failure(error: "#{label} account was not found", code: :validation_error) unless account_obj.is_a?(Account)
+          return ServiceResult.failure(error: "#{label} account does not belong to entity", code: :ownership_mismatch) if account_obj.entity_id != entity.id
 
-        nil
+          return account_obj
+        end
+
+        if account_id_val.present?
+          account = entity.accounts.find_by(id: account_id_val)
+          return ServiceResult.failure(error: "#{label} account was not found", code: :validation_error) if account.nil?
+
+          return account
+        end
+
+        fallback
       end
 
       def parse_date(val)

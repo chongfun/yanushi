@@ -52,7 +52,7 @@ class TransfersController < ApplicationController
       memo: @transfer.memo,
       external_reference: @transfer.external_reference
     )
-    load_financial_accounts
+    load_financial_accounts(@transfer.from_account, @transfer.to_account)
   end
 
   def correct
@@ -76,7 +76,7 @@ class TransfersController < ApplicationController
     else
       @replacement_transfer = current_entity.transfers.new(transfer_params)
       @replacement_transfer.errors.add(:base, result.failure.error)
-      load_financial_accounts
+      load_financial_accounts(@transfer.from_account, @transfer.to_account)
       flash.now[:alert] = result.failure.error
       render :correction, status: :unprocessable_content
     end
@@ -98,8 +98,11 @@ class TransfersController < ApplicationController
       @transfer = current_entity.transfers.find(params.expect(:id))
     end
 
-    def load_financial_accounts
-      @financial_accounts = current_entity.accounts.payment_sources_for_expenses
+    def load_financial_accounts(*included_accounts)
+      @financial_accounts = Account.for_correction_select(
+        current_entity.accounts.payment_sources_for_expenses,
+        *included_accounts
+      )
     end
 
     def transfer_params

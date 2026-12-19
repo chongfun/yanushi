@@ -67,17 +67,42 @@ RSpec.describe Transfers::CorrectService, type: :service do
     other_acct = create(:account, :operating_cash, entity: other_entity)
     expect(described_class.call(transfer: fresh2, from_account: other_acct).failure.code).to eq(:ownership_mismatch)
     expect(described_class.call(transfer: fresh2, to_account: other_acct).failure.code).to eq(:ownership_mismatch)
+    expect(described_class.call(transfer: fresh2, from_account: "not_an_account").failure.code).to eq(:validation_error)
 
-    invalid_res = described_class.call(transfer: fresh2, from_account: operating, to_account: operating)
-    expect(invalid_res).to be_failure
+    missing_from = described_class.call(transfer: fresh2, from_account_id: 999_999)
+    expect(missing_from).to be_failure
+    expect(missing_from.failure.code).to eq(:validation_error)
+
+    missing_to = described_class.call(transfer: fresh2, to_account_id: 999_999)
+    expect(missing_to).to be_failure
+    expect(missing_to.failure.code).to eq(:validation_error)
+
+    foreign_from_id = described_class.call(transfer: fresh2, from_account_id: other_acct.id)
+    expect(foreign_from_id).to be_failure
+    expect(foreign_from_id.failure.code).to eq(:validation_error)
+
+    foreign_to_id = described_class.call(transfer: fresh2, to_account_id: other_acct.id)
+    expect(foreign_to_id).to be_failure
+    expect(foreign_to_id.failure.code).to eq(:validation_error)
     expect(fresh2.reload).not_to be_voided
+    expect(fresh2).not_to be_superseded
+
+    by_ids = described_class.call(transfer: fresh2, from_account_id: escrow.id, to_account_id: card.id, amount: "65.00")
+    expect(by_ids).to be_success
+    fresh3 = by_ids.value!.data[:replacement]
+    expect(fresh3.from_account).to eq(escrow)
+    expect(fresh3.to_account).to eq(card)
+
+    invalid_res = described_class.call(transfer: fresh3, from_account: operating, to_account: operating)
+    expect(invalid_res).to be_failure
+    expect(fresh3.reload).not_to be_voided
 
     # Idempotent vs conflicting superseded correction
-    ok_cor = described_class.call(transfer: fresh2, amount_cents: 12_500, external_reference: "REF-1")
+    ok_cor = described_class.call(transfer: fresh3, amount_cents: 12_500, external_reference: "REF-1")
     expect(ok_cor).to be_success
-    idem = described_class.call(transfer: fresh2.reload, amount_cents: 12_500, external_reference: "REF-1")
+    idem = described_class.call(transfer: fresh3.reload, amount_cents: 12_500, external_reference: "REF-1")
     expect(idem).to be_success
-    mismatch = described_class.call(transfer: fresh2.reload, amount_cents: 13_000)
+    mismatch = described_class.call(transfer: fresh3.reload, amount_cents: 13_000)
     expect(mismatch).to be_failure
     expect(mismatch.failure.code).to eq(:already_superseded)
 

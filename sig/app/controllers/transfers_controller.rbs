@@ -3,7 +3,7 @@ class TransfersController < ApplicationController
   @transfer: Transfer
   @replacement_transfer: Transfer
   @journal_entries: ActiveRecord::Relation
-  @financial_accounts: ActiveRecord::Relation
+  @financial_accounts: Array[Account]
 
   def index: () -> void
   def show: () -> void
@@ -16,6 +16,6 @@ class TransfersController < ApplicationController
   private
 
   def set_transfer: () -> void
-  def load_financial_accounts: () -> ActiveRecord::Relation
+  def load_financial_accounts: (*Account? included_accounts) -> Array[Account]
   def transfer_params: () -> ActionController::Parameters
 end

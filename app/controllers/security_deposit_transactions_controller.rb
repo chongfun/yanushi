@@ -12,7 +12,7 @@ class SecurityDepositTransactionsController < ApplicationController
     end
 
     @parties = current_entity.parties.order(:display_name)
-    @cash_accounts = current_entity.accounts.payment_sources_for_cash
+    @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
     @active_charges = load_active_charges
   end
 
@@ -33,7 +33,7 @@ class SecurityDepositTransactionsController < ApplicationController
       redirect_to security_deposit_transaction_path(replacement), notice: "Deposit transaction corrected successfully."
     else
       @parties = current_entity.parties.order(:display_name)
-      @cash_accounts = current_entity.accounts.payment_sources_for_cash
+      @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
       @active_charges = load_active_charges
       flash.now[:alert] = result.failure.error
       render :correction, status: :unprocessable_entity
