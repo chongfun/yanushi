@@ -1,18 +1,16 @@
 class EntityInboxChannel < ActionCable::Channel::Base
-  extend Turbo::Streams::Broadcasts, Turbo::Streams::StreamName
-  include Turbo::Streams::StreamName::ClassMethods
+  extend Turbo::Streams::Broadcasts
 
-  def self.inbox_stream_name(entity)
-    stream_name_from([ entity, :inbox ])
+  def self.broadcast_stream_to(entity, content:)
+    broadcast_to(entity, content)
   end
 
   def subscribed
     user = current_user
     entity = user&.entities&.find_by(id: params[:entity_id])
-    stream_name = verified_stream_name_from_params
 
-    if entity && stream_name.present? && stream_name == self.class.inbox_stream_name(entity)
-      stream_from stream_name
+    if entity
+      stream_for entity
     else
       reject
     end

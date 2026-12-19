@@ -13,6 +13,8 @@ RSpec.describe "Inbox", type: :request do
         get inbox_url
         expect(response).to be_successful
         expect(response.body).to include("Inbox")
+        expect(response.body).to include("<turbo-cable-stream-source channel=\"EntityInboxChannel\" data-entity-id=\"#{user.default_entity.id}\">")
+        expect(response.body).not_to include("signed-stream-name")
       end
     end
 

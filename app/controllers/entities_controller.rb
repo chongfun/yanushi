@@ -6,7 +6,7 @@ class EntitiesController < ApplicationController
   end
 
   def index
-    @memberships = authenticated_user.memberships.includes(:entity).order(:created_at, :id)
+    @memberships = authenticated_user.memberships.includes(:entity).ordered_default
   end
 
   def new
@@ -43,12 +43,6 @@ class EntitiesController < ApplicationController
     else
       render :edit, status: :unprocessable_content
     end
-  end
-
-  def switch
-    membership = authenticated_user.memberships.includes(:entity).find_by!(entity_id: params.expect(:id))
-    Current.session&.update!(current_entity: membership.entity)
-    redirect_to dashboard_path(entity_id: membership.entity.id), notice: "Switched to #{membership.entity.name}.", status: :see_other
   end
 
   private

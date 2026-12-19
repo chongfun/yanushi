@@ -27,7 +27,7 @@ module ImportedTransactions
 
       if res.success?
         EntityInboxChannel.broadcast_remove_to(
-          [ entity, :inbox ],
+          entity,
           target: "imported_transaction_#{transaction.id}"
         )
         ImportedTransactions::InboxBroadcastService.call(entity: entity)

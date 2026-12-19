@@ -9,7 +9,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       create(:imported_transaction, entity: user, source_document: doc, status: "unmatched")
 
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           review_count: 1,
@@ -24,7 +24,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
 
     it "broadcasts removal of deleted document row and cascaded transactions when deleted_document_id is provided" do
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           deleted_document_id: 42,
@@ -44,7 +44,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       doc = create(:source_document, entity: user, status: "success")
 
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           document: doc,
@@ -61,7 +61,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       doc = create(:source_document, entity: user, status: "failed", error_message: "Corrupted PDF")
 
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           document: doc,
@@ -78,7 +78,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       doc = create(:source_document, entity: user, status: "processing")
 
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           document: doc,
@@ -92,7 +92,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
 
     it "broadcasts badge and tab counts without document target when document is nil" do
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           document: nil,
@@ -110,7 +110,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       _remaining_doc = create(:source_document, entity: user, status: "processing")
 
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           document: doc,
@@ -127,7 +127,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       _failed_doc = create(:source_document, entity: user, status: "failed", error_message: "Parse error")
 
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           document: doc,
@@ -144,7 +144,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       txn = create(:imported_transaction, entity: user, source_document: doc, status: "matched", amount_cents: 100_000)
 
       expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
-        [ user, :inbox ],
+        user,
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
           updated_transaction: txn

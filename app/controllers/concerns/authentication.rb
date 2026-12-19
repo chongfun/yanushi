@@ -36,7 +36,11 @@ module Authentication
 
       scoped_entity_id = request.path_parameters[:entity_id]
       membership = if scoped_entity_id.present?
-        session.user.memberships.includes(:entity).find_by!(entity_id: scoped_entity_id)
+        session.user.memberships.includes(:entity).find_by!(entity_id: scoped_entity_id).tap do |resolved|
+          if request.get? && session.current_entity_id != resolved.entity_id
+            session.update_column(:current_entity_id, resolved.entity_id)
+          end
+        end
       else
         session.resolve_default_membership!
       end

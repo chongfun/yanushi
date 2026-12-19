@@ -1242,13 +1242,13 @@ RSpec.describe "Inbox", type: :system do
       newer_revision = user.default_entity.reload.inbox_revision
 
       EntityInboxChannel.broadcast_replace_to(
-        [ user.default_entity, :inbox ],
+        user.default_entity,
         target: "inbox_sync",
         partial: "imported_transactions/sync_target",
         locals: { revision: newer_revision, review_count: 2 }
       )
       EntityInboxChannel.broadcast_replace_to(
-        [ user.default_entity, :inbox ],
+        user.default_entity,
         target: "sidebar_inbox_badge",
         partial: "shared/inbox_badge",
         locals: { count: 2, id: "sidebar_inbox_badge", target_id: "sidebar_inbox_badge" }
@@ -1329,7 +1329,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Broadcast newer revision sync
       EntityInboxChannel.broadcast_replace_to(
-        [ user.default_entity, :inbox ],
+        user.default_entity,
         target: "inbox_sync",
         partial: "imported_transactions/sync_target",
         locals: { revision: newer_revision, review_count: 0 }

@@ -45,7 +45,13 @@ RSpec.describe "Sessions", type: :request do
 
   describe "DELETE /destroy" do
     it "signs out and redirects to new session path" do
-      sign_in_as(user)
+      session = sign_in_as(user)
+      remote_connections = double("remote_connections")
+      scoped = double("scoped_connections")
+      allow(ActionCable.server).to receive(:remote_connections).and_return(remote_connections)
+      expect(remote_connections).to receive(:where).with(current_user: user, current_session: session).and_return(scoped)
+      expect(scoped).to receive(:disconnect)
+
       delete session_path
       expect(response).to redirect_to(new_session_path)
       expect(cookies[:session_id]).to be_blank

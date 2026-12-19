@@ -60,11 +60,19 @@ RSpec.describe "Passwords", type: :request do
   end
 
   describe "PUT /update" do
-    it "resets password with matching password confirmation" do
+    it "resets password with matching password confirmation and disconnects existing sessions" do
+      active_session = create(:session, user: user)
+      remote_connections = double("remote_connections")
+      scoped = double("scoped_connections")
+      allow(ActionCable.server).to receive(:remote_connections).and_return(remote_connections)
+      expect(remote_connections).to receive(:where).with(current_user: user, current_session: active_session).and_return(scoped)
+      expect(scoped).to receive(:disconnect)
+
       token = user.password_reset_token
       expect {
         put password_path(token), params: { password: "newpassword", password_confirmation: "newpassword" }
       }.to change { user.reload.password_digest }
+       .and change { user.sessions.count }.to(0)
 
       expect(response).to redirect_to(new_session_path)
       follow_redirect!

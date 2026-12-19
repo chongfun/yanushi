@@ -39,11 +39,12 @@ RSpec.describe Membership, type: :model do
       user2 = create(:user)
       entity = user1.default_entity
       m2 = create(:membership, user: user2, entity: entity, role: "owner")
+      session2 = create(:session, user: user2)
 
       remote_connections = double("remote_connections")
       allow(ActionCable.server).to receive(:remote_connections).and_return(remote_connections)
       scoped = double("scoped_connections")
-      expect(remote_connections).to receive(:where).with(current_user: user2).and_return(scoped)
+      expect(remote_connections).to receive(:where).with(current_user: user2, current_session: session2).and_return(scoped)
       expect(scoped).to receive(:disconnect)
 
       expect {

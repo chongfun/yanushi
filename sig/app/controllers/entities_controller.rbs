@@ -9,7 +9,6 @@ class EntitiesController < ApplicationController
   def create: () -> void
   def edit: () -> void
   def update: () -> void
-  def switch: () -> void
 
   private
 

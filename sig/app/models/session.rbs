@@ -10,4 +10,5 @@ class Session < ApplicationRecord
   private
 
   def set_default_expiration: () -> void
+  def disconnect_cable_subscriptions: () -> void
 end

@@ -97,7 +97,6 @@ interface ::_RbsRailsPathHelpers
   def settings_path: (*untyped) -> ::String
   def new_session_path: (*untyped) -> ::String
   def session_path: (*untyped) -> ::String
-  def switch_entity_path: (*untyped) -> ::String
   def entities_path: (*untyped) -> ::String
   def new_entity_path: (*untyped) -> ::String
   def edit_entity_path: (*untyped) -> ::String
@@ -230,7 +229,6 @@ interface ::_RbsRailsPathHelpers
   def settings_url: (*untyped) -> ::String
   def new_session_url: (*untyped) -> ::String
   def session_url: (*untyped) -> ::String
-  def switch_entity_url: (*untyped) -> ::String
   def entities_url: (*untyped) -> ::String
   def new_entity_url: (*untyped) -> ::String
   def edit_entity_url: (*untyped) -> ::String

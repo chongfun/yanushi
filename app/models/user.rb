@@ -13,10 +13,7 @@ class User < ApplicationRecord
   after_create :provision_default_entity
 
   def default_entity
-    memberships.includes(:entity)
-               .order(Arel.sql("CASE role WHEN 'owner' THEN 0 ELSE 1 END, memberships.created_at ASC, memberships.id ASC"))
-               .first
-               &.entity
+    memberships.includes(:entity).ordered_default.first&.entity
   end
 
   private

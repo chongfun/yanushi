@@ -33,7 +33,7 @@ module ImportedTransactions
 
       Current.set(entity: entity) do
         EntityInboxChannel.broadcast_render_to(
-          [ entity, :inbox ],
+          entity,
           partial: "imported_transactions/inbox_broadcast",
           locals: {
             entity: entity,

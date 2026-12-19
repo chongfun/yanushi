@@ -8,6 +8,8 @@ class Membership < ApplicationRecord
   belongs_to :user
   belongs_to :entity
 
+  scope :ordered_default, -> { order(created_at: :asc, id: :asc) }
+
   validates :role, presence: true
   validates :user_id, uniqueness: { scope: :entity_id }
 
@@ -30,6 +32,8 @@ class Membership < ApplicationRecord
     end
 
     def disconnect_cable_subscriptions
-      ActionCable.server.remote_connections.where(current_user: user).disconnect
+      user.sessions.find_each do |session|
+        ActionCable.server.remote_connections.where(current_user: user, current_session: session).disconnect
+      end
     end
 end

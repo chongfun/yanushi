@@ -20,8 +20,8 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       second_membership = create(:membership, user: user, entity: second_entity, role: "owner")
       create(:membership, user: co_owner, entity: second_entity, role: "owner")
 
-      post switch_entity_path(second_entity)
-      expect(user.sessions.last.current_entity_id).to eq(second_entity.id)
+      get dashboard_path(entity_id: second_entity.id)
+      expect(user.sessions.last.reload.current_entity_id).to eq(second_entity.id)
 
       second_membership.destroy!
 
@@ -76,8 +76,8 @@ RSpec.describe "Entities and URL Scoping", type: :request do
     end
   end
 
-  describe "POST /entities/:id/switch and cross-entity isolation" do
-    it "switches the default entity and isolates portfolio data between entity URLs" do
+  describe "GET scoped entity routes and cross-entity isolation" do
+    it "persists the last-used entity on scoped GET and isolates portfolio data between entity URLs" do
       personal_prop = create(:property, entity: personal_entity, address: "100 Personal Way")
       llc = create(:entity, name: "Blue Ridge LLC", entity_type: "llc")
       create(:membership, user: user, entity: llc, role: "owner")
@@ -87,9 +87,16 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       expect(response.body).to include(personal_prop.address)
       expect(response.body).not_to include(llc_prop.address)
 
-      post switch_entity_path(llc)
+      get inbox_path(entity_id: llc.id)
+      expect(response).to have_http_status(:ok)
+      expect(user.sessions.last.reload.current_entity).to eq(llc)
+
+      get entities_path
+      expect(response.body).to include(llc.name)
+      expect(response.body).to include("Current")
+
+      get root_path
       expect(response).to redirect_to(dashboard_path(entity_id: llc.id))
-      expect(user.sessions.last.current_entity).to eq(llc)
 
       get portfolio_path(entity_id: llc.id)
       expect(response.body).to include(llc_prop.address)
@@ -101,16 +108,18 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       llc = create(:entity, name: "Tab Two LLC", entity_type: "llc")
       create(:membership, user: user, entity: llc, role: "owner")
 
-      # Tab 2 switches the session default entity to LLC
-      post switch_entity_path(llc)
+      # Tab 2 visits LLC, updating the session's last-used default entity to LLC
+      get dashboard_path(entity_id: llc.id)
       expect(user.sessions.last.reload.current_entity).to eq(llc)
 
       # Tab 1 submits forms scoped to /e/:personal_entity_id — creates still land in Personal
+      # and non-GET requests do not overwrite the session's last-used entity
       expect {
         post properties_path(entity_id: personal_entity.id),
              params: { property: { address: "101 Tab One Ave", asset_type: "single_family" } }
       }.to change { personal_entity.properties.count }.by(1)
        .and change { llc.properties.count }.by(0)
+      expect(user.sessions.last.reload.current_entity).to eq(llc)
 
       expect {
         post parties_path(entity_id: personal_entity.id),
@@ -135,11 +144,8 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "returns not_found when switching to or visiting an entity without membership" do
+    it "returns not_found when visiting an entity without membership" do
       stranger_entity = create(:entity, name: "Stranger LLC")
-
-      post switch_entity_path(stranger_entity)
-      expect(response).to have_http_status(:not_found)
 
       get portfolio_path(entity_id: stranger_entity.id)
       expect(response).to have_http_status(:not_found)

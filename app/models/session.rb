@@ -7,6 +7,7 @@ class Session < ApplicationRecord
   belongs_to :current_entity, class_name: "Entity", optional: true
 
   before_validation :set_default_expiration, on: :create
+  after_destroy_commit :disconnect_cable_subscriptions
 
   def resolve_default_membership!
     membership = if current_entity_id.present?
@@ -14,9 +15,7 @@ class Session < ApplicationRecord
     end
 
     unless membership
-      membership = user.memberships.includes(:entity)
-                       .order(Arel.sql("CASE role WHEN 'owner' THEN 0 ELSE 1 END, memberships.created_at ASC, memberships.id ASC"))
-                       .first
+      membership = user.memberships.includes(:entity).ordered_default.first
       if membership
         update_column(:current_entity_id, membership.entity_id) if current_entity_id != membership.entity_id
       elsif current_entity_id.present?
@@ -48,5 +47,9 @@ class Session < ApplicationRecord
       self.expires_at ||= (now + ABSOLUTE_TTL).in_time_zone
       self.last_active_at ||= now.in_time_zone
       self.current_entity ||= user&.default_entity
+    end
+
+    def disconnect_cable_subscriptions
+      ActionCable.server.remote_connections.where(current_user: user, current_session: self).disconnect
     end
 end

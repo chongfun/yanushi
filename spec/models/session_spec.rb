@@ -104,4 +104,17 @@ RSpec.describe Session, type: :model do
       expect(session.reload.current_entity_id).to be_nil
     end
   end
+
+  describe "ActionCable disconnect on destroy" do
+    it "disconnects remote ActionCable connections identified by the destroyed session" do
+      session = create(:session)
+      remote_connections = double("remote_connections")
+      scoped = double("scoped_connections")
+      allow(ActionCable.server).to receive(:remote_connections).and_return(remote_connections)
+      expect(remote_connections).to receive(:where).with(current_user: session.user, current_session: session).and_return(scoped)
+      expect(scoped).to receive(:disconnect)
+
+      expect { session.destroy! }.to change(Session, :count).by(-1)
+    end
+  end
 end

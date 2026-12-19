@@ -1,6 +1,6 @@
 module ApplicationCable
   class Connection < ActionCable::Connection::Base
-    identified_by :current_user
+    identified_by :current_user, :current_session
 
     def connect
       set_current_user || reject_unauthorized_connection
@@ -20,6 +20,7 @@ module ApplicationCable
         end
 
         session.touch_activity!
+        self.current_session = session
         self.current_user = session.user
       end
   end
