@@ -1,5 +1,7 @@
 module Receipts
   class CorrectService
+    include Accounting::LifecycleSupport
+
     def self.call(
       receipt:,
       tenancy: nil,
@@ -138,18 +140,18 @@ module Receipts
           raise ActiveRecord::Rollback
         end
 
-        reverse_result = Accounting::ReverseEntryService.call(
+        _, reverse_failure = reverse_entry!(
           journal_entry: journal_entry,
           occurred_on: receipt.received_on,
           description: "Corrected by replacement receipt"
         )
 
-        unless reverse_result.success?
-          failure_result = reverse_result
+        if reverse_failure
+          failure_result = reverse_failure
           raise ActiveRecord::Rollback
         end
 
-        receipt.update_columns(voided_at: Time.current)
+        receipt.mark_voided!
 
         create_result = Receipts::CreateService.call(
           tenancy: target_tenancy,
@@ -168,7 +170,7 @@ module Receipts
         end
 
         created = create_result.value!.data[:receipt]
-        receipt.update_columns(superseded_by_id: created.id)
+        receipt.mark_superseded!(created)
         replacement_receipt = created
       end
 

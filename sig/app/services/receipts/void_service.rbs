@@ -1,5 +1,7 @@
 module Receipts
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call: (receipt: Receipt, ?reason: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
 
     def initialize: (receipt: Receipt, ?reason: String?) -> void

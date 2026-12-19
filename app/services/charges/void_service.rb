@@ -1,5 +1,7 @@
 module Charges
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call(charge:, occurred_on: nil, reason: nil)
       new(charge: charge, occurred_on: occurred_on, reason: reason).call
     end
@@ -83,19 +85,18 @@ module Charges
           end
         end
 
-        reverse_result = Accounting::ReverseEntryService.call(
+        reversal_entry, reverse_failure = reverse_entry!(
           journal_entry: journal_entry,
           occurred_on: effective_occurred_on,
           description: description
         )
 
-        unless reverse_result.success?
-          failure_result = reverse_result
+        if reverse_failure
+          failure_result = reverse_failure
           raise ActiveRecord::Rollback
         end
 
-        reversal_entry = reverse_result.value!.data[:journal_entry]
-        charge.update_columns(voided_at: Time.current)
+        charge.mark_voided!
       end
 
       if (f = failure_result)

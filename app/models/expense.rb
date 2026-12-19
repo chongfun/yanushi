@@ -1,5 +1,6 @@
 class Expense < ApplicationRecord
   include HasMoneyAttribute
+  include LedgerPostable
 
   EXPENSE_KINDS = %w[
     advertising
@@ -60,44 +61,16 @@ class Expense < ApplicationRecord
   validate :validate_lines_present_and_match_total
   validate :validate_payment_account_for_expense
   validate :validate_superseded_by_same_entity
-  validate :prevent_mutation_after_posting, on: :update
-  before_destroy :prevent_destroy_if_posted, prepend: true
 
-  scope :active, -> { where(voided_at: nil) }
-  scope :voided, -> { where.not(voided_at: nil) }
-  scope :posted, -> { where.not(posted_at: nil) }
+  ledger_postable immutable_attributes: IMMUTABLE_POSTED_ATTRIBUTES,
+                  correctable: true,
+                  service_namespace: "Expenses",
+                  label: "expense",
+                  destroy_message: "Cannot delete a posted expense. Void the expense instead."
 
   attr_accessor :force_split_mode
 
   money_attribute :amount, zero_as_nil: true
-
-  def posted?
-    posted_at.present?
-  end
-
-  def voided?
-    voided_at.present?
-  end
-
-  def active?
-    voided_at.nil?
-  end
-
-  def superseded?
-    superseded_by_id.present?
-  end
-
-  def lifecycle_status
-    if superseded?
-      :superseded
-    elsif voided?
-      :voided
-    elsif posted?
-      :posted
-    else
-      :draft
-    end
-  end
 
   def reimbursable_cents
     lines = expense_lines.reject(&:marked_for_destruction?)
@@ -361,35 +334,6 @@ class Expense < ApplicationRecord
 
       if superseded.accounting_entity != accounting_entity
         errors.add(:superseded_by, "must belong to the same entity")
-      end
-    end
-
-    def prevent_mutation_after_posting
-      if will_save_change_to_attribute?(:voided_at)
-        errors.add(:voided_at, "cannot be modified directly; use Expenses::VoidService")
-      end
-
-      return unless posted_at_was.present?
-
-      if will_save_change_to_attribute?(:posted_at)
-        errors.add(:posted_at, "cannot be modified once posted")
-      end
-
-      if will_save_change_to_attribute?(:superseded_by_id)
-        errors.add(:superseded_by_id, "cannot be modified directly")
-      end
-
-      IMMUTABLE_POSTED_ATTRIBUTES.each do |attr|
-        if will_save_change_to_attribute?(attr)
-          errors.add(attr.to_sym, "cannot be modified after expense is posted")
-        end
-      end
-    end
-
-    def prevent_destroy_if_posted
-      if posted? || journal_entries.exists?
-        errors.add(:base, "Cannot delete a posted expense. Void the expense instead.")
-        throw(:abort)
       end
     end
 

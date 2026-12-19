@@ -92,18 +92,22 @@ FactoryBot.define do
     sequence(:external_reference) { |n| "REC#{n}" }
 
     trait :posted do
-      posted_at { Time.current }
+      after(:create) { |receipt| receipt.mark_posted! }
     end
 
     trait :voided do
-      posted_at { 1.day.ago }
-      voided_at { Time.current }
+      after(:create) do |receipt|
+        receipt.mark_posted!(1.day.ago)
+        receipt.mark_voided!
+      end
     end
 
     trait :superseded do
-      posted_at { 1.day.ago }
-      voided_at { Time.current }
-      superseded_by { association :receipt, tenancy: tenancy, entity: entity, payer_party: payer_party }
+      after(:create) do |receipt|
+        replacement = create(:receipt, :posted, tenancy: receipt.tenancy, entity: receipt.entity, payer_party: receipt.payer_party)
+        receipt.mark_posted!(1.day.ago)
+        receipt.mark_superseded!(replacement)
+      end
     end
   end
 
@@ -125,18 +129,22 @@ FactoryBot.define do
     end
 
     trait :posted do
-      posted_at { Time.current }
+      after(:create) { |expense| expense.mark_posted! }
     end
 
     trait :voided do
-      posted_at { 1.day.ago }
-      voided_at { Time.current }
+      after(:create) do |expense|
+        expense.mark_posted!(1.day.ago)
+        expense.mark_voided!
+      end
     end
 
     trait :superseded do
-      posted_at { 1.day.ago }
-      voided_at { Time.current }
-      superseded_by { association :expense, property: property }
+      after(:create) do |expense|
+        replacement = create(:expense, :posted, property: expense.property)
+        expense.mark_posted!(1.day.ago)
+        expense.mark_superseded!(replacement)
+      end
     end
   end
 
@@ -384,11 +392,14 @@ FactoryBot.define do
     end
 
     trait :voided_charge do
-      voided_at { Time.current }
+      after(:create) do |charge|
+        charge.mark_posted!(1.day.ago)
+        charge.mark_voided!
+      end
     end
 
     trait :posted do
-      posted_at { Time.current }
+      after(:create) { |charge| charge.mark_posted! }
     end
   end
 

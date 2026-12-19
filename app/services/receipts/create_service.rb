@@ -120,7 +120,7 @@ module Receipts
           end
 
           journal_entry = post_result.value!.data[:journal_entry]
-          receipt.update_columns(posted_at: journal_entry.posted_at)
+          receipt.mark_posted!(journal_entry.posted_at)
 
           created_receipt = receipt
           created_entry = journal_entry

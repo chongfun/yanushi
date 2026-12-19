@@ -1,5 +1,7 @@
 module SecurityDepositTransactions
   class CorrectService
+    include Accounting::LifecycleSupport
+
     def self.call: (
       transaction: SecurityDepositTransaction,
       ?amount: untyped,

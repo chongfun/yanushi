@@ -155,7 +155,7 @@ module Expenses
         if post_result.success?
           entry = post_result.value!.data[:journal_entry] # : JournalEntry
           journal_entry = entry
-          expense.update_columns(posted_at: entry.posted_at)
+          expense.mark_posted!(entry.posted_at)
           posted_expense = expense
         else
           raise ActiveRecord::Rollback, post_result.failure.error

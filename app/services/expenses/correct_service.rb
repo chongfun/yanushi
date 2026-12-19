@@ -246,16 +246,10 @@ module Expenses
           end
 
           new_reimb = new_reimb_res.value!.data[:charge]
-          reimb.update_columns(
-            voided_at: Time.current,
-            superseded_by_id: new_reimb.id
-          )
+          reimb.mark_superseded!(new_reimb)
         end
 
-        expense.update_columns(
-          voided_at: Time.current,
-          superseded_by_id: replacement.id
-        )
+        expense.mark_superseded!(replacement)
 
         success({
           original: expense,

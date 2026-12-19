@@ -1,5 +1,7 @@
 module SecurityDepositTransactions
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call(transaction:, reason: nil)
       new(transaction: transaction, reason: reason).call
     end
@@ -69,19 +71,18 @@ module SecurityDepositTransactions
           raise ActiveRecord::Rollback
         end
 
-        reverse_result = Accounting::ReverseEntryService.call(
+        reversal_entry, reverse_failure = reverse_entry!(
           journal_entry: journal_entry,
           occurred_on: transaction.occurred_on,
           description: description
         )
 
-        unless reverse_result.success?
-          failure_result = reverse_result
+        if reverse_failure
+          failure_result = reverse_failure
           raise ActiveRecord::Rollback
         end
 
-        reversal_entry = reverse_result.value!.data[:journal_entry]
-        transaction.update_columns(voided_at: Time.current)
+        transaction.mark_voided!
       end
 
       if (s = success_result)

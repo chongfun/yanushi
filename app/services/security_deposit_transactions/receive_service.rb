@@ -101,7 +101,7 @@ module SecurityDepositTransactions
           raise ActiveRecord::Rollback
         end
 
-        txn.update_columns(posted_at: Time.current)
+        txn.mark_posted!
         created_txn = txn
         journal_entry = post_res.value!.data[:journal_entry]
       end

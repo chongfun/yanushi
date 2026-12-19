@@ -1,11 +1,10 @@
 class Receipt < ApplicationRecord
   include HasMoneyAttribute
   extend HasMoneyAttribute::ClassMethods
+  include LedgerPostable
+  extend LedgerPostable::ClassMethods
 
-  def posted?: () -> bool
-  def voided?: () -> bool
-  def superseded?: () -> bool
-  def active?: () -> bool
+  IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
 
   attr_accessor raw_amount: String?
   def amount: () -> BigDecimal?
@@ -21,8 +20,6 @@ class Receipt < ApplicationRecord
   def payer_party_matches_entity: () -> void
   def superseded_by_same_entity: () -> void
   def validate_amount_format: () -> void
-  def prevent_mutation_after_posting: () -> void
-  def prevent_destroy: () -> void
   def assign_default_payment_account: () -> void
   def payment_account_valid_for_receipt: () -> void
 end

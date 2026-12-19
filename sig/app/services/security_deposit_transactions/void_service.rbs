@@ -1,5 +1,7 @@
 module SecurityDepositTransactions
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call: (transaction: SecurityDepositTransaction, ?reason: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
     def initialize: (transaction: SecurityDepositTransaction, ?reason: String?) -> void
     def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)

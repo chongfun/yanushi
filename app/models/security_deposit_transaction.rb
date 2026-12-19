@@ -1,5 +1,18 @@
 class SecurityDepositTransaction < ApplicationRecord
   include HasMoneyAttribute
+  include LedgerPostable
+
+  IMMUTABLE_POSTED_ATTRIBUTES = %w[
+    security_deposit_id
+    transaction_kind
+    amount_cents
+    occurred_on
+    party_id
+    charge_id
+    payment_account_id
+    external_reference
+    memo
+  ].freeze
 
   KINDS = %w[received refunded applied].freeze
 
@@ -27,33 +40,14 @@ class SecurityDepositTransaction < ApplicationRecord
   validate :validate_occurred_on_not_in_future
   validate :validate_kind_requirements
   validate :validate_ownership_and_tenancy
-  validate :prevent_direct_lifecycle_assignment
-  validate :validate_immutability_when_posted, on: :update
 
-  before_destroy :prevent_destroy_if_posted
-
-  scope :active, -> { where(voided_at: nil) }
-  scope :posted, -> { where.not(posted_at: nil) }
-  scope :voided, -> { where.not(voided_at: nil) }
-  scope :superseded, -> { where.not(superseded_by_id: nil) }
+  ledger_postable immutable_attributes: IMMUTABLE_POSTED_ATTRIBUTES,
+                  correctable: true,
+                  service_namespace: "SecurityDepositTransactions",
+                  label: "transaction",
+                  destroy_message: "Posted transactions cannot be deleted"
 
   money_attribute :amount, nil_default: 0.0
-
-  def posted?
-    posted_at.present?
-  end
-
-  def voided?
-    voided_at.present?
-  end
-
-  def superseded?
-    superseded_by_id.present?
-  end
-
-  def active?
-    posted? && !voided?
-  end
 
   def tenancy
     security_deposit&.tenancy
@@ -118,52 +112,6 @@ class SecurityDepositTransaction < ApplicationRecord
         if applied? && occurred_on.present? && c.charge_date.present? && occurred_on < c.charge_date
           errors.add(:occurred_on, "cannot precede the charge being settled (#{c.charge_date})")
         end
-      end
-    end
-
-    def prevent_direct_lifecycle_assignment
-      if new_record?
-        if posted_at.present?
-          errors.add(:posted_at, "cannot be modified directly; posting is managed by the accounting service")
-        end
-        if voided_at.present?
-          errors.add(:voided_at, "cannot be modified directly; use SecurityDepositTransactions::VoidService or SecurityDepositTransactions::CorrectService")
-        end
-        if superseded_by_id.present?
-          errors.add(:superseded_by_id, "cannot be modified directly; use SecurityDepositTransactions::CorrectService")
-        end
-      else
-        if will_save_change_to_voided_at?
-          errors.add(:voided_at, "cannot be modified directly; use SecurityDepositTransactions::VoidService or SecurityDepositTransactions::CorrectService")
-        end
-        if will_save_change_to_superseded_by_id?
-          errors.add(:superseded_by_id, "cannot be modified directly; use SecurityDepositTransactions::CorrectService")
-        end
-        if will_save_change_to_posted_at?
-          errors.add(:posted_at, "cannot be modified directly; posting is managed by the accounting service")
-        end
-      end
-    end
-
-    def validate_immutability_when_posted
-      return unless posted_at_was.present?
-
-      immutable_fields = %w[
-        security_deposit_id transaction_kind amount_cents occurred_on
-        party_id charge_id payment_account_id external_reference memo
-      ]
-
-      immutable_fields.each do |field|
-        if will_save_change_to_attribute?(field)
-          errors.add(field.to_sym, "cannot be changed after transaction is posted")
-        end
-      end
-    end
-
-    def prevent_destroy_if_posted
-      if posted?
-        errors.add(:base, "Posted transactions cannot be deleted")
-        throw :abort
       end
     end
 

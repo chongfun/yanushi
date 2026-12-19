@@ -136,6 +136,19 @@ RSpec.describe SecurityDepositTransaction, type: :model do
     end
   end
 
+  it_behaves_like "a ledger postable record", service_namespace: "SecurityDepositTransactions", correctable: true do
+    def build_draft(**attrs)
+      build(:security_deposit_transaction, :received, {
+        security_deposit: security_deposit,
+        party: party
+      }.merge(attrs))
+    end
+
+    def immutable_update_attributes
+      { amount_cents: 150_000 }
+    end
+  end
+
   describe "immutability and deletion restrictions" do
     let!(:posted_txn) do
       create(:security_deposit_transaction, :received, :posted, security_deposit: security_deposit, party: party, amount_cents: 100_000)
@@ -151,25 +164,25 @@ RSpec.describe SecurityDepositTransaction, type: :model do
 
     it "cannot modify financial attributes once posted" do
       expect(posted_txn.update(amount_cents: 150_000)).to be false
-      expect(posted_txn.errors[:amount_cents]).to include("cannot be changed after transaction is posted")
+      expect(posted_txn.errors[:amount_cents]).to include("cannot be modified after transaction is posted")
 
       expect(posted_txn.update(occurred_on: 2.days.ago.to_date)).to be false
-      expect(posted_txn.errors[:occurred_on]).to include("cannot be changed after transaction is posted")
+      expect(posted_txn.errors[:occurred_on]).to include("cannot be modified after transaction is posted")
 
       expect(posted_txn.update(party: create(:party, entity: user))).to be false
-      expect(posted_txn.errors[:party_id]).to include("cannot be changed after transaction is posted")
+      expect(posted_txn.errors[:party_id]).to include("cannot be modified after transaction is posted")
 
       expect(posted_txn.update(memo: "New memo")).to be false
-      expect(posted_txn.errors[:memo]).to include("cannot be changed after transaction is posted")
+      expect(posted_txn.errors[:memo]).to include("cannot be modified after transaction is posted")
 
       expect(posted_txn.update(external_reference: "REF123")).to be false
-      expect(posted_txn.errors[:external_reference]).to include("cannot be changed after transaction is posted")
+      expect(posted_txn.errors[:external_reference]).to include("cannot be modified after transaction is posted")
     end
 
     it "cannot directly set voided_at, superseded_by_id, or posted_at on initial creation" do
       txn_posted = build(:security_deposit_transaction, :received, security_deposit: security_deposit, party: party, posted_at: Time.current)
       expect(txn_posted).not_to be_valid
-      expect(txn_posted.errors[:posted_at]).to include("cannot be modified directly; posting is managed by the accounting service")
+      expect(txn_posted.errors[:posted_at]).to include("cannot be modified directly; posting is managed by SecurityDepositTransactions::CreateService")
 
       txn_voided = build(:security_deposit_transaction, :received, security_deposit: security_deposit, party: party, voided_at: Time.current)
       expect(txn_voided).not_to be_valid
@@ -189,11 +202,11 @@ RSpec.describe SecurityDepositTransaction, type: :model do
       expect(posted_txn.errors[:superseded_by_id]).to include("cannot be modified directly; use SecurityDepositTransactions::CorrectService")
 
       expect(posted_txn.update(posted_at: 1.day.from_now)).to be false
-      expect(posted_txn.errors[:posted_at]).to include("cannot be modified directly; posting is managed by the accounting service")
+      expect(posted_txn.errors[:posted_at]).to include("cannot be modified directly; posting is managed by SecurityDepositTransactions::CreateService")
 
       unposted = create(:security_deposit_transaction, :received, security_deposit: security_deposit, party: party, posted_at: nil)
       expect(unposted.update(posted_at: Time.current)).to be false
-      expect(unposted.errors[:posted_at]).to include("cannot be modified directly; posting is managed by the accounting service")
+      expect(unposted.errors[:posted_at]).to include("cannot be modified directly; posting is managed by SecurityDepositTransactions::CreateService")
     end
 
     it "rejects applied transaction dated before the charge date" do

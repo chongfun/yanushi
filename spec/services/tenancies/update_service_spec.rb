@@ -165,15 +165,14 @@ RSpec.describe Tenancies::UpdateService do
 
     context "when new termination date is before live rent charges end date" do
       before do
-        create(:charge, :rent_charge,
+        create(:charge, :rent_charge, :posted,
           tenancy: tenancy,
           rent_term: term,
           amount_cents: 150_000,
           charge_date: Date.new(2025, 8, 1),
           due_on: Date.new(2025, 8, 1),
           service_period_start: Date.new(2025, 8, 1),
-          service_period_end: Date.new(2025, 8, 31),
-          posted_at: Time.current
+          service_period_end: Date.new(2025, 8, 31)
         )
       end
 

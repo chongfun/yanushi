@@ -1,5 +1,7 @@
 module Expenses
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call(expense:, entity: nil)
       new(expense: expense, entity: entity).call
     end
@@ -30,17 +32,11 @@ module Expenses
 
         entry = expense.journal_entries.find_by(event_type: "expense_posted")
         if entry
-          reversal_result = Accounting::ReverseEntryService.call(
-            journal_entry: entry,
-            occurred_on: expense.paid_on
-          )
-
-          unless reversal_result.success?
-            return reversal_result
-          end
+          _, reversal_failure = reverse_entry!(journal_entry: entry, occurred_on: expense.paid_on)
+          return reversal_failure if reversal_failure
         end
 
-        expense.update_columns(voided_at: Time.current)
+        expense.mark_voided!
         success(expense)
       end
     end

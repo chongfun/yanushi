@@ -1,5 +1,7 @@
 module SecurityDepositTransactions
   class CorrectService
+    include Accounting::LifecycleSupport
+
     def self.call(
       transaction:,
       amount: :not_set,
@@ -279,16 +281,15 @@ module SecurityDepositTransactions
           raise ActiveRecord::Rollback
         end
 
-        rev_res = Accounting::ReverseEntryService.call(
+        reversal, rev_failure = reverse_entry!(
           journal_entry: journal_entry,
           occurred_on: transaction.occurred_on,
           description: "Correction of deposit transaction ##{transaction.id}"
         )
-        unless rev_res.success?
-          failure_result = rev_res
+        if rev_failure
+          failure_result = rev_failure
           raise ActiveRecord::Rollback
         end
-        reversal = rev_res.value!.data[:journal_entry]
 
         # 5. Create replacement transaction
         replacement = SecurityDepositTransaction.new(
@@ -314,11 +315,8 @@ module SecurityDepositTransactions
           raise ActiveRecord::Rollback
         end
 
-        replacement.update_columns(posted_at: Time.current)
-        transaction.update_columns(
-          voided_at: Time.current,
-          superseded_by_id: replacement.id
-        )
+        replacement.mark_posted!
+        transaction.mark_superseded!(replacement)
 
         success_result = ServiceResult.success(original: transaction, replacement: replacement, reversal: reversal)
       end
