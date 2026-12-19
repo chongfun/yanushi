@@ -11,6 +11,6 @@ class PropertyTaxReviewResolution < ApplicationRecord
   def posting_belongs_to_property?: (Posting?, Property?) -> bool
   def validate_treatment_compatibility: () -> void
   def validate_period_not_closed: () -> void
-  def prevent_destroy_if_period_closed: () -> void
-  def period_locked_for_resolution?: () -> bool
+  def prevent_mutation_if_period_closed: () -> void
+  def period_locked_for_resolution?: (?Entity? entity) -> bool
 end

@@ -57,7 +57,10 @@ module Accounting
             return verify_idempotency(existing_reversal, occurred_on, resolved_desc)
           end
 
-          entity = journal_entry.entity.reload
+          # Hold a FOR SHARE lock on the entity from the authoritative period check
+          # through commit so ClosePeriodService (FOR NO KEY UPDATE) cannot close
+          # the period underneath an in-flight reversal.
+          entity = Entity.lock("FOR SHARE").find(journal_entry.entity_id)
           if entity.period_closed?(occurred_on)
             return ServiceResult.failure(
               error: "Accounting period is closed through #{entity.books_closed_through}. Reopen the period or date the reversal in an open period.",

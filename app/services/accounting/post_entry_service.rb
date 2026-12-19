@@ -68,20 +68,16 @@ module Accounting
         return verify_idempotency(existing_entry, occurred_on, normalized_postings)
       end
 
-      if target_entity.period_closed?(occurred_on)
-        return period_closed_failure(target_entity)
-      end
-
       # 2. Attempt creation in transaction
       created_entry = nil
       begin
         JournalEntry.transaction do
-          closed_through = Entity.where(id: target_entity.id).pick(:books_closed_through)
-          if closed_through && occurred_on <= closed_through
-            return ServiceResult.failure(
-              error: "Accounting period is closed through #{closed_through}. Reopen the period to post entries on or before that date.",
-              code: :period_closed
-            )
+          # Hold a FOR SHARE lock on the entity from the authoritative period check
+          # through commit so ClosePeriodService (FOR NO KEY UPDATE) cannot close
+          # the period underneath an in-flight write, while concurrent postings stay parallel.
+          locked_entity = Entity.lock("FOR SHARE").find(target_entity.id)
+          if locked_entity.period_closed?(occurred_on)
+            return period_closed_failure(locked_entity)
           end
 
           entry = target_entity.journal_entries.create!(

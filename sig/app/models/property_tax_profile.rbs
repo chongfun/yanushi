@@ -11,5 +11,5 @@ class PropertyTaxProfile < ApplicationRecord
 
   def validate_other_description_blank_unless_other: () -> void
   def validate_tax_year_not_closed: () -> void
-  def prevent_destroy_if_tax_year_closed: () -> void
+  def prevent_mutation_if_tax_year_closed: () -> void
 end

@@ -27,7 +27,8 @@ class PropertyTaxProfile < ApplicationRecord
   validate :validate_other_description_blank_unless_other
   validate :validate_tax_year_not_closed
 
-  before_destroy :prevent_destroy_if_tax_year_closed
+  before_save :prevent_mutation_if_tax_year_closed
+  before_destroy :prevent_mutation_if_tax_year_closed
 
   normalizes :other_description, with: ->(desc) { desc&.strip.presence }
 
@@ -87,12 +88,14 @@ class PropertyTaxProfile < ApplicationRecord
       errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{entity.books_closed_through}). Reopen the period to make changes.")
     end
 
-    def prevent_destroy_if_tax_year_closed
+    def prevent_mutation_if_tax_year_closed
       entity = accounting_entity
       return unless entity && tax_year
-      return unless entity.tax_year_closed?(tax_year)
 
-      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{entity.books_closed_through}). Reopen the period to make changes.")
+      locked_entity = Entity.lock("FOR SHARE").find(entity.id)
+      return unless locked_entity.tax_year_closed?(tax_year)
+
+      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{locked_entity.books_closed_through}). Reopen the period to make changes.")
       throw :abort
     end
 end

@@ -384,6 +384,48 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
       )
       expect(mid_year_blocked).not_to be_valid
       expect(mid_year_blocked.errors[:base].join).to include("Tax year 2025 is closed")
+
+      orphan = described_class.new
+      expect(orphan.destroy).to eq(orphan)
+    end
+
+    it "re-checks the locked entity on save and destroy when the in-memory entity is stale" do
+      resolution = described_class.create!(
+        property: property,
+        journal_entry: journal_entry,
+        tax_year: 2025,
+        treatment: "exclude"
+      )
+
+      other_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 8, 1), event_type: "custom_income", source: user)
+      create(:posting, journal_entry: other_entry, property: property, amount_cents: 10_000, account: cash_account)
+      create(:posting, journal_entry: other_entry, property: property, amount_cents: -10_000, account: revenue_account)
+
+      stale_property = Property.includes(:entity).find(property.id)
+      expect(stale_property.entity.books_closed_through).to be_nil
+
+      Entity.where(id: user.id).update_all(books_closed_through: Date.new(2025, 12, 31))
+
+      new_resolution = described_class.new(
+        property: stale_property,
+        journal_entry: other_entry,
+        tax_year: 2025,
+        treatment: "exclude"
+      )
+      expect(new_resolution.save).to be(false)
+      expect(new_resolution.errors[:base].join).to include("Tax year 2025 is closed")
+
+      stale_resolution = described_class.find(resolution.id)
+      allow(stale_resolution).to receive(:property).and_return(stale_property)
+
+      expect(stale_resolution.update(treatment: "include_in_rents")).to be(false)
+      expect(stale_resolution.errors[:base].join).to include("Tax year 2025 is closed")
+      expect(resolution.reload.treatment).to eq("exclude")
+
+      expect {
+        expect(stale_resolution.destroy).to be(false)
+      }.not_to change(described_class, :count)
+      expect(stale_resolution.errors[:base].join).to include("Tax year 2025 is closed")
     end
   end
 end

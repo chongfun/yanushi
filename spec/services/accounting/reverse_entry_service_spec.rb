@@ -9,36 +9,38 @@ RSpec.describe Accounting::ReverseEntryService do
   let(:dummy_source) { create(:expense, property: property) }
 
   let!(:original_entry) do
-    entry = create(:journal_entry,
-      entity: user,
-      source_type: "Expense",
-      source_id: dummy_source.id,
-      event_type: "expense_posted",
-      occurred_on: Date.new(2026, 1, 15),
-      description: "Original repair expense"
-    )
+    JournalEntry.transaction do
+      entry = create(:journal_entry,
+        entity: user,
+        source_type: "Expense",
+        source_id: dummy_source.id,
+        event_type: "expense_posted",
+        occurred_on: Date.new(2026, 1, 15),
+        description: "Original repair expense"
+      )
 
-    entry.postings.create!(
-      account: user.accounts.find_by!(key: "expense_repairs"),
-      amount_cents: 50_000,
-      property: property,
-      rentable_unit: unit,
-      tenancy: tenancy,
-      party: party,
-      memo: "Plumbing repair"
-    )
+      entry.postings.create!(
+        account: user.accounts.find_by!(key: "expense_repairs"),
+        amount_cents: 50_000,
+        property: property,
+        rentable_unit: unit,
+        tenancy: tenancy,
+        party: party,
+        memo: "Plumbing repair"
+      )
 
-    entry.postings.create!(
-      account: user.accounts.find_by!(key: "cash"),
-      amount_cents: -50_000,
-      property: property,
-      rentable_unit: unit,
-      tenancy: tenancy,
-      party: party,
-      memo: "Plumbing payment"
-    )
+      entry.postings.create!(
+        account: user.accounts.find_by!(key: "cash"),
+        amount_cents: -50_000,
+        property: property,
+        rentable_unit: unit,
+        tenancy: tenancy,
+        party: party,
+        memo: "Plumbing payment"
+      )
 
-    entry
+      entry
+    end
   end
 
   describe ".call" do
@@ -298,6 +300,121 @@ RSpec.describe Accounting::ReverseEntryService do
         occurred_on: Date.new(2026, 1, 16)
       )
       expect(result).to be_success
+    end
+  end
+
+  context "concurrency with ClosePeriodService" do
+    self.use_transactional_tests = false
+
+    after do
+      ActiveRecord::Tasks::DatabaseTasks.truncate_all
+    end
+
+    it "blocks ClosePeriodService until an in-flight reversal commits" do
+      actor = create(:user)
+      entry_id = original_entry.id
+
+      reverse_checked = Queue.new
+      release_reverse = Queue.new
+      close_started = Queue.new
+      close_finished = false
+
+      allow_any_instance_of(Entity).to receive(:period_closed?).and_wrap_original do |original, date|
+        res = original.call(date)
+        if Thread.current[:hold_after_period_check]
+          reverse_checked.push(true)
+          release_reverse.pop
+        end
+        res
+      end
+
+      reverse_result = nil
+      close_result = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_after_period_check] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          reverse_result = described_class.call(
+            journal_entry: JournalEntry.find(entry_id),
+            occurred_on: Date.new(2026, 1, 20)
+          )
+        end
+      end
+
+      t2 = Thread.new do
+        reverse_checked.pop
+        close_started.push(true)
+        ActiveRecord::Base.connection_pool.with_connection do
+          close_result = Accounting::ClosePeriodService.call(
+            entity: Entity.find(user.id),
+            closed_through: Date.new(2026, 1, 31),
+            performed_by: actor
+          )
+          close_finished = true
+        end
+      end
+
+      begin
+        close_started.pop
+        sleep 0.15
+        expect(close_finished).to be(false)
+      ensure
+        release_reverse.push(true)
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(reverse_result).to be_success
+      expect(close_result).to be_success
+      expect(original_entry.reload.reversal).to be_present
+      expect(user.reload.books_closed_through).to eq(Date.new(2026, 1, 31))
+    end
+
+    it "rejects a concurrent reversal with :period_closed once ClosePeriodService acquires the lock and commits" do
+      actor = create(:user)
+      entry = JournalEntry.find(original_entry.id)
+
+      close_locked = Queue.new
+
+      allow_any_instance_of(Entity).to receive(:update!).and_wrap_original do |original, *args, **kwargs|
+        res = original.call(*args, **kwargs)
+        if Thread.current[:hold_after_close_update]
+          close_locked.push(true)
+          sleep 0.15
+        end
+        res
+      end
+
+      close_result = nil
+      reverse_result = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_after_close_update] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          close_result = Accounting::ClosePeriodService.call(
+            entity: Entity.find(user.id),
+            closed_through: Date.new(2026, 1, 31),
+            performed_by: actor
+          )
+        end
+      end
+
+      t2 = Thread.new do
+        close_locked.pop
+        ActiveRecord::Base.connection_pool.with_connection do
+          reverse_result = described_class.call(
+            journal_entry: entry,
+            occurred_on: Date.new(2026, 1, 20)
+          )
+        end
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(close_result).to be_success
+      expect(reverse_result).to be_failure
+      expect(reverse_result.failure.code).to eq(:period_closed)
+      expect(original_entry.reload.reversal).to be_nil
     end
   end
 end

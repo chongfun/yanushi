@@ -22,7 +22,9 @@ module Accounting
         return ServiceResult.failure(error: "Close date must be a valid date.", code: :invalid_input)
       end
 
-      entity.with_lock do
+      # FOR NO KEY UPDATE serializes against FOR SHARE locks in ledger/tax write paths
+      # and concurrent close/reopen operations without blocking FK FOR KEY SHARE locks.
+      entity.with_lock("FOR NO KEY UPDATE") do
         previous = entity.books_closed_through
         if previous.present? && target_date <= previous
           return ServiceResult.failure(
