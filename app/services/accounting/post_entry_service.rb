@@ -68,10 +68,22 @@ module Accounting
         return verify_idempotency(existing_entry, occurred_on, normalized_postings)
       end
 
+      if target_entity.period_closed?(occurred_on)
+        return period_closed_failure(target_entity)
+      end
+
       # 2. Attempt creation in transaction
       created_entry = nil
       begin
         JournalEntry.transaction do
+          closed_through = Entity.where(id: target_entity.id).pick(:books_closed_through)
+          if closed_through && occurred_on <= closed_through
+            return ServiceResult.failure(
+              error: "Accounting period is closed through #{closed_through}. Reopen the period to post entries on or before that date.",
+              code: :period_closed
+            )
+          end
+
           entry = target_entity.journal_entries.create!(
             source_type: source_type,
             source_id: source_id,
@@ -114,6 +126,13 @@ module Accounting
     private
 
       attr_reader :entity, :source, :event_type, :raw_occurred_on, :postings, :description
+
+      def period_closed_failure(target_entity)
+        ServiceResult.failure(
+          error: "Accounting period is closed through #{target_entity.books_closed_through}. Reopen the period to post entries on or before that date.",
+          code: :period_closed
+        )
+      end
 
       def parse_date(val)
         return nil if val.blank?

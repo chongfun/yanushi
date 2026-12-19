@@ -1,0 +1,3 @@
+class AccountingPeriodEvent < ApplicationRecord
+  ACTIONS: Array[String]
+end

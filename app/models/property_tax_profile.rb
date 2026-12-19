@@ -25,6 +25,9 @@ class PropertyTaxProfile < ApplicationRecord
   validates :schedule_e_property_type, presence: true
   validates :other_description, presence: true, if: :other?
   validate :validate_other_description_blank_unless_other
+  validate :validate_tax_year_not_closed
+
+  before_destroy :prevent_destroy_if_tax_year_closed
 
   normalizes :other_description, with: ->(desc) { desc&.strip.presence }
 
@@ -74,5 +77,22 @@ class PropertyTaxProfile < ApplicationRecord
       if other_description.present?
         errors.add(:other_description, "must be blank when property type is not other")
       end
+    end
+
+    def validate_tax_year_not_closed
+      entity = accounting_entity
+      return unless entity && tax_year
+      return unless entity.tax_year_closed?(tax_year)
+
+      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{entity.books_closed_through}). Reopen the period to make changes.")
+    end
+
+    def prevent_destroy_if_tax_year_closed
+      entity = accounting_entity
+      return unless entity && tax_year
+      return unless entity.tax_year_closed?(tax_year)
+
+      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{entity.books_closed_through}). Reopen the period to make changes.")
+      throw :abort
     end
 end

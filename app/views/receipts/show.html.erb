@@ -60,6 +60,7 @@
       <span>This receipt replaces <%= link_to "a corrected receipt", receipt_path(receipt.superseded_receipt), class: "yn-link" %> for <%= format_money_cents(receipt.superseded_receipt.amount_cents) %>.</span>
     </div>
   <% end %>
+  <%= render "shared/closed_period_notice", date: receipt.received_on if receipt.active? %>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
     <section aria-labelledby="receipt-details-heading">

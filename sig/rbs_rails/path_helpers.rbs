@@ -95,6 +95,8 @@ interface ::_RbsRailsPathHelpers
   def imported_transactions_path: (*untyped) -> ::String
   def imported_transaction_path: (*untyped) -> ::String
   def settings_path: (*untyped) -> ::String
+  def close_accounting_period_path: (*untyped) -> ::String
+  def reopen_accounting_period_path: (*untyped) -> ::String
   def new_session_path: (*untyped) -> ::String
   def session_path: (*untyped) -> ::String
   def entities_path: (*untyped) -> ::String
@@ -227,6 +229,8 @@ interface ::_RbsRailsPathHelpers
   def imported_transactions_url: (*untyped) -> ::String
   def imported_transaction_url: (*untyped) -> ::String
   def settings_url: (*untyped) -> ::String
+  def close_accounting_period_url: (*untyped) -> ::String
+  def reopen_accounting_period_url: (*untyped) -> ::String
   def new_session_url: (*untyped) -> ::String
   def session_url: (*untyped) -> ::String
   def entities_url: (*untyped) -> ::String

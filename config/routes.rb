@@ -99,6 +99,10 @@ Rails.application.routes.draw do
     end
 
     resource :settings, only: %i[show update]
+    resource :accounting_period, only: [] do
+      post :close
+      post :reopen
+    end
   end
 
   scope defaults: { entity_id: nil } do

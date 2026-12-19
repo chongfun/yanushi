@@ -57,7 +57,13 @@ module Accounting
             return verify_idempotency(existing_reversal, occurred_on, resolved_desc)
           end
 
-          entity = journal_entry.entity
+          entity = journal_entry.entity.reload
+          if entity.period_closed?(occurred_on)
+            return ServiceResult.failure(
+              error: "Accounting period is closed through #{entity.books_closed_through}. Reopen the period or date the reversal in an open period.",
+              code: :period_closed
+            )
+          end
 
           created_reversal = entity.journal_entries.create!(
             source_type: "JournalEntry",

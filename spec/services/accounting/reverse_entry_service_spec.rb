@@ -275,5 +275,29 @@ RSpec.describe Accounting::ReverseEntryService do
       expect(result).to be_failure
       expect(result.failure.code).to eq(:idempotency_conflict)
     end
+
+    it "rejects reversals dated on or before books_closed_through with :period_closed" do
+      user.update!(books_closed_through: Date.new(2026, 1, 31))
+
+      expect {
+        result = described_class.call(
+          journal_entry: original_entry,
+          occurred_on: Date.new(2026, 1, 20)
+        )
+        expect(result).to be_failure
+        expect(result.failure.code).to eq(:period_closed)
+        expect(result.failure.error).to include("closed through 2026-01-31")
+      }.not_to change(JournalEntry, :count)
+    end
+
+    it "allows reversing an entry from a closed period when the reversal is dated in an open period" do
+      user.update!(books_closed_through: Date.new(2026, 1, 15))
+
+      result = described_class.call(
+        journal_entry: original_entry,
+        occurred_on: Date.new(2026, 1, 16)
+      )
+      expect(result).to be_success
+    end
   end
 end

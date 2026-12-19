@@ -1,0 +1,9 @@
+<% if current_entity.period_closed?(date) %>
+  <div class="yn-alert yn-alert-warn mb-6" role="status">
+    <span>
+      <strong class="font-medium">Closed Period.</strong>
+      This transaction is on or before the closed-through date (<%= current_entity.books_closed_through.strftime("%B %-d, %Y") %>).
+      Reopen the period in <%= link_to "Settings", settings_path, class: "yn-link font-medium" %> or <%= link_to "Reports", reports_path(year: date.year), class: "yn-link font-medium" %> before voiding or correcting it.
+    </span>
+  </div>
+<% end %>

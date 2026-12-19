@@ -70,18 +70,34 @@ class PropertyTaxReviewResolutionsController < ApplicationController
   def destroy
     @resolution = @property.tax_review_resolutions.find(params[:id])
     @year = parse_return_to_year(default_year: @resolution.tax_year)
-    @resolution.destroy!
+    destroyed = @resolution.destroy
 
     @schedule_e_result = TaxReporting::ScheduleEQuery.call(property: @property, tax_year: @year)
     @tax_profile = @schedule_e_result.tax_profile
     @form_definition = TaxReporting::ScheduleEFormDefinition.for(@year)
 
     respond_to do |format|
-      format.html do
-        redirect_to schedule_e_property_path(@property, year: @year),
-                    notice: "Tax treatment resolution removed; review item restored."
+      if destroyed
+        format.html do
+          redirect_to schedule_e_property_path(@property, year: @year),
+                      notice: "Tax treatment resolution removed; review item restored."
+        end
+        format.turbo_stream
+      else
+        error_message = @resolution.errors.full_messages.to_sentence
+        format.html do
+          redirect_to schedule_e_property_path(@property, year: @year),
+                      alert: error_message
+        end
+        format.turbo_stream do
+          flash.now[:alert] = error_message
+          render turbo_stream: turbo_stream.append(
+            "flash-messages",
+            partial: "shared/toast",
+            locals: { type: "alert", message: error_message }
+          ), status: :unprocessable_content
+        end
       end
-      format.turbo_stream
     end
   end
 

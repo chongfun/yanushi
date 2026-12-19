@@ -67,6 +67,7 @@
       <span><strong class="">Replacement Expense.</strong> This record replaces <%= link_to "Expense ##{expense.superseded_expense.id}", expense_path(expense.superseded_expense), class: "yn-link font-medium" %>.</span>
     </div>
   <% end %>
+  <%= render "shared/closed_period_notice", date: expense.paid_on if expense.active? %>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8 mb-10">
     <section aria-labelledby="expense-details-heading">

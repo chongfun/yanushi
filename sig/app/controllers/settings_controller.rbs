@@ -1,10 +1,12 @@
 class SettingsController < ApplicationController
   @entity: Entity
+  @period_events: ActiveRecord::Relation
 
   def show: () -> void
   def update: () -> void
 
   private
 
+  def load_period_events: () -> untyped
   def settings_params: () -> ActionController::Parameters
 end

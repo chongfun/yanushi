@@ -421,5 +421,62 @@ RSpec.describe Accounting::PostEntryService do
         expect(result.value!.data[:journal_entry].id).to eq(parallel_entry.id)
       end
     end
+
+    describe "accounting period lock enforcement" do
+      it "rejects posting an entry on or before books_closed_through with :period_closed" do
+        user.update!(books_closed_through: Date.new(2025, 12, 31))
+
+        expect {
+          result = described_class.call(
+            entity: user,
+            source: dummy_source,
+            event_type: "rent_assessed",
+            occurred_on: Date.new(2025, 12, 31),
+            postings: postings
+          )
+          expect(result).to be_failure
+          expect(result.failure.code).to eq(:period_closed)
+          expect(result.failure.error).to include("closed through 2025-12-31")
+        }.not_to change(JournalEntry, :count)
+      end
+
+      it "still returns idempotent success for an existing entry inside a closed period" do
+        first = described_class.call(
+          entity: user,
+          source: dummy_source,
+          event_type: "rent_assessed",
+          occurred_on: Date.new(2025, 6, 1),
+          postings: postings
+        )
+        expect(first).to be_success
+
+        user.update!(books_closed_through: Date.new(2025, 12, 31))
+
+        retry_result = described_class.call(
+          entity: user,
+          source: dummy_source,
+          event_type: "rent_assessed",
+          occurred_on: Date.new(2025, 6, 1),
+          postings: postings
+        )
+        expect(retry_result).to be_success
+      end
+
+      it "rejects inside the transaction if the period is closed concurrently after pre-check" do
+        relation = double("entity_relation")
+        allow(Entity).to receive(:where).with(id: user.id).and_return(relation)
+        allow(relation).to receive(:pick).with(:books_closed_through).and_return(Date.new(2025, 12, 31))
+
+        result = described_class.call(
+          entity: user,
+          source: dummy_source,
+          event_type: "rent_assessed",
+          occurred_on: Date.new(2025, 12, 31),
+          postings: postings
+        )
+        expect(result).to be_failure
+        expect(result.failure.code).to eq(:period_closed)
+      end
+    end
   end
 end
