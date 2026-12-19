@@ -73,16 +73,27 @@ class ExpenseLine < ApplicationRecord
     end
 
     def prevent_mutation_after_parent_posted
-      parent = expense
-      return unless parent&.persisted? && parent.posted?
+      return unless parent_expense_posted?
 
       errors.add(:base, "Expense lines cannot be modified after the expense is posted")
     end
 
     def prevent_destroy_if_parent_posted
-      if expense&.posted?
+      if parent_expense_posted?
         errors.add(:base, "Expense lines cannot be deleted after the expense is posted")
         throw(:abort)
       end
+    end
+
+    def parent_expense_posted?
+      parent = expense
+      return true if parent&.persisted? && parent.posted?
+
+      if persisted? && will_save_change_to_expense_id?
+        original_id = expense_id_in_database
+        return true if original_id.present? && Expense.where(id: original_id).where.not(posted_at: nil).exists?
+      end
+
+      false
     end
 end

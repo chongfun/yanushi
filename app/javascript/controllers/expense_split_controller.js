@@ -21,6 +21,7 @@ export default class extends Controller {
   }
 
   connect() {
+    this.nextRowIndex = this.computeInitialRowIndex()
     this.syncVisibility()
     this.recalculate()
   }
@@ -175,7 +176,10 @@ export default class extends Controller {
   }
 
   appendRow() {
-    const index = `${Date.now()}_${Math.floor(Math.random() * 10000)}`
+    if (typeof this.nextRowIndex !== "number") {
+      this.nextRowIndex = this.computeInitialRowIndex()
+    }
+    const index = String(this.nextRowIndex++)
     const html = this.templateTarget.innerHTML.replace(/NEW_RECORD/g, index)
     this.linesContainerTarget.insertAdjacentHTML("beforeend", html)
     const row = this.linesContainerTarget.lastElementChild
@@ -183,6 +187,20 @@ export default class extends Controller {
       el.disabled = !this.enabledValue
     })
     return row
+  }
+
+  computeInitialRowIndex() {
+    if (!this.hasLinesContainerTarget) return 0
+
+    let maxIndex = -1
+    this.linesContainerTarget.querySelectorAll("[name*='expense_lines_attributes']").forEach((el) => {
+      const match = el.name.match(/expense_lines_attributes\]\[(\d+)\]/)
+      if (match) {
+        const idx = parseInt(match[1], 10)
+        if (idx > maxIndex) maxIndex = idx
+      }
+    })
+    return maxIndex + 1
   }
 
   clearRows() {

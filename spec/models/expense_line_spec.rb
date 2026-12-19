@@ -61,6 +61,21 @@ RSpec.describe ExpenseLine, type: :model do
     added_line = expense.expense_lines.build(property: property, line_kind: "repairs", amount_cents: 500)
     expect { expect(added_line.save).to be(false) }.not_to change(ExpenseLine, :count)
     expect(added_line.errors[:base]).to include("Expense lines cannot be modified after the expense is posted")
+
+    draft_expense = create(:expense, property: property, expense_kind: "repairs", amount_cents: 10_000, posted_at: nil)
+    line.reload
+    expect(line.update(expense: draft_expense)).to be(false)
+    expect(line.errors[:base]).to include("Expense lines cannot be modified after the expense is posted")
+    expect(line.reload.expense_id).to eq(expense.id)
+
+    draft_line = draft_expense.expense_lines.first!
+    expect(draft_line.update(expense: expense)).to be(false)
+    expect(draft_line.errors[:base]).to include("Expense lines cannot be modified after the expense is posted")
+    expect(draft_line.reload.expense_id).to eq(draft_expense.id)
+
+    line.expense = draft_expense
+    expect { line.destroy }.not_to change(ExpenseLine, :count)
+    expect(line.errors[:base]).to include("Expense lines cannot be deleted after the expense is posted")
   end
 
   it "covers nil amounts, unposted line mutations, and Expense multi-line helper edge cases" do
