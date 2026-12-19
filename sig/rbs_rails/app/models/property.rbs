@@ -341,6 +341,10 @@ class ::Property < ::ApplicationRecord
   def expenses=: (::Expense::ActiveRecord_Associations_CollectionProxy | ::Array[::Expense]) -> (::Expense::ActiveRecord_Associations_CollectionProxy | ::Array[::Expense])
   def expense_ids: () -> ::Array[::Integer]
   def expense_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def expense_lines: () -> ::ExpenseLine::ActiveRecord_Associations_CollectionProxy
+  def expense_lines=: (::ExpenseLine::ActiveRecord_Associations_CollectionProxy | ::Array[::ExpenseLine]) -> (::ExpenseLine::ActiveRecord_Associations_CollectionProxy | ::Array[::ExpenseLine])
+  def expense_line_ids: () -> ::Array[::Integer]
+  def expense_line_ids=: (::Array[::Integer]) -> ::Array[::Integer]
   def charges: () -> ::Charge::ActiveRecord_Associations_CollectionProxy
   def charges=: (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge]) -> (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge])
   def charge_ids: () -> ::Array[::Integer]
@@ -471,6 +475,10 @@ end
 class ::Expense < ::ApplicationRecord
 end
 class ::Expense::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::ExpenseLine < ::ApplicationRecord
+end
+class ::ExpenseLine::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Charge < ::ApplicationRecord
 end

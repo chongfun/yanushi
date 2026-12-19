@@ -8,7 +8,7 @@ RSpec.describe Entity, type: :model do
     it { is_expected.to have_many(:properties).dependent(:destroy) }
     it { is_expected.to have_many(:rentable_units).through(:properties) }
     it { is_expected.to have_many(:tenancies).through(:rentable_units) }
-    it { is_expected.to have_many(:expenses).through(:properties) }
+    it { is_expected.to have_many(:expenses).dependent(:restrict_with_error) }
     it { is_expected.to have_many(:charges).through(:tenancies) }
     it { is_expected.to have_many(:receipts).dependent(:restrict_with_error) }
     it { is_expected.to have_many(:parties).dependent(:destroy) }

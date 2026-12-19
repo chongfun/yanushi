@@ -24,7 +24,7 @@
     <div>
       <%= f.label :expense_kind, "Category", class: "yn-label", for: "ex-category" %>
       <%= f.select :expense_kind,
-            options_for_select(Expense::EXPENSE_KINDS.map { |kind| [ kind.titleize, kind ] }, @filters[:expense_kind]),
+            options_for_select(Expenses::AccountMap::LINE_KINDS.map { |kind| [ Expenses::AccountMap.line_kind_label(kind), kind ] }, @filters[:expense_kind]),
             { include_blank: "All categories" },
             class: "yn-select w-48",
             id: "ex-category" %>
@@ -78,14 +78,14 @@
             <tr id="<%= dom_id(expense) %>">
               <td class="whitespace-nowrap text-stone-500 w-20"><%= expense.paid_on.strftime("%b %-d") %></td>
               <td class="whitespace-nowrap">
-                <%= expense.property.address %>
+                <%= expense.property_label %>
                 <% if expense.rentable_unit %>
                   <span class="text-stone-500 text-[13px]">· <%= expense.rentable_unit.name %></span>
                 <% end %>
               </td>
               <td>
                 <% if expense.voided? || expense.superseded? %>
-                  <%= link_to (expense.vendor_name.presence || expense.expense_kind.titleize), expense_path(expense), class: "yn-row-link text-stone-500 line-through" %>
+                  <%= link_to (expense.vendor_name.presence || expense.display_category), expense_path(expense), class: "yn-row-link text-stone-500 line-through" %>
                   <span class="yn-status yn-status-sm ml-1"><span class="yn-dot"></span>Voided</span>
                   <% if expense.superseded_by.present? %>
                     <span class="block text-[13px] text-stone-500">
@@ -93,7 +93,7 @@
                     </span>
                   <% end %>
                 <% else %>
-                  <%= link_to (expense.vendor_name.presence || expense.expense_kind.titleize), expense_path(expense), class: "yn-row-link" %>
+                  <%= link_to (expense.vendor_name.presence || expense.display_category), expense_path(expense), class: "yn-row-link" %>
                   <% active_reimbursements = expense.reimbursement_charges.select(&:active?) %>
                   <% if active_reimbursements.any? %>
                     <span class="block text-[13px] text-stone-500">
@@ -106,7 +106,7 @@
                   <% end %>
                 <% end %>
               </td>
-              <td class="text-stone-500"><%= expense.expense_kind.titleize %></td>
+              <td class="text-stone-500"><%= expense.display_category %></td>
               <td class="text-right tabular-nums whitespace-nowrap <%= (expense.voided? || expense.superseded?) ? 'text-stone-500 line-through' : '' %>">
                 <%= format_money_cents(expense.amount_cents) %>
               </td>

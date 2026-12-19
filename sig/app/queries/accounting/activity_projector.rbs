@@ -1,13 +1,14 @@
 module Accounting
   class ActivityProjector
-    def self.project: (JournalEntry, ?as_of: Date?) -> ActivityRow
-    def initialize: (JournalEntry, ?as_of: Date?) -> void
+    def self.project: (JournalEntry, ?as_of: Date?, ?property_id: Integer?) -> ActivityRow
+    def initialize: (JournalEntry, ?as_of: Date?, ?property_id: Integer?) -> void
     def project: () -> ActivityRow
 
     private
 
     attr_reader journal_entry: JournalEntry
     attr_reader as_of: Date?
+    attr_reader property_id: Integer?
     attr_reader postings: Array[Posting]
     attr_reader source: untyped
 

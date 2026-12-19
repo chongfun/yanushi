@@ -46,7 +46,7 @@ module Accounting
         )
 
       as_of_date = date_range.through || date_range.as_of
-      entries.map { |entry| ActivityProjector.project(entry, as_of: as_of_date) }
+      entries.map { |entry| ActivityProjector.project(entry, as_of: as_of_date, property_id: prop.id) }
     end
 
     private

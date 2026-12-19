@@ -8,13 +8,20 @@
   else
     is_dialog ? expenses_path : expenses_path(format: :html)
   end
+  split_enabled = expense.force_split_mode || expense.split?
+  props_payload = prop_list.map { |p| { id: p.id, address: p.address } }.to_json
 %>
 
 <%= form_with(model: expense,
               url: action_url,
               class: "space-y-4",
               id: "expense-form",
-              data: { turbo: true }) do |form| %>
+              data: {
+                turbo: true,
+                controller: "expense-split",
+                expense_split_enabled_value: split_enabled,
+                expense_split_properties_value: props_payload
+              }) do |form| %>
   <% if expense.errors.any? || flash[:alert].present? %>
     <div class="yn-alert yn-alert-danger" role="alert">
       <% if flash[:alert].present? %>
@@ -32,75 +39,84 @@
     </div>
   <% end %>
 
-  <% if nested_prop %>
-    <%= form.hidden_field :property_id, value: nested_prop.id %>
-    <div>
-      <span class="yn-label">Property</span>
-      <div class="yn-input bg-stone-100 text-stone-700 flex items-center font-medium">
-        <%= nested_prop.address %>
-      </div>
-    </div>
-
-    <div>
-      <% has_unit_error = expense.errors[:rentable_unit_id].any? || expense.errors[:rentable_unit].any? %>
-      <%= form.label :rentable_unit_id, "Unit (optional)", class: "yn-label", for: "expense-unit" %>
-      <%= form.collection_select :rentable_unit_id, nested_prop.rentable_units, :id, :display_name,
-            { include_blank: "Entire property / No specific unit" },
-            { class: "yn-select #{'yn-field-invalid' if has_unit_error}", id: "expense-unit",
-              "aria-invalid": has_unit_error ? "true" : nil,
-              "aria-describedby": has_unit_error ? "expense-unit-error" : nil } %>
-      <% if has_unit_error %>
-        <p id="expense-unit-error" class="yn-error-text"><%= expense.errors[:rentable_unit_id].first || expense.errors[:rentable_unit].first %></p>
-      <% end %>
-    </div>
-  <% else %>
-    <div data-controller="property-units"
-         data-property-units-units-value="<%= prop_list.each_with_object({}) { |p, h| h[p.id.to_s] = p.rentable_units.map { |u| { id: u.id, name: u.display_name } } }.to_json %>"
-         class="space-y-4">
+  <div data-expense-split-target="singleFields" class="space-y-4 <%= 'hidden' if split_enabled %>">
+    <% if nested_prop %>
+      <%= form.hidden_field :property_id, value: nested_prop.id, data: { expense_split_target: "singleProperty" } %>
       <div>
-        <% has_prop_error = expense.errors[:property_id].any? || expense.errors[:property].any? %>
-        <%= form.label :property_id, "Property", class: "yn-label", for: "expense-property" %>
-        <%= form.collection_select :property_id, prop_list, :id, :address,
-              { prompt: "Select Property" },
-              { class: "yn-select #{'yn-field-invalid' if has_prop_error}", id: "expense-property", required: true,
-                data: { property_units_target: "propertySelect", action: "change->property-units#propertyChanged" },
-                "aria-invalid": has_prop_error ? "true" : nil,
-                "aria-describedby": has_prop_error ? "expense-property-error" : nil } %>
-        <% if has_prop_error %>
-          <p id="expense-property-error" class="yn-error-text"><%= expense.errors[:property_id].first || expense.errors[:property].first %></p>
-        <% end %>
+        <span class="yn-label">Property</span>
+        <div class="yn-input bg-stone-100 text-stone-700 flex items-center font-medium">
+          <%= nested_prop.address %>
+        </div>
       </div>
 
       <div>
         <% has_unit_error = expense.errors[:rentable_unit_id].any? || expense.errors[:rentable_unit].any? %>
         <%= form.label :rentable_unit_id, "Unit (optional)", class: "yn-label", for: "expense-unit" %>
-        <% eligible_units = (expense.property_id.present? ? prop_list.find { |p| p.id.to_s == expense.property_id.to_s }&.rentable_units : nil) || [] %>
-        <%= form.collection_select :rentable_unit_id, eligible_units, :id, :display_name,
+        <%= form.collection_select :rentable_unit_id, nested_prop.rentable_units, :id, :display_name,
               { include_blank: "Entire property / No specific unit" },
               { class: "yn-select #{'yn-field-invalid' if has_unit_error}", id: "expense-unit",
-                data: { property_units_target: "unitSelect", current_unit_id: expense.rentable_unit_id },
                 "aria-invalid": has_unit_error ? "true" : nil,
                 "aria-describedby": has_unit_error ? "expense-unit-error" : nil } %>
         <% if has_unit_error %>
           <p id="expense-unit-error" class="yn-error-text"><%= expense.errors[:rentable_unit_id].first || expense.errors[:rentable_unit].first %></p>
         <% end %>
       </div>
-    </div>
-  <% end %>
+    <% else %>
+      <div data-controller="property-units"
+           data-property-units-units-value="<%= prop_list.each_with_object({}) { |p, h| h[p.id.to_s] = p.rentable_units.map { |u| { id: u.id, name: u.display_name } } }.to_json %>"
+           class="space-y-4">
+        <div>
+          <% has_prop_error = expense.errors[:property_id].any? || expense.errors[:property].any? %>
+          <%= form.label :property_id, "Property", class: "yn-label", for: "expense-property" %>
+          <%= form.collection_select :property_id, prop_list, :id, :address,
+                { prompt: "Select Property" },
+                { class: "yn-select #{'yn-field-invalid' if has_prop_error}", id: "expense-property", required: true,
+                  data: { property_units_target: "propertySelect", expense_split_target: "singleProperty", action: "change->property-units#propertyChanged" },
+                  "aria-invalid": has_prop_error ? "true" : nil,
+                  "aria-describedby": has_prop_error ? "expense-property-error" : nil } %>
+          <% if has_prop_error %>
+            <p id="expense-property-error" class="yn-error-text"><%= expense.errors[:property_id].first || expense.errors[:property].first %></p>
+          <% end %>
+        </div>
 
-  <div>
-    <% has_kind_error = expense.errors[:expense_kind].any? %>
-    <%= form.label :expense_kind, "Category", class: "yn-label", for: "expense-kind" %>
-    <%= form.select :expense_kind,
-          Expense::EXPENSE_KINDS.map { |k| [k.titleize, k] },
-          { prompt: "Select a category" },
-          { class: "yn-select #{'yn-field-invalid' if has_kind_error}", id: "expense-kind", required: true,
-            "aria-invalid": has_kind_error ? "true" : nil,
-            "aria-describedby": has_kind_error ? "expense-kind-error" : nil } %>
-    <% if has_kind_error %>
-      <p id="expense-kind-error" class="yn-error-text"><%= expense.errors[:expense_kind].first %></p>
+        <div>
+          <% has_unit_error = expense.errors[:rentable_unit_id].any? || expense.errors[:rentable_unit].any? %>
+          <%= form.label :rentable_unit_id, "Unit (optional)", class: "yn-label", for: "expense-unit" %>
+          <% eligible_units = (expense.property_id.present? ? prop_list.find { |p| p.id.to_s == expense.property_id.to_s }&.rentable_units : nil) || [] %>
+          <%= form.collection_select :rentable_unit_id, eligible_units, :id, :display_name,
+                { include_blank: "Entire property / No specific unit" },
+                { class: "yn-select #{'yn-field-invalid' if has_unit_error}", id: "expense-unit",
+                  data: { property_units_target: "unitSelect", current_unit_id: expense.rentable_unit_id },
+                  "aria-invalid": has_unit_error ? "true" : nil,
+                  "aria-describedby": has_unit_error ? "expense-unit-error" : nil } %>
+          <% if has_unit_error %>
+            <p id="expense-unit-error" class="yn-error-text"><%= expense.errors[:rentable_unit_id].first || expense.errors[:rentable_unit].first %></p>
+          <% end %>
+        </div>
+      </div>
     <% end %>
+
+    <div>
+      <% has_kind_error = expense.errors[:expense_kind].any? %>
+      <%= form.label :expense_kind, "Category", class: "yn-label", for: "expense-kind" %>
+      <%= form.select :expense_kind,
+            Expense::EXPENSE_KINDS.map { |k| [k.titleize, k] },
+            { prompt: "Select a category" },
+            { class: "yn-select #{'yn-field-invalid' if has_kind_error}", id: "expense-kind", required: true,
+              data: { expense_split_target: "singleKind" },
+              "aria-invalid": has_kind_error ? "true" : nil,
+              "aria-describedby": has_kind_error ? "expense-kind-error" : nil } %>
+      <% if has_kind_error %>
+        <p id="expense-kind-error" class="yn-error-text"><%= expense.errors[:expense_kind].first %></p>
+      <% end %>
+    </div>
   </div>
+
+  <%= render "expenses/split_lines_fields",
+        expense: expense,
+        properties: prop_list,
+        nested_property: nested_prop,
+        split_enabled: split_enabled %>
 
   <div>
     <%= form.label :payment_account_id, "Payment account", class: "yn-label", for: "expense-payment-account" %>
@@ -117,6 +133,7 @@
       <%= form.text_field :amount, value: expense.formatted_amount, inputmode: "decimal",
             class: "yn-input tabular-nums #{'yn-field-invalid' if has_amount_error}", id: "expense-amount",
             placeholder: "0.00", required: true,
+            data: { expense_split_target: "totalAmount", action: "input->expense-split#recalculate" },
             "aria-invalid": has_amount_error ? "true" : nil,
             "aria-describedby": has_amount_error ? "expense-amount-error" : nil %>
       <% if has_amount_error %>

@@ -1,5 +1,5 @@
 <%
-  expense_label = @expense.vendor_name.presence || @expense.expense_kind&.titleize || "Expense"
+  expense_label = @expense.vendor_name.presence || @expense.display_category
 %>
 <% content_for :title, "Add reimbursement charge" %>
 
@@ -14,7 +14,7 @@
         <% },
         title: "Add reimbursement charge",
         meta: capture { %>
-          Bills part of this <%= format_money_cents(@expense.amount_cents) %> expense at <%= @expense.property.address %> to a tenancy.
+          Bills part of this <%= format_money_cents(@expense.amount_cents) %> expense (<%= @expense.property_label %>) to a tenancy.
           <span class="text-stone-700 font-medium"><%= format_money_cents(@expense.remaining_reimbursable_cents) %> still available.</span>
         <% } %>
 
