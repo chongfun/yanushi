@@ -208,6 +208,7 @@ class TenanciesController < ApplicationController
         :rentable_unit_id,
         :agreement_type,
         :commencement_date,
+        :billing_start_date,
         :termination_date,
         :late_period_days
       )
@@ -247,6 +248,7 @@ class TenanciesController < ApplicationController
           :amount_cents,
           :due_day,
           :frequency,
+          :proration_method,
           :effective_from,
           :effective_until
         )
@@ -261,6 +263,7 @@ class TenanciesController < ApplicationController
           amount_cents: rent_cents,
           due_day: params[:tenancy][:due_day] || 1,
           frequency: params[:tenancy][:frequency] || "monthly",
+          proration_method: params[:tenancy][:proration_method] || "none",
           effective_from: params[:tenancy][:commencement_date]
         }
       end

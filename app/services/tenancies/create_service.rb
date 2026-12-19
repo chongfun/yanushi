@@ -19,6 +19,9 @@ module Tenancies
       if p[:frequency].present? && rent[:frequency].blank?
         rent[:frequency] = p.delete(:frequency).to_s
       end
+      if p[:proration_method].present? && rent[:proration_method].blank?
+        rent[:proration_method] = p.delete(:proration_method).to_s
+      end
 
       new(entity: entity, tenancy_params: p, participants: parts, initial_rent: rent).call
     end
@@ -90,6 +93,7 @@ module Tenancies
         amount_cents = initial_rent[:amount_cents] || initial_rent["amount_cents"]
         due_day = initial_rent[:due_day] || initial_rent["due_day"] || 1
         frequency = initial_rent[:frequency] || initial_rent["frequency"] || "monthly"
+        proration_method = initial_rent[:proration_method] || initial_rent["proration_method"] || "none"
         effective_from = initial_rent[:effective_from] || initial_rent["effective_from"] || tenancy.commencement_date
         effective_until = initial_rent[:effective_until] || initial_rent["effective_until"] || tenancy.termination_date
 
@@ -97,11 +101,13 @@ module Tenancies
           amount_cents: amount_cents,
           due_day: due_day,
           frequency: frequency,
+          proration_method: proration_method,
           effective_from: effective_from,
           effective_until: effective_until
         )
 
-        if tenancy.commencement_date && tenancy.commencement_date <= Date.current
+        billing_start = tenancy.effective_billing_start_date
+        if billing_start && billing_start <= Date.current
           gen_result = RentCharges::GenerateThroughService.call(tenancy: tenancy, through: Date.current)
           unless gen_result.success?
             tenancy.errors.add(:base, gen_result.failure.error)

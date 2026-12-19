@@ -1,0 +1,61 @@
+<% content_for :title, "Opening Balances" %>
+
+<div class="max-w-5xl">
+  <%= render "shared/page_header",
+        eyebrow: link_to("Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit"),
+        title: "Opening Balances",
+        meta: "Initialize Day-0 bank, tenant receivable, and security deposit balances against Opening Balance Equity without affecting Schedule E.",
+        actions: capture { %>
+          <%= link_to "New opening balance", new_opening_balance_path, class: "yn-btn yn-btn-primary" %>
+        <% } %>
+
+  <% if @opening_balances.any? %>
+    <%= render layout: "shared/table_scroll", locals: { label: "Opening balances" } do %>
+      <table class="yn-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Account</th>
+            <th scope="col">Direction</th>
+            <th scope="col">Context</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-right tabular-nums">Amount</th>
+            <th scope="col" class="text-right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @opening_balances.each do |ob| %>
+            <tr>
+              <td class="whitespace-nowrap"><%= ob.occurred_on.strftime("%b %-d, %Y") %></td>
+              <td>
+                <span class="font-medium text-stone-900"><%= ob.account.display_label %></span>
+                <% if ob.memo.present? %>
+                  <span class="block text-[13px] text-stone-500"><%= ob.memo %></span>
+                <% end %>
+              </td>
+              <td><%= ob.direction.titleize %></td>
+              <td class="text-stone-600">
+                <%= [ ob.property&.address, ob.party&.display_name ].compact.join(" · ").presence || "Entity-wide" %>
+              </td>
+              <td>
+                <%= render "shared/status", text: ob.voided? ? "Voided" : "Posted", tone: ob.voided? ? :danger : :ok %>
+              </td>
+              <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(ob.amount_cents) %></td>
+              <td class="text-right whitespace-nowrap">
+                <% if ob.active? %>
+                  <%= button_to "Void", void_opening_balance_path(ob), method: :post, class: "yn-link text-red-700 text-xs", form: { class: "inline", data: { turbo_confirm: "Void this opening balance entry?" } } %>
+                <% else %>
+                  <span class="text-xs text-stone-400">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% else %>
+    <div class="yn-surface p-6 text-sm text-stone-600">
+      <p class="m-0">No opening balances posted yet. Use opening balances when onboarding mid-year bank cash, prior tenant balances, or security deposits held.</p>
+    </div>
+  <% end %>
+</div>

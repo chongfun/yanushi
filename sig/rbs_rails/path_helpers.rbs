@@ -74,6 +74,9 @@ interface ::_RbsRailsPathHelpers
   def new_account_path: (*untyped) -> ::String
   def edit_account_path: (*untyped) -> ::String
   def account_path: (*untyped) -> ::String
+  def void_opening_balance_path: (*untyped) -> ::String
+  def opening_balances_path: (*untyped) -> ::String
+  def new_opening_balance_path: (*untyped) -> ::String
   def void_depreciation_entry_path: (*untyped) -> ::String
   def correction_transfer_path: (*untyped) -> ::String
   def correct_transfer_path: (*untyped) -> ::String
@@ -218,6 +221,9 @@ interface ::_RbsRailsPathHelpers
   def new_account_url: (*untyped) -> ::String
   def edit_account_url: (*untyped) -> ::String
   def account_url: (*untyped) -> ::String
+  def void_opening_balance_url: (*untyped) -> ::String
+  def opening_balances_url: (*untyped) -> ::String
+  def new_opening_balance_url: (*untyped) -> ::String
   def void_depreciation_entry_url: (*untyped) -> ::String
   def correction_transfer_url: (*untyped) -> ::String
   def correct_transfer_url: (*untyped) -> ::String

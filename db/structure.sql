@@ -740,6 +740,50 @@ ALTER SEQUENCE public.memberships_id_seq OWNED BY public.memberships.id;
 
 
 --
+-- Name: opening_balances; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.opening_balances (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    account_id bigint NOT NULL,
+    direction character varying NOT NULL,
+    amount_cents bigint NOT NULL,
+    occurred_on date NOT NULL,
+    property_id bigint,
+    rentable_unit_id bigint,
+    tenancy_id bigint,
+    party_id bigint,
+    memo character varying,
+    posted_at timestamp(6) with time zone,
+    voided_at timestamp(6) with time zone,
+    created_at timestamp(6) with time zone NOT NULL,
+    updated_at timestamp(6) with time zone NOT NULL,
+    CONSTRAINT chk_opening_balances_amount_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT chk_opening_balances_direction CHECK (((direction)::text = ANY ((ARRAY['debit'::character varying, 'credit'::character varying])::text[])))
+);
+
+
+--
+-- Name: opening_balances_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.opening_balances_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: opening_balances_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.opening_balances_id_seq OWNED BY public.opening_balances.id;
+
+
+--
 -- Name: parties; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1008,7 +1052,9 @@ CREATE TABLE public.rent_terms (
     frequency character varying DEFAULT 'monthly'::character varying NOT NULL,
     tenancy_id bigint NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
-    CONSTRAINT check_rent_terms_date_order CHECK (((effective_until IS NULL) OR (effective_until >= effective_from)))
+    proration_method character varying DEFAULT 'none'::character varying NOT NULL,
+    CONSTRAINT check_rent_terms_date_order CHECK (((effective_until IS NULL) OR (effective_until >= effective_from))),
+    CONSTRAINT chk_rent_terms_proration_method CHECK (((proration_method)::text = ANY ((ARRAY['none'::character varying, 'actual_days'::character varying, 'thirty_day'::character varying])::text[])))
 );
 
 
@@ -1240,7 +1286,10 @@ CREATE TABLE public.tenancies (
     rentable_unit_id bigint NOT NULL,
     termination_date date,
     updated_at timestamp(6) with time zone NOT NULL,
-    CONSTRAINT check_tenancies_date_order CHECK (((termination_date IS NULL) OR (termination_date >= commencement_date)))
+    billing_start_date date,
+    CONSTRAINT check_tenancies_date_order CHECK (((termination_date IS NULL) OR (termination_date >= commencement_date))),
+    CONSTRAINT chk_tenancies_billing_start_after_commencement CHECK (((billing_start_date IS NULL) OR (billing_start_date >= commencement_date))),
+    CONSTRAINT chk_tenancies_billing_start_before_termination CHECK (((billing_start_date IS NULL) OR (termination_date IS NULL) OR (billing_start_date <= termination_date)))
 );
 
 
@@ -1521,6 +1570,13 @@ ALTER TABLE ONLY public.memberships ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: opening_balances id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances ALTER COLUMN id SET DEFAULT nextval('public.opening_balances_id_seq'::regclass);
+
+
+--
 -- Name: parties id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1796,6 +1852,14 @@ ALTER TABLE ONLY public.journal_entries
 
 ALTER TABLE ONLY public.memberships
     ADD CONSTRAINT memberships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: opening_balances opening_balances_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances
+    ADD CONSTRAINT opening_balances_pkey PRIMARY KEY (id);
 
 
 --
@@ -2462,6 +2526,48 @@ CREATE UNIQUE INDEX index_memberships_on_user_id_and_entity_id ON public.members
 
 
 --
+-- Name: index_opening_balances_on_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_opening_balances_on_account_id ON public.opening_balances USING btree (account_id);
+
+
+--
+-- Name: index_opening_balances_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_opening_balances_on_entity_id ON public.opening_balances USING btree (entity_id);
+
+
+--
+-- Name: index_opening_balances_on_party_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_opening_balances_on_party_id ON public.opening_balances USING btree (party_id);
+
+
+--
+-- Name: index_opening_balances_on_property_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_opening_balances_on_property_id ON public.opening_balances USING btree (property_id);
+
+
+--
+-- Name: index_opening_balances_on_rentable_unit_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_opening_balances_on_rentable_unit_id ON public.opening_balances USING btree (rentable_unit_id);
+
+
+--
+-- Name: index_opening_balances_on_tenancy_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_opening_balances_on_tenancy_id ON public.opening_balances USING btree (tenancy_id);
+
+
+--
 -- Name: index_parties_on_entity_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2934,6 +3040,14 @@ ALTER TABLE ONLY public.security_deposit_transactions
 
 
 --
+-- Name: opening_balances fk_rails_047a364d80; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances
+    ADD CONSTRAINT fk_rails_047a364d80 FOREIGN KEY (rentable_unit_id) REFERENCES public.rentable_units(id);
+
+
+--
 -- Name: expenses fk_rails_077e673f20; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3158,6 +3272,14 @@ ALTER TABLE ONLY public.journal_entries
 
 
 --
+-- Name: opening_balances fk_rails_71986b909a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances
+    ADD CONSTRAINT fk_rails_71986b909a FOREIGN KEY (account_id) REFERENCES public.accounts(id);
+
+
+--
 -- Name: document_attachments fk_rails_7332121c54; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3342,6 +3464,14 @@ ALTER TABLE ONLY public.source_documents
 
 
 --
+-- Name: opening_balances fk_rails_ac5675e468; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances
+    ADD CONSTRAINT fk_rails_ac5675e468 FOREIGN KEY (party_id) REFERENCES public.parties(id);
+
+
+--
 -- Name: property_tax_profiles fk_rails_ac6ea58e0b; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3363,6 +3493,22 @@ ALTER TABLE ONLY public.transfers
 
 ALTER TABLE ONLY public.postings
     ADD CONSTRAINT fk_rails_b4e1c78855 FOREIGN KEY (party_id) REFERENCES public.parties(id);
+
+
+--
+-- Name: opening_balances fk_rails_b75dab8791; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances
+    ADD CONSTRAINT fk_rails_b75dab8791 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
+
+
+--
+-- Name: opening_balances fk_rails_b818dfed41; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances
+    ADD CONSTRAINT fk_rails_b818dfed41 FOREIGN KEY (property_id) REFERENCES public.properties(id);
 
 
 --
@@ -3419,6 +3565,14 @@ ALTER TABLE ONLY public.parties
 
 ALTER TABLE ONLY public.security_deposits
     ADD CONSTRAINT fk_rails_c9968ebd49 FOREIGN KEY (tenancy_id) REFERENCES public.tenancies(id);
+
+
+--
+-- Name: opening_balances fk_rails_cc347b84b9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opening_balances
+    ADD CONSTRAINT fk_rails_cc347b84b9 FOREIGN KEY (tenancy_id) REFERENCES public.tenancies(id);
 
 
 --
@@ -3564,6 +3718,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000010'),
 ('20261219000009'),
 ('20261219000008'),
 ('20261219000007'),

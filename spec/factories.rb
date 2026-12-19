@@ -187,6 +187,15 @@ FactoryBot.define do
     end
   end
 
+  factory :opening_balance do
+    association :entity
+    account { entity.accounts.find_by(key: "cash") || association(:account, :operating_cash, entity: entity) }
+    direction { "debit" }
+    amount_cents { 100_000 }
+    occurred_on { Date.current }
+    memo { "Day-0 balance" }
+  end
+
   factory :vendor_rule do
     association :entity
     sequence(:match_pattern) { |n| "vendor_#{n}" }

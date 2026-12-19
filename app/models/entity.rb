@@ -31,6 +31,7 @@ class Entity < ApplicationRecord
   has_many :transfers, dependent: :restrict_with_error
   has_many :capital_assets, dependent: :restrict_with_error
   has_many :depreciation_entries, dependent: :restrict_with_error
+  has_many :opening_balances, dependent: :restrict_with_error
   has_many :accounting_period_events, dependent: :destroy
 
   validates :name, presence: true

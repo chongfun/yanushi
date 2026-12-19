@@ -10,6 +10,7 @@ module TaxReporting
       transfer_posted
       capital_asset_acquired
       depreciation_posted
+      opening_balance_posted
     ].freeze
 
     def self.classify_income_event(journal_entry)
@@ -40,7 +41,9 @@ module TaxReporting
            [ "CapitalAsset", "capital_asset_acquired" ],
            [ "CapitalAsset", "reversal" ],
            [ "DepreciationEntry", "depreciation_posted" ],
-           [ "DepreciationEntry", "reversal" ]
+           [ "DepreciationEntry", "reversal" ],
+           [ "OpeningBalance", "opening_balance_posted" ],
+           [ "OpeningBalance", "reversal" ]
         :excluded
       else
         if journal_entry.reversal? || event_type == "reversal"
@@ -68,7 +71,8 @@ module TaxReporting
            [ "SecurityDepositTransaction", "deposit_refunded" ],
            [ "Transfer", "transfer_posted" ],
            [ "CapitalAsset", "capital_asset_acquired" ],
-           [ "DepreciationEntry", "depreciation_posted" ]
+           [ "DepreciationEntry", "depreciation_posted" ],
+           [ "OpeningBalance", "opening_balance_posted" ]
         :excluded
       else
         :reversal_of_reviewed

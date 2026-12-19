@@ -14,7 +14,7 @@ module RentCharges
         return ServiceResult.failure(error: "Tenancy must be a persisted record", code: :invalid_input)
       end
 
-      starts_on = tenancy.commencement_date
+      starts_on = tenancy.effective_billing_start_date
       empty_charges = [] # : Array[Charge]
       return ServiceResult.success(charges: empty_charges) if starts_on.nil? || starts_on > through
 
@@ -23,26 +23,34 @@ module RentCharges
       generated_charges = [] # : Array[Charge]
 
       while current_month <= end_month
-        # Check if due date for current month is <= through
-        target_date = [ current_month, starts_on ].compact.max
-        term = tenancy.rent_terms.active(target_date).first
+        month_end = current_month.end_of_month
+        terms = tenancy.rent_terms
+          .where("effective_from <= ?", month_end)
+          .where("effective_until IS NULL OR effective_until >= ?", current_month)
+          .order(:effective_from, :id)
 
-        if term
-          term_due = term.due_date_for(current_month.year, current_month.month)
+        due_for_month = terms.any? do |term|
           service_period_start = [ current_month, starts_on, term.effective_from ].compact.max
+          service_period_end = [ month_end, tenancy.termination_date || month_end, term.effective_until || month_end ].compact.min
+          next false if service_period_end < service_period_start
+
+          term_due = term.due_date_for(current_month.year, current_month.month)
           due_on = [ term_due, service_period_start ].max
+          due_on <= through
+        end
 
-          if due_on <= through
-            result = RentCharges::GenerateService.call(
-              tenancy: tenancy,
-              service_month: current_month
-            )
+        if due_for_month
+          result = RentCharges::GenerateService.call(
+            tenancy: tenancy,
+            service_month: current_month
+          )
 
-            if result.success?
-              generated_charges << result.value!.data[:charge]
-            else
-              return result
-            end
+          if result.success?
+            data = result.value!.data
+            batch = data ? (data[:charges] || [ data[:charge] ].compact) : empty_charges
+            generated_charges.concat(batch)
+          else
+            return result
           end
         end
 

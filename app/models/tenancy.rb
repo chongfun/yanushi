@@ -26,6 +26,7 @@ class Tenancy < ApplicationRecord
   validates :late_period_days, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :rentable_unit_is_active, on: :create
   validate :termination_date_after_commencement_date
+  validate :billing_start_date_within_tenancy_bounds
   validate :fixed_term_requires_termination_date
   validate :no_overlapping_tenancies_on_same_unit
 
@@ -195,6 +196,10 @@ class Tenancy < ApplicationRecord
     rentable_unit&.property&.entity
   end
 
+  def effective_billing_start_date
+    [ billing_start_date, commencement_date ].compact.max
+  end
+
   private
 
     def balance_query
@@ -216,6 +221,20 @@ class Tenancy < ApplicationRecord
 
       if term_date < comm_date
         errors.add(:termination_date, "must be on or after commencement date")
+      end
+    end
+
+    def billing_start_date_within_tenancy_bounds
+      bill_start = billing_start_date
+      return unless bill_start
+
+      comm_date = commencement_date
+      term_date = termination_date
+      if comm_date && bill_start < comm_date
+        errors.add(:billing_start_date, "must be on or after commencement date")
+      end
+      if term_date && bill_start > term_date
+        errors.add(:billing_start_date, "must be on or before termination date")
       end
     end
 

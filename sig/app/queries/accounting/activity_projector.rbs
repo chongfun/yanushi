@@ -24,6 +24,7 @@ module Accounting
     def project_transfer: () -> ActivityRow
     def project_capital_asset_acquired: () -> ActivityRow
     def project_depreciation: () -> ActivityRow
+    def project_opening_balance: () -> ActivityRow
     def charge_kind_label: (String? charge_kind) -> String
     def project_fallback: () -> ActivityRow
     def build_row: (kind: String, label: String, amount_cents: Integer, primary_posting: Posting?) -> ActivityRow

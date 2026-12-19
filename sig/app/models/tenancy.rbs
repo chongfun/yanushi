@@ -19,12 +19,14 @@ class Tenancy < ApplicationRecord
   def balance_as_of: (?Date date) -> BigDecimal
   def current_balance: () -> BigDecimal
   def accounting_entity: () -> Entity?
+  def effective_billing_start_date: () -> Date?
 
   private
 
   def balance_query: () -> Accounting::TenancyBalanceQuery
   def rentable_unit_is_active: () -> void
   def termination_date_after_commencement_date: () -> void
+  def billing_start_date_within_tenancy_bounds: () -> void
   def fixed_term_requires_termination_date: () -> void
   def no_overlapping_tenancies_on_same_unit: () -> void
 end
