@@ -88,7 +88,44 @@ RSpec.describe "SourceDocuments", type: :request do
 
       expect(response).to redirect_to(new_source_document_path)
       follow_redirect!
-      expect(response.body).to include("Please select a PDF file to upload.")
+      expect(response.body).to include("Please select a PDF, CSV, or OFX/QFX file to upload.")
+    end
+
+    it "uploads CSV and OFX files linked to a financial account" do
+      bank = create(:account, :operating_cash, entity: user.default_entity, name: "Operating Checking")
+      csv_file = Tempfile.new([ "chase", ".csv" ])
+      csv_file.write("Date,Description,Amount\n2026-04-05,HOME DEPOT,-125.00\n")
+      csv_file.rewind
+      csv_upload = Rack::Test::UploadedFile.new(csv_file.path, "text/csv", original_filename: "chase.csv")
+
+      expect {
+        post source_documents_path, params: {
+          source_document: { pdf_file: csv_upload, payment_account_id: bank.id }
+        }
+      }.to change(SourceDocument, :count).by(1)
+
+      doc = SourceDocument.order(:id).last
+      expect(doc.attachment_content_type).to eq("text/csv")
+      expect(doc.payment_account).to eq(bank)
+      expect(response).to redirect_to(inbox_path(view: "processing"))
+
+      ofx_file = Tempfile.new([ "bank", ".ofx" ])
+      ofx_file.write("OFXHEADER:100\n<OFX><STMTTRN><TRNAMT>-50.00</STMTTRN></OFX>\n")
+      ofx_file.rewind
+      ofx_upload = Rack::Test::UploadedFile.new(ofx_file.path, "application/x-ofx", original_filename: "bank.ofx")
+
+      post source_documents_path, params: {
+        source_document: { pdf_file: ofx_upload }
+      }
+      expect(SourceDocument.order(:id).last.attachment_content_type).to eq("application/x-ofx")
+
+      get download_source_document_path(doc)
+      expect(response).to have_http_status(:ok)
+      expect(response.content_type).to eq("text/csv")
+
+      get new_source_document_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Operating Checking")
     end
   end
 

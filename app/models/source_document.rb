@@ -1,12 +1,21 @@
 class SourceDocument < ApplicationRecord
+  SAFE_DOWNLOAD_CONTENT_TYPES = %w[
+    application/pdf
+    text/csv
+    application/x-ofx
+  ].freeze
+
   belongs_to :entity
+  belongs_to :payment_account, class_name: "Account", optional: true
   has_many :imported_transactions, dependent: :destroy
 
   enum :document_type, {
     unknown: "unknown",
     zelle: "zelle",
     venmo: "venmo",
-    chase_statement: "chase_statement"
+    chase_statement: "chase_statement",
+    csv_statement: "csv_statement",
+    ofx_statement: "ofx_statement"
   }, validate: true
 
   enum :status, {
@@ -32,6 +41,7 @@ class SourceDocument < ApplicationRecord
 
   validate :prevent_immutable_attributes_mutation, on: :update
   validate :prevent_mutation_if_confirmed_transactions_exist, on: :update
+  validate :payment_account_must_belong_to_entity_and_be_financial
 
   before_destroy :prevent_destroy_if_confirmed_transactions_exist, prepend: true
 
@@ -46,6 +56,17 @@ class SourceDocument < ApplicationRecord
 
       bytes = pending_or_persisted_file_bytes
       self.attachment_sha256 = Digest::SHA256.hexdigest(bytes) if bytes
+    end
+
+    def payment_account_must_belong_to_entity_and_be_financial
+      account = payment_account
+      return unless account
+
+      if entity_id && account.entity_id != entity_id
+        errors.add(:payment_account, "must belong to the same entity")
+      elsif !account.financial?
+        errors.add(:payment_account, "must be a financial account")
+      end
     end
 
     def file_must_be_attached

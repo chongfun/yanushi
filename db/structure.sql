@@ -631,10 +631,20 @@ CREATE TABLE public.imported_transactions (
     transaction_kind character varying DEFAULT 'unknown'::character varying NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
     entity_id bigint NOT NULL,
+    direction character varying DEFAULT 'inflow'::character varying NOT NULL,
+    matched_property_id bigint,
+    matched_rentable_unit_id bigint,
+    payment_account_id bigint,
+    counterparty_account_id bigint,
+    suggested_expense_kind character varying,
+    vendor_name character varying,
+    description character varying,
+    dismissed_at timestamp(6) with time zone,
+    CONSTRAINT chk_imported_transactions_direction CHECK (((direction)::text = ANY ((ARRAY['inflow'::character varying, 'outflow'::character varying])::text[]))),
     CONSTRAINT imported_transactions_amount_cents_check CHECK (((amount_cents IS NULL) OR (amount_cents > 0))),
-    CONSTRAINT imported_transactions_confirmed_source_check CHECK (((((status)::text = 'confirmed'::text) AND (confirmed_source_type IS NOT NULL) AND (confirmed_source_id IS NOT NULL)) OR (((status)::text <> 'confirmed'::text) AND (confirmed_source_type IS NULL) AND (confirmed_source_id IS NULL)))),
-    CONSTRAINT imported_transactions_kind_check CHECK (((transaction_kind)::text = ANY (ARRAY[('unknown'::character varying)::text, ('tenant_receipt'::character varying)::text, ('security_deposit'::character varying)::text]))),
-    CONSTRAINT imported_transactions_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('matched'::character varying)::text, ('unmatched'::character varying)::text, ('ambiguous'::character varying)::text, ('confirmed'::character varying)::text, ('failed'::character varying)::text])))
+    CONSTRAINT imported_transactions_confirmed_source_check CHECK (((((status)::text = 'confirmed'::text) AND ((confirmed_source_type)::text = ANY ((ARRAY['Receipt'::character varying, 'SecurityDepositTransaction'::character varying, 'Expense'::character varying, 'Transfer'::character varying])::text[])) AND (confirmed_source_id IS NOT NULL)) OR (((status)::text <> 'confirmed'::text) AND (confirmed_source_type IS NULL) AND (confirmed_source_id IS NULL)))),
+    CONSTRAINT imported_transactions_kind_check CHECK (((transaction_kind)::text = ANY ((ARRAY['unknown'::character varying, 'tenant_receipt'::character varying, 'security_deposit'::character varying, 'security_deposit_received'::character varying, 'security_deposit_refunded'::character varying, 'expense'::character varying, 'transfer'::character varying, 'ignored'::character varying])::text[]))),
+    CONSTRAINT imported_transactions_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'matched'::character varying, 'unmatched'::character varying, 'ambiguous'::character varying, 'confirmed'::character varying, 'failed'::character varying, 'ignored'::character varying])::text[])))
 );
 
 
@@ -1193,7 +1203,8 @@ CREATE TABLE public.source_documents (
     error_message text,
     status character varying DEFAULT 'processing'::character varying NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
-    entity_id bigint NOT NULL
+    entity_id bigint NOT NULL,
+    payment_account_id bigint
 );
 
 
@@ -1359,6 +1370,42 @@ CREATE SEQUENCE public.users_id_seq
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
+-- Name: vendor_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vendor_rules (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    match_pattern character varying NOT NULL,
+    vendor_name character varying,
+    property_id bigint,
+    rentable_unit_id bigint,
+    expense_kind character varying NOT NULL,
+    created_at timestamp(6) with time zone NOT NULL,
+    updated_at timestamp(6) with time zone NOT NULL
+);
+
+
+--
+-- Name: vendor_rules_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.vendor_rules_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: vendor_rules_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.vendor_rules_id_seq OWNED BY public.vendor_rules.id;
 
 
 --
@@ -1590,6 +1637,13 @@ ALTER TABLE ONLY public.transfers ALTER COLUMN id SET DEFAULT nextval('public.tr
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: vendor_rules id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vendor_rules ALTER COLUMN id SET DEFAULT nextval('public.vendor_rules_id_seq'::regclass);
 
 
 --
@@ -1886,6 +1940,14 @@ ALTER TABLE ONLY public.transfers
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: vendor_rules vendor_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vendor_rules
+    ADD CONSTRAINT vendor_rules_pkey PRIMARY KEY (id);
 
 
 --
@@ -2295,6 +2357,13 @@ CREATE INDEX index_expenses_on_voided_at ON public.expenses USING btree (voided_
 
 
 --
+-- Name: index_imported_transactions_on_counterparty_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_imported_transactions_on_counterparty_account_id ON public.imported_transactions USING btree (counterparty_account_id);
+
+
+--
 -- Name: index_imported_transactions_on_entity_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2309,10 +2378,31 @@ CREATE INDEX index_imported_transactions_on_matched_party_id ON public.imported_
 
 
 --
+-- Name: index_imported_transactions_on_matched_property_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_imported_transactions_on_matched_property_id ON public.imported_transactions USING btree (matched_property_id);
+
+
+--
+-- Name: index_imported_transactions_on_matched_rentable_unit_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_imported_transactions_on_matched_rentable_unit_id ON public.imported_transactions USING btree (matched_rentable_unit_id);
+
+
+--
 -- Name: index_imported_transactions_on_matched_tenancy_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_imported_transactions_on_matched_tenancy_id ON public.imported_transactions USING btree (matched_tenancy_id);
+
+
+--
+-- Name: index_imported_transactions_on_payment_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_imported_transactions_on_payment_account_id ON public.imported_transactions USING btree (payment_account_id);
 
 
 --
@@ -2701,6 +2791,13 @@ CREATE INDEX index_source_documents_on_entity_id ON public.source_documents USIN
 
 
 --
+-- Name: index_source_documents_on_payment_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_source_documents_on_payment_account_id ON public.source_documents USING btree (payment_account_id);
+
+
+--
 -- Name: index_tenancies_on_rentable_unit_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2754,6 +2851,34 @@ CREATE INDEX index_transfers_on_to_account_id ON public.transfers USING btree (t
 --
 
 CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
+
+
+--
+-- Name: index_vendor_rules_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_vendor_rules_on_entity_id ON public.vendor_rules USING btree (entity_id);
+
+
+--
+-- Name: index_vendor_rules_on_entity_id_and_match_pattern; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_vendor_rules_on_entity_id_and_match_pattern ON public.vendor_rules USING btree (entity_id, match_pattern);
+
+
+--
+-- Name: index_vendor_rules_on_property_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_vendor_rules_on_property_id ON public.vendor_rules USING btree (property_id);
+
+
+--
+-- Name: index_vendor_rules_on_rentable_unit_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_vendor_rules_on_rentable_unit_id ON public.vendor_rules USING btree (rentable_unit_id);
 
 
 --
@@ -2830,6 +2955,14 @@ ALTER TABLE ONLY public.postings
 
 ALTER TABLE ONLY public.transfers
     ADD CONSTRAINT fk_rails_0ed16a9709 FOREIGN KEY (to_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: imported_transactions fk_rails_129b19d398; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.imported_transactions
+    ADD CONSTRAINT fk_rails_129b19d398 FOREIGN KEY (payment_account_id) REFERENCES public.accounts(id);
 
 
 --
@@ -2913,6 +3046,14 @@ ALTER TABLE ONLY public.accounts
 
 
 --
+-- Name: imported_transactions fk_rails_34f86e6448; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.imported_transactions
+    ADD CONSTRAINT fk_rails_34f86e6448 FOREIGN KEY (matched_property_id) REFERENCES public.properties(id);
+
+
+--
 -- Name: capital_assets fk_rails_381f5f0126; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2945,11 +3086,27 @@ ALTER TABLE ONLY public.rentable_units
 
 
 --
+-- Name: vendor_rules fk_rails_40432519dc; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vendor_rules
+    ADD CONSTRAINT fk_rails_40432519dc FOREIGN KEY (rentable_unit_id) REFERENCES public.rentable_units(id);
+
+
+--
 -- Name: charges fk_rails_4546257a4a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.charges
     ADD CONSTRAINT fk_rails_4546257a4a FOREIGN KEY (tenancy_id) REFERENCES public.tenancies(id);
+
+
+--
+-- Name: vendor_rules fk_rails_45ca64f923; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vendor_rules
+    ADD CONSTRAINT fk_rails_45ca64f923 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
 
 
 --
@@ -3049,6 +3206,14 @@ ALTER TABLE ONLY public.postings
 
 
 --
+-- Name: imported_transactions fk_rails_878dbb8893; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.imported_transactions
+    ADD CONSTRAINT fk_rails_878dbb8893 FOREIGN KEY (counterparty_account_id) REFERENCES public.accounts(id);
+
+
+--
 -- Name: capital_assets fk_rails_8952c13c9e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3113,6 +3278,14 @@ ALTER TABLE ONLY public.active_storage_variant_records
 
 
 --
+-- Name: imported_transactions fk_rails_9b87ef2152; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.imported_transactions
+    ADD CONSTRAINT fk_rails_9b87ef2152 FOREIGN KEY (matched_rentable_unit_id) REFERENCES public.rentable_units(id);
+
+
+--
 -- Name: depreciation_entries fk_rails_9db613890b; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3158,6 +3331,14 @@ ALTER TABLE ONLY public.tenancy_parties
 
 ALTER TABLE ONLY public.expenses
     ADD CONSTRAINT fk_rails_a6299160c2 FOREIGN KEY (property_id) REFERENCES public.properties(id);
+
+
+--
+-- Name: source_documents fk_rails_a9f4c61ccc; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.source_documents
+    ADD CONSTRAINT fk_rails_a9f4c61ccc FOREIGN KEY (payment_account_id) REFERENCES public.accounts(id);
 
 
 --
@@ -3361,6 +3542,14 @@ ALTER TABLE ONLY public.accounting_period_events
 
 
 --
+-- Name: vendor_rules fk_rails_fa5dd2683e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vendor_rules
+    ADD CONSTRAINT fk_rails_fa5dd2683e FOREIGN KEY (property_id) REFERENCES public.properties(id);
+
+
+--
 -- Name: security_deposit_transactions fk_rails_fb93d7ec49; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3375,6 +3564,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000009'),
 ('20261219000008'),
 ('20261219000007'),
 ('20261219000006'),

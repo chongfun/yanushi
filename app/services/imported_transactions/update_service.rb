@@ -52,7 +52,10 @@ module ImportedTransactions
       def recompute_matching_status
         return if transaction.confirmed?
 
-        if transaction.matched_party_id.present? && transaction.matched_tenancy_id.present?
+        if (transaction.matched_party_id.present? && transaction.matched_tenancy_id.present?) ||
+           (transaction.expense? && transaction.matched_property_id.present? && transaction.suggested_expense_kind.present?) ||
+           (transaction.transfer? && transaction.effective_payment_account_id.present? && transaction.counterparty_account_id.present?) ||
+           (transaction.security_deposit_refunded? && transaction.matched_tenancy_id.present?)
           transaction.status = "matched"
         elsif matching_fields_changed?
           transaction.status = "unmatched"
@@ -61,7 +64,10 @@ module ImportedTransactions
       end
 
       def matching_fields_changed?
-        transaction.matched_party_id_changed? || transaction.matched_tenancy_id_changed?
+        transaction.matched_party_id_changed? ||
+          transaction.matched_tenancy_id_changed? ||
+          transaction.matched_property_id_changed? ||
+          transaction.counterparty_account_id_changed?
       end
 
       def success(data)

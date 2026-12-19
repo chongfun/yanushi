@@ -104,11 +104,21 @@ module ImportedTransactions
         if deposit_txns.any?
           ActiveRecord::Associations::Preloader.new(records: deposit_txns, associations: { security_deposit: { tenancy: :property } }).call
         end
+
+        expenses = transactions.map(&:confirmed_source).grep(Expense)
+        if expenses.any?
+          ActiveRecord::Associations::Preloader.new(records: expenses, associations: :property).call
+        end
+
+        transfers = transactions.map(&:confirmed_source).grep(Transfer)
+        if transfers.any?
+          ActiveRecord::Associations::Preloader.new(records: transfers, associations: [ :from_account, :to_account ]).call
+        end
       end
 
       def confirmed_transactions_scope
         entity.imported_transactions
-            .includes(:matched_party, :source_document, :confirmed_source, matched_tenancy: { rentable_unit: :property })
+            .includes(:matched_party, :matched_property, :source_document, :confirmed_source, matched_tenancy: { rentable_unit: :property })
             .confirmed
       end
 
@@ -130,6 +140,8 @@ module ImportedTransactions
           scope = scope.left_joins(:matched_party).where(
             "imported_transactions.payer_name ILIKE :q OR " \
             "imported_transactions.payer_username ILIKE :q OR " \
+            "imported_transactions.vendor_name ILIKE :q OR " \
+            "imported_transactions.description ILIKE :q OR " \
             "imported_transactions.external_reference ILIKE :q OR " \
             "parties.display_name ILIKE :q",
             q: query_pattern

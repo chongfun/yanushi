@@ -22,6 +22,9 @@ class ImportedTransactionsController < ApplicationController
   @view: String
   @parties: untyped
   @tenancies: untyped
+  @properties: untyped
+  @rentable_units: untyped
+  @financial_accounts: untyped
   @party_tenancies_map: Hash[Integer, Array[Integer]]
   @tenancy_parties_map: Hash[Integer, Array[Integer]]
 

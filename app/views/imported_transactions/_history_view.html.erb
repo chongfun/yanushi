@@ -47,7 +47,7 @@
               <%= txn.occurred_on&.strftime("%b %d") || "—" %>
             </td>
             <td>
-              <%= txn.matched_party&.display_name || txn.payer_name || "—" %>
+              <%= txn.matched_party&.display_name || txn.vendor_name || txn.payer_name || "—" %>
             </td>
             <td class="text-stone-500">
               <%= [txn.payment_method&.titleize, txn.source_document&.attachment_filename].compact.join(" · ") %>
@@ -61,12 +61,20 @@
                 <%= link_to security_deposit_transaction_path(txn.confirmed_source), class: "yn-link" do %>
                   Security deposit — <%= txn.confirmed_source.security_deposit.tenancy.property.address %>
                 <% end %>
+              <% elsif txn.confirmed_source.is_a?(Expense) %>
+                <%= link_to expense_path(txn.confirmed_source), class: "yn-link" do %>
+                  Expense — <%= txn.confirmed_source.property&.address || txn.confirmed_source.expense_kind.humanize %>
+                <% end %>
+              <% elsif txn.confirmed_source.is_a?(Transfer) %>
+                <%= link_to transfer_path(txn.confirmed_source), class: "yn-link" do %>
+                  Transfer — <%= txn.confirmed_source.from_account.name %> → <%= txn.confirmed_source.to_account.name %>
+                <% end %>
               <% else %>
                 <span class="text-stone-500">Confirmed</span>
               <% end %>
             </td>
             <td class="text-right tabular-nums whitespace-nowrap font-medium">
-              <%= format_money_cents(txn.amount_cents) %>
+              <%= "-" if txn.outflow? %><%= format_money_cents(txn.amount_cents) %>
             </td>
           </tr>
         <% end %>

@@ -1,10 +1,12 @@
 class SourceDocument < ApplicationRecord
+  SAFE_DOWNLOAD_CONTENT_TYPES: Array[String]
   MAX_FILE_SIZE: Integer
 
   def prevent_destroy_if_confirmed_transactions_exist: () -> void
   def prevent_immutable_attributes_mutation: () -> void
   def prevent_mutation_if_confirmed_transactions_exist: () -> void
   def compute_attachment_sha256: () -> void
+  def payment_account_must_belong_to_entity_and_be_financial: () -> void
   def file_must_be_attached: () -> void
   def file_size_within_limit: () -> void
   def attached_file_byte_size: () -> Integer?

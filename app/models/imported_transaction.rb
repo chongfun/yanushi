@@ -1,6 +1,16 @@
 class ImportedTransaction < ApplicationRecord
-  KINDS = %w[unknown tenant_receipt security_deposit].freeze
-  STATUSES = %w[pending matched unmatched ambiguous confirmed failed].freeze
+  DIRECTIONS = %w[inflow outflow].freeze
+  KINDS = %w[
+    unknown
+    tenant_receipt
+    security_deposit
+    security_deposit_received
+    security_deposit_refunded
+    expense
+    transfer
+    ignored
+  ].freeze
+  STATUSES = %w[pending matched unmatched ambiguous confirmed failed ignored].freeze
   PAYMENT_METHOD_OPTIONS = [
     [ "All payment methods", "" ],
     [ "Zelle", "zelle" ],
@@ -9,13 +19,24 @@ class ImportedTransaction < ApplicationRecord
     [ "Check", "check" ],
     [ "Cash", "cash" ],
     [ "Bank transfer", "bank_transfer" ],
+    [ "Credit card", "credit_card" ],
     [ "Other", "other" ]
   ].freeze
+
+  enum :direction, {
+    inflow: "inflow",
+    outflow: "outflow"
+  }, validate: true
 
   enum :transaction_kind, {
     unknown: "unknown",
     tenant_receipt: "tenant_receipt",
-    security_deposit: "security_deposit"
+    security_deposit: "security_deposit",
+    security_deposit_received: "security_deposit_received",
+    security_deposit_refunded: "security_deposit_refunded",
+    expense: "expense",
+    transfer: "transfer",
+    ignored: "ignored"
   }, validate: true
 
   enum :status, {
@@ -24,14 +45,56 @@ class ImportedTransaction < ApplicationRecord
     unmatched: "unmatched",
     ambiguous: "ambiguous",
     confirmed: "confirmed",
-    failed: "failed"
-  }, validate: true
+    failed: "failed",
+    ignored: "ignored"
+  }, prefix: :status, validate: false
+
+  def pending?
+    status == "pending"
+  end
+
+  def matched?
+    status == "matched"
+  end
+
+  def unmatched?
+    status == "unmatched"
+  end
+
+  def ambiguous?
+    status == "ambiguous"
+  end
+
+  def confirmed?
+    status == "confirmed"
+  end
+
+  def failed?
+    status == "failed"
+  end
+
+  def ignored_status?
+    status == "ignored"
+  end
+
+  scope :pending, -> { where(status: "pending") }
+  scope :matched, -> { where(status: "matched") }
+  scope :unmatched, -> { where(status: "unmatched") }
+  scope :ambiguous, -> { where(status: "ambiguous") }
+  scope :confirmed, -> { where(status: "confirmed") }
+  scope :failed, -> { where(status: "failed") }
 
   belongs_to :entity
   belongs_to :source_document
   belongs_to :matched_party, class_name: "Party", optional: true
   belongs_to :matched_tenancy, class_name: "Tenancy", optional: true
+  belongs_to :matched_property, class_name: "Property", optional: true
+  belongs_to :matched_rentable_unit, class_name: "RentableUnit", optional: true
+  belongs_to :payment_account, class_name: "Account", optional: true
+  belongs_to :counterparty_account, class_name: "Account", optional: true
   belongs_to :confirmed_source, polymorphic: true, optional: true
+
+  validates :status, presence: true, inclusion: { in: STATUSES }
 
   normalizes :payment_method, with: ->(m) { m&.strip&.downcase }
   normalizes :external_reference, with: ->(r) { r.presence&.strip }
@@ -98,22 +161,53 @@ class ImportedTransaction < ApplicationRecord
     self.amount_cents = cents
   end
 
+  def security_deposit_inflow?
+    security_deposit? || security_deposit_received?
+  end
+
+  def effective_payment_account_id
+    payment_account_id || source_document&.payment_account_id || entity&.default_operating_account&.id
+  end
+
   def confirmable?
-    return false if confirmed?
-    return false if matched_party_id.blank? || matched_tenancy_id.blank?
+    return false if confirmed? || ignored_status?
+    return true if ignored?
+
     cents = amount_cents
     return false if cents.nil? || cents <= 0
     return false if occurred_on.blank?
     return false if unknown?
 
     if tenant_receipt?
-      return false if payment_method.blank?
-    elsif security_deposit?
-      t = matched_tenancy || (matched_tenancy_id ? Tenancy.find_by(id: matched_tenancy_id) : nil)
-      return false if t&.security_deposit.blank?
-    end
+      return false unless inflow?
+      return false if matched_party_id.blank? || matched_tenancy_id.blank? || payment_method.blank?
 
-    true
+      true
+    elsif security_deposit_inflow?
+      return false unless inflow?
+      return false if matched_party_id.blank? || matched_tenancy_id.blank?
+
+      tenancy = matched_tenancy || Tenancy.find_by(id: matched_tenancy_id)
+      tenancy&.security_deposit.present?
+    elsif security_deposit_refunded?
+      return false unless outflow?
+      return false if matched_tenancy_id.blank?
+
+      tenancy = matched_tenancy || Tenancy.find_by(id: matched_tenancy_id)
+      tenancy&.security_deposit.present?
+    elsif expense?
+      return false unless outflow?
+      return false if matched_property_id.blank?
+      return false unless Expense::EXPENSE_KINDS.include?(suggested_expense_kind.to_s)
+
+      true
+    elsif transfer?
+      from_id = effective_payment_account_id
+      to_id = counterparty_account_id
+      from_id.present? && to_id.present? && from_id != to_id
+    else
+      false
+    end
   end
 
   def reviewable?
@@ -197,7 +291,7 @@ class ImportedTransaction < ApplicationRecord
           errors.add(:confirmed_source, "received date must match imported transaction date") if receipt.received_on != occurred_on
           errors.add(:confirmed_source, "payment method must match imported transaction payment method") if receipt.payment_method != payment_method
           errors.add(:confirmed_source, "external reference must match imported transaction external reference") if receipt.external_reference != external_reference
-        elsif security_deposit?
+        elsif security_deposit_inflow? || security_deposit_refunded?
           unless confirmed_source_type == "SecurityDepositTransaction"
             errors.add(:confirmed_source, "must be a SecurityDepositTransaction for security deposits")
             return
@@ -211,14 +305,35 @@ class ImportedTransaction < ApplicationRecord
 
           deposit = deposit_txn.security_deposit
           deposit_entity_id = deposit&.tenancy&.property&.entity_id
+          expected_kind = security_deposit_refunded? ? "refunded" : "received"
 
           errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if deposit_entity_id.present? && deposit_entity_id != entity_id
-          errors.add(:confirmed_source, "transaction kind must be received") if deposit_txn.transaction_kind != "received"
+          errors.add(:confirmed_source, "transaction kind must be #{expected_kind}") if deposit_txn.transaction_kind != expected_kind
           errors.add(:confirmed_source, "tenancy must match matched tenancy") if deposit&.tenancy_id != matched_tenancy_id
-          errors.add(:confirmed_source, "party must match matched party") if deposit_txn.party_id != matched_party_id
+          errors.add(:confirmed_source, "party must match matched party") if security_deposit_inflow? && deposit_txn.party_id != matched_party_id
           errors.add(:confirmed_source, "amount must match imported transaction amount") if deposit_txn.amount_cents != amount_cents
           errors.add(:confirmed_source, "occurred date must match imported transaction date") if deposit_txn.occurred_on != occurred_on
           errors.add(:confirmed_source, "external reference must match imported transaction external reference") if deposit_txn.external_reference != external_reference
+        elsif expense?
+          unless confirmed_source_type == "Expense" && confirmed_source.is_a?(Expense)
+            errors.add(:confirmed_source, "must reference an existing Expense")
+            return
+          end
+
+          expense = confirmed_source
+          errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if expense.entity_id != entity_id
+          errors.add(:confirmed_source, "amount must match imported transaction amount") if expense.amount_cents != amount_cents
+          errors.add(:confirmed_source, "paid date must match imported transaction date") if expense.paid_on != occurred_on
+        elsif transfer?
+          unless confirmed_source_type == "Transfer" && confirmed_source.is_a?(Transfer)
+            errors.add(:confirmed_source, "must reference an existing Transfer")
+            return
+          end
+
+          transfer = confirmed_source
+          errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if transfer.entity_id != entity_id
+          errors.add(:confirmed_source, "amount must match imported transaction amount") if transfer.amount_cents != amount_cents
+          errors.add(:confirmed_source, "occurred date must match imported transaction date") if transfer.occurred_on != occurred_on
         end
       else
         if confirmed_source_type.present? || confirmed_source_id.present?

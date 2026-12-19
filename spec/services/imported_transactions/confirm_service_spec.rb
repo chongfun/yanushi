@@ -845,4 +845,242 @@ RSpec.describe ImportedTransactions::ConfirmService do
       expect(user.inbox_revision).to eq(initial_revision + 1)
     end
   end
+
+  describe "expanded transaction kinds (#188)" do
+    let(:entity) { create(:entity) }
+    let(:property) { create(:property, entity: entity) }
+    let(:unit) { create(:rentable_unit, property: property) }
+    let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2026, 1, 1)) }
+    let(:tenant) { create(:party, entity: entity) }
+    let(:doc) { create(:source_document, entity: entity, document_type: "csv_statement", status: "success") }
+    let(:checking) { create(:account, :operating_cash, entity: entity, name: "Operating Checking") }
+    let(:savings) { create(:account, :escrow_cash, entity: entity, name: "Escrow Account") }
+
+    before do
+      create(:tenancy_party, tenancy: tenancy, party: tenant, role: "tenant")
+    end
+
+    it "confirms an outflow as an Expense and saves a VendorRule when requested" do
+      txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "unknown",
+        payment_account: checking,
+        vendor_name: "ACME PLUMBING",
+        description: "Pipe leak repair",
+        amount_cents: 45_000,
+        occurred_on: Date.new(2026, 4, 10),
+        payment_method: "bank_transfer"
+      )
+
+      result = described_class.call(
+        entity: entity,
+        transaction: txn,
+        params: {
+          transaction_kind: "expense",
+          matched_property_id: property.id,
+          matched_rentable_unit_id: unit.id,
+          suggested_expense_kind: "repairs"
+        },
+        create_vendor_rule: true,
+        vendor_rule_pattern: "acme plumbing"
+      )
+
+      expect(result).to be_success
+      expense = result.value!.data[:confirmed_source]
+      expect(expense).to be_a(Expense)
+      expect(expense.amount_cents).to eq(45_000)
+      expect(expense.expense_kind).to eq("repairs")
+      expect(expense.payment_account).to eq(checking)
+      expect(txn.reload).to be_confirmed
+      expect(entity.vendor_rules.find_by(match_pattern: "acme plumbing")&.property).to eq(property)
+    end
+
+    it "confirms an outflow as a SecurityDepositTransaction refund" do
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
+      SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: deposit,
+        party: tenant,
+        amount_cents: 200_000,
+        occurred_on: Date.new(2026, 1, 5)
+      )
+
+      txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "security_deposit_refunded",
+        matched_tenancy: tenancy,
+        matched_party: tenant,
+        payment_account: checking,
+        amount_cents: 150_000,
+        occurred_on: Date.new(2026, 4, 15),
+        payment_method: "bank_transfer",
+        description: "Deposit refund"
+      )
+
+      result = described_class.call(entity: entity, transaction: txn)
+      expect(result).to be_success
+      refund = result.value!.data[:confirmed_source]
+      expect(refund).to be_a(SecurityDepositTransaction)
+      expect(refund.transaction_kind).to eq("refunded")
+      expect(refund.amount_cents).to eq(150_000)
+      expect(txn.reload).to be_confirmed
+    end
+
+    it "confirms a transfer outflow and inflow respecting account direction" do
+      out_txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "matched",
+        transaction_kind: "transfer",
+        payment_account: checking,
+        counterparty_account: savings,
+        amount_cents: 50_000,
+        occurred_on: Date.new(2026, 4, 11),
+        description: "Fund escrow"
+      )
+
+      res = described_class.call(entity: entity, transaction: out_txn)
+      expect(res).to be_success
+      transfer = res.value!.data[:confirmed_source]
+      expect(transfer).to be_a(Transfer)
+      expect(transfer.from_account).to eq(checking)
+      expect(transfer.to_account).to eq(savings)
+
+      in_txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "ofx_upload",
+        direction: "inflow",
+        status: "matched",
+        transaction_kind: "transfer",
+        payment_account: checking,
+        counterparty_account: savings,
+        amount_cents: 25_000,
+        occurred_on: Date.new(2026, 4, 12),
+        description: "Sweep back"
+      )
+
+      res2 = described_class.call(entity: entity, transaction: in_txn)
+      expect(res2).to be_success
+      t2 = res2.value!.data[:confirmed_source]
+      expect(t2.from_account).to eq(savings)
+      expect(t2.to_account).to eq(checking)
+    end
+
+    it "dismisses an imported transaction as ignored without creating a ledger source" do
+      txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "unknown",
+        amount_cents: 1_299,
+        occurred_on: Date.new(2026, 4, 14),
+        vendor_name: "PERSONAL COFFEE"
+      )
+
+      result = described_class.call(entity: entity, transaction: txn, params: { transaction_kind: "ignored" })
+      expect(result).to be_success
+      expect(result.value!.data[:confirmed_source]).to be_nil
+      txn.reload
+      expect(txn.ignored_status?).to be(true)
+      expect(txn.ignored?).to be(true)
+      expect(txn.dismissed_at).to be_present
+      expect(txn.reviewable?).to be(false)
+    end
+
+    it "fails cleanly on missing security deposit for refund and validates transfer accounts" do
+      txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "security_deposit_refunded",
+        matched_tenancy: tenancy,
+        matched_party: tenant,
+        amount_cents: 50_000,
+        occurred_on: Date.new(2026, 4, 15)
+      )
+
+      expect(described_class.call(entity: entity, transaction: txn).failure.code).to eq(:not_confirmable)
+      create(:security_deposit, tenancy: tenancy, required_amount_cents: 100_000)
+      allow(tenancy).to receive(:security_deposit).and_return(nil)
+
+      # Direct call fails downstream if security_deposit missing despite precheck
+      txn.update_columns(payment_account_id: checking.id)
+      res = described_class.call(entity: entity, transaction: txn)
+      expect(res).to be_failure
+
+      # UpdateService recomputes matched status for expense & transfer
+      exp_txn = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "expense", amount_cents: 5_000, occurred_on: Date.new(2026, 4, 15))
+      upd = ImportedTransactions::UpdateService.call(
+        entity: entity,
+        transaction: exp_txn,
+        params: { matched_property_id: property.id, suggested_expense_kind: "repairs" }
+      )
+      expect(upd).to be_success
+      expect(exp_txn.reload).to be_matched
+
+      # Downstream failure propagation for expense and transfer
+      allow(Expenses::CreateService).to receive(:call).and_return(ServiceResult.failure(error: "Closed period", code: :period_closed))
+      expect(described_class.call(entity: entity, transaction: exp_txn).failure.code).to eq(:period_closed)
+
+      xfer_txn = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "transfer", payment_account: checking, counterparty_account: savings, amount_cents: 5_000, occurred_on: Date.new(2026, 4, 15))
+      allow(Transfers::CreateService).to receive(:call).and_return(ServiceResult.failure(error: "Transfer error", code: :validation_error))
+      expect(described_class.call(entity: entity, transaction: xfer_txn, params: { transaction_kind: "transfer", payment_account_id: checking.id, counterparty_account_id: savings.id }).failure.code).to eq(:validation_error)
+
+      # Direct ConfirmService match transition for security_deposit_refunded
+      refund_txn = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "unknown", amount_cents: 5_000, occurred_on: Date.new(2026, 4, 15))
+      allow(SecurityDepositTransactions::RefundService).to receive(:call).and_return(ServiceResult.failure(error: "Insufficient deposit", code: :validation_error))
+      expect(described_class.call(entity: entity, transaction: refund_txn, params: { transaction_kind: "security_deposit_refunded", matched_tenancy_id: tenancy.id }).failure.code).to eq(:validation_error)
+
+      # Vendor rule saved automatically using transaction vendor_name when vendor_rule_pattern is omitted
+      allow(Expenses::CreateService).to receive(:call).and_call_original
+      rule_txn = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "unknown", vendor_name: "ROTO ROOTER", amount_cents: 8_000, occurred_on: Date.new(2026, 4, 16))
+      expect(
+        described_class.call(
+          entity: entity,
+          transaction: rule_txn,
+          params: { transaction_kind: "expense", matched_property_id: property.id, suggested_expense_kind: "repairs" },
+          create_vendor_rule: true
+        )
+      ).to be_success
+      expect(entity.vendor_rules.find_by(match_pattern: "roto rooter")).to be_present
+
+      # Invalid transfer & missing entity checks
+      bad_xfer = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "transfer", payment_account: checking, counterparty_account: checking, amount_cents: 5_000, occurred_on: Date.new(2026, 4, 15))
+      expect(described_class.call(entity: entity, transaction: bad_xfer).failure.code).to eq(:not_confirmable)
+
+      # Unrelated entity returns :not_found, unknown returns :classification_required
+      expect(described_class.call(entity: create(:entity), transaction: bad_xfer).failure.code).to eq(:not_found)
+      unknown_txn = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "unknown", amount_cents: 5_000, occurred_on: Date.new(2026, 4, 15))
+      expect(described_class.call(entity: entity, transaction: unknown_txn).failure.code).to eq(:classification_required)
+
+      # UpdateService also marks matched for transfer & security_deposit_refunded
+      xfer_upd = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "transfer", amount_cents: 5_000, occurred_on: Date.new(2026, 4, 15))
+      expect(ImportedTransactions::UpdateService.call(entity: entity, transaction: xfer_upd, params: { payment_account_id: checking.id, counterparty_account_id: savings.id })).to be_success
+      expect(xfer_upd.reload).to be_matched
+
+      ref_upd = create(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "unmatched", transaction_kind: "security_deposit_refunded", amount_cents: 5_000, occurred_on: Date.new(2026, 4, 15))
+      expect(ImportedTransactions::UpdateService.call(entity: entity, transaction: ref_upd, params: { matched_tenancy_id: tenancy.id })).to be_success
+      expect(ref_upd.reload).to be_matched
+    end
+  end
 end
