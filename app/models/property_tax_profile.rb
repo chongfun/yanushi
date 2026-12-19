@@ -92,7 +92,7 @@ class PropertyTaxProfile < ApplicationRecord
       entity = accounting_entity
       return unless entity && tax_year
 
-      locked_entity = Entity.lock("FOR SHARE").find(entity.id)
+      locked_entity = Accounting::PeriodLock.lock_shared_and_load(entity.id)
       return unless locked_entity.tax_year_closed?(tax_year)
 
       errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{locked_entity.books_closed_through}). Reopen the period to make changes.")

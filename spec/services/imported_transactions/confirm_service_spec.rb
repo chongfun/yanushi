@@ -689,4 +689,160 @@ RSpec.describe ImportedTransactions::ConfirmService do
       expect(res.failure.error).to include("updated in another session")
     end
   end
+
+  context "cross-document confirmation and period-lock concurrency" do
+    self.use_transactional_tests = false
+
+    after do
+      ActiveRecord::Tasks::DatabaseTasks.truncate_all
+    end
+
+    it "confirms concurrent receipts from different source documents for the same entity without deadlocking" do
+      doc_1 = create(:source_document, entity: user, status: "success")
+      doc_2 = create(:source_document, entity: user, status: "success")
+      txn_1 = create(
+        :imported_transaction,
+        entity: user,
+        source_document: doc_1,
+        transaction_kind: "tenant_receipt",
+        status: "matched",
+        matched_party: party,
+        matched_tenancy: tenancy,
+        amount_cents: 100_000,
+        occurred_on: Date.new(2026, 3, 24),
+        payment_method: "zelle",
+        external_reference: "CONC-DOC-1"
+      )
+      txn_2 = create(
+        :imported_transaction,
+        entity: user,
+        source_document: doc_2,
+        transaction_kind: "tenant_receipt",
+        status: "matched",
+        matched_party: party,
+        matched_tenancy: tenancy,
+        amount_cents: 125_000,
+        occurred_on: Date.new(2026, 3, 25),
+        payment_method: "zelle",
+        external_reference: "CONC-DOC-2"
+      )
+      initial_revision = user.reload.inbox_revision
+
+      ready = Queue.new
+      release = Queue.new
+
+      allow_any_instance_of(Entity).to receive(:increment_inbox_revision!).and_wrap_original do |original, *args|
+        if Thread.current[:sync_before_revision_increment]
+          ready.push(true)
+          release.pop
+        end
+        original.call(*args)
+      end
+
+      res_1 = nil
+      res_2 = nil
+
+      t1 = Thread.new do
+        Thread.current[:sync_before_revision_increment] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          res_1 = described_class.call(entity: Entity.find(user.id), transaction: ImportedTransaction.find(txn_1.id))
+        end
+      end
+
+      t2 = Thread.new do
+        Thread.current[:sync_before_revision_increment] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          res_2 = described_class.call(entity: Entity.find(user.id), transaction: ImportedTransaction.find(txn_2.id))
+        end
+      end
+
+      begin
+        2.times { ready.pop }
+      ensure
+        2.times { release.push(true) }
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(res_1).to be_success
+      expect(res_2).to be_success
+      expect(txn_1.reload.status).to eq("confirmed")
+      expect(txn_2.reload.status).to eq("confirmed")
+      expect(txn_1.confirmed_source_id).not_to eq(txn_2.confirmed_source_id)
+      expect(Receipt.count).to eq(2)
+      expect(JournalEntry.count).to eq(2)
+      expect(user.reload.inbox_revision).to eq(initial_revision + 2)
+    end
+
+    it "serializes concurrent confirmation and ClosePeriodService cleanly" do
+      actor = create(:user)
+      doc_1 = create(:source_document, entity: user, status: "success")
+      txn_1 = create(
+        :imported_transaction,
+        entity: user,
+        source_document: doc_1,
+        transaction_kind: "tenant_receipt",
+        status: "matched",
+        matched_party: party,
+        matched_tenancy: tenancy,
+        amount_cents: 100_000,
+        occurred_on: Date.new(2025, 12, 31),
+        payment_method: "zelle",
+        external_reference: "CONC-CLOSE-1"
+      )
+      initial_revision = user.reload.inbox_revision
+
+      confirm_ready = Queue.new
+      release_confirm = Queue.new
+      close_started = Queue.new
+      close_finished = false
+
+      allow_any_instance_of(Entity).to receive(:increment_inbox_revision!).and_wrap_original do |original, *args|
+        if Thread.current[:hold_confirm_before_revision_increment]
+          confirm_ready.push(true)
+          release_confirm.pop
+        end
+        original.call(*args)
+      end
+
+      confirm_result = nil
+      close_result = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_confirm_before_revision_increment] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          confirm_result = described_class.call(entity: Entity.find(user.id), transaction: ImportedTransaction.find(txn_1.id))
+        end
+      end
+
+      t2 = Thread.new do
+        confirm_ready.pop
+        close_started.push(true)
+        ActiveRecord::Base.connection_pool.with_connection do
+          close_result = Accounting::ClosePeriodService.call(
+            entity: Entity.find(user.id),
+            closed_through: Date.new(2025, 12, 31),
+            performed_by: actor
+          )
+          close_finished = true
+        end
+      end
+
+      begin
+        close_started.pop
+        sleep 0.15
+        expect(close_finished).to be(false)
+      ensure
+        release_confirm.push(true)
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(confirm_result).to be_success
+      expect(close_result).to be_success
+      expect(txn_1.reload.status).to eq("confirmed")
+      expect(user.reload.books_closed_through).to eq(Date.new(2025, 12, 31))
+      expect(user.inbox_revision).to eq(initial_revision + 1)
+    end
+  end
 end

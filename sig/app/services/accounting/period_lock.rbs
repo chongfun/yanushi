@@ -1,0 +1,8 @@
+module Accounting
+  module PeriodLock
+    KEY_PREFIX: String
+
+    def self.acquire_exclusive!: (Integer entity_id) -> nil
+    def self.lock_shared_and_load: (Integer entity_id) -> Entity
+  end
+end

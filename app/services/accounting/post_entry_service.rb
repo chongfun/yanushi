@@ -72,10 +72,11 @@ module Accounting
       created_entry = nil
       begin
         JournalEntry.transaction do
-          # Hold a FOR SHARE lock on the entity from the authoritative period check
-          # through commit so ClosePeriodService (FOR NO KEY UPDATE) cannot close
-          # the period underneath an in-flight write, while concurrent postings stay parallel.
-          locked_entity = Entity.lock("FOR SHARE").find(target_entity.id)
+          # Hold a shared period advisory lock from the authoritative period check
+          # through commit so ClosePeriodService cannot close the period underneath an
+          # in-flight write, without conflicting with unrelated entity row updates
+          # (e.g. increment_inbox_revision! during import confirmation).
+          locked_entity = Accounting::PeriodLock.lock_shared_and_load(target_entity.id)
           if locked_entity.period_closed?(occurred_on)
             return period_closed_failure(locked_entity)
           end

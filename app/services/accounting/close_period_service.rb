@@ -22,9 +22,12 @@ module Accounting
         return ServiceResult.failure(error: "Close date must be a valid date.", code: :invalid_input)
       end
 
-      # FOR NO KEY UPDATE serializes against FOR SHARE locks in ledger/tax write paths
-      # and concurrent close/reopen operations without blocking FK FOR KEY SHARE locks.
-      entity.with_lock("FOR NO KEY UPDATE") do
+      # Acquire the exclusive period advisory lock BEFORE locking the entity row
+      # so the global lock order (domain rows -> PeriodLock -> entities row lock)
+      # stays strictly acyclic with callers like ImportedTransactions::ConfirmService.
+      Entity.transaction do
+        Accounting::PeriodLock.acquire_exclusive!(entity.id)
+        entity.lock!("FOR NO KEY UPDATE")
         previous = entity.books_closed_through
         if previous.present? && target_date <= previous
           return ServiceResult.failure(
