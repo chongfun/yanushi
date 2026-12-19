@@ -1,4 +1,6 @@
 class SecurityDepositTransaction < ApplicationRecord
+  include HasMoneyAttribute
+
   KINDS = %w[received refunded applied].freeze
 
   enum :transaction_kind, {
@@ -35,23 +37,7 @@ class SecurityDepositTransaction < ApplicationRecord
   scope :voided, -> { where.not(voided_at: nil) }
   scope :superseded, -> { where.not(superseded_by_id: nil) }
 
-  def amount
-    amount_cents ? (amount_cents / 100.0) : 0.0
-  end
-
-  def amount=(val)
-    if val.nil? || (val.is_a?(String) && val.blank?)
-      write_attribute(:amount_cents, nil)
-      return
-    end
-
-    str = val.is_a?(Numeric) ? val.to_s : val.to_s.strip
-    if str.match?(/\A\d+(\.\d{1,2})?\z/)
-      self.amount_cents = (BigDecimal(str) * 100).round
-    else
-      self.amount_cents = -1
-    end
-  end
+  money_attribute :amount, nil_default: 0.0
 
   def posted?
     posted_at.present?

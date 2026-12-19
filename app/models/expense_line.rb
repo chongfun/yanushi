@@ -1,4 +1,6 @@
 class ExpenseLine < ApplicationRecord
+  include HasMoneyAttribute
+
   LINE_KINDS = Expenses::AccountMap::LINE_KINDS
 
   belongs_to :expense, inverse_of: :expense_lines
@@ -16,33 +18,7 @@ class ExpenseLine < ApplicationRecord
   validate :prevent_mutation_after_parent_posted
   before_destroy :prevent_destroy_if_parent_posted
 
-  attr_accessor :raw_amount
-
-  def amount
-    return nil if amount_cents.nil? || amount_cents.zero?
-
-    BigDecimal(amount_cents.to_s) / 100
-  end
-
-  def amount=(val)
-    @raw_amount = val.presence
-    if val.present? && val.to_s.strip.present?
-      begin
-        self.amount_cents = (BigDecimal(val.to_s) * 100).round
-      rescue StandardError
-        self.amount_cents = nil
-      end
-    else
-      self.amount_cents = nil
-    end
-  end
-
-  def formatted_amount
-    return @raw_amount if defined?(@raw_amount) && @raw_amount.present?
-    return nil if amount.nil?
-
-    sprintf("%.2f", amount)
-  end
+  money_attribute :amount, zero_as_nil: true
 
   def label
     Expenses::AccountMap.line_kind_label(line_kind)

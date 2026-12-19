@@ -162,17 +162,7 @@ module Transfers
       end
 
       def resolve_amount_cents
-        if raw_amount_cents.present?
-          return nil unless raw_amount_cents.is_a?(Integer) && raw_amount_cents.positive?
-
-          raw_amount_cents
-        elsif raw_amount.present?
-          str = raw_amount.is_a?(Numeric) ? raw_amount.to_s : raw_amount.to_s.strip
-          return nil unless str.match?(/\A\d+(\.\d{1,2})?\z/)
-
-          cents = (BigDecimal(str) * 100).round
-          cents.positive? ? cents : nil
-        end
+        MoneyParser.resolve_cents(amount_cents: raw_amount_cents, amount: raw_amount, allow_zero: false).cents
       end
   end
 end

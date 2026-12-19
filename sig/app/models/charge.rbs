@@ -1,4 +1,7 @@
 class Charge < ApplicationRecord
+  include HasMoneyAttribute
+  extend HasMoneyAttribute::ClassMethods
+
   CHARGE_KINDS: Array[String]
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
 

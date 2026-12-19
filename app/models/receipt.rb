@@ -1,4 +1,6 @@
 class Receipt < ApplicationRecord
+  include HasMoneyAttribute
+
   belongs_to :entity
   belongs_to :tenancy
   belongs_to :payer_party, class_name: "Party"
@@ -62,48 +64,7 @@ class Receipt < ApplicationRecord
     !voided?
   end
 
-  attr_accessor :raw_amount
-
-  def amount
-    return nil if amount_cents.nil?
-
-    BigDecimal(amount_cents.to_s) / 100
-  end
-
-  def amount=(value)
-    @raw_amount = value.presence
-    if value.blank?
-      self.amount_cents = nil
-      @amount_error = nil
-      return
-    end
-
-    val_str = value.is_a?(Numeric) ? value.to_s : value.to_s.strip
-    unless val_str =~ /\A-?\d+(\.\d+)?\z/
-      @amount_error = "is not a valid number"
-      self.amount_cents = nil
-      return
-    end
-
-    if val_str.include?(".")
-      decimals = val_str.split(".").last
-      if decimals.length > 2 && decimals[2..].to_i != 0
-        @amount_error = "cannot have fractional cents"
-        self.amount_cents = nil
-        return
-      end
-    end
-
-    @amount_error = nil
-    self.amount_cents = (BigDecimal(val_str) * 100).round
-  end
-
-  def formatted_amount
-    return @raw_amount if defined?(@raw_amount) && @raw_amount.present?
-    return nil if amount.nil?
-
-    sprintf("%.2f", amount)
-  end
+  money_attribute :amount
 
   def accounting_entity
     entity
@@ -131,8 +92,6 @@ class Receipt < ApplicationRecord
     end
 
     def validate_amount_format
-      amount_error = @amount_error
-      errors.add(:amount, amount_error) if amount_error && amount_error.present?
       if amount_cents.present? && amount_cents <= 0
         errors.add(:amount, "must be greater than 0")
       end

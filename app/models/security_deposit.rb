@@ -1,4 +1,6 @@
 class SecurityDeposit < ApplicationRecord
+  include HasMoneyAttribute
+
   belongs_to :tenancy
 
   has_many :transactions,
@@ -14,23 +16,7 @@ class SecurityDeposit < ApplicationRecord
 
   validate :validate_requirement_immutability, on: :update
 
-  def required_amount
-    required_amount_cents ? (required_amount_cents / 100.0) : 0.0
-  end
-
-  def required_amount=(val)
-    if val.nil? || (val.is_a?(String) && val.blank?)
-      write_attribute(:required_amount_cents, nil)
-      return
-    end
-
-    str = val.is_a?(Numeric) ? val.to_s : val.to_s.strip
-    if str.match?(/\A\d+(\.\d{1,2})?\z/)
-      self.required_amount_cents = (BigDecimal(str) * 100).round
-    else
-      self.required_amount_cents = -1
-    end
-  end
+  money_attribute :required_amount, column: :required_amount_cents, nil_default: 0.0
 
   def accounting_entity
     tenancy&.accounting_entity

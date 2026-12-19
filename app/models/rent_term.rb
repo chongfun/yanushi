@@ -1,4 +1,6 @@
 class RentTerm < ApplicationRecord
+  include HasMoneyAttribute
+
   belongs_to :tenancy
   has_many :charges, dependent: :restrict_with_error
   has_many :rent_charges, -> { where(charge_kind: "rent") }, class_name: "Charge", dependent: :restrict_with_error
@@ -28,21 +30,7 @@ class RentTerm < ApplicationRecord
       .where("effective_until IS NULL OR effective_until >= ?", date)
   }
 
-  def amount
-    amount_cents.present? ? (amount_cents / 100.0) : nil
-  end
-
-  def amount=(val)
-    if val.present? && val.to_s.strip.present?
-      begin
-        self.amount_cents = (BigDecimal(val.to_s) * 100).round
-      rescue StandardError
-        self.amount_cents = 0
-      end
-    else
-      self.amount_cents = 0
-    end
-  end
+  money_attribute :amount
 
   def active?(date = Date.current, as_of: nil)
     target_date = as_of || date

@@ -229,15 +229,7 @@ module Accounting
         end
 
         def parse_cents
-          return @raw_cents.to_i if @raw_cents.present?
-          return nil if @raw_amount.blank?
-
-          val_str = @raw_amount.to_s.strip
-          return nil unless val_str.match?(/\A\d+(\.\d{1,2})?\z/)
-
-          (BigDecimal(val_str) * 100).round.to_i
-        rescue ArgumentError
-          nil
+          MoneyParser.resolve_cents(amount_cents: @raw_cents, amount: @raw_amount, allow_zero: false).cents
         end
     end
   end

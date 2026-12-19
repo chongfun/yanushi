@@ -1,4 +1,6 @@
 class ImportedTransaction < ApplicationRecord
+  include HasMoneyAttribute
+
   DIRECTIONS = %w[inflow outflow].freeze
   KINDS = %w[
     unknown
@@ -123,7 +125,6 @@ class ImportedTransaction < ApplicationRecord
             },
             if: :statement_source?
 
-  validate :validate_parse_status
   validate :validate_confirmed_source_consistency
   validate :source_document_owned_by_entity
   validate :prevent_mutation_after_confirmed, on: :update
@@ -132,45 +133,7 @@ class ImportedTransaction < ApplicationRecord
 
   scope :reviewable, -> { where(status: %w[matched unmatched ambiguous failed]) }
 
-  def amount
-    return nil if amount_cents.nil?
-
-    BigDecimal(amount_cents.to_s) / 100
-  end
-
-  def amount=(value)
-    if value.blank?
-      self.amount_cents = nil
-      @amount_error = nil
-      return
-    end
-
-    val_str = value.is_a?(Numeric) ? value.to_s : value.to_s.strip
-    unless val_str =~ /\A-?\d+(\.\d+)?\z/
-      @amount_error = "is not a valid number"
-      self.amount_cents = nil
-      return
-    end
-
-    if val_str.include?(".")
-      decimals = val_str.split(".").last
-      if decimals.length > 2 && decimals[2..].to_i != 0
-        @amount_error = "cannot have fractional cents"
-        self.amount_cents = nil
-        return
-      end
-    end
-
-    cents = (BigDecimal(val_str) * 100).round
-    if cents <= 0
-      @amount_error = "must be greater than 0"
-      self.amount_cents = nil
-      return
-    end
-
-    @amount_error = nil
-    self.amount_cents = cents
-  end
+  money_attribute :amount, allow_zero: false
 
   def security_deposit_inflow?
     security_deposit? || security_deposit_received?
@@ -277,10 +240,6 @@ class ImportedTransaction < ApplicationRecord
   end
 
   private
-
-    def validate_parse_status
-      errors.add(:amount, @amount_error) if @amount_error.present?
-    end
 
     def validate_confirmed_source_consistency
       if confirmed?

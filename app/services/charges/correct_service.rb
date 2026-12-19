@@ -280,27 +280,10 @@ module Charges
       end
 
       def parse_cents
-        if raw_amount_cents.present?
-          return nil unless raw_amount_cents.is_a?(Integer)
-          return nil if raw_amount_cents <= 0
-
-          raw_amount_cents
-        elsif raw_amount.present?
-          amt_str = raw_amount.is_a?(Numeric) ? raw_amount.to_s : raw_amount.to_s.strip
-          return nil unless amt_str.match?(/\A\d+(\.\d{1,2})?\z/)
-
-          begin
-            dec = BigDecimal(amt_str)
-            return nil if dec <= 0
-
-            (dec * 100).round
-          rescue ArgumentError
-            nil
-          end
+        if raw_amount_cents.present? || raw_amount.present?
+          MoneyParser.resolve_cents(amount_cents: raw_amount_cents, amount: raw_amount, allow_zero: false).cents
         elsif charge
           charge.amount_cents
-        else
-          nil
         end
       end
 

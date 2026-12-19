@@ -3,8 +3,6 @@ module ChargeWaivers
   # debits the charge's income account and credits tenant_receivable. No cash
   # moves, so TaxReporting::ScheduleEEventMap leaves it off Schedule E.
   class CreateService
-    AMOUNT_FORMAT = /\A\d+(\.\d{1,2})?\z/
-
     def self.call(charge:, amount: nil, amount_cents: nil, occurred_on: nil, memo: nil)
       new(charge: charge, amount: amount, amount_cents: amount_cents, occurred_on: occurred_on, memo: memo).call
     end
@@ -128,20 +126,7 @@ module ChargeWaivers
       end
 
       def resolve_cents
-        cents = raw_cents
-        return cents.is_a?(Integer) ? cents : nil unless cents.nil?
-
-        amount = raw_amount
-        return nil if amount.blank?
-
-        str = case amount
-        when BigDecimal then amount.to_s("F")
-        when Numeric then amount.to_s
-        else amount.to_s.strip
-        end
-        return nil unless str.match?(AMOUNT_FORMAT)
-
-        (BigDecimal(str) * 100).round
+        MoneyParser.resolve_cents(amount_cents: raw_cents, amount: raw_amount, allow_zero: false).cents
       end
 
       def resolve_occurred_on

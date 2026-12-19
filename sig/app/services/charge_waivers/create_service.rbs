@@ -1,7 +1,5 @@
 module ChargeWaivers
   class CreateService
-    AMOUNT_FORMAT: Regexp
-
     def self.call: (
       charge: Charge,
       ?amount: untyped,

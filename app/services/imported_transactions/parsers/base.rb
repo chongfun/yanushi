@@ -16,7 +16,8 @@ module ImportedTransactions
         def parse_amount_cents(text)
           match = text.match(/\$\s*([\d,]+\.\d{2})/)
           return nil unless match
-          (BigDecimal(match[1].to_s.delete(",")) * 100).to_i
+
+          MoneyParser.parse_cents(match[1], allow_zero: true).cents
         end
 
         def parse_date(text)

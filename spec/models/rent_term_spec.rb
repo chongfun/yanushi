@@ -110,10 +110,14 @@ RSpec.describe RentTerm, type: :model do
       expect(term.amount_cents).to eq(175050)
 
       term.amount = nil
-      expect(term.amount_cents).to eq(0)
+      expect(term.amount_cents).to be_nil
 
       term.amount = "   "
-      expect(term.amount_cents).to eq(0)
+      expect(term.amount_cents).to be_nil
+
+      term.amount = "100.005"
+      expect(term).not_to be_valid
+      expect(term.errors[:amount]).to include("cannot have fractional cents")
     end
   end
 

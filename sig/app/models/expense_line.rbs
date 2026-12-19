@@ -1,4 +1,7 @@
 class ExpenseLine < ApplicationRecord
+  include HasMoneyAttribute
+  extend HasMoneyAttribute::ClassMethods
+
   LINE_KINDS: Array[String]
 
   attr_accessor raw_amount: String?

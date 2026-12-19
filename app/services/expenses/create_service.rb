@@ -259,25 +259,7 @@ module Expenses
       end
 
       def parse_cents(amount_cents:, amount:)
-        if amount_cents.present?
-          return nil unless amount_cents.is_a?(Integer)
-          return nil if amount_cents <= 0
-
-          amount_cents
-        elsif amount.present?
-          amt_str = amount.is_a?(Numeric) ? amount.to_s : amount.to_s.strip
-          return nil unless amt_str.match?(/\A\d+(\.\d{1,2})?\z/)
-          begin
-            dec = BigDecimal(amt_str)
-            return nil if dec <= 0
-
-            (dec * 100).round
-          rescue ArgumentError
-            nil
-          end
-        else
-          nil
-        end
+        MoneyParser.resolve_cents(amount_cents: amount_cents, amount: amount, allow_zero: false).cents
       end
 
       def success(data)

@@ -1,10 +1,14 @@
 class RentTerm < ApplicationRecord
+  include HasMoneyAttribute
+  extend HasMoneyAttribute::ClassMethods
+
   FREQUENCIES: Array[String]
   PRORATION_METHODS: Array[String]
   PRORATION_METHOD_LABELS: Hash[String, String]
 
-  def amount: () -> Float?
+  def amount: () -> BigDecimal?
   def amount=: (untyped val) -> void
+  def formatted_amount: () -> String?
   def amount_cents=: (Integer?) -> Integer?
   def active?: (?Date date, ?as_of: untyped) -> bool
   def due_date_for: (Integer year, Integer month) -> Date

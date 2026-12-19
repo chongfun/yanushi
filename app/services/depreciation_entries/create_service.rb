@@ -119,18 +119,7 @@ module DepreciationEntries
       end
 
       def parse_cents
-        if raw_cents.present?
-          return nil unless raw_cents.is_a?(Integer) && raw_cents.positive?
-          raw_cents
-        elsif raw_amount.present?
-          str = raw_amount.is_a?(Numeric) ? raw_amount.to_s : raw_amount.to_s.strip
-          return nil unless str.match?(/\A\d+(\.\d{1,2})?\z/)
-          dec = BigDecimal(str)
-          return nil if dec <= 0
-          (dec * 100).round
-        end
-      rescue ArgumentError
-        nil
+        MoneyParser.resolve_cents(amount_cents: raw_cents, amount: raw_amount, allow_zero: false).cents
       end
   end
 end
