@@ -36,17 +36,17 @@ Yanushi enforces a strict separation of concerns between **domain modules** and 
 |                              LEDGER STORAGE                                       |
 |  Account | JournalEntry | Posting                                                 |
 |  - Immutable, append-only database tables.                                        |
-|  - before_update and before_destroy callbacks abort any modification.             |
-|  - DB constraints enforce non-zero lines and valid account types.                 |
+|  - before_update/before_destroy callbacks and DB triggers abort any mutation.      |
+|  - DB constraints/triggers enforce balance, non-zero lines & valid types.         |
 +-----------------------------------------------------------------------------------+
 ```
 
 ### Key Principles
 - **Entity Ownership & URL-Scoped Workspace Boundary:** All ledger and domain root records (`Account`, `JournalEntry`, `Posting`, `Property`, `Party`, `Receipt`, `SourceDocument`, `ImportedTransaction`) belong to an `Entity` rather than directly to a `User`. `User` access is granted through `Membership` (currently `owner`; additional roles are planned alongside membership management and invites). Active workspace requests are scoped in the URL path (`/e/:entity_id/...`), verified against the signed-in user's memberships in `resolve_current_entity`, and exposed via `Current.entity` / `Current.membership`, while `sessions.current_entity_id` updates on scoped GET requests and entity creation to track the user's last-used default entity for `GET /`. `Entity#timezone` is the single time zone source of truth across requests, rent charge generation, and statement ingestion. Ledger-backed entities are protected against losing their last owner (`Membership` and `User` `before_destroy` guards), and live inbox updates stream over a channel-private `EntityInboxChannel` stream with per-entity authorization and ActionCable disconnects on membership removal or session destruction.
 - **Domain models never directly mutate ledger rows.** All ledger operations occur through dedicated domain services (`RentCharges::GenerateThroughService`, `Receipts::CreateService`, `Expenses::CreateService`, `SecurityDepositTransactions::ReceiveService`, etc.) delegating to `Accounting::PostEntryService`.
-- **Ledger records are immutable.** `JournalEntry` and `Posting` tables lack `updated_at` columns and abort update/destroy operations. Corrections are made solely by posting linked reversal entries.
+- **Ledger records are immutable.** `JournalEntry` and `Posting` tables lack `updated_at` columns and abort update/destroy operations at both the model layer (`before_update` / `before_destroy`) and PostgreSQL (`prevent_ledger_mutation()` trigger `BEFORE UPDATE OR DELETE`). Corrections are made solely by posting linked reversal entries.
 - **Foreign Key Protection.** Accounting postings maintain foreign keys with `on_delete: :restrict` against dimension records (`properties`, `rentable_units`, `tenancies`, `parties`) to prevent orphaned ledger history.
-- **Balance & Integrity Enforcement.** Database check constraints enforce individual posting rules (non-zero `amount_cents` and valid account types), and composite foreign keys on `postings` (`fk_postings_entity_account`, `fk_postings_entity_journal_entry` over `entity_id`) enforce cross-ledger isolation directly in PostgreSQL alongside service/model validations (`Accounting::PostingBuilder` and `Accounting::PostEntryService`).
+- **Balance & Integrity Enforcement.** Database check constraints enforce individual posting rules (non-zero `amount_cents` and valid account types), composite foreign keys on `postings` (`fk_postings_entity_account`, `fk_postings_entity_journal_entry` over `entity_id`) enforce cross-ledger isolation, a deferrable commit-time PostgreSQL constraint trigger (`check_journal_entry_balanced()`) enforces at least 2 postings and zero-sum balance on every `JournalEntry`, and `btree_gist` exclusion constraints (`excl_tenancies_non_overlapping_dates`, `excl_rent_terms_non_overlapping_dates`) prevent overlapping temporal intervals directly in PostgreSQL (`db/structure.sql`).
 
 ---
 
@@ -59,7 +59,7 @@ Yanushi represents double-entry amounts using signed 64-bit integers (`amount_ce
 
 ### Invariants
 1. **Non-Zero Amounts:** Every posting must have a non-zero amount (`check_postings_amount_cents_nonzero`: `amount_cents <> 0`).
-2. **Zero-Sum Balance:** Every `JournalEntry` must balance exactly to zero (`sum(amount_cents) == 0`), validated by `Accounting::PostingBuilder`.
+2. **Zero-Sum Balance:** Every `JournalEntry` must have at least 2 postings and balance exactly to zero (`sum(amount_cents) == 0`), validated by `Accounting::PostingBuilder` and enforced at commit time by PostgreSQL constraint triggers (`check_journal_entry_balanced()`).
 3. **Natural Balances:** For user-facing display and financial reports, `Accounting::NaturalBalance` converts raw signed balances according to the account type:
    - **Asset:** Normal Debit (`+ = Dr`)
    - **Liability:** Normal Credit (`+ = Cr`)
