@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,7 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.string "external_reference"
     t.date "paid_on", null: false
     t.datetime "posted_at"
-    t.integer "property_id", null: false
+    t.bigint "property_id", null: false
     t.bigint "rentable_unit_id"
     t.bigint "superseded_by_id"
     t.datetime "updated_at", null: false
@@ -157,7 +157,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.string "party_type", null: false
     t.string "phone_number"
     t.datetime "updated_at", null: false
-    t.integer "user_id", null: false
+    t.bigint "user_id", null: false
     t.index ["user_id"], name: "index_parties_on_user_id"
   end
 
@@ -200,7 +200,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.datetime "created_at", null: false
     t.integer "square_footage"
     t.datetime "updated_at", null: false
-    t.integer "user_id", null: false
+    t.bigint "user_id", null: false
     t.index ["user_id"], name: "index_properties_on_user_id"
   end
 
@@ -237,13 +237,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.text "memo"
     t.bigint "payer_party_id", null: false
     t.string "payment_method", null: false
-    t.timestamptz "posted_at"
+    t.datetime "posted_at"
     t.date "received_on", null: false
     t.bigint "superseded_by_id"
     t.bigint "tenancy_id", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
-    t.timestamptz "voided_at"
+    t.datetime "voided_at"
     t.index ["payer_party_id"], name: "index_receipts_on_payer_party_id"
     t.index ["received_on"], name: "index_receipts_on_received_on"
     t.index ["superseded_by_id"], name: "index_receipts_on_superseded_by_id"
@@ -321,7 +321,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.string "ip_address"
     t.datetime "updated_at", null: false
     t.string "user_agent"
-    t.integer "user_id", null: false
+    t.bigint "user_id", null: false
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
@@ -355,9 +355,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000001) do
     t.datetime "created_at", null: false
     t.date "effective_from", null: false
     t.date "effective_until"
-    t.integer "party_id", null: false
+    t.bigint "party_id", null: false
     t.string "role", null: false
-    t.integer "tenancy_id", null: false
+    t.bigint "tenancy_id", null: false
     t.datetime "updated_at", null: false
     t.index ["party_id"], name: "index_tenancy_parties_on_party_id"
     t.index ["tenancy_id", "party_id", "role", "effective_from"], name: "idx_tenancy_parties_exact_dup", unique: true
