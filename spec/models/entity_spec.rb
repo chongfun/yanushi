@@ -60,5 +60,18 @@ RSpec.describe Entity, type: :model do
       entity = create(:entity)
       expect { entity.increment_inbox_revision! }.to change { entity.reload.inbox_revision }.by(1)
     end
+
+    it "evaluates #period_closed? and #tax_year_closed? for dates, strings, and nil" do
+      entity = create(:entity, books_closed_through: Date.new(2025, 12, 31))
+
+      expect(entity.period_closed?(Date.new(2025, 12, 31))).to be(true)
+      expect(entity.period_closed?("2025-06-01")).to be(true)
+      expect(entity.period_closed?(Date.new(2026, 1, 1))).to be(false)
+      expect(entity.period_closed?(nil)).to be(false)
+
+      expect(entity.tax_year_closed?(2025)).to be(true)
+      expect(entity.tax_year_closed?(2026)).to be(false)
+      expect(entity.tax_year_closed?(nil)).to be(false)
+    end
   end
 end

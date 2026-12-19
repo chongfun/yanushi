@@ -15,6 +15,50 @@
           data: { action: "change->autosubmit#submit" } %>
   <% end %>
 
+  <div class="max-w-3xl mb-6 yn-surface p-4 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <% if current_entity.tax_year_closed?(@year) %>
+        <div class="flex items-center gap-2">
+          <%= render "shared/status", text: "Tax year #{@year} locked", tone: :ok, size: :sm %>
+          <span class="text-xs text-stone-600">Books closed through <%= current_entity.books_closed_through.strftime("%b %-d, %Y") %></span>
+        </div>
+        <p class="mt-1 mb-0 text-xs text-stone-500">New entries, voids, corrections, and tax review edits in <%= @year %> are blocked until reopened.</p>
+      <% else %>
+        <div class="flex items-center gap-2">
+          <%= render "shared/status", text: "Tax year #{@year} open", tone: :neutral, size: :sm %>
+          <% if current_entity.books_closed_through.present? %>
+            <span class="text-xs text-stone-600">Closed through <%= current_entity.books_closed_through.strftime("%b %-d, %Y") %></span>
+          <% end %>
+        </div>
+        <p class="mt-1 mb-0 text-xs text-stone-500">Locking a filed tax year protects submitted Schedule E figures from accidental backdated edits.</p>
+      <% end %>
+    </div>
+
+    <div class="shrink-0">
+      <% if current_entity.tax_year_closed?(@year) %>
+        <details class="relative">
+          <summary class="yn-btn yn-btn-secondary yn-btn-sm list-none cursor-pointer">Reopen period…</summary>
+          <div class="mt-3 p-4 rounded-md border border-stone-200 bg-stone-50 max-w-sm">
+            <%= form_with scope: :accounting_period, url: reopen_accounting_period_path(return_to: "reports", year: @year), method: :post, class: "space-y-3" do |f| %>
+              <%= f.hidden_field :closed_through, value: Date.new(@year - 1, 12, 31) %>
+              <div>
+                <%= f.label :reason, "Reason for reopening", class: "yn-label" %>
+                <%= f.text_field :reason, required: true, placeholder: "e.g., Amending 2025 Schedule E", class: "yn-input" %>
+              </div>
+              <%= f.submit "Confirm reopen #{@year}", class: "yn-btn yn-btn-primary yn-btn-sm" %>
+            <% end %>
+          </div>
+        </details>
+      <% elsif @statuses.any? && @needs_work_statuses.empty? %>
+        <%= form_with scope: :accounting_period, url: close_accounting_period_path(return_to: "reports", year: @year), method: :post do |f| %>
+          <%= f.hidden_field :closed_through, value: Date.new(@year, 12, 31) %>
+          <%= f.hidden_field :reason, value: "Filed #{@year} Schedule E" %>
+          <%= f.submit "Lock tax year #{@year}", class: "yn-btn yn-btn-secondary yn-btn-sm", data: { turbo_confirm: "Lock books through #{Date.new(@year, 12, 31)}? Filed tax year #{@year} entries will be protected from modification." } %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
   <% if @statuses.any? %>
     <div class="max-w-3xl space-y-8">
       <section aria-labelledby="reports-work-heading">

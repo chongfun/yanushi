@@ -57,7 +57,16 @@ module Accounting
             return verify_idempotency(existing_reversal, occurred_on, resolved_desc)
           end
 
-          entity = journal_entry.entity
+          # Hold a shared period advisory lock from the authoritative period check
+          # through commit so ClosePeriodService cannot close the period underneath an
+          # in-flight reversal.
+          entity = Accounting::PeriodLock.lock_shared_and_load(journal_entry.entity_id)
+          if entity.period_closed?(occurred_on)
+            return ServiceResult.failure(
+              error: "Accounting period is closed through #{entity.books_closed_through}. Reopen the period or date the reversal in an open period.",
+              code: :period_closed
+            )
+          end
 
           created_reversal = entity.journal_entries.create!(
             source_type: "JournalEntry",

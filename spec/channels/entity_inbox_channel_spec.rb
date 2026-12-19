@@ -32,6 +32,13 @@ RSpec.describe EntityInboxChannel, type: :channel do
     expect(subscription).to be_rejected
   end
 
+  it "rejects when current_user is nil" do
+    stub_connection current_user: nil
+
+    subscribe(entity_id: entity.id)
+    expect(subscription).to be_rejected
+  end
+
   it "broadcasts to EntityInboxChannel.broadcasting_for(entity) rather than a Turbo::StreamsChannel stream name" do
     channel_stream = described_class.broadcasting_for(entity)
     turbo_stream_name = Turbo::StreamsChannel.verified_stream_name(

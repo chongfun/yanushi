@@ -26,6 +26,7 @@ class Entity < ApplicationRecord
   has_many :accounts, dependent: :restrict_with_error
   has_many :journal_entries, dependent: :restrict_with_error
   has_many :postings, dependent: :restrict_with_error
+  has_many :accounting_period_events, dependent: :destroy
 
   validates :name, presence: true
   validates :entity_type, presence: true
@@ -39,6 +40,20 @@ class Entity < ApplicationRecord
 
   def accounting_entity
     self
+  end
+
+  def period_closed?(date)
+    closed_date = books_closed_through
+    return false unless closed_date && date
+
+    target_date = date.is_a?(Date) ? date : date.to_date
+    target_date <= closed_date
+  end
+
+  def tax_year_closed?(year)
+    return false unless year
+
+    period_closed?(Date.new(year.to_i, 12, 31))
   end
 
   def increment_inbox_revision!

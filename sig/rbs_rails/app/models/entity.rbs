@@ -283,6 +283,46 @@ class ::Entity < ::ApplicationRecord
     def updated_at_before_type_cast: () -> ::Time
 
     def updated_at_for_database: () -> ::Time
+
+    def books_closed_through: () -> ::Date?
+
+    def books_closed_through=: (::Date?) -> ::Date?
+
+    def books_closed_through?: () -> bool
+
+    def books_closed_through_changed?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def books_closed_through_change: () -> [ ::Date?, ::Date? ]
+
+    def books_closed_through_will_change!: () -> void
+
+    def books_closed_through_was: () -> ::Date?
+
+    def books_closed_through_previously_changed?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def books_closed_through_previous_change: () -> ::Array[::Date?]?
+
+    def books_closed_through_previously_was: () -> ::Date?
+
+    def books_closed_through_before_last_save: () -> ::Date?
+
+    def books_closed_through_change_to_be_saved: () -> ::Array[::Date?]?
+
+    def books_closed_through_in_database: () -> ::Date?
+
+    def saved_change_to_books_closed_through: () -> ::Array[::Date?]?
+
+    def saved_change_to_books_closed_through?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def will_save_change_to_books_closed_through?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def restore_books_closed_through!: () -> void
+
+    def clear_books_closed_through_change: () -> void
+
+    def books_closed_through_before_type_cast: () -> ::Date?
+
+    def books_closed_through_for_database: () -> ::Date?
   end
   include ::Entity::GeneratedAttributeMethods
   module ::Entity::GeneratedAliasAttributeMethods
@@ -389,6 +429,10 @@ class ::Entity < ::ApplicationRecord
   def postings=: (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting]) -> (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting])
   def posting_ids: () -> ::Array[::Integer]
   def posting_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def accounting_period_events: () -> ::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy
+  def accounting_period_events=: (::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy | ::Array[::AccountingPeriodEvent]) -> (::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy | ::Array[::AccountingPeriodEvent])
+  def accounting_period_event_ids: () -> ::Array[::Integer]
+  def accounting_period_event_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   module ::Entity::GeneratedAssociationMethods
   end
@@ -536,4 +580,8 @@ end
 class ::Posting < ::ApplicationRecord
 end
 class ::Posting::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::AccountingPeriodEvent < ::ApplicationRecord
+end
+class ::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end

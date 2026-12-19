@@ -72,6 +72,15 @@ module Accounting
       created_entry = nil
       begin
         JournalEntry.transaction do
+          # Hold a shared period advisory lock from the authoritative period check
+          # through commit so ClosePeriodService cannot close the period underneath an
+          # in-flight write, without conflicting with unrelated entity row updates
+          # (e.g. increment_inbox_revision! during import confirmation).
+          locked_entity = Accounting::PeriodLock.lock_shared_and_load(target_entity.id)
+          if locked_entity.period_closed?(occurred_on)
+            return period_closed_failure(locked_entity)
+          end
+
           entry = target_entity.journal_entries.create!(
             source_type: source_type,
             source_id: source_id,
@@ -114,6 +123,13 @@ module Accounting
     private
 
       attr_reader :entity, :source, :event_type, :raw_occurred_on, :postings, :description
+
+      def period_closed_failure(target_entity)
+        ServiceResult.failure(
+          error: "Accounting period is closed through #{target_entity.books_closed_through}. Reopen the period to post entries on or before that date.",
+          code: :period_closed
+        )
+      end
 
       def parse_date(val)
         return nil if val.blank?

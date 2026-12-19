@@ -14,6 +14,7 @@ module Accounting
     attr_reader description: String?
 
     def parse_date: (untyped val) -> Date?
+    def period_closed_failure: (Entity target_entity) -> Dry::Monads::Result::Failure
     def verify_idempotency: (JournalEntry entry, Date resolved_occurred_on, Array[Hash[Symbol, untyped]] requested_postings) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
   end
 end

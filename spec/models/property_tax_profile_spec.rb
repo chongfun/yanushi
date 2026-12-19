@@ -108,4 +108,61 @@ RSpec.describe PropertyTaxProfile, type: :model do
       expect(property.reload.asset_type).to eq(orig_asset_type)
     end
   end
+
+  describe "accounting period lock enforcement" do
+    it "blocks creating, updating, and destroying tax profiles for a closed tax year" do
+      profile = create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
+      property.entity.update!(books_closed_through: Date.new(2025, 12, 31))
+
+      new_profile = build(:property_tax_profile, property: create(:property, entity: property.entity), tax_year: 2025)
+      expect(new_profile).not_to be_valid
+      expect(new_profile.errors[:base].join).to include("Tax year 2025 is closed")
+
+      expect(profile.update(schedule_e_property_type: "commercial")).to be(false)
+      expect(profile.errors[:base].join).to include("Tax year 2025 is closed")
+
+      expect {
+        expect(profile.destroy).to be(false)
+      }.not_to change(described_class, :count)
+      expect(profile.errors[:base].join).to include("Tax year 2025 is closed")
+
+      open_profile = create(:property_tax_profile, property: property, tax_year: 2026)
+      expect(open_profile.update(schedule_e_property_type: "commercial")).to be(true)
+      expect {
+        expect(open_profile.destroy).to be_truthy
+      }.to change(described_class, :count).by(-1)
+
+      orphan = described_class.new(tax_year: 2025, schedule_e_property_type: "commercial")
+      expect(orphan).not_to be_valid
+      expect(orphan.destroy).to eq(orphan)
+    end
+
+    it "re-checks the locked entity on save and destroy when the in-memory entity is stale" do
+      profile = create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
+      stale_property = Property.includes(:entity).find(property.id)
+      expect(stale_property.entity.books_closed_through).to be_nil
+
+      Entity.where(id: property.entity_id).update_all(books_closed_through: Date.new(2025, 12, 31))
+
+      new_profile = described_class.new(
+        property: create(:property, entity: stale_property.entity),
+        tax_year: 2025,
+        schedule_e_property_type: "commercial"
+      )
+      expect(new_profile.save).to be(false)
+      expect(new_profile.errors[:base].join).to include("Tax year 2025 is closed")
+
+      stale_profile = described_class.find(profile.id)
+      allow(stale_profile).to receive(:accounting_entity).and_return(stale_property.entity)
+
+      expect(stale_profile.update(schedule_e_property_type: "commercial")).to be(false)
+      expect(stale_profile.errors[:base].join).to include("Tax year 2025 is closed")
+      expect(profile.reload.schedule_e_property_type).to eq("single_family_residence")
+
+      expect {
+        expect(stale_profile.destroy).to be(false)
+      }.not_to change(described_class, :count)
+      expect(stale_profile.errors[:base].join).to include("Tax year 2025 is closed")
+    end
+  end
 end

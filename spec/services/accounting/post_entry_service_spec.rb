@@ -246,6 +246,23 @@ RSpec.describe Accounting::PostEntryService do
       expect(result.failure.code).to eq(:invalid_source)
     end
 
+    it "fails when postings do not balance" do
+      unbalanced = [
+        Accounting::PostingSpec.new(account_key: "tenant_receivable", amount_cents: 10_000, tenancy: tenancy),
+        Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -5_000, tenancy: tenancy)
+      ]
+
+      result = described_class.call(
+        entity: user,
+        source: dummy_source,
+        event_type: "rent_assessed_unbalanced",
+        occurred_on: Date.current,
+        postings: unbalanced
+      )
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:unbalanced_entry)
+    end
+
     it "accepts a string date for occurred_on" do
       result = described_class.call(
         entity: user,
@@ -420,6 +437,202 @@ RSpec.describe Accounting::PostEntryService do
         expect(result).to be_success
         expect(result.value!.data[:journal_entry].id).to eq(parallel_entry.id)
       end
+    end
+
+    describe "accounting period lock enforcement" do
+      it "rejects posting an entry on or before books_closed_through with :period_closed" do
+        user.update!(books_closed_through: Date.new(2025, 12, 31))
+
+        expect {
+          result = described_class.call(
+            entity: user,
+            source: dummy_source,
+            event_type: "rent_assessed",
+            occurred_on: Date.new(2025, 12, 31),
+            postings: postings
+          )
+          expect(result).to be_failure
+          expect(result.failure.code).to eq(:period_closed)
+          expect(result.failure.error).to include("closed through 2025-12-31")
+        }.not_to change(JournalEntry, :count)
+      end
+
+      it "still returns idempotent success for an existing entry inside a closed period" do
+        first = described_class.call(
+          entity: user,
+          source: dummy_source,
+          event_type: "rent_assessed",
+          occurred_on: Date.new(2025, 6, 1),
+          postings: postings
+        )
+        expect(first).to be_success
+
+        user.update!(books_closed_through: Date.new(2025, 12, 31))
+
+        retry_result = described_class.call(
+          entity: user,
+          source: dummy_source,
+          event_type: "rent_assessed",
+          occurred_on: Date.new(2025, 6, 1),
+          postings: postings
+        )
+        expect(retry_result).to be_success
+      end
+
+      it "rejects when an in-memory entity is stale and the period was closed in the database" do
+        expect(user.books_closed_through).to be_nil
+        Entity.where(id: user.id).update_all(books_closed_through: Date.new(2025, 12, 31))
+
+        expect {
+          result = described_class.call(
+            entity: user,
+            source: dummy_source,
+            event_type: "rent_assessed",
+            occurred_on: Date.new(2025, 12, 31),
+            postings: postings
+          )
+          expect(result).to be_failure
+          expect(result.failure.code).to eq(:period_closed)
+        }.not_to change(JournalEntry, :count)
+      end
+
+      it "succeeds when an in-memory entity is stale and the period was reopened in the database" do
+        user.update!(books_closed_through: Date.new(2025, 12, 31))
+        Entity.where(id: user.id).update_all(books_closed_through: nil)
+
+        result = described_class.call(
+          entity: user,
+          source: dummy_source,
+          event_type: "rent_assessed",
+          occurred_on: Date.new(2025, 12, 31),
+          postings: postings
+        )
+        expect(result).to be_success
+      end
+    end
+  end
+
+  context "concurrency with ClosePeriodService" do
+    self.use_transactional_tests = false
+
+    after do
+      ActiveRecord::Tasks::DatabaseTasks.truncate_all
+    end
+
+    it "blocks ClosePeriodService until an in-flight open-period post commits" do
+      actor = create(:user)
+      source = dummy_source
+      posting_specs = postings
+
+      post_checked = Queue.new
+      release_post = Queue.new
+      close_started = Queue.new
+      close_finished = false
+
+      allow_any_instance_of(Entity).to receive(:period_closed?).and_wrap_original do |original, date|
+        res = original.call(date)
+        if Thread.current[:hold_after_period_check]
+          post_checked.push(true)
+          release_post.pop
+        end
+        res
+      end
+
+      post_result = nil
+      close_result = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_after_period_check] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          post_result = described_class.call(
+            entity: Entity.find(user.id),
+            source: Expense.find(source.id),
+            event_type: "rent_assessed",
+            occurred_on: Date.new(2025, 12, 31),
+            postings: posting_specs
+          )
+        end
+      end
+
+      t2 = Thread.new do
+        post_checked.pop
+        close_started.push(true)
+        ActiveRecord::Base.connection_pool.with_connection do
+          close_result = Accounting::ClosePeriodService.call(
+            entity: Entity.find(user.id),
+            closed_through: Date.new(2025, 12, 31),
+            performed_by: actor
+          )
+          close_finished = true
+        end
+      end
+
+      begin
+        close_started.pop
+        sleep 0.15
+        expect(close_finished).to be(false)
+      ensure
+        release_post.push(true)
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(post_result).to be_success
+      expect(close_result).to be_success
+      expect(JournalEntry.count).to eq(1)
+      expect(user.reload.books_closed_through).to eq(Date.new(2025, 12, 31))
+    end
+
+    it "rejects a concurrent post with :period_closed once ClosePeriodService acquires the lock and commits" do
+      actor = create(:user)
+      source = Expense.find(dummy_source.id)
+      stale_entity = source.accounting_entity
+      posting_specs = postings
+
+      close_locked = Queue.new
+
+      allow_any_instance_of(Entity).to receive(:update!).and_wrap_original do |original, *args, **kwargs|
+        res = original.call(*args, **kwargs)
+        if Thread.current[:hold_after_close_update]
+          close_locked.push(true)
+          sleep 0.15
+        end
+        res
+      end
+
+      close_result = nil
+      post_result = nil
+
+      t1 = Thread.new do
+        Thread.current[:hold_after_close_update] = true
+        ActiveRecord::Base.connection_pool.with_connection do
+          close_result = Accounting::ClosePeriodService.call(
+            entity: Entity.find(user.id),
+            closed_through: Date.new(2025, 12, 31),
+            performed_by: actor
+          )
+        end
+      end
+
+      t2 = Thread.new do
+        close_locked.pop
+        ActiveRecord::Base.connection_pool.with_connection do
+          post_result = described_class.call(
+            entity: stale_entity,
+            source: source,
+            event_type: "rent_assessed",
+            occurred_on: Date.new(2025, 12, 31),
+            postings: posting_specs
+          )
+        end
+      end
+
+      [ t1, t2 ].each(&:join)
+
+      expect(close_result).to be_success
+      expect(post_result).to be_failure
+      expect(post_result.failure.code).to eq(:period_closed)
+      expect(JournalEntry.count).to eq(0)
     end
   end
 end

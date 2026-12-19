@@ -2,6 +2,8 @@ class Entity
   ENTITY_TYPES: Array[String]
 
   def accounting_entity: () -> Entity
+  def period_closed?: ((Date | Time | ActiveSupport::TimeWithZone | String)? date) -> bool
+  def tax_year_closed?: ((Integer | String)? year) -> bool
   def increment_inbox_revision!: () -> Entity
   def inbox_revision: () -> Integer
 

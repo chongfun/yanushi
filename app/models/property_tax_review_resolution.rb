@@ -34,6 +34,10 @@ class PropertyTaxReviewResolution < ApplicationRecord
   validate :validate_entry_requires_review
   validate :validate_single_unmapped_expense_account
   validate :validate_treatment_compatibility
+  validate :validate_period_not_closed
+
+  before_save :prevent_mutation_if_period_closed
+  before_destroy :prevent_mutation_if_period_closed
 
   def include_in_rents?
     treatment == "include_in_rents"
@@ -131,5 +135,29 @@ class PropertyTaxReviewResolution < ApplicationRecord
           errors.add(:treatment, "cannot map a non-expense entry to a Schedule E expense category")
         end
       end
+    end
+
+    def validate_period_not_closed
+      return unless period_locked_for_resolution?
+
+      entity = property&.entity
+      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{entity&.books_closed_through}). Reopen the period to make changes.")
+    end
+
+    def prevent_mutation_if_period_closed
+      entity = property&.entity
+      return unless entity
+
+      locked_entity = Accounting::PeriodLock.lock_shared_and_load(entity.id)
+      return unless period_locked_for_resolution?(locked_entity)
+
+      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{locked_entity.books_closed_through}). Reopen the period to make changes.")
+      throw :abort
+    end
+
+    def period_locked_for_resolution?(entity = property&.entity)
+      return false unless entity
+
+      entity.tax_year_closed?(tax_year) || (journal_entry && entity.period_closed?(journal_entry.occurred_on))
     end
 end
