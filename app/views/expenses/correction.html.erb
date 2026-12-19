@@ -98,6 +98,14 @@
         <% end %>
       </div>
 
+      <div>
+        <label class="yn-label" for="expense_payment_account_id">Payment account</label>
+        <%= select_tag "expense[payment_account_id]",
+              options_from_collection_for_select(current_entity.accounts.payment_sources_for_expenses, :id, :display_label, rep.payment_account_id || @expense.payment_account_id),
+              class: "yn-select",
+              id: "expense_payment_account_id" %>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <% has_amount_error = rep.errors[:amount].any? || rep.errors[:amount_cents].any? %>

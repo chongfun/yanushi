@@ -1,0 +1,21 @@
+class Transfer < ApplicationRecord
+  attr_accessor raw_amount: untyped
+
+  def amount: () -> BigDecimal?
+  def amount=: (untyped value) -> void
+  def posted?: () -> bool
+  def voided?: () -> bool
+  def superseded?: () -> bool
+  def active?: () -> bool
+  def accounting_entity: () -> Entity?
+
+  private
+
+  def validate_distinct_accounts: () -> void
+  def validate_accounts_belong_to_entity: () -> void
+  def validate_accounts_are_financial: () -> void
+  def validate_accounts_active_on_create: () -> void
+  def validate_superseded_by_same_entity: () -> void
+  def prevent_mutation_after_posting: () -> void
+  def prevent_destroy_if_posted: () -> void
+end

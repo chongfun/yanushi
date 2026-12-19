@@ -1,10 +1,12 @@
 module Expenses
   class CreateService
-    def self.call(property:, expense_kind:, paid_on:, amount_cents: nil, amount: nil, rentable_unit: nil, vendor_name: nil, external_reference: nil, description: nil)
+    def self.call(property:, expense_kind:, paid_on:, payment_account: nil, payment_account_id: nil, amount_cents: nil, amount: nil, rentable_unit: nil, vendor_name: nil, external_reference: nil, description: nil)
       new(
         property: property,
         expense_kind: expense_kind,
         paid_on: paid_on,
+        payment_account: payment_account,
+        payment_account_id: payment_account_id,
         amount_cents: amount_cents,
         amount: amount,
         rentable_unit: rentable_unit,
@@ -14,10 +16,12 @@ module Expenses
       ).call
     end
 
-    def initialize(property:, expense_kind:, paid_on:, amount_cents: nil, amount: nil, rentable_unit: nil, vendor_name: nil, external_reference: nil, description: nil)
+    def initialize(property:, expense_kind:, paid_on:, payment_account: nil, payment_account_id: nil, amount_cents: nil, amount: nil, rentable_unit: nil, vendor_name: nil, external_reference: nil, description: nil)
       @property = property
       @expense_kind = expense_kind.to_s.presence
       @raw_paid_on = paid_on
+      @payment_account = payment_account
+      @payment_account_id = payment_account_id
       @raw_amount_cents = amount_cents
       @raw_amount = amount
       @rentable_unit = rentable_unit
@@ -41,9 +45,18 @@ module Expenses
         return failure("Rentable unit must belong to the property", :property_mismatch)
       end
 
+      resolved_account = if payment_account.is_a?(Account)
+        payment_account
+      elsif payment_account_id.present?
+        account = property.entity.accounts.find_by(id: payment_account_id)
+        return failure("Payment account was not found", :validation_error) if account.nil?
+        account
+      end
+
       expense = Expense.new(
         property: property,
         rentable_unit: rentable_unit,
+        payment_account: resolved_account,
         expense_kind: expense_kind,
         amount_cents: resolved_cents,
         paid_on: paid_on_date,
@@ -82,7 +95,7 @@ module Expenses
 
     private
 
-      attr_reader :property, :expense_kind, :raw_paid_on, :raw_amount_cents, :raw_amount,
+      attr_reader :property, :expense_kind, :raw_paid_on, :payment_account, :payment_account_id, :raw_amount_cents, :raw_amount,
                   :rentable_unit, :raw_vendor_name, :raw_external_reference, :raw_description
 
       def parse_date(val)

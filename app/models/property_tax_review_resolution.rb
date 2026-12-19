@@ -120,7 +120,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
       if include_in_rents?
         is_deposit = journal_entry.event_type == "deposit_applied"
         has_cash_inflow = prop_postings.any? do |p|
-          p.account&.key == "cash" && p.amount_cents.to_i.positive?
+          p.account&.cash_account? && p.amount_cents.to_i.positive?
         end
         is_expense_module_event = journal_entry.event_type == "expense_posted" || journal_entry.source_type == "Expense"
         is_pure_expense = prop_postings.all? { |p| p.account&.account_type == "expense" || p.account&.account_type == "liability" }

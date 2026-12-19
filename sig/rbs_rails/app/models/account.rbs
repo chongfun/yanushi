@@ -323,6 +323,126 @@ class ::Account < ::ApplicationRecord
     def entity_id_before_type_cast: () -> ::Integer
 
     def entity_id_for_database: () -> ::Integer
+
+    def account_subtype: () -> ::String
+
+    def account_subtype=: (::String | ::Symbol) -> ::String
+
+    def account_subtype?: () -> bool
+
+    def account_subtype_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def account_subtype_change: () -> [ ::String?, ::String? ]
+
+    def account_subtype_will_change!: () -> void
+
+    def account_subtype_was: () -> ::String?
+
+    def account_subtype_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def account_subtype_previous_change: () -> ::Array[::String?]?
+
+    def account_subtype_previously_was: () -> ::String?
+
+    def account_subtype_before_last_save: () -> ::String?
+
+    def account_subtype_change_to_be_saved: () -> ::Array[::String?]?
+
+    def account_subtype_in_database: () -> ::String?
+
+    def saved_change_to_account_subtype: () -> ::Array[::String?]?
+
+    def saved_change_to_account_subtype?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_account_subtype?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_account_subtype!: () -> void
+
+    def clear_account_subtype_change: () -> void
+
+    def account_subtype_before_type_cast: () -> ::String
+
+    def account_subtype_for_database: () -> ::String
+
+    def institution_name: () -> ::String?
+
+    def institution_name=: (::String?) -> ::String?
+
+    def institution_name?: () -> bool
+
+    def institution_name_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def institution_name_change: () -> [ ::String?, ::String? ]
+
+    def institution_name_will_change!: () -> void
+
+    def institution_name_was: () -> ::String?
+
+    def institution_name_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def institution_name_previous_change: () -> ::Array[::String?]?
+
+    def institution_name_previously_was: () -> ::String?
+
+    def institution_name_before_last_save: () -> ::String?
+
+    def institution_name_change_to_be_saved: () -> ::Array[::String?]?
+
+    def institution_name_in_database: () -> ::String?
+
+    def saved_change_to_institution_name: () -> ::Array[::String?]?
+
+    def saved_change_to_institution_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_institution_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_institution_name!: () -> void
+
+    def clear_institution_name_change: () -> void
+
+    def institution_name_before_type_cast: () -> ::String?
+
+    def institution_name_for_database: () -> ::String?
+
+    def last_four: () -> ::String?
+
+    def last_four=: (::String?) -> ::String?
+
+    def last_four?: () -> bool
+
+    def last_four_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def last_four_change: () -> [ ::String?, ::String? ]
+
+    def last_four_will_change!: () -> void
+
+    def last_four_was: () -> ::String?
+
+    def last_four_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def last_four_previous_change: () -> ::Array[::String?]?
+
+    def last_four_previously_was: () -> ::String?
+
+    def last_four_before_last_save: () -> ::String?
+
+    def last_four_change_to_be_saved: () -> ::Array[::String?]?
+
+    def last_four_in_database: () -> ::String?
+
+    def saved_change_to_last_four: () -> ::Array[::String?]?
+
+    def saved_change_to_last_four?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_last_four?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_last_four!: () -> void
+
+    def clear_last_four_change: () -> void
+
+    def last_four_before_type_cast: () -> ::String?
+
+    def last_four_for_database: () -> ::String?
   end
   include ::Account::GeneratedAttributeMethods
   module ::Account::GeneratedAliasAttributeMethods
@@ -395,7 +515,16 @@ class ::Account < ::ApplicationRecord
   def income?: () -> bool
   def expense!: () -> bool
   def expense?: () -> bool
+  def system!: () -> bool
+  def system?: () -> bool
+  def operating_cash!: () -> bool
+  def operating_cash?: () -> bool
+  def escrow_cash!: () -> bool
+  def escrow_cash?: () -> bool
+  def credit_card!: () -> bool
+  def credit_card?: () -> bool
   def self.account_types: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
+  def self.account_subtypes: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
   def self.asset: () -> ::Account::ActiveRecord_Relation
   def self.not_asset: () -> ::Account::ActiveRecord_Relation
   def self.liability: () -> ::Account::ActiveRecord_Relation
@@ -406,9 +535,25 @@ class ::Account < ::ApplicationRecord
   def self.not_income: () -> ::Account::ActiveRecord_Relation
   def self.expense: () -> ::Account::ActiveRecord_Relation
   def self.not_expense: () -> ::Account::ActiveRecord_Relation
+  def self.system: () -> ::Account::ActiveRecord_Relation
+  def self.not_system: () -> ::Account::ActiveRecord_Relation
+  def self.operating_cash: () -> ::Account::ActiveRecord_Relation
+  def self.not_operating_cash: () -> ::Account::ActiveRecord_Relation
+  def self.escrow_cash: () -> ::Account::ActiveRecord_Relation
+  def self.not_escrow_cash: () -> ::Account::ActiveRecord_Relation
+  def self.credit_card: () -> ::Account::ActiveRecord_Relation
+  def self.not_credit_card: () -> ::Account::ActiveRecord_Relation
+  def self.active: () -> ::Account::ActiveRecord_Relation
+  def self.financial: () -> ::Account::ActiveRecord_Relation
+  def self.cash_accounts: () -> ::Account::ActiveRecord_Relation
+  def self.escrow_accounts: () -> ::Account::ActiveRecord_Relation
+  def self.payment_sources_for_expenses: () -> ::Account::ActiveRecord_Relation
+  def self.payment_sources_for_cash: () -> ::Account::ActiveRecord_Relation
 
   module ::Account::GeneratedRelationMethods
     def account_types: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
+
+    def account_subtypes: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
 
     def asset: () -> ::Account::ActiveRecord_Relation
 
@@ -429,6 +574,34 @@ class ::Account < ::ApplicationRecord
     def expense: () -> ::Account::ActiveRecord_Relation
 
     def not_expense: () -> ::Account::ActiveRecord_Relation
+
+    def system: () -> ::Account::ActiveRecord_Relation
+
+    def not_system: () -> ::Account::ActiveRecord_Relation
+
+    def operating_cash: () -> ::Account::ActiveRecord_Relation
+
+    def not_operating_cash: () -> ::Account::ActiveRecord_Relation
+
+    def escrow_cash: () -> ::Account::ActiveRecord_Relation
+
+    def not_escrow_cash: () -> ::Account::ActiveRecord_Relation
+
+    def credit_card: () -> ::Account::ActiveRecord_Relation
+
+    def not_credit_card: () -> ::Account::ActiveRecord_Relation
+
+    def active: () -> ::Account::ActiveRecord_Relation
+
+    def financial: () -> ::Account::ActiveRecord_Relation
+
+    def cash_accounts: () -> ::Account::ActiveRecord_Relation
+
+    def escrow_accounts: () -> ::Account::ActiveRecord_Relation
+
+    def payment_sources_for_expenses: () -> ::Account::ActiveRecord_Relation
+
+    def payment_sources_for_cash: () -> ::Account::ActiveRecord_Relation
   end
 
   class ::Account::ActiveRecord_Relation < ::ActiveRecord::Relation

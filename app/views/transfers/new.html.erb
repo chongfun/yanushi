@@ -1,0 +1,11 @@
+<% content_for :title, "New Transfer" %>
+
+<div class="max-w-xl">
+  <%= render "shared/page_header",
+        eyebrow: link_to("Transfers", transfers_path, class: "hover:text-stone-700 no-underline text-inherit"),
+        title: "New internal transfer" %>
+
+  <div class="yn-surface p-6">
+    <%= render "form", transfer: @transfer, url: transfers_path, submit_label: "Record transfer", cancel_path: transfers_path %>
+  </div>
+</div>

@@ -19,4 +19,6 @@ class SecurityDepositTransaction < ApplicationRecord
   def prevent_direct_lifecycle_assignment: () -> void
   def validate_immutability_when_posted: () -> void
   def prevent_destroy_if_posted: () -> void
+  def assign_default_payment_account: () -> void
+  def validate_payment_account_for_kind: () -> void
 end

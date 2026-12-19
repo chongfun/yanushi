@@ -63,7 +63,7 @@ RSpec.describe Accounting::ChartOfAccounts do
 
     it "raises AccountTypeMismatchError if an existing key has the wrong account type" do
       cash_account = user.accounts.find_by(key: "cash")
-      cash_account.update_columns(account_type: "liability")
+      cash_account.update_columns(account_type: "liability", account_subtype: "system")
 
       expect {
         described_class.ensure_for(user)

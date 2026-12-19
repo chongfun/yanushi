@@ -43,12 +43,12 @@ module Accounting
       interest_expenses_cents = 0
 
       grouped_amounts.each do |group, amount|
-        account_type, account_key = group
+        account_type, account_subtype, account_key = group
         amount_cents = amount.to_i
 
         case account_type
         when "asset"
-          net_cash_movement_cents += amount_cents if account_key == "cash"
+          net_cash_movement_cents += amount_cents if Account::CASH_SUBTYPES.include?(account_subtype)
         when "expense"
           if PropertySummaryQuery::NON_OPERATING_EXPENSE_KEYS.include?(account_key)
             interest_expenses_cents += amount_cents
@@ -88,7 +88,7 @@ module Accounting
           scope.where("journal_entries.occurred_on <= ?", date_range.through)
         end
 
-        scope.group("accounts.account_type", "accounts.key").sum(:amount_cents)
+        scope.group("accounts.account_type", "accounts.account_subtype", "accounts.key").sum(:amount_cents)
       end
 
       def property_scope

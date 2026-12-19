@@ -111,6 +111,7 @@ class ReceiptsController < ApplicationController
     result = Receipts::CreateService.call(
       tenancy: target_tenancy,
       payer_party: target_payer,
+      payment_account_id: receipt_params[:payment_account_id],
       amount: receipt_params[:amount],
       received_on: receipt_params[:received_on],
       payment_method: receipt_params[:payment_method],
@@ -257,6 +258,7 @@ class ReceiptsController < ApplicationController
       receipt: @receipt,
       tenancy: target_tenancy,
       payer_party: target_payer,
+      payment_account_id: receipt_params.key?(:payment_account_id) ? receipt_params[:payment_account_id] : @receipt.payment_account_id,
       amount: receipt_params[:amount],
       amount_cents: receipt_params.key?(:amount) ? nil : @receipt.amount_cents,
       received_on: receipt_params[:received_on] || @receipt.received_on,
@@ -350,6 +352,7 @@ class ReceiptsController < ApplicationController
         receipt_p.permit(
           :tenancy_id,
           :payer_party_id,
+          :payment_account_id,
           :amount,
           :received_on,
           :payment_method,
@@ -360,6 +363,7 @@ class ReceiptsController < ApplicationController
         ActionController::Parameters.new.permit(
           :tenancy_id,
           :payer_party_id,
+          :payment_account_id,
           :amount,
           :received_on,
           :payment_method,

@@ -1,0 +1,33 @@
+module Accounting
+  class EscrowCustodyQuery
+    class EscrowCustodyResult
+      attr_reader escrow_accounts: Array[Account]
+      attr_reader escrow_balance_cents: Integer
+      attr_reader security_deposits_held_cents: Integer
+      attr_reader difference_cents: Integer
+      attr_reader has_escrow_accounts: bool
+      attr_reader funded: bool
+
+      def initialize: (
+        escrow_accounts: Array[Account],
+        escrow_balance_cents: Integer,
+        security_deposits_held_cents: Integer,
+        difference_cents: Integer,
+        has_escrow_accounts: bool,
+        funded: bool
+      ) -> void
+
+      def has_escrow_accounts?: () -> bool
+      def funded?: () -> bool
+    end
+
+    def self.call: (entity: Entity, ?as_of: Date) -> EscrowCustodyResult
+    def initialize: (entity: Entity, ?as_of: Date) -> void
+    def call: () -> EscrowCustodyResult
+
+    private
+
+    attr_reader entity: Entity
+    attr_reader as_of: Date
+  end
+end

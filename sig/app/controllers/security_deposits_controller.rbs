@@ -3,6 +3,7 @@ class SecurityDepositsController < ApplicationController
   @security_deposit: SecurityDeposit
   @transactions: untyped
   @parties: untyped
+  @cash_accounts: untyped
   @active_charges: untyped
   @held_cents: Integer
   @remaining_required_cents: Integer

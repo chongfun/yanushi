@@ -58,7 +58,7 @@ module TaxReporting
 
         is_deposit = target.event_type == "deposit_applied"
         has_cash_inflow = target.postings.any? do |p|
-          p.account&.key == "cash" && p.amount_cents.to_i.positive?
+          p.account&.cash_account? && p.amount_cents.to_i.positive?
         end
         is_expense_module_event = target.event_type == "expense_posted" || target.source_type == "Expense"
         is_pure_expense = target.postings.all? { |p| p.account&.account_type == "expense" || p.account&.account_type == "liability" }
