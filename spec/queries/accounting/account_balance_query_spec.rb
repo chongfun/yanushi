@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Accounting::AccountBalanceQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)

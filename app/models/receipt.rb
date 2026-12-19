@@ -1,5 +1,5 @@
 class Receipt < ApplicationRecord
-  belongs_to :user
+  belongs_to :entity
   belongs_to :tenancy
   belongs_to :payer_party, class_name: "Party"
   belongs_to :superseded_by, class_name: "Receipt", optional: true
@@ -11,21 +11,21 @@ class Receipt < ApplicationRecord
   normalizes :payment_method, with: ->(m) { m&.strip&.downcase }
   normalizes :external_reference, with: ->(r) { r.presence&.strip }
 
-  validates :user, presence: true
+  validates :entity, presence: true
   validates :tenancy, presence: true
   validates :payer_party, presence: true
   validates :received_on, presence: true
   validates :payment_method, presence: true
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
   validates :external_reference, uniqueness: {
-    scope: %i[user_id payment_method],
+    scope: %i[entity_id payment_method],
     conditions: -> { where(voided_at: nil).where.not(external_reference: nil) },
     allow_nil: true
   }
 
-  validate :user_matches_tenancy_owner
-  validate :payer_party_matches_user
-  validate :superseded_by_same_user, if: :superseded_by_id?
+  validate :entity_matches_tenancy_owner
+  validate :payer_party_matches_entity
+  validate :superseded_by_same_entity, if: :superseded_by_id?
   validate :validate_amount_format
   validate :prevent_mutation_after_posting, on: :update
 
@@ -36,7 +36,7 @@ class Receipt < ApplicationRecord
 
   def tenancy=(t)
     super
-    self.user ||= t.accounting_user if t && t.respond_to?(:accounting_user)
+    self.entity ||= t.accounting_entity if t && t.respond_to?(:accounting_entity)
   end
 
   def posted?
@@ -98,28 +98,28 @@ class Receipt < ApplicationRecord
     sprintf("%.2f", amount)
   end
 
-  def accounting_user
-    user
+  def accounting_entity
+    entity
   end
 
   private
 
-    def user_matches_tenancy_owner
-      if tenancy.present? && user.present? && tenancy.accounting_user != user
-        errors.add(:tenancy, "must belong to the receipt owner")
+    def entity_matches_tenancy_owner
+      if tenancy.present? && entity.present? && tenancy.accounting_entity != entity
+        errors.add(:tenancy, "must belong to the receipt entity")
       end
     end
 
-    def payer_party_matches_user
-      if payer_party.present? && user.present? && payer_party.user != user
-        errors.add(:payer_party, "must belong to the receipt owner")
+    def payer_party_matches_entity
+      if payer_party.present? && entity.present? && payer_party.entity != entity
+        errors.add(:payer_party, "must belong to the receipt entity")
       end
     end
 
-    def superseded_by_same_user
+    def superseded_by_same_entity
       superseded = superseded_by
-      if superseded && superseded.user_id != user_id
-        errors.add(:superseded_by, "must belong to the same user")
+      if superseded && superseded.entity_id != entity_id
+        errors.add(:superseded_by, "must belong to the same entity")
       end
     end
 
@@ -143,7 +143,7 @@ class Receipt < ApplicationRecord
           errors.add(:superseded_by_id, "cannot be modified directly; use Receipts::CorrectService")
         end
 
-        protected_attrs = %w[user_id tenancy_id payer_party_id amount_cents received_on payment_method external_reference memo]
+        protected_attrs = %w[entity_id tenancy_id payer_party_id amount_cents received_on payment_method external_reference memo]
         if protected_attrs.any? { |attr| will_save_change_to_attribute?(attr) }
           errors.add(:base, "Posted receipts are immutable records")
         end

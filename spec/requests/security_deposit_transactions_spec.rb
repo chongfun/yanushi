@@ -2,15 +2,15 @@ require "rails_helper"
 
 RSpec.describe "SecurityDepositTransactions", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user.default_entity) }
   let(:security_deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000) }
 
   before do
     post session_path, params: { email: user.email, password: "password" }
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
   end
 
   describe "GET /security_deposit_transactions/:id" do

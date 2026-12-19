@@ -2,14 +2,14 @@ require "rails_helper"
 
 RSpec.describe "Money", type: :system do
   let!(:user) { create(:user) }
-  let!(:property) { create(:property, user: user, address: "742 Evergreen Terrace") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "742 Evergreen Terrace") }
   let!(:unit) { create(:rentable_unit, property: property, name: "Unit 1") }
-  let!(:party) { create(:party, user: user, display_name: "Homer Simpson") }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "Homer Simpson") }
   let!(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1)) }
   let!(:rent_term) { create(:rent_term, tenancy: tenancy, amount_cents: 120_000, effective_from: Date.new(2025, 1, 1)) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant")
 
     visit new_session_path

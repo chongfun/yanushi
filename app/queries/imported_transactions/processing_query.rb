@@ -10,20 +10,20 @@ module ImportedTransactions
       :inbox_revision
     )
 
-    def initialize(user:)
-      @user = user
+    def initialize(entity:)
+      @entity = entity
     end
 
     def call
       5.times do
-        before_revision = user.reload.inbox_revision
+        before_revision = entity.reload.inbox_revision
 
-        proc_docs = user.source_documents.processing.order(created_at: :desc).to_a
-        fail_docs = user.source_documents.failed.order(created_at: :desc).to_a
-        rev_count = user.imported_transactions.reviewable.count
-        hist_count = user.imported_transactions.confirmed.count
+        proc_docs = entity.source_documents.processing.order(created_at: :desc).to_a
+        fail_docs = entity.source_documents.failed.order(created_at: :desc).to_a
+        rev_count = entity.imported_transactions.reviewable.count
+        hist_count = entity.imported_transactions.confirmed.count
 
-        after_revision = user.reload.inbox_revision
+        after_revision = entity.reload.inbox_revision
         next unless before_revision == after_revision
 
         return ProcessingResult.new(
@@ -37,14 +37,14 @@ module ImportedTransactions
         )
       end
 
-      User.transaction do
-        user.lock!
+      Entity.transaction do
+        entity.lock!
 
-        proc_docs = user.source_documents.processing.order(created_at: :desc).to_a
-        fail_docs = user.source_documents.failed.order(created_at: :desc).to_a
-        rev_count = user.imported_transactions.reviewable.count
-        hist_count = user.imported_transactions.confirmed.count
-        revision = user.inbox_revision
+        proc_docs = entity.source_documents.processing.order(created_at: :desc).to_a
+        fail_docs = entity.source_documents.failed.order(created_at: :desc).to_a
+        rev_count = entity.imported_transactions.reviewable.count
+        hist_count = entity.imported_transactions.confirmed.count
+        revision = entity.inbox_revision
 
         ProcessingResult.new(
           processing_documents: proc_docs,
@@ -60,6 +60,6 @@ module ImportedTransactions
 
     private
 
-      attr_reader :user
+      attr_reader :entity
   end
 end

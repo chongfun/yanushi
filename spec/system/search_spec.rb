@@ -12,10 +12,10 @@ RSpec.describe "Search", type: :system do
   end
 
   it "finds a tenant from anywhere in the app without knowing which property they are in" do
-    property = create(:property, user: user, address: "77 Larkspur Lane")
+    property = create(:property, entity: user.default_entity, address: "77 Larkspur Lane")
     unit = create(:rentable_unit, property: property, name: "Upper flat", unit_identifier: "UF")
     tenancy = create(:tenancy, rentable_unit: unit)
-    create(:tenancy_party, tenancy: tenancy, party: create(:party, user: user, display_name: "Nadia Osei"))
+    create(:tenancy_party, tenancy: tenancy, party: create(:party, entity: user.default_entity, display_name: "Nadia Osei"))
 
     visit reports_path
 
@@ -38,7 +38,7 @@ RSpec.describe "Search", type: :system do
   end
 
   it "explains each state: nothing searched, too short, and no matches" do
-    create(:property, user: user, address: "77 Larkspur Lane")
+    create(:property, entity: user.default_entity, address: "77 Larkspur Lane")
 
     visit search_path
     expect(page).to have_text("Nothing searched yet")
@@ -66,7 +66,7 @@ RSpec.describe "Search", type: :system do
   end
 
   it "caps a group and offers the index for the rest" do
-    7.times { |n| create(:property, user: user, address: "#{n} Juniper Way") }
+    7.times { |n| create(:property, entity: user.default_entity, address: "#{n} Juniper Way") }
 
     visit search_path(q: "juniper")
 

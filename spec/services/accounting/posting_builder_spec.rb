@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe Accounting::PostingBuilder do
-  let!(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let!(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   describe ".call" do
     it "successfully normalizes and balances a valid two-line entry" do
@@ -14,7 +14,7 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -200_000, tenancy: tenancy)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_success
 
       postings = result.value!.data[:postings]
@@ -39,7 +39,7 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 0)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_postings)
       expect(result.failure.error).to include("at least two postings")
@@ -51,7 +51,7 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: 0)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_postings)
       expect(result.failure.error).to include("non-zero integer")
@@ -63,7 +63,7 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -199_999)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unbalanced_entry)
       expect(result.failure.error).to include("unbalanced")
@@ -75,7 +75,7 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: -10_000)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:missing_account)
       expect(result.failure.error).to include("Account 'non_existent_key' not found")
@@ -90,7 +90,7 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -10_000)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:inactive_account)
       expect(result.failure.error).to include("Account 'cash' is inactive")
@@ -102,7 +102,7 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000, rentable_unit: unit)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_success
       postings = result.value!.data[:postings]
       expect(postings.first[:property_id]).to eq(property.id)
@@ -111,13 +111,13 @@ RSpec.describe Accounting::PostingBuilder do
     end
 
     it "rejects contradictory unit and property dimensions" do
-      other_property = create(:property, user: user)
+      other_property = create(:property, entity: user)
       specs = [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, property: other_property, rentable_unit: unit),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:dimension_mismatch)
       expect(result.failure.error).to include("rentable unit does not belong to specified property")
@@ -130,79 +130,79 @@ RSpec.describe Accounting::PostingBuilder do
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:dimension_mismatch)
       expect(result.failure.error).to include("tenancy does not belong to specified rentable unit")
     end
 
     it "rejects contradictory tenancy and property dimensions" do
-      other_property = create(:property, user: user)
+      other_property = create(:property, entity: user)
       specs = [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, tenancy: tenancy, property: other_property),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]
 
-      result = described_class.call(user: user, postings: specs)
+      result = described_class.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:dimension_mismatch)
       expect(result.failure.error).to include("tenancy does not belong to specified property")
     end
 
     it "rejects cross-user dimensions for property, unit, tenancy, and party" do
-      other_user = create(:user)
-      other_property = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_property = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
-      other_party = create(:party, user: other_user)
+      other_party = create(:party, entity: other_user)
 
       specs_prop = [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, property: other_property),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]
-      expect(described_class.call(user: user, postings: specs_prop).failure.code).to eq(:ownership_mismatch)
+      expect(described_class.call(entity: user, postings: specs_prop).failure.code).to eq(:ownership_mismatch)
 
       specs_unit = [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, rentable_unit: other_unit),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]
-      expect(described_class.call(user: user, postings: specs_unit).failure.code).to eq(:ownership_mismatch)
+      expect(described_class.call(entity: user, postings: specs_unit).failure.code).to eq(:ownership_mismatch)
 
       specs_tenancy = [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, tenancy: other_tenancy),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]
-      expect(described_class.call(user: user, postings: specs_tenancy).failure.code).to eq(:ownership_mismatch)
+      expect(described_class.call(entity: user, postings: specs_tenancy).failure.code).to eq(:ownership_mismatch)
 
       specs_party = [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, party: other_party),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]
-      expect(described_class.call(user: user, postings: specs_party).failure.code).to eq(:ownership_mismatch)
+      expect(described_class.call(entity: user, postings: specs_party).failure.code).to eq(:ownership_mismatch)
     end
 
     it "rejects unpersisted dimensions" do
-      unsaved_property = build(:property, user: user)
+      unsaved_property = build(:property, entity: user)
       unsaved_unit = build(:rentable_unit, property: property)
       unsaved_tenancy = build(:tenancy, rentable_unit: unit)
-      unsaved_party = build(:party, user: user)
+      unsaved_party = build(:party, entity: user)
 
-      expect(described_class.call(user: user, postings: [
+      expect(described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, property: unsaved_property),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]).failure.code).to eq(:invalid_dimension)
 
-      expect(described_class.call(user: user, postings: [
+      expect(described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, rentable_unit: unsaved_unit),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]).failure.code).to eq(:invalid_dimension)
 
-      expect(described_class.call(user: user, postings: [
+      expect(described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, tenancy: unsaved_tenancy),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]).failure.code).to eq(:invalid_dimension)
 
-      expect(described_class.call(user: user, postings: [
+      expect(described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, party: unsaved_party),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ]).failure.code).to eq(:invalid_dimension)
@@ -212,7 +212,7 @@ RSpec.describe Accounting::PostingBuilder do
       # Unsaved unit on tenancy
       unsaved_unit = build(:rentable_unit, property: property)
       allow(tenancy).to receive(:rentable_unit).and_return(unsaved_unit)
-      res1 = described_class.call(user: user, postings: [
+      res1 = described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, tenancy: tenancy),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ])
@@ -221,9 +221,9 @@ RSpec.describe Accounting::PostingBuilder do
 
       # Unsaved property on unit
       allow(tenancy).to receive(:rentable_unit).and_return(unit)
-      unsaved_prop = build(:property, user: user)
+      unsaved_prop = build(:property, entity: user)
       allow(unit).to receive(:property).and_return(unsaved_prop)
-      res2 = described_class.call(user: user, postings: [
+      res2 = described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, tenancy: tenancy),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ])
@@ -231,7 +231,7 @@ RSpec.describe Accounting::PostingBuilder do
       expect(res2.failure.code).to eq(:invalid_dimension)
 
       # Direct unit with unsaved property
-      res3 = described_class.call(user: user, postings: [
+      res3 = described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, rentable_unit: unit),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ])
@@ -240,7 +240,7 @@ RSpec.describe Accounting::PostingBuilder do
 
       # Unit with nil property
       allow(unit).to receive(:property).and_return(nil)
-      res4 = described_class.call(user: user, postings: [
+      res4 = described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, rentable_unit: unit),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ])
@@ -249,7 +249,7 @@ RSpec.describe Accounting::PostingBuilder do
 
       # Tenancy with nil rentable unit
       allow(tenancy).to receive(:rentable_unit).and_return(nil)
-      res5 = described_class.call(user: user, postings: [
+      res5 = described_class.call(entity: user, postings: [
         Accounting::PostingSpec.new(account_key: "cash", amount_cents: 50_000, tenancy: tenancy),
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -50_000)
       ])

@@ -1,0 +1,18 @@
+class EntitiesController < ApplicationController
+  @memberships: untyped
+  @membership: Membership
+  @entity: Entity
+
+  def index: () -> void
+  def new: () -> void
+  def create: () -> void
+  def edit: () -> void
+  def update: () -> void
+  def switch: () -> void
+
+  private
+
+  def set_membership_and_entity: () -> void
+  def require_entity_manager: () -> untyped
+  def entity_params: () -> ActionController::Parameters
+end

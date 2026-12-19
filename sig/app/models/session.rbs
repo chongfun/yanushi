@@ -3,7 +3,7 @@ class Session < ApplicationRecord
   IDLE_TTL: ActiveSupport::Duration
   ACTIVITY_TOUCH_INTERVAL: ActiveSupport::Duration
 
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
   def expired?: (?(ActiveSupport::TimeWithZone | Time) now) -> bool
   def touch_activity!: (?(ActiveSupport::TimeWithZone | Time) now) -> void
 

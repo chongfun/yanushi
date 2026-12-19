@@ -1,5 +1,5 @@
 class Party < ApplicationRecord
-  belongs_to :user
+  belongs_to :entity
   has_many :party_aliases, dependent: :destroy
   has_many :tenancy_parties, dependent: :restrict_with_error
   has_many :tenancies, through: :tenancy_parties
@@ -38,7 +38,7 @@ class Party < ApplicationRecord
     end
   end
 
-  def accounting_user
-    user
+  def accounting_entity
+    entity
   end
 end

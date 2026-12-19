@@ -1,6 +1,6 @@
 module Tenancies
   class CreateService
-    def self.call(user:, tenancy_params: nil, participants: nil, initial_rent: nil, params: nil)
+    def self.call(entity:, tenancy_params: nil, participants: nil, initial_rent: nil, params: nil)
       p = (tenancy_params || params || {}).to_h.symbolize_keys
       parts = participants || p.delete(:participants) || p.delete(:party_ids) || []
       rent = (initial_rent || p.delete(:rent_term) || p.delete(:initial_rent) || {}).to_h.symbolize_keys
@@ -20,11 +20,11 @@ module Tenancies
         rent[:frequency] = p.delete(:frequency).to_s
       end
 
-      new(user: user, tenancy_params: p, participants: parts, initial_rent: rent).call
+      new(entity: entity, tenancy_params: p, participants: parts, initial_rent: rent).call
     end
 
-    def initialize(user:, tenancy_params:, participants:, initial_rent:)
-      @user = user
+    def initialize(entity:, tenancy_params:, participants:, initial_rent:)
+      @entity = entity
       @tenancy_params = tenancy_params
       @participants = Array(participants)
       @initial_rent = initial_rent || {}
@@ -32,11 +32,11 @@ module Tenancies
 
     def call
       rentable_unit_id = tenancy_params[:rentable_unit_id]
-      unit = user.rentable_units.where(active: true).find_by(id: rentable_unit_id)
+      unit = entity.rentable_units.where(active: true).find_by(id: rentable_unit_id)
       unless unit
         return ServiceResult.failure(
           data: nil,
-          error: "Active rentable unit not found or not owned by user",
+          error: "Active rentable unit not found or not owned by entity",
           code: :not_found
         )
       end
@@ -65,9 +65,9 @@ module Tenancies
 
         participants.each do |p|
           party_id = p[:party_id] || p["party_id"] || (p[:party]&.id || p["party"]&.id)
-          party = user.parties.find_by(id: party_id)
+          party = entity.parties.find_by(id: party_id)
           unless party
-            raise ActiveRecord::RecordNotFound, "Party #{party_id} not found or not owned by user"
+            raise ActiveRecord::RecordNotFound, "Party #{party_id} not found or not owned by entity"
           end
 
           role = p[:role] || p["role"]
@@ -121,6 +121,6 @@ module Tenancies
 
     private
 
-      attr_reader :user, :tenancy_params, :participants, :initial_rent
+      attr_reader :entity, :tenancy_params, :participants, :initial_rent
   end
 end

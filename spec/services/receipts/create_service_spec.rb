@@ -1,13 +1,13 @@
 require "rails_helper"
 
 RSpec.describe Receipts::CreateService, type: :service do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2026, 1, 1)) }
-  let(:party_alice) { create(:party, user: user, display_name: "Alice Tenant") }
-  let(:party_bob) { create(:party, user: user, display_name: "Bob Tenant") }
-  let(:party_employer) { create(:party, user: user, display_name: "Alice Employer") }
+  let(:party_alice) { create(:party, entity: user, display_name: "Alice Tenant") }
+  let(:party_bob) { create(:party, entity: user, display_name: "Bob Tenant") }
+  let(:party_employer) { create(:party, entity: user, display_name: "Alice Employer") }
 
   before do
     create(:tenancy_party, tenancy: tenancy, party: party_alice, role: "tenant")
@@ -32,7 +32,7 @@ RSpec.describe Receipts::CreateService, type: :service do
         expect(receipt).to be_persisted
         expect(receipt.posted?).to be true
         expect(receipt.posted_at).to be_present
-        expect(receipt.user).to eq(user)
+        expect(receipt.entity).to eq(user)
       }.to change(Receipt, :count).by(1)
        .and change(JournalEntry, :count).by(1)
        .and change(Posting, :count).by(2)

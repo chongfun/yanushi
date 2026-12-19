@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Expenses::PostService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
 
   it "posts double-entry Dr Expense / Cr Cash for property-wide expense" do

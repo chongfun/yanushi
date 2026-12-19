@@ -2,8 +2,8 @@ require "rails_helper"
 
 RSpec.describe IngestSourceDocumentJob, type: :job do
   let(:user) { create(:user) }
-  let!(:party) { create(:party, user: user, display_name: "Jane Smith") }
-  let!(:property) { create(:property, user: user) }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "Jane Smith") }
+  let!(:property) { create(:property, entity: user.default_entity) }
   let!(:unit) { create(:rentable_unit, property: property) }
   let!(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2023, 1, 1), termination_date: nil) }
 
@@ -23,7 +23,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
 
     doc = create(
       :source_document,
-      user: user,
+      entity: user.default_entity,
       attachment_file: pdf_bytes,
       attachment_filename: "202604 Zelle.pdf",
       attachment_content_type: "application/pdf",
@@ -47,7 +47,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
   it "handles failure result from IngestionService" do
     doc = create(
       :source_document,
-      user: user,
+      entity: user.default_entity,
       attachment_file: "not valid pdf content",
       attachment_filename: "invalid.pdf",
       attachment_content_type: "application/pdf",
@@ -67,7 +67,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
 
     doc = create(
       :source_document,
-      user: user,
+      entity: user.default_entity,
       attachment_file: pdf_bytes,
       attachment_filename: "202604 Zelle.pdf",
       attachment_content_type: "application/pdf",
@@ -108,7 +108,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
 
     source_doc = create(
       :source_document,
-      user: user,
+      entity: user.default_entity,
       attachment_file: pdf_bytes,
       attachment_filename: "chase.pdf",
       attachment_content_type: "application/pdf",
@@ -148,7 +148,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
   it "handles concurrent deletion of source document during error handling" do
     doc = create(
       :source_document,
-      user: user,
+      entity: user.default_entity,
       attachment_file: "bad",
       attachment_filename: "bad.pdf",
       attachment_content_type: "application/pdf",
@@ -168,7 +168,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
   it "rescues errors during error handling lock update" do
     doc = create(
       :source_document,
-      user: user,
+      entity: user.default_entity,
       attachment_file: "bad",
       attachment_filename: "bad.pdf",
       attachment_content_type: "application/pdf",
@@ -186,7 +186,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
   it "does not overwrite status if source_document is already success during error rescue" do
     doc = create(
       :source_document,
-      user: user,
+      entity: user.default_entity,
       attachment_file: "bad",
       attachment_filename: "bad.pdf",
       attachment_content_type: "application/pdf",

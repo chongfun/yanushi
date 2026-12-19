@@ -7,8 +7,8 @@ class Posting < ApplicationRecord
   belongs_to :party, optional: true
 
   validates :amount_cents, presence: true, numericality: { only_integer: true, other_than: 0 }
-  validate :account_belongs_to_journal_entry_user
-  validate :dimensions_belong_to_journal_entry_user
+  validate :account_belongs_to_journal_entry_entity
+  validate :dimensions_belong_to_journal_entry_entity
   validate :dimension_hierarchy_coherent
 
   before_update :prevent_mutation
@@ -30,8 +30,8 @@ class Posting < ApplicationRecord
     amount_cents.negative? ? -amount_cents : nil
   end
 
-  def accounting_user
-    journal_entry&.user || account&.user
+  def accounting_entity
+    journal_entry&.entity || account&.entity
   end
 
   private
@@ -41,33 +41,33 @@ class Posting < ApplicationRecord
       throw :abort
     end
 
-    def account_belongs_to_journal_entry_user
-      return unless account && journal_entry&.user_id
+    def account_belongs_to_journal_entry_entity
+      return unless account && journal_entry&.entity_id
 
-      if account.user_id != journal_entry.user_id
-        errors.add(:account, "must belong to the journal entry user")
+      if account.entity_id != journal_entry.entity_id
+        errors.add(:account, "must belong to the journal entry entity")
       end
     end
 
-    def dimensions_belong_to_journal_entry_user
+    def dimensions_belong_to_journal_entry_entity
       return unless journal_entry
 
-      user_id = journal_entry.user_id
+      entity_id = journal_entry.entity_id
 
-      if (p = property) && p.user_id != user_id
-        errors.add(:property, "must belong to the journal entry user")
+      if (p = property) && p.entity_id != entity_id
+        errors.add(:property, "must belong to the journal entry entity")
       end
 
-      if (u = rentable_unit) && u.property.user_id != user_id
-        errors.add(:rentable_unit, "must belong to the journal entry user")
+      if (u = rentable_unit) && u.property.entity_id != entity_id
+        errors.add(:rentable_unit, "must belong to the journal entry entity")
       end
 
-      if (t = tenancy) && t.rentable_unit.property.user_id != user_id
-        errors.add(:tenancy, "must belong to the journal entry user")
+      if (t = tenancy) && t.rentable_unit.property.entity_id != entity_id
+        errors.add(:tenancy, "must belong to the journal entry entity")
       end
 
-      if (prt = party) && prt.user_id != user_id
-        errors.add(:party, "must belong to the journal entry user")
+      if (prt = party) && prt.entity_id != entity_id
+        errors.add(:party, "must belong to the journal entry entity")
       end
     end
 

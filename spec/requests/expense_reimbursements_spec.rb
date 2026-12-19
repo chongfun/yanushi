@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "ExpenseReimbursements", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit1) { create(:rentable_unit, property: property) }
   let(:unit2) { create(:rentable_unit, property: property) }
   let(:tenancy1) { create(:tenancy, rentable_unit: unit1) }
@@ -10,7 +10,7 @@ RSpec.describe "ExpenseReimbursements", type: :request do
   let(:expense) { create(:expense, :posted, property: property, amount_cents: 30_000) }
 
   let(:other_user) { create(:user) }
-  let(:other_property) { create(:property, user: other_user) }
+  let(:other_property) { create(:property, entity: other_user.default_entity) }
   let(:other_unit) { create(:rentable_unit, property: other_property) }
   let(:other_tenancy) { create(:tenancy, rentable_unit: other_unit) }
   let(:other_expense) { create(:expense, :posted, property: other_property, amount_cents: 20_000) }

@@ -3,10 +3,10 @@ require "rails_helper"
 RSpec.describe "Receipts", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2026, 1, 1)) }
-  let(:party) { create(:party, user: user, display_name: "Alice Walker") }
+  let(:party) { create(:party, entity: user.default_entity, display_name: "Alice Walker") }
   let!(:tenancy_party) { create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant") }
 
   before do
@@ -15,7 +15,7 @@ RSpec.describe "Receipts", type: :request do
 
   describe "GET /receipts" do
     it "renders a successful list of user's receipts" do
-      create(:receipt, tenancy: tenancy, payer_party: party, user: user, amount_cents: 100_000)
+      create(:receipt, tenancy: tenancy, payer_party: party, entity: user.default_entity, amount_cents: 100_000)
       get receipts_url
       expect(response).to be_successful
       expect(response.body).to include("Receipts")
@@ -23,11 +23,11 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "does not display other user's receipts" do
-      other_party = create(:party, user: other_user, display_name: "Other Payer")
-      other_property = create(:property, user: other_user)
+      other_party = create(:party, entity: other_user.default_entity, display_name: "Other Payer")
+      other_property = create(:property, entity: other_user.default_entity)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
-      create(:receipt, tenancy: other_tenancy, payer_party: other_party, user: other_user)
+      create(:receipt, tenancy: other_tenancy, payer_party: other_party, entity: other_user.default_entity)
 
       get receipts_url
       expect(response).to be_successful
@@ -42,10 +42,10 @@ RSpec.describe "Receipts", type: :request do
     end
 
     context "with filters" do
-      let(:beta_property) { create(:property, user: user, address: "200 Beta Blvd") }
+      let(:beta_property) { create(:property, entity: user.default_entity, address: "200 Beta Blvd") }
       let(:beta_unit) { create(:rentable_unit, property: beta_property) }
       let(:beta_tenancy) { create(:tenancy, rentable_unit: beta_unit, commencement_date: Date.new(2025, 1, 1)) }
-      let(:bob) { create(:party, user: user, display_name: "Bob Barker") }
+      let(:bob) { create(:party, entity: user.default_entity, display_name: "Bob Barker") }
 
       before do
         Receipts::CreateService.call(
@@ -128,7 +128,7 @@ RSpec.describe "Receipts", type: :request do
       end
 
       it "ignores a year it cannot parse and a property that is not the user's" do
-        get receipts_url, params: { year: "not-a-year", property_id: create(:property, user: other_user).id }
+        get receipts_url, params: { year: "not-a-year", property_id: create(:property, entity: other_user.default_entity).id }
         expect(response).to be_successful
         expect(response.body).to include("Alice Walker")
         expect(response.body).to include("Bob Barker")
@@ -164,7 +164,7 @@ RSpec.describe "Receipts", type: :request do
       end
 
       it "carries the filters through pagination" do
-        create_list(:receipt, 26, tenancy: tenancy, payer_party: party, user: user, received_on: Date.new(2024, 5, 1))
+        create_list(:receipt, 26, tenancy: tenancy, payer_party: party, entity: user.default_entity, received_on: Date.new(2024, 5, 1))
 
         get receipts_url, params: { year: "2024", search: "alice" }
         expect(response).to be_successful
@@ -210,11 +210,11 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "returns 404 for other user's receipt" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user.default_entity)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
-      other_payer = create(:party, user: other_user)
-      other_receipt = create(:receipt, user: other_user, tenancy: other_tenancy, payer_party: other_payer)
+      other_payer = create(:party, entity: other_user.default_entity)
+      other_receipt = create(:receipt, entity: other_user.default_entity, tenancy: other_tenancy, payer_party: other_payer)
 
       get receipt_url(other_receipt)
       expect(response).to have_http_status(:not_found)
@@ -249,7 +249,7 @@ RSpec.describe "Receipts", type: :request do
       baseline_count = queries.size
 
       5.times do |i|
-        p = create(:party, user: user, display_name: "Co-tenant #{i}")
+        p = create(:party, entity: user.default_entity, display_name: "Co-tenant #{i}")
         create(:tenancy_party, tenancy: tenancy, party: p, role: "tenant", effective_from: tenancy.commencement_date)
       end
 
@@ -395,7 +395,7 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "renders field error and ARIA attributes when external reference is duplicate" do
-      create(:receipt, tenancy: tenancy, payer_party: party, user: user, external_reference: "REF-12345")
+      create(:receipt, tenancy: tenancy, payer_party: party, entity: user.default_entity, external_reference: "REF-12345")
       post tenancy_receipts_path(tenancy, format: :html), params: {
         receipt: {
           payer_party_id: party.id,
@@ -518,7 +518,7 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "returns 404 and creates no receipt when nested route tenancy belongs to another user" do
-      other_prop = create(:property, user: other_user)
+      other_prop = create(:property, entity: other_user.default_entity)
       other_unit = create(:rentable_unit, property: other_prop)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
 
@@ -594,7 +594,7 @@ RSpec.describe "Receipts", type: :request do
     it "creates receipt via turbo_stream format on past tenancy with partial payment and preserves tenancy_actions" do
       past_unit = create(:rentable_unit, property: property, name: "Past Stream Unit Partial")
       past_tenancy = create(:tenancy, rentable_unit: past_unit, commencement_date: Date.current - 1.year, termination_date: Date.current - 1.month)
-      past_party = create(:party, user: user, display_name: "Past Payer 1")
+      past_party = create(:party, entity: user.default_entity, display_name: "Past Payer 1")
       create(:tenancy_party, tenancy: past_tenancy, party: past_party, role: "tenant", effective_from: past_tenancy.commencement_date)
       Charges::CreateFeeService.call(tenancy: past_tenancy, charge_kind: "other", amount_cents: 40_000, charge_date: past_tenancy.termination_date, due_on: past_tenancy.termination_date)
 
@@ -614,7 +614,7 @@ RSpec.describe "Receipts", type: :request do
     it "creates receipt via turbo_stream format on past tenancy with full payoff and refreshes tenancy_actions" do
       past_unit = create(:rentable_unit, property: property, name: "Past Stream Unit Full")
       past_tenancy = create(:tenancy, rentable_unit: past_unit, commencement_date: Date.current - 1.year, termination_date: Date.current - 1.month)
-      past_party = create(:party, user: user, display_name: "Past Payer 2")
+      past_party = create(:party, entity: user.default_entity, display_name: "Past Payer 2")
       create(:tenancy_party, tenancy: past_tenancy, party: past_party, role: "tenant", effective_from: past_tenancy.commencement_date)
       Charges::CreateFeeService.call(tenancy: past_tenancy, charge_kind: "other", amount_cents: 40_000, charge_date: past_tenancy.termination_date, due_on: past_tenancy.termination_date)
 
@@ -645,7 +645,7 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "rejects top-level creation with invalid or foreign tenancy_id while preserving valid payer" do
-      other_prop = create(:property, user: other_user)
+      other_prop = create(:property, entity: other_user.default_entity)
       other_t = create(:tenancy, rentable_unit: create(:rentable_unit, property: other_prop))
 
       # Foreign tenancy preserves valid payer
@@ -693,7 +693,7 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "rejects creation with invalid or foreign payer_party_id without leaking existence" do
-      other_p = create(:party, user: other_user)
+      other_p = create(:party, entity: other_user.default_entity)
 
       post receipts_url, params: {
         receipt: {
@@ -716,7 +716,7 @@ RSpec.describe "Receipts", type: :request do
       get new_tenancy_receipt_url(tenancy_no_tenants)
       expect(response).to be_successful
 
-      party2 = create(:party, user: user, display_name: "Bob Builder")
+      party2 = create(:party, entity: user.default_entity, display_name: "Bob Builder")
       create(:tenancy_party, tenancy: tenancy, party: party2, role: "tenant")
       get new_tenancy_receipt_url(tenancy)
       expect(response).to be_successful
@@ -754,7 +754,7 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "rejects create with unresolvable or foreign payer_party_id" do
-      other_user_party = create(:party, user: other_user)
+      other_user_party = create(:party, entity: other_user.default_entity)
       post receipts_url, params: {
         receipt: {
           tenancy_id: tenancy.id,
@@ -865,7 +865,7 @@ RSpec.describe "Receipts", type: :request do
     end
 
     it "rejects correction with unresolvable or foreign payer_party_id without leaking ownership mismatch" do
-      other_user_party = create(:party, user: other_user)
+      other_user_party = create(:party, entity: other_user.default_entity)
       post correct_receipt_url(receipt), params: {
         receipt: {
           payer_party_id: other_user_party.id,

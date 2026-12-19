@@ -34,8 +34,8 @@ module SecurityDepositTransactions
         return ServiceResult.failure(error: "Party must be a persisted record", code: :invalid_party)
       end
 
-      if res_party.user_id != security_deposit.accounting_user&.id
-        return ServiceResult.failure(error: "Party must belong to your account", code: :party_user_mismatch)
+      if res_party.entity_id != security_deposit.accounting_entity&.id
+        return ServiceResult.failure(error: "Party must belong to your entity", code: :party_entity_mismatch)
       end
 
       cents = resolve_cents

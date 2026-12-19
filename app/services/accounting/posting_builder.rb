@@ -1,11 +1,11 @@
 module Accounting
   class PostingBuilder
-    def self.call(user:, postings:)
-      new(user: user, postings: postings).call
+    def self.call(entity:, postings:)
+      new(entity: entity, postings: postings).call
     end
 
-    def initialize(user:, postings:)
-      @user = user
+    def initialize(entity:, postings:)
+      @entity = entity
       @postings = Array(postings)
     end
 
@@ -19,7 +19,7 @@ module Accounting
 
       total_sum = 0
       normalized_postings = [] # : Array[Hash[Symbol, untyped]]
-      user_accounts = user.accounts.reload.index_by(&:key)
+      entity_accounts = entity.accounts.reload.index_by(&:key)
 
       postings.each do |p|
         cents = p.amount_cents
@@ -32,10 +32,10 @@ module Accounting
 
         total_sum += cents
 
-        account = user_accounts[p.account_key]
+        account = entity_accounts[p.account_key]
         unless account
           return ServiceResult.failure(
-            error: "Account '#{p.account_key}' not found for user",
+            error: "Account '#{p.account_key}' not found for entity",
             code: :missing_account
           )
         end
@@ -60,30 +60,30 @@ module Accounting
         end
 
         # Ownership validation
-        if p.property && p.property.user_id != user.id
+        if p.property && p.property.entity_id != entity.id
           return ServiceResult.failure(
-            error: "Property does not belong to user",
+            error: "Property does not belong to entity",
             code: :ownership_mismatch
           )
         end
 
-        if p.rentable_unit && p.rentable_unit.property&.user_id != user.id
+        if p.rentable_unit && p.rentable_unit.property&.entity_id != entity.id
           return ServiceResult.failure(
-            error: "Rentable unit does not belong to user",
+            error: "Rentable unit does not belong to entity",
             code: :ownership_mismatch
           )
         end
 
-        if p.tenancy && p.tenancy.rentable_unit&.property&.user_id != user.id
+        if p.tenancy && p.tenancy.rentable_unit&.property&.entity_id != entity.id
           return ServiceResult.failure(
-            error: "Tenancy does not belong to user",
+            error: "Tenancy does not belong to entity",
             code: :ownership_mismatch
           )
         end
 
-        if p.party && p.party.user_id != user.id
+        if p.party && p.party.entity_id != entity.id
           return ServiceResult.failure(
-            error: "Party does not belong to user",
+            error: "Party does not belong to entity",
             code: :ownership_mismatch
           )
         end
@@ -167,6 +167,6 @@ module Accounting
 
     private
 
-      attr_reader :user, :postings
+      attr_reader :entity, :postings
   end
 end

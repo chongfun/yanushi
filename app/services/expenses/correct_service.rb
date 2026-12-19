@@ -11,7 +11,7 @@ module Expenses
       vendor_name: :not_set,
       external_reference: :not_set,
       description: :not_set,
-      user: nil
+      entity: nil
     )
       new(
         expense: expense,
@@ -24,7 +24,7 @@ module Expenses
         vendor_name: vendor_name,
         external_reference: external_reference,
         description: description,
-        user: user
+        entity: entity
       ).call
     end
 
@@ -39,7 +39,7 @@ module Expenses
       vendor_name: :not_set,
       external_reference: :not_set,
       description: :not_set,
-      user: nil
+      entity: nil
     )
       @expense = expense
       @target_property = property || expense&.property
@@ -51,13 +51,13 @@ module Expenses
       @raw_vendor_name = vendor_name
       @raw_external_reference = external_reference
       @raw_description = description
-      @user = user
+      @entity = entity
     end
 
     def call
       return failure("Expense is required", :invalid_input) unless expense
 
-      if user && expense.accounting_user != user
+      if entity && expense.accounting_entity != entity
         return failure("Expense was not found", :not_found)
       end
 
@@ -71,9 +71,9 @@ module Expenses
         return failure("Expense category is required", :invalid_input)
       end
 
-      target_owner = target_prop.accounting_user
-      if target_owner != expense.accounting_user
-        return failure("Cannot transfer expense to another user's property", :ownership_mismatch)
+      target_owner = target_prop.accounting_entity
+      if target_owner != expense.accounting_entity
+        return failure("Cannot transfer expense to another entity's property", :ownership_mismatch)
       end
 
       resolved_unit = if raw_rentable_unit == :not_set
@@ -263,7 +263,7 @@ module Expenses
 
       attr_reader :expense, :target_property, :raw_rentable_unit, :target_expense_kind,
                   :raw_amount_cents, :raw_amount, :raw_paid_on, :raw_vendor_name,
-                  :raw_external_reference, :raw_description, :user
+                  :raw_external_reference, :raw_description, :entity
 
       def parse_date(val)
         return val if val.is_a?(Date)

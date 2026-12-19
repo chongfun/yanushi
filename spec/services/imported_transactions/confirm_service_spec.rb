@@ -1,17 +1,17 @@
 require "rails_helper"
 
 RSpec.describe ImportedTransactions::ConfirmService do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user, display_name: "Jane Doe") }
+  let(:party) { create(:party, entity: user, display_name: "Jane Doe") }
   let!(:tenancy) do
     t = create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
     create(:tenancy_party, tenancy: t, party: party, role: "tenant")
     t
   end
-  let(:source_document) { create(:source_document, user: user, status: "success") }
+  let(:source_document) { create(:source_document, entity: user, status: "success") }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -21,7 +21,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     let(:transaction) do
       create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -37,7 +37,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
     it "creates a Receipt, posts balanced Dr Cash / Cr AR journal entries, creates party aliases if requested, and updates transaction" do
       expect {
-        result = described_class.call(user: user, transaction: transaction, create_alias: true)
+        result = described_class.call(entity: user, transaction: transaction, create_alias: true)
         expect(result).to be_success
         receipt = result.value!.data[:source]
         expect(receipt).to be_a(Receipt)
@@ -70,12 +70,12 @@ RSpec.describe ImportedTransactions::ConfirmService do
     end
 
     it "is idempotent and returns existing receipt without double-posting when called multiple times" do
-      first_result = described_class.call(user: user, transaction: transaction)
+      first_result = described_class.call(entity: user, transaction: transaction)
       expect(first_result).to be_success
       first_receipt = first_result.value!.data[:source]
 
       expect {
-        second_result = described_class.call(user: user, transaction: transaction)
+        second_result = described_class.call(entity: user, transaction: transaction)
         expect(second_result).to be_success
         expect(second_result.value!.data[:source]).to eq(first_receipt)
       }.to change(Receipt, :count).by(0)
@@ -88,7 +88,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
         ServiceResult.failure(error: "Future date invalid", code: :future_date)
       )
 
-      result = described_class.call(user: user, transaction: transaction)
+      result = described_class.call(entity: user, transaction: transaction)
       expect(result).to be_failure
       expect(result.failure.error).to eq("Future date invalid")
       expect(transaction.reload.status).to eq("matched")
@@ -97,7 +97,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "atomically applies submitted params before confirming receipt" do
       unmatched_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "unknown",
         status: "unmatched",
@@ -106,7 +106,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
       )
 
       result = described_class.call(
-        user: user,
+        entity: user,
         transaction: unmatched_txn,
         params: {
           transaction_kind: "tenant_receipt",
@@ -134,7 +134,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "rolls back and leaves transaction unconfirmed when submitted params are invalid" do
       unmatched_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "unknown",
         status: "unmatched",
@@ -143,7 +143,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
       )
 
       result = described_class.call(
-        user: user,
+        entity: user,
         transaction: unmatched_txn,
         params: {
           transaction_kind: "tenant_receipt",
@@ -166,7 +166,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     let(:transaction) do
       create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "security_deposit",
         status: "matched",
@@ -181,7 +181,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
     it "creates a SecurityDepositTransaction(received), posts balanced Dr Cash / Cr Liability, and updates transaction" do
       expect {
-        result = described_class.call(user: user, transaction: transaction)
+        result = described_class.call(entity: user, transaction: transaction)
         expect(result).to be_success
         deposit_txn = result.value!.data[:source]
         expect(deposit_txn).to be_a(SecurityDepositTransaction)
@@ -213,7 +213,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "fails gracefully when tenancy lacks a security deposit requirement" do
       security_deposit.destroy!
 
-      result = described_class.call(user: user, transaction: transaction)
+      result = described_class.call(entity: user, transaction: transaction)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:not_confirmable)
       expect(transaction.reload.status).to eq("matched")
@@ -224,7 +224,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
         ServiceResult.failure(error: "Deposit limit exceeded", code: :limit_exceeded)
       )
 
-      result = described_class.call(user: user, transaction: transaction)
+      result = described_class.call(entity: user, transaction: transaction)
       expect(result).to be_failure
       expect(result.failure.error).to eq("Deposit limit exceeded")
       expect(transaction.reload.status).to eq("matched")
@@ -233,8 +233,8 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
   describe "guards and edge cases" do
     it "rejects when transaction belongs to another user" do
-      foreign_txn = create(:imported_transaction, user: other_user)
-      result = described_class.call(user: user, transaction: foreign_txn)
+      foreign_txn = create(:imported_transaction, entity: other_user)
+      result = described_class.call(entity: user, transaction: foreign_txn)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:not_found)
     end
@@ -242,7 +242,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "rejects confirmation when transaction_kind is unknown" do
       unclassified_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "unknown",
         status: "matched",
@@ -251,18 +251,18 @@ RSpec.describe ImportedTransactions::ConfirmService do
         amount_cents: 100_000,
         occurred_on: Date.new(2026, 3, 24)
       )
-      result = described_class.call(user: user, transaction: unclassified_txn)
+      result = described_class.call(entity: user, transaction: unclassified_txn)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:classification_required)
       expect(unclassified_txn.reload.status).to eq("matched")
     end
 
     it "handles confirmed state without confirmed_source" do
-      corrupted_txn = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+      corrupted_txn = create(:imported_transaction, :confirmed_receipt, entity: user, source_document: source_document)
       Receipt.where(id: corrupted_txn.confirmed_source_id).delete_all
       corrupted_txn.reload
 
-      result = described_class.call(user: user, transaction: corrupted_txn)
+      result = described_class.call(entity: user, transaction: corrupted_txn)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:confirmation_error)
     end
@@ -270,7 +270,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "rescues ActiveRecord::RecordNotUnique" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -283,7 +283,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       allow(Receipts::CreateService).to receive(:call).and_raise(ActiveRecord::RecordNotUnique.new("duplicate key"))
 
-      result = described_class.call(user: user, transaction: txn)
+      result = described_class.call(entity: user, transaction: txn)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:duplicate)
     end
@@ -291,7 +291,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "rescues ActiveRecord::RecordInvalid" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -304,7 +304,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       allow(Receipts::CreateService).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(Receipt.new))
 
-      result = described_class.call(user: user, transaction: txn)
+      result = described_class.call(entity: user, transaction: txn)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:validation_error)
     end
@@ -312,7 +312,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "rescues ActiveRecord::RecordNotFound from downstream services as :not_found" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -325,7 +325,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       allow(Receipts::CreateService).to receive(:call).and_raise(ActiveRecord::RecordNotFound.new("Party not found"))
 
-      result = described_class.call(user: user, transaction: txn)
+      result = described_class.call(entity: user, transaction: txn)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:not_found)
       expect(result.failure.error).to eq("Party not found")
@@ -334,7 +334,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "returns :gone when imported transaction is deleted from DB before lock acquisition" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -347,7 +347,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       ImportedTransaction.where(id: txn.id).delete_all
 
-      result = described_class.call(user: user, transaction: txn)
+      result = described_class.call(entity: user, transaction: txn)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:gone)
       expect(result.failure.error).to include("not found")
@@ -356,7 +356,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "returns :gone when the source document is deleted before lock acquisition" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -369,9 +369,9 @@ RSpec.describe ImportedTransactions::ConfirmService do
       stale = ImportedTransaction.find(txn.id)
       stale.source_document # loaded before the delete, as a request would have it
 
-      expect(SourceDocuments::DestroyService.call(user: user, document: SourceDocument.find(source_document.id))).to be_success
+      expect(SourceDocuments::DestroyService.call(entity: user, document: SourceDocument.find(source_document.id))).to be_success
 
-      result = described_class.call(user: user, transaction: stale)
+      result = described_class.call(entity: user, transaction: stale)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:gone)
       expect(result.failure.error).to eq("Imported transaction was not found.")
@@ -381,7 +381,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "creates username alias when create_alias: true and payer_username is a candidate" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -394,7 +394,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
         payer_username: "@janedoe-venmo"
       )
 
-      result = described_class.call(user: user, transaction: txn, create_alias: true)
+      result = described_class.call(entity: user, transaction: txn, create_alias: true)
       expect(result).to be_success
       expect(party.party_aliases.where(alias_name: "@janedoe-venmo").exists?).to be(true)
     end
@@ -402,7 +402,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "creates only the proposed alias candidate when both payer_name and payer_username are candidates" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -415,17 +415,17 @@ RSpec.describe ImportedTransactions::ConfirmService do
         payer_username: "@janeddoe"
       )
 
-      result = described_class.call(user: user, transaction: txn, create_alias: true)
+      result = described_class.call(entity: user, transaction: txn, create_alias: true)
       expect(result).to be_success
       expect(party.party_aliases.where(alias_name: "Jane D Doe").exists?).to be(true)
       expect(party.party_aliases.where(alias_name: "@janeddoe").exists?).to be(false)
     end
 
     it "creates proposed alias for newly submitted party when payer is changed during confirmation" do
-      party2 = create(:party, user: user, display_name: "Robert Smith")
+      party2 = create(:party, entity: user, display_name: "Robert Smith")
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -439,7 +439,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
       )
 
       result = described_class.call(
-        user: user,
+        entity: user,
         transaction: txn,
         params: { matched_party_id: party2.id },
         create_alias: true,
@@ -452,12 +452,12 @@ RSpec.describe ImportedTransactions::ConfirmService do
     end
 
     it "does not create alias if requested_alias does not match proposed alias for the selected party" do
-      party2 = create(:party, user: user, display_name: "Robert Smith")
+      party2 = create(:party, entity: user, display_name: "Robert Smith")
       create(:party_alias, party: party2, alias_name: "Bob Smith") # Bob Smith already exists
 
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -472,7 +472,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       # UI requested "Bob Smith", but party2 proposed_alias_for is "@bobsmith"
       result = described_class.call(
-        user: user,
+        entity: user,
         transaction: txn,
         params: { matched_party_id: party2.id },
         create_alias: true,
@@ -488,7 +488,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     let(:transaction) do
       create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -508,7 +508,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
       2.times do
         threads << Thread.new do
           ActiveRecord::Base.connection_pool.with_connection do
-            results << described_class.call(user: user, transaction: transaction)
+            results << described_class.call(entity: user, transaction: transaction)
           end
         end
       end
@@ -527,14 +527,14 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          t1_res = described_class.call(user: user, transaction: ImportedTransaction.find(transaction.id))
+          t1_res = described_class.call(entity: user, transaction: ImportedTransaction.find(transaction.id))
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           t2_res = ImportedTransactions::UpdateService.call(
-            user: user,
+            entity: user,
             transaction: ImportedTransaction.find(transaction.id),
             params: { transaction_kind: "unknown" }
           )
@@ -570,14 +570,14 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          t1_res = described_class.call(user: user, transaction: ImportedTransaction.find(transaction.id))
+          t1_res = described_class.call(entity: user, transaction: ImportedTransaction.find(transaction.id))
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           t2_res = ImportedTransactions::UpdateService.call(
-            user: user,
+            entity: user,
             transaction: ImportedTransaction.find(transaction.id),
             params: { transaction_kind: "security_deposit" }
           )
@@ -608,14 +608,14 @@ RSpec.describe ImportedTransactions::ConfirmService do
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          t1_res = described_class.call(user: user, transaction: ImportedTransaction.find(transaction.id))
+          t1_res = described_class.call(entity: user, transaction: ImportedTransaction.find(transaction.id))
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           t2_res = ImportedTransactions::UpdateService.call(
-            user: user,
+            entity: user,
             transaction: ImportedTransaction.find(transaction.id),
             params: { matched_tenancy_id: nil }
           )
@@ -644,20 +644,20 @@ RSpec.describe ImportedTransactions::ConfirmService do
     it "handles missing confirmed_source on already confirmed transaction" do
       allow(transaction).to receive(:confirmed?).and_return(true)
       allow(transaction).to receive(:confirmed_source).and_return(nil)
-      res = described_class.call(user: user, transaction: transaction)
+      res = described_class.call(entity: user, transaction: transaction)
       expect(res).to be_failure
       expect(res.failure.code).to eq(:confirmation_error)
     end
 
     it "rescues RecordNotUnique and RecordInvalid during confirmation" do
       allow(transaction).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique, "Unique violation")
-      res_dup = described_class.call(user: user, transaction: transaction)
+      res_dup = described_class.call(entity: user, transaction: transaction)
       expect(res_dup).to be_failure
       expect(res_dup.failure.code).to eq(:duplicate)
 
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -668,7 +668,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
         payment_method: "zelle"
       )
       allow(txn2).to receive(:save!).and_raise(ActiveRecord::RecordInvalid.new(txn2))
-      res_inv = described_class.call(user: user, transaction: txn2)
+      res_inv = described_class.call(entity: user, transaction: txn2)
       expect(res_inv).to be_failure
       expect(res_inv.failure.code).to eq(:validation_error)
     end
@@ -679,7 +679,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
       expect(transaction.lock_version).to eq(1)
 
       res = described_class.call(
-        user: user,
+        entity: user,
         transaction: transaction,
         params: { lock_version: 0 }
       )

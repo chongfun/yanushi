@@ -17,28 +17,28 @@ module Dashboards
       ) -> void
     end
 
-    @user: User?
+    @entity: Entity?
     @tenancies: untyped
     @balances: untyped
 
-    def self.call: (user: User?, ?tenancies: untyped, ?balances: untyped) -> Array[AttentionItem]
-    def initialize: (user: User?, ?tenancies: untyped, ?balances: untyped) -> void
+    def self.call: (entity: Entity?, ?tenancies: untyped, ?balances: untyped) -> Array[AttentionItem]
+    def initialize: (entity: Entity?, ?tenancies: untyped, ?balances: untyped) -> void
     def call: () -> Array[AttentionItem]
 
     private
 
-    def user: () -> User?
+    def entity: () -> Entity?
     def tenancies: () -> untyped
     def balances: () -> untyped
     def inbox_review_items: () -> Array[AttentionItem]
     def import_failed_items: () -> Array[AttentionItem]
     def overdue_balance_items: () -> Array[AttentionItem]
     def schedule_e_items: () -> Array[AttentionItem]
-    def schedule_e_summary: (User u, Integer year) -> Hash[Symbol, Integer]
-  def schedule_e_cache_key: (User u, Integer year) -> Array[untyped]
+    def schedule_e_summary: (Entity u, Integer year) -> Hash[Symbol, Integer]
+  def schedule_e_cache_key: (Entity u, Integer year) -> Array[untyped]
   def append_only_fingerprint: (untyped relation, ?Symbol timestamp_col) -> Array[untyped]
   def mutable_fingerprint: (untyped relation) -> Array[untyped]
   def stamp: (untyped time) -> String?
-  def filing_tax_year: (User u) -> Integer?
+  def filing_tax_year: (Entity u) -> Integer?
   end
 end

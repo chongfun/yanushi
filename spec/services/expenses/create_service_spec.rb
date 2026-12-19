@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Expenses::CreateService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
 
   it "creates an expense and posts to ledger atomically" do
@@ -68,7 +68,7 @@ RSpec.describe Expenses::CreateService do
   end
 
   it "rejects property mismatch when rentable unit belongs to different property" do
-    other_prop = create(:property, user: user)
+    other_prop = create(:property, entity: user)
     foreign_unit = create(:rentable_unit, property: other_prop)
 
     result = described_class.call(

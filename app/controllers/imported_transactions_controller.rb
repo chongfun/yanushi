@@ -3,11 +3,11 @@ class ImportedTransactionsController < ApplicationController
 
   def index
     @view = params[:view].presence || "review"
-    user = authenticated_user
+    entity = current_entity
 
     if @view == "history"
       @history_filters = history_filter_params
-      history_result = ImportedTransactions::HistoryQuery.new(user: user).call(page: params[:page], filters: @history_filters)
+      history_result = ImportedTransactions::HistoryQuery.new(entity: entity).call(page: params[:page], filters: @history_filters)
       @confirmed_transactions = history_result.confirmed_transactions
       @page = history_result.page
       @per_page = history_result.per_page
@@ -23,7 +23,7 @@ class ImportedTransactionsController < ApplicationController
       @failed_documents = []
     elsif @view == "processing"
       @history_filters = {}
-      proc_result = ImportedTransactions::ProcessingQuery.new(user: user).call
+      proc_result = ImportedTransactions::ProcessingQuery.new(entity: entity).call
       @processing_documents = proc_result.processing_documents
       @failed_documents = proc_result.failed_documents
       @processing_count = proc_result.processing_count
@@ -34,7 +34,7 @@ class ImportedTransactionsController < ApplicationController
       @reviewable_transactions = []
     else
       @history_filters = {}
-      inbox_result = ImportedTransactions::InboxQuery.new(user: user).call
+      inbox_result = ImportedTransactions::InboxQuery.new(entity: entity).call
       @reviewable_transactions = inbox_result.reviewable_transactions
       @review_count = inbox_result.review_count
       @processing_count = inbox_result.processing_count
@@ -59,7 +59,7 @@ class ImportedTransactionsController < ApplicationController
     set_form_data
     requested_id = params[:id].to_i
     inbox_result = ImportedTransactions::InboxQuery.new(
-      user: authenticated_user,
+      entity: current_entity,
       load_records: false,
       updated_transaction_id: requested_id
     ).call
@@ -115,7 +115,7 @@ class ImportedTransactionsController < ApplicationController
     @settled_transaction_id = txn.id
 
     result = ImportedTransactions::UpdateService.call(
-      user: authenticated_user,
+      entity: current_entity,
       transaction: txn,
       params: imported_transaction_params
     )
@@ -165,7 +165,7 @@ class ImportedTransactionsController < ApplicationController
     submitted_params = params[:imported_transaction].present? ? imported_transaction_params.to_h.symbolize_keys : empty_params
 
     result = ImportedTransactions::ConfirmService.call(
-      user: authenticated_user,
+      entity: current_entity,
       transaction: txn,
       params: submitted_params,
       create_alias: create_alias,
@@ -212,7 +212,7 @@ class ImportedTransactionsController < ApplicationController
 
     submitted_lock_version = params[:lock_version] || params.dig(:imported_transaction, :lock_version)
     result = ImportedTransactions::DestroyService.call(
-      user: authenticated_user,
+      entity: current_entity,
       transaction: txn,
       lock_version: submitted_lock_version
     )
@@ -267,7 +267,7 @@ class ImportedTransactionsController < ApplicationController
     end
 
     def set_transaction
-      @transaction = authenticated_user.imported_transactions.find_by(id: params[:id])
+      @transaction = current_entity.imported_transactions.find_by(id: params[:id])
       return if @transaction
 
       if request.format.turbo_stream?
@@ -301,12 +301,12 @@ class ImportedTransactionsController < ApplicationController
         :matched_party_id, :matched_tenancy_id, :transaction_kind, :amount, :occurred_on, :payment_method, :external_reference, :lock_version
       )
 
-      user = authenticated_user
+      entity = current_entity
       if permitted_params[:matched_party_id].present?
-        raise ActiveRecord::RecordNotFound unless user.parties.where(id: permitted_params[:matched_party_id]).exists?
+        raise ActiveRecord::RecordNotFound unless entity.parties.where(id: permitted_params[:matched_party_id]).exists?
       end
       if permitted_params[:matched_tenancy_id].present?
-        raise ActiveRecord::RecordNotFound unless user.tenancies.where(id: permitted_params[:matched_tenancy_id]).exists?
+        raise ActiveRecord::RecordNotFound unless entity.tenancies.where(id: permitted_params[:matched_tenancy_id]).exists?
       end
       permitted_params
     end
@@ -316,7 +316,7 @@ class ImportedTransactionsController < ApplicationController
     end
 
     def set_form_data
-      result = ImportedTransactions::FormDataQuery.new(user: authenticated_user).call
+      result = ImportedTransactions::FormDataQuery.new(entity: current_entity).call
       @parties = result.parties
       @tenancies = result.tenancies
       @party_tenancies_map = result.party_tenancies_map
@@ -324,9 +324,9 @@ class ImportedTransactionsController < ApplicationController
     end
 
     def set_counts_and_form_data(load_records: true, updated_transaction_id: nil)
-      user = authenticated_user
+      entity = current_entity
       inbox_result = ImportedTransactions::InboxQuery.new(
-        user: user,
+        entity: entity,
         load_records: load_records,
         updated_transaction_id: updated_transaction_id
       ).call

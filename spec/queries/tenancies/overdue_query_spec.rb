@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Tenancies::OverdueQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property, name: "Unit 1") }
   let(:tenancy) do
     create(
@@ -87,7 +87,7 @@ RSpec.describe Tenancies::OverdueQuery do
       post_charge(amount_cents: 120_000, due_on: Date.current)
       Receipts::CreateService.call(
         tenancy: tenancy,
-        payer_party: create(:party, user: user),
+        payer_party: create(:party, entity: user),
         amount_cents: 50_000,
         received_on: Date.current,
         payment_method: "check"
@@ -133,7 +133,7 @@ RSpec.describe Tenancies::OverdueQuery do
     it "reports zero for a tenancy holding a credit" do
       Receipts::CreateService.call(
         tenancy: tenancy,
-        payer_party: create(:party, user: user),
+        payer_party: create(:party, entity: user),
         amount_cents: 75_000,
         received_on: Date.current,
         payment_method: "cash"

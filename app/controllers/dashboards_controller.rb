@@ -1,5 +1,5 @@
 class DashboardsController < ApplicationController
   def index
-    @overview = Dashboards::OverviewQuery.call(user: authenticated_user)
+    @overview = Dashboards::OverviewQuery.call(entity: current_entity)
   end
 end

@@ -81,12 +81,12 @@ RSpec.describe PropertyTaxProfile, type: :model do
       expect(profile_other.schedule_e_code_description).to eq("8 — Other")
     end
 
-    it "returns accounting_user from associated property" do
+    it "returns accounting_entity from associated property" do
       profile = build(:property_tax_profile, property: property)
-      expect(profile.accounting_user).to eq(property.user)
+      expect(profile.accounting_entity).to eq(property.entity)
 
       orphan_profile = build(:property_tax_profile, property: nil)
-      expect(orphan_profile.accounting_user).to be_nil
+      expect(orphan_profile.accounting_entity).to be_nil
     end
   end
 

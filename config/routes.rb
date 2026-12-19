@@ -95,6 +95,11 @@ Rails.application.routes.draw do
 
   resource :session, only: %i[new create destroy]
   resource :settings, only: %i[show update]
+  resources :entities, only: %i[index new create edit update] do
+    member do
+      post :switch
+    end
+  end
   resources :passwords, param: :token, only: %i[new create edit update]
 
   get "up" => "rails/health#show", as: :rails_health_check

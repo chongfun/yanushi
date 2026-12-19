@@ -1,5 +1,5 @@
 class Property < ApplicationRecord
-  belongs_to :user
+  belongs_to :entity
   has_many :rentable_units, dependent: :destroy
   has_many :tenancies, through: :rentable_units
   has_many :expenses, dependent: :restrict_with_error
@@ -21,7 +21,7 @@ class Property < ApplicationRecord
 
   enum :asset_type, ASSET_TYPES.index_by(&:itself), prefix: false, validate: true
 
-  validates :address, presence: true, uniqueness: { scope: :user_id, case_sensitive: false }
+  validates :address, presence: true, uniqueness: { scope: :entity_id, case_sensitive: false }
   validates :asset_type, presence: true
   validates :square_footage, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
@@ -44,8 +44,8 @@ class Property < ApplicationRecord
     TaxReporting::ScheduleEQuery.call(property: self, tax_year: target_year)
   end
 
-  def accounting_user
-    user
+  def accounting_entity
+    entity
   end
 
   def tax_profile_for(year)

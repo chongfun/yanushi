@@ -1,8 +1,8 @@
 module ImportedTransactions
   class InboxBroadcastService
-    def self.call(user:, document: nil, deleted_document_id: nil, deleted_transaction_ids: [], updated_transaction_id: nil)
+    def self.call(entity:, document: nil, deleted_document_id: nil, deleted_transaction_ids: [], updated_transaction_id: nil)
       new(
-        user: user,
+        entity: entity,
         document: document,
         deleted_document_id: deleted_document_id,
         deleted_transaction_ids: deleted_transaction_ids,
@@ -10,8 +10,8 @@ module ImportedTransactions
       ).call
     end
 
-    def initialize(user:, document: nil, deleted_document_id: nil, deleted_transaction_ids: [], updated_transaction_id: nil)
-      @user = user
+    def initialize(entity:, document: nil, deleted_document_id: nil, deleted_transaction_ids: [], updated_transaction_id: nil)
+      @entity = entity
       @document = document
       @deleted_document_id = deleted_document_id
       @deleted_transaction_ids = deleted_transaction_ids || []
@@ -21,21 +21,21 @@ module ImportedTransactions
     def call
       needs_records = document&.status == "success"
       inbox_result = ImportedTransactions::InboxQuery.new(
-        user: user,
+        entity: entity,
         load_records: needs_records,
         updated_transaction_id: updated_transaction_id
       ).call
       history_count = inbox_result.history_count
-      form_data = needs_records && inbox_result.review_count.positive? ? ImportedTransactions::FormDataQuery.new(user: user).call : nil
+      form_data = needs_records && inbox_result.review_count.positive? ? ImportedTransactions::FormDataQuery.new(entity: entity).call : nil
       empty_docs = [] # : Array[SourceDocument]
-      processing_docs = document && document.status != "success" ? user.source_documents.processing.order(created_at: :desc).to_a : empty_docs
-      failed_docs = document && document.status != "success" ? user.source_documents.failed.order(created_at: :desc).to_a : empty_docs
+      processing_docs = document && document.status != "success" ? entity.source_documents.processing.order(created_at: :desc).to_a : empty_docs
+      failed_docs = document && document.status != "success" ? entity.source_documents.failed.order(created_at: :desc).to_a : empty_docs
 
       Turbo::StreamsChannel.broadcast_render_to(
-        [ user, :inbox ],
+        [ entity, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: {
-          user: user,
+          entity: entity,
           document: document,
           deleted_document_id: deleted_document_id,
           deleted_transaction_ids: deleted_transaction_ids,
@@ -55,6 +55,6 @@ module ImportedTransactions
 
     private
 
-      attr_reader :user, :document, :deleted_document_id, :deleted_transaction_ids, :updated_transaction_id
+      attr_reader :entity, :document, :deleted_document_id, :deleted_transaction_ids, :updated_transaction_id
   end
 end

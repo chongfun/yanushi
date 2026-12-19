@@ -2,12 +2,12 @@ class SourceDocumentsController < ApplicationController
   before_action :set_source_document, only: %i[download retry destroy]
 
   def new
-    @source_document = authenticated_user.source_documents.build
+    @source_document = current_entity.source_documents.build
   end
 
   def create
     result = SourceDocuments::UploadService.call(
-      user: authenticated_user,
+      entity: current_entity,
       pdf_param: params.dig(:source_document, :pdf_file)
     )
     if result.success?
@@ -27,7 +27,7 @@ class SourceDocumentsController < ApplicationController
   end
 
   def retry
-    result = SourceDocuments::RetryService.call(user: authenticated_user, document: @source_document)
+    result = SourceDocuments::RetryService.call(entity: current_entity, document: @source_document)
     if result.success?
       redirect_to inbox_path(view: "processing"), notice: "Document processing has been re-queued in the background.", status: :see_other
     else
@@ -48,7 +48,7 @@ class SourceDocumentsController < ApplicationController
   end
 
   def destroy
-    result = SourceDocuments::DestroyService.call(user: authenticated_user, document: @source_document)
+    result = SourceDocuments::DestroyService.call(entity: current_entity, document: @source_document)
     if result.success?
       redirect_to inbox_path(view: "processing"), notice: "Upload record was removed.", status: :see_other
     else
@@ -59,6 +59,6 @@ class SourceDocumentsController < ApplicationController
   private
 
     def set_source_document
-      @source_document = authenticated_user.source_documents.find(params[:id])
+      @source_document = current_entity.source_documents.find(params[:id])
     end
 end

@@ -3,11 +3,11 @@ require "rails_helper"
 RSpec.describe "Tenancies", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
-  let(:other_property) { create(:property, user: other_user) }
+  let(:property) { create(:property, entity: user.default_entity) }
+  let(:other_property) { create(:property, entity: other_user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:other_unit) { create(:rentable_unit, property: other_property) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user.default_entity) }
   let!(:tenancy) do
     create(:tenancy,
       rentable_unit: unit,
@@ -47,7 +47,7 @@ RSpec.describe "Tenancies", type: :request do
 
   describe "GET /tenancies/new" do
     it "filters units and parties to only include the current user's" do
-      other_party = create(:party, user: other_user, display_name: "Other Party")
+      other_party = create(:party, entity: other_user.default_entity, display_name: "Other Party")
 
       get new_tenancy_url
       expect(response).to be_successful
@@ -154,7 +154,7 @@ RSpec.describe "Tenancies", type: :request do
     end
 
     it "should not create tenancy with other user's party" do
-      other_party = create(:party, user: other_user)
+      other_party = create(:party, entity: other_user.default_entity)
 
       expect {
         post tenancies_url, params: {
@@ -216,7 +216,7 @@ RSpec.describe "Tenancies", type: :request do
 
   describe "GET /tenancies/:id" do
     before do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     end
 
     it "renders a successful response" do
@@ -333,7 +333,7 @@ RSpec.describe "Tenancies", type: :request do
 
   describe "GET /tenancies/:id/statement" do
     before do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     end
 
     it "renders the running account statement" do
@@ -372,7 +372,7 @@ RSpec.describe "Tenancies", type: :request do
     end
 
     it "accurately labels credit balances and does not display '(Owed)' on overpayment" do
-      party = create(:party, user: user)
+      party = create(:party, entity: user.default_entity)
       # Rent $1,500
       Charges::CreateService.call(
         tenancy: tenancy,
@@ -398,7 +398,7 @@ RSpec.describe "Tenancies", type: :request do
     end
 
     it "renders all tenancy financial activity including security deposit transactions when view=all" do
-      party = create(:party, user: user)
+      party = create(:party, entity: user.default_entity)
       Charges::CreateService.call(
         tenancy: tenancy,
         charge_kind: "rent",

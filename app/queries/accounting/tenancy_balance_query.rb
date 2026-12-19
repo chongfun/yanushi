@@ -19,7 +19,7 @@ module Accounting
     def balance_cents_as_of(as_of = Date.current)
       return 0 unless tenancy
 
-      account = tenancy.accounting_user&.accounts&.find_by(key: "tenant_receivable")
+      account = tenancy.accounting_entity&.accounts&.find_by(key: "tenant_receivable")
       return 0 unless account
 
       AccountBalanceQuery.call(
@@ -35,7 +35,7 @@ module Accounting
     def min_balance_cents_between(from:, through: Date.current)
       return 0 unless tenancy
 
-      account = tenancy.accounting_user&.accounts&.find_by(key: "tenant_receivable")
+      account = tenancy.accounting_entity&.accounts&.find_by(key: "tenant_receivable")
       return 0 unless account
 
       running = AccountBalanceQuery.call(account: account, as_of: from, tenancy: tenancy)

@@ -5,8 +5,8 @@ class ReceiptsController < ApplicationController
   before_action :set_receipt, only: %i[show correction correct void]
 
   def index
-    @properties = authenticated_user.properties.order(:address)
-    @active_years = Accounting::ActiveYearsQuery.call(user: authenticated_user)
+    @properties = current_entity.properties.order(:address)
+    @active_years = Accounting::ActiveYearsQuery.call(entity: current_entity)
     @filter_range = filter_year_range
     @filters = {
       property_id: filter_property_id(@properties),
@@ -65,7 +65,7 @@ class ReceiptsController < ApplicationController
   def create
     # Resolve payer through current user scope
     target_payer = if receipt_params[:payer_party_id].present?
-      authenticated_user.parties.find_by(id: receipt_params[:payer_party_id])
+      current_entity.parties.find_by(id: receipt_params[:payer_party_id])
     end
 
     if (t = @tenancy)
@@ -88,7 +88,7 @@ class ReceiptsController < ApplicationController
         return render_receipt_failure
       end
 
-      target_tenancy = authenticated_user.tenancies.find_by(id: receipt_params[:tenancy_id])
+      target_tenancy = current_entity.tenancies.find_by(id: receipt_params[:tenancy_id])
       unless target_tenancy
         @receipt = Receipt.new(receipt_params.except(:tenancy_id, :payer_party_id))
         @receipt.tenancy = nil
@@ -183,12 +183,12 @@ class ReceiptsController < ApplicationController
     # Build replacement without untrusted association IDs
     safe_params = receipt_params.except(:tenancy_id, :payer_party_id)
     @replacement_receipt = Receipt.new(safe_params)
-    @replacement_receipt.user = authenticated_user
+    @replacement_receipt.entity = current_entity
 
     # Preserve current tenancy if omitted
     target_tenancy = if receipt_params.key?(:tenancy_id)
       if receipt_params[:tenancy_id].present?
-        authenticated_user.tenancies.find_by(id: receipt_params[:tenancy_id])
+        current_entity.tenancies.find_by(id: receipt_params[:tenancy_id])
       end
     else
       @receipt.tenancy
@@ -198,7 +198,7 @@ class ReceiptsController < ApplicationController
     # Preserve current payer if omitted
     target_payer = if receipt_params.key?(:payer_party_id)
       if receipt_params[:payer_party_id].present?
-        authenticated_user.parties.find_by(id: receipt_params[:payer_party_id])
+        current_entity.parties.find_by(id: receipt_params[:payer_party_id])
       end
     else
       @receipt.payer_party
@@ -311,7 +311,7 @@ class ReceiptsController < ApplicationController
     # Index filters live entirely in URL params so a filtered list is
     # shareable and survives a refresh.
     def filtered_receipts
-      scope = authenticated_user.receipts
+      scope = current_entity.receipts
 
       if (property_id = @filters[:property_id])
         scope = scope.joins(tenancy: :rentable_unit).where(rentable_units: { property_id: property_id })
@@ -334,14 +334,14 @@ class ReceiptsController < ApplicationController
 
     def set_tenancy
       if params[:tenancy_id]
-        @tenancy = authenticated_user.tenancies
+        @tenancy = current_entity.tenancies
                                     .includes({ tenancy_parties: :party }, { rentable_unit: :property })
                                     .find(params[:tenancy_id])
       end
     end
 
     def set_receipt
-      @receipt = authenticated_user.receipts.find(params.expect(:id))
+      @receipt = current_entity.receipts.find(params.expect(:id))
     end
 
     def receipt_params
@@ -370,11 +370,11 @@ class ReceiptsController < ApplicationController
     end
 
     def load_form_collections
-      @parties = authenticated_user.parties.order(:display_name)
+      @parties = current_entity.parties.order(:display_name)
       if (t = @tenancy)
         @balance_cents = Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: t, as_of: Date.current)
       else
-        @tenancies = authenticated_user.tenancies.includes({ tenancy_parties: :party }, :property, :rentable_unit).order(:id)
+        @tenancies = current_entity.tenancies.includes({ tenancy_parties: :party }, :property, :rentable_unit).order(:id)
       end
     end
 

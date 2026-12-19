@@ -1,24 +1,24 @@
 module TenancyParties
   class CreateService
-    def self.call(tenancy:, user: nil, params: nil)
+    def self.call(tenancy:, entity: nil, params: nil)
       p = (params || {}).to_h.symbolize_keys
-      new(tenancy: tenancy, user: user, params: p).call
+      new(tenancy: tenancy, entity: entity, params: p).call
     end
 
-    def initialize(tenancy:, user:, params:)
+    def initialize(tenancy:, entity:, params:)
       @tenancy = tenancy
-      @user = user
+      @entity = entity
       @params = params
     end
 
     def call
       party_id = params[:party_id]
-      owner = user || tenancy.property&.user
+      owner = entity || tenancy.property&.entity
       party = owner&.parties&.find_by(id: party_id)
       unless party
         return ServiceResult.failure(
           data: nil,
-          error: "Party not found or not owned by user",
+          error: "Party not found or not owned by entity",
           code: :not_found
         )
       end
@@ -56,6 +56,6 @@ module TenancyParties
 
     private
 
-      attr_reader :tenancy, :user, :params
+      attr_reader :tenancy, :entity, :params
   end
 end

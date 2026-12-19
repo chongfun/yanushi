@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Expense, type: :model do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
 
   describe "associations" do
@@ -42,7 +42,7 @@ RSpec.describe Expense, type: :model do
     it { is_expected.to validate_presence_of(:paid_on) }
 
     it "validates that rentable_unit belongs to property" do
-      other_prop = create(:property, user: user)
+      other_prop = create(:property, entity: user)
       foreign_unit = create(:rentable_unit, property: other_prop)
       expense = build(:expense, property: property, rentable_unit: foreign_unit)
 
@@ -56,13 +56,13 @@ RSpec.describe Expense, type: :model do
     end
 
     it "validates superseded_by belongs to the same user" do
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       other_expense = create(:expense, property: other_prop)
 
       expense = build(:expense, property: property, superseded_by: other_expense)
       expect(expense).not_to be_valid
-      expect(expense.errors[:superseded_by]).to include("must belong to the same user")
+      expect(expense.errors[:superseded_by]).to include("must belong to the same entity")
     end
   end
 
@@ -156,7 +156,7 @@ RSpec.describe Expense, type: :model do
     end
 
     it "rejects changing property once posted" do
-      other_prop = create(:property, user: user)
+      other_prop = create(:property, entity: user)
       expense.update(property: other_prop)
       expect(expense.errors[:property_id]).to include("cannot be modified after expense is posted")
     end
@@ -197,10 +197,10 @@ RSpec.describe Expense, type: :model do
     end
   end
 
-  describe "#accounting_user" do
+  describe "#accounting_entity" do
     it "returns the property user" do
       expense = build(:expense, property: property)
-      expect(expense.accounting_user).to eq(user)
+      expect(expense.accounting_entity).to eq(user)
     end
   end
 end

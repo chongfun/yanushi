@@ -2,6 +2,7 @@ class ApplicationController < ActionController::Base
   include Authentication
 
   def self.allow_unauthenticated_access: (**untyped options) -> untyped
+  def self.allow_read_only_access: (**untyped options) -> untyped
 
   def self.rate_limit: (**untyped options) -> untyped
 
@@ -10,4 +11,6 @@ class ApplicationController < ActionController::Base
   def set_time_zone: () { () -> untyped } -> untyped
 
   def authenticated_user: () -> User
+  def current_entity: () -> Entity
+  def current_membership: () -> Membership?
 end

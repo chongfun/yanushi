@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe ChargeWaivers::VoidService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let(:charge) do
     Charges::CreateService.call(
       tenancy: tenancy,

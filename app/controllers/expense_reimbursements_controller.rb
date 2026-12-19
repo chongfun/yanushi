@@ -51,7 +51,7 @@ class ExpenseReimbursementsController < ApplicationController
   private
 
     def set_expense
-      @expense = authenticated_user.expenses.find(params.expect(:expense_id))
+      @expense = current_entity.expenses.find(params.expect(:expense_id))
     end
 
     def set_eligible_tenancies

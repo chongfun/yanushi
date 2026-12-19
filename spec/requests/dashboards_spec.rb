@@ -4,7 +4,7 @@ RSpec.describe "Dashboards", type: :request do
   let(:user) { create(:user) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
   end
 
   describe "GET /" do
@@ -25,11 +25,11 @@ RSpec.describe "Dashboards", type: :request do
       end
 
       it "renders attention items when attention is needed" do
-        property = create(:property, user: user, address: "123 Main St")
+        property = create(:property, entity: user.default_entity, address: "123 Main St")
         unit = create(:rentable_unit, property: property, name: "Unit 1")
         tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1))
         create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1))
-        party = create(:party, user: user, display_name: "Jane Smith")
+        party = create(:party, entity: user.default_entity, display_name: "Jane Smith")
         create(:tenancy_party, tenancy: tenancy, party: party)
 
         Charges::CreateService.call(
@@ -47,7 +47,7 @@ RSpec.describe "Dashboards", type: :request do
 
       it "renders the Schedule E attention item pointing at the filing year" do
         filing_year = Date.current.year - 1
-        property = create(:property, user: user, address: "77 Filing Way")
+        property = create(:property, entity: user.default_entity, address: "77 Filing Way")
         unit = create(:rentable_unit, property: property, name: "Unit 1")
         tenancy = create(
           :tenancy,
@@ -58,7 +58,7 @@ RSpec.describe "Dashboards", type: :request do
         create(:rent_term, tenancy: tenancy, amount_cents: 100_000, effective_from: Date.new(filing_year, 1, 1))
         Receipts::CreateService.call(
           tenancy: tenancy,
-          payer_party: create(:party, user: user),
+          payer_party: create(:party, entity: user.default_entity),
           amount_cents: 100_000,
           received_on: Date.new(filing_year, 6, 1),
           payment_method: "check"

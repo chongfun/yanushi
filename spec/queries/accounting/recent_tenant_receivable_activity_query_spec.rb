@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Accounting::RecentTenantReceivableActivityQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -81,8 +81,8 @@ RSpec.describe Accounting::RecentTenantReceivableActivityQuery do
     it "returns empty array when tenancy is nil or unprovisioned" do
       expect(described_class.call(tenancy: nil)).to eq([])
 
-      unprovisioned_user = create(:user)
-      unprovisioned_prop = create(:property, user: unprovisioned_user)
+      unprovisioned_user = create(:entity)
+      unprovisioned_prop = create(:property, entity: unprovisioned_user)
       unprovisioned_unit = create(:rentable_unit, property: unprovisioned_prop)
       unprovisioned_tenancy = create(:tenancy, rentable_unit: unprovisioned_unit)
       unprovisioned_user.accounts.destroy_all

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe ImportedTransactions::PartyResolver do
   let(:resolver) { described_class.new }
-  let(:user) { create(:user) }
+  let(:user) { create(:entity) }
 
   describe "#resolve" do
     it "returns unmatched if both display_name and username are blank" do
@@ -13,7 +13,7 @@ RSpec.describe ImportedTransactions::PartyResolver do
     end
 
     it "resolves correctly when display_name is matched" do
-      party = create(:party, user: user, display_name: "Alice Walker")
+      party = create(:party, entity: user, display_name: "Alice Walker")
 
       result = resolver.resolve(user, "Alice Walker", nil)
       expect(result).to be_success
@@ -22,7 +22,7 @@ RSpec.describe ImportedTransactions::PartyResolver do
     end
 
     it "resolves correctly when display_name is blank but username is present" do
-      party = create(:party, user: user, display_name: "Jane Smith")
+      party = create(:party, entity: user, display_name: "Jane Smith")
       create(:party_alias, party: party, alias_name: "@janesmith")
 
       result = resolver.resolve(user, "", "@janesmith")
@@ -32,8 +32,8 @@ RSpec.describe ImportedTransactions::PartyResolver do
     end
 
     it "returns ambiguous when multiple parties match" do
-      p1 = create(:party, user: user, display_name: "John Doe")
-      p2 = create(:party, user: user, display_name: "Johnny Doe")
+      p1 = create(:party, entity: user, display_name: "John Doe")
+      p2 = create(:party, entity: user, display_name: "Johnny Doe")
       create(:party_alias, party: p2, alias_name: "John Doe")
 
       result = resolver.resolve(user, "John Doe", nil)

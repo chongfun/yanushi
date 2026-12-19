@@ -27,13 +27,13 @@ module Search
       ) -> Result
     end
 
-    def self.call: (user: User, query: String?, ?limit: (Integer | String)?) -> Result
-    def initialize: (user: User) -> void
+    def self.call: (entity: Entity, query: String?, ?limit: (Integer | String)?) -> Result
+    def initialize: (entity: Entity) -> void
     def call: (query: String?, ?limit: (Integer | String)?) -> Result
 
     private
 
-    attr_reader user: User
+    attr_reader entity: Entity
 
     def like_pattern: (String term) -> String
     def group: (Symbol key, untyped scope, order: untyped, limit: Integer) -> Group

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "PropertyLifecycle", type: :request do
   let(:user) { create(:user) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user.default_entity) }
 
   before do
     post session_url, params: { email: user.email, password: "password" }

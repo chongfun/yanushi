@@ -26,7 +26,7 @@ RSpec.describe "Search", type: :request do
       end
 
       it "asks for more characters below the minimum length instead of matching everything" do
-        create(:property, user: user, address: "1 Maple Court")
+        create(:property, entity: user.default_entity, address: "1 Maple Court")
 
         get search_url(q: "m")
 
@@ -43,7 +43,7 @@ RSpec.describe "Search", type: :request do
       end
 
       it "says what is absent and what to do next when nothing matches" do
-        create(:property, user: user, address: "1 Maple Court")
+        create(:property, entity: user.default_entity, address: "1 Maple Court")
 
         get search_url(q: "zzzz")
 
@@ -54,10 +54,10 @@ RSpec.describe "Search", type: :request do
       end
 
       it "groups matches by kind with a count per group and links every row to its record" do
-        property = create(:property, user: user, address: "12 Maple Court")
+        property = create(:property, entity: user.default_entity, address: "12 Maple Court")
         unit = create(:rentable_unit, property: property, name: "Maple rear cottage", unit_identifier: "MC-2")
         tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.current - 1.month, termination_date: nil, agreement_type: "month_to_month")
-        party = create(:party, user: user, display_name: "Maple Holdings LLC", party_type: "organization")
+        party = create(:party, entity: user.default_entity, display_name: "Maple Holdings LLC", party_type: "organization")
         create(:tenancy_party, tenancy: tenancy, party: party)
 
         get search_url(q: "maple")
@@ -77,10 +77,10 @@ RSpec.describe "Search", type: :request do
       end
 
       it "finds a tenancy by its tenant's name, its unit, and its property address" do
-        property = create(:property, user: user, address: "88 Birch Row")
+        property = create(:property, entity: user.default_entity, address: "88 Birch Row")
         unit = create(:rentable_unit, property: property, name: "Garden flat", unit_identifier: "GF")
         tenancy = create(:tenancy, rentable_unit: unit)
-        create(:tenancy_party, tenancy: tenancy, party: create(:party, user: user, display_name: "Priya Raman"))
+        create(:tenancy_party, tenancy: tenancy, party: create(:party, entity: user.default_entity, display_name: "Priya Raman"))
 
         get search_url(q: "priya")
         expect(response.body).to include(tenancy_path(tenancy))
@@ -94,7 +94,7 @@ RSpec.describe "Search", type: :request do
       end
 
       it "finds a party by alias, email, and phone" do
-        party = create(:party, user: user, display_name: "Robert Okonkwo", email_address: "bobby@example.org", phone_number: "555-0142")
+        party = create(:party, entity: user.default_entity, display_name: "Robert Okonkwo", email_address: "bobby@example.org", phone_number: "555-0142")
         create(:party_alias, party: party, alias_name: "Bobby O")
 
         get search_url(q: "bobby o")
@@ -109,7 +109,7 @@ RSpec.describe "Search", type: :request do
       end
 
       it "caps each group and links to the index for the rest" do
-        7.times { |n| create(:property, user: user, address: "#{n} Cedar Way") }
+        7.times { |n| create(:property, entity: user.default_entity, address: "#{n} Cedar Way") }
 
         get search_url(q: "cedar")
 
@@ -121,7 +121,7 @@ RSpec.describe "Search", type: :request do
       end
 
       it "keeps the query in the URL so the result page survives a refresh and can be shared" do
-        create(:property, user: user, address: "5 Willow Lane")
+        create(:property, entity: user.default_entity, address: "5 Willow Lane")
 
         get search_url(q: "willow")
 
@@ -131,8 +131,8 @@ RSpec.describe "Search", type: :request do
       end
 
       it "treats ILIKE wildcards as literal characters" do
-        plain = create(:property, user: user, address: "3 Ash Street")
-        literal = create(:property, user: user, address: "3 Ash % Street")
+        plain = create(:property, entity: user.default_entity, address: "3 Ash Street")
+        literal = create(:property, entity: user.default_entity, address: "3 Ash % Street")
 
         get search_url(q: "ash %")
 
@@ -141,12 +141,12 @@ RSpec.describe "Search", type: :request do
       end
 
       it "cannot be used to see another user's records" do
-        own_property = create(:property, user: user, address: "1 Sable Street")
+        own_property = create(:property, entity: user.default_entity, address: "1 Sable Street")
 
-        foreign_property = create(:property, user: other_user, address: "999 Sable Secret Avenue")
+        foreign_property = create(:property, entity: other_user.default_entity, address: "999 Sable Secret Avenue")
         foreign_unit = create(:rentable_unit, property: foreign_property, name: "Sable hidden unit", unit_identifier: "SABLE-X")
         foreign_tenancy = create(:tenancy, rentable_unit: foreign_unit)
-        foreign_party = create(:party, user: other_user, display_name: "Sable Private Person", email_address: "sable-private@example.org", phone_number: "555-9999")
+        foreign_party = create(:party, entity: other_user.default_entity, display_name: "Sable Private Person", email_address: "sable-private@example.org", phone_number: "555-9999")
         create(:party_alias, party: foreign_party, alias_name: "Sable Alias")
         create(:tenancy_party, tenancy: foreign_tenancy, party: foreign_party)
 

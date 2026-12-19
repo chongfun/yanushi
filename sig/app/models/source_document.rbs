@@ -3,5 +3,5 @@ class SourceDocument < ApplicationRecord
   def prevent_immutable_attributes_mutation: () -> void
   def prevent_mutation_if_confirmed_transactions_exist: () -> void
   def compute_attachment_sha256: () -> void
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 end

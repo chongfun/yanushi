@@ -2,10 +2,10 @@ require "rails_helper"
 
 RSpec.describe "Charge forgiveness", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user.default_entity) }
   let!(:tenancy_party) { create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant", effective_from: tenancy.commencement_date) }
 
   let(:charge) do
@@ -23,7 +23,7 @@ RSpec.describe "Charge forgiveness", type: :request do
   end
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     sign_in_as(user)
   end
 
@@ -142,7 +142,7 @@ RSpec.describe "Charge forgiveness", type: :request do
     end
 
     it "rejects another user's charge" do
-      other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, user: create(:user))))
+      other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, entity: create(:user).default_entity)))
       other_charge = Charges::CreateService.call(
         tenancy: other_tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
       ).value!.data[:charge]

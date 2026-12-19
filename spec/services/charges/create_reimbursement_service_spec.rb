@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Charges::CreateReimbursementService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(:tenancy,
@@ -114,7 +114,7 @@ RSpec.describe Charges::CreateReimbursementService do
     end
 
     it "rejects reimbursement when expense belongs to a different property" do
-      other_property = create(:property, user: user)
+      other_property = create(:property, entity: user)
       other_expense = create(:expense, :posted, property: other_property, amount_cents: 20_000)
 
       result = described_class.call(
@@ -177,8 +177,8 @@ RSpec.describe Charges::CreateReimbursementService do
       expect(described_class.call(expense: nil, tenancy: tenancy, amount_cents: 10_000)).to be_failure
       expect(described_class.call(expense: expense, tenancy: nil, amount_cents: 10_000)).to be_failure
 
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_prop)
       foreign_tenancy = create(:tenancy, rentable_unit: other_unit)
       # Force property mismatch bypassed to test ownership check specifically

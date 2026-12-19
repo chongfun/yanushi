@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Charges::CorrectService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(:tenancy,
@@ -184,10 +184,10 @@ RSpec.describe Charges::CorrectService do
       )
       original = create_res.value!.data[:charge]
 
-      other_user = create(:user)
-      expect(described_class.call(charge: original, user: other_user)).to be_failure
+      other_user = create(:entity)
+      expect(described_class.call(charge: original, entity: other_user)).to be_failure
 
-      other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, user: other_user)))
+      other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, entity: other_user)))
       expect(described_class.call(charge: original, tenancy: other_tenancy)).to be_failure
 
       allow(original).to receive_message_chain(:journal_entries, :find_by).and_return(nil)
@@ -280,7 +280,7 @@ RSpec.describe Charges::CorrectService do
     end
 
     it "rejects correcting when active deposit applications exist" do
-      party = create(:party, user: user)
+      party = create(:party, entity: user)
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
       charge = Charges::CreateService.call(
         tenancy: tenancy,
@@ -491,12 +491,12 @@ RSpec.describe Charges::CorrectService do
       )
       chg = create_res.value!.data[:charge]
 
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_prop)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
 
-      res1 = described_class.call(charge: chg, user: other_user)
+      res1 = described_class.call(charge: chg, entity: other_user)
       expect(res1).to be_failure
       expect(res1.failure.code).to eq(:not_found)
 

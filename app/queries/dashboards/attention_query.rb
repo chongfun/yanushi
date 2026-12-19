@@ -3,18 +3,18 @@ module Dashboards
     class AttentionItem < Data.define(:kind, :title, :description, :path, :severity)
     end
 
-    def self.call(user:, tenancies: nil, balances: nil)
-      new(user: user, tenancies: tenancies, balances: balances).call
+    def self.call(entity:, tenancies: nil, balances: nil)
+      new(entity: entity, tenancies: tenancies, balances: balances).call
     end
 
-    def initialize(user:, tenancies: nil, balances: nil)
-      @user = user
+    def initialize(entity:, tenancies: nil, balances: nil)
+      @entity = entity
       @tenancies = tenancies
       @balances = balances
     end
 
     def call
-      return [] unless user
+      return [] unless entity
 
       items = [] # : Array[AttentionItem]
       items.concat(inbox_review_items)
@@ -26,10 +26,10 @@ module Dashboards
 
     private
 
-      attr_reader :user, :tenancies, :balances
+      attr_reader :entity, :tenancies, :balances
 
       def inbox_review_items
-        u = user
+        u = entity
         return [] unless u
 
         reviewable_scope = u.imported_transactions.reviewable
@@ -65,7 +65,7 @@ module Dashboards
       end
 
       def import_failed_items
-        u = user
+        u = entity
         return [] unless u
 
         failed_docs = u.source_documents.failed.order(created_at: :desc)
@@ -86,22 +86,22 @@ module Dashboards
       # clearing; surfacing it would fill this list every month and teach the
       # owner to ignore it. The portfolio summary still counts every balance.
       def overdue_balance_items
-        u = user
+        u = entity
         return [] unless u
 
-        user_tenancies = tenancies || Tenancy.joins(rentable_unit: :property)
-                                             .where(properties: { user_id: u.id })
+        entity_tenancies = tenancies || Tenancy.joins(rentable_unit: :property)
+                                             .where(properties: { entity_id: u.id })
                                              .includes({ tenancy_parties: :party }, rentable_unit: :property)
 
-        return [] if user_tenancies.empty?
+        return [] if entity_tenancies.empty?
 
-        effective_balances = balances || Accounting::TenancyBalancesQuery.call(tenancies: user_tenancies)
+        effective_balances = balances || Accounting::TenancyBalancesQuery.call(tenancies: entity_tenancies)
         overdue_by_tenancy = Tenancies::OverdueQuery.call(
-          tenancies: user_tenancies,
+          tenancies: entity_tenancies,
           balances: effective_balances
         )
 
-        user_tenancies.filter_map do |tenancy|
+        entity_tenancies.filter_map do |tenancy|
           balance_cents = effective_balances[tenancy.id] || 0
           overdue_cents = overdue_by_tenancy[tenancy.id] || 0
           next unless overdue_cents.positive?
@@ -146,7 +146,7 @@ module Dashboards
       # stays readable. The year that matters is the one being filed: the most
       # recent year with ledger activity that is already over.
       def schedule_e_items
-        u = user
+        u = entity
         return [] unless u
 
         year = filing_tax_year(u)
@@ -195,7 +195,7 @@ module Dashboards
       # this keeps the dashboard cheap until that lands.
       def schedule_e_summary(u, year)
         Rails.cache.fetch(schedule_e_cache_key(u, year), expires_in: 1.hour) do
-          needs_work = Reports::ScheduleEStatusesQuery.call(user: u, tax_year: year).select(&:needs_work?)
+          needs_work = Reports::ScheduleEStatusesQuery.call(entity: u, tax_year: year).select(&:needs_work?)
 
           {
             property_count: needs_work.size,
@@ -259,7 +259,7 @@ module Dashboards
       # Accounting::ActiveYearsQuery always includes the current year, so the
       # filter is what makes this "a year the owner would be filing".
       def filing_tax_year(u)
-        Accounting::ActiveYearsQuery.call(user: u).select { |year| year < Date.current.year }.max
+        Accounting::ActiveYearsQuery.call(entity: u).select { |year| year < Date.current.year }.max
       end
   end
 end

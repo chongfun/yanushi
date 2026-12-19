@@ -5,7 +5,7 @@ class TenanciesController < ApplicationController
   def index
     page = [ params[:page].to_i, 1 ].max
     @per_page = 25
-    scope = authenticated_user.tenancies
+    scope = current_entity.tenancies
                               .includes({ rentable_unit: :property }, { tenancy_parties: :party }, :rent_terms)
                               .order(commencement_date: :desc, id: :desc)
     @total_count = scope.count
@@ -68,7 +68,7 @@ class TenanciesController < ApplicationController
   def new
     rentable_unit = if params[:rentable_unit_id].present?
       RentableUnit.joins(:property)
-                  .where(properties: { user_id: authenticated_user.id }, id: params[:rentable_unit_id])
+                  .where(properties: { entity_id: current_entity.id }, id: params[:rentable_unit_id])
                   .first
     end
 
@@ -85,7 +85,7 @@ class TenanciesController < ApplicationController
 
   def create
     result = Tenancies::CreateService.call(
-      user: authenticated_user,
+      entity: current_entity,
       tenancy_params: tenancy_create_params,
       participants: participants_params,
       initial_rent: initial_rent_params
@@ -147,7 +147,7 @@ class TenanciesController < ApplicationController
   private
 
     def set_tenancy
-      @tenancy = authenticated_user.tenancies.includes(
+      @tenancy = current_entity.tenancies.includes(
         { rentable_unit: :property },
         { tenancy_parties: :party },
         :rent_terms
@@ -198,9 +198,9 @@ class TenanciesController < ApplicationController
     end
 
     def set_form_data
-      user = authenticated_user
-      @properties = user.properties.includes(:rentable_units).order(:address)
-      @parties = user.parties.order(:display_name)
+      entity = current_entity
+      @properties = entity.properties.includes(:rentable_units).order(:address)
+      @parties = entity.parties.order(:display_name)
     end
 
     def tenancy_create_params

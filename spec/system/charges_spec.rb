@@ -2,9 +2,9 @@ require "rails_helper"
 
 RSpec.describe "Charges UI", type: :system do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user, display_name: "Jane Tenant") }
+  let(:party) { create(:party, entity: user.default_entity, display_name: "Jane Tenant") }
   let!(:tenancy) do
     create(:tenancy,
       rentable_unit: unit,
@@ -25,7 +25,7 @@ RSpec.describe "Charges UI", type: :system do
   end
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     visit new_session_path
     fill_in "email", with: user.email
     fill_in "password", with: "password"

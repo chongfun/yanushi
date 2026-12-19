@@ -1,11 +1,11 @@
 module ImportedTransactions
   class ConfirmService
-    def self.call(user:, transaction:, params: {}, create_alias: false, requested_alias: nil)
-      new(user: user, transaction: transaction, params: params, create_alias: create_alias, requested_alias: requested_alias).call
+    def self.call(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil)
+      new(entity: entity, transaction: transaction, params: params, create_alias: create_alias, requested_alias: requested_alias).call
     end
 
-    def initialize(user:, transaction:, params: {}, create_alias: false, requested_alias: nil)
-      @user = user
+    def initialize(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil)
+      @entity = entity
       @transaction = transaction
       @params = params || {}
       @create_aliases = create_alias
@@ -13,7 +13,7 @@ module ImportedTransactions
     end
 
     def call
-      return failure("Imported transaction was not found.", :not_found) unless transaction.user_id == user.id
+      return failure("Imported transaction was not found.", :not_found) unless transaction.entity_id == entity.id
 
       confirmed_source = nil # : untyped
       failure_result = nil # : (Dry::Monads::Result::Failure | Dry::Monads::Result::Success)?
@@ -88,17 +88,17 @@ module ImportedTransactions
         transaction.status = "confirmed"
         transaction.confirmed_source = created_source
         transaction.save!
-        user.increment_inbox_revision!
+        entity.increment_inbox_revision!
         confirmed_source = created_source
       end
 
       return failure_result if failure_result
 
       Turbo::StreamsChannel.broadcast_remove_to(
-        [ user, :inbox ],
+        [ entity, :inbox ],
         target: "imported_transaction_#{transaction.id}"
       )
-      ImportedTransactions::InboxBroadcastService.call(user: user)
+      ImportedTransactions::InboxBroadcastService.call(entity: entity)
 
       success(confirmed_source)
     rescue ActiveRecord::StaleObjectError
@@ -113,11 +113,11 @@ module ImportedTransactions
 
     private
 
-      attr_reader :user, :transaction, :params, :requested_alias
+      attr_reader :entity, :transaction, :params, :requested_alias
 
       def confirm_receipt
-        tenancy = user.tenancies.find_by(id: transaction.matched_tenancy_id)
-        payer_party = user.parties.find_by(id: transaction.matched_party_id)
+        tenancy = entity.tenancies.find_by(id: transaction.matched_tenancy_id)
+        payer_party = entity.parties.find_by(id: transaction.matched_party_id)
 
         result = Receipts::CreateService.call(
           tenancy: tenancy,
@@ -136,7 +136,7 @@ module ImportedTransactions
       end
 
       def confirm_security_deposit
-        tenancy = user.tenancies.find_by(id: transaction.matched_tenancy_id)
+        tenancy = entity.tenancies.find_by(id: transaction.matched_tenancy_id)
         deposit = tenancy&.security_deposit
         unless deposit
           return failure(
@@ -145,7 +145,7 @@ module ImportedTransactions
           )
         end
 
-        payer_party = user.parties.find_by(id: transaction.matched_party_id)
+        payer_party = entity.parties.find_by(id: transaction.matched_party_id)
         result = SecurityDepositTransactions::ReceiveService.call(
           security_deposit: deposit,
           party: payer_party,

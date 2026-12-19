@@ -3,15 +3,8 @@ require "rails_helper"
 RSpec.describe User, type: :model do
   describe "associations" do
     it { is_expected.to have_many(:sessions).dependent(:destroy) }
-    it { is_expected.to have_many(:properties).dependent(:destroy) }
-    it { is_expected.to have_many(:rentable_units).through(:properties) }
-    it { is_expected.to have_many(:tenancies).through(:rentable_units) }
-    it { is_expected.to have_many(:expenses).through(:properties) }
-    it { is_expected.to have_many(:charges).through(:tenancies) }
-    it { is_expected.to have_many(:receipts).dependent(:restrict_with_error) }
-    it { is_expected.to have_many(:parties).dependent(:destroy) }
-    it { is_expected.to have_many(:imported_transactions).dependent(:destroy) }
-    it { is_expected.to have_many(:source_documents).dependent(:destroy) }
+    it { is_expected.to have_many(:memberships).dependent(:destroy) }
+    it { is_expected.to have_many(:entities).through(:memberships) }
   end
 
   describe "validations" do
@@ -50,10 +43,16 @@ RSpec.describe User, type: :model do
     end
   end
 
-  describe "#accounting_user" do
-    it "returns self" do
-      user = create(:user)
-      expect(user.accounting_user).to eq(user)
+  describe "default entity provisioning" do
+    it "creates a Personal individual entity and owner membership on user creation" do
+      user = create(:user, timezone: "America/Los_Angeles")
+      entity = user.default_entity
+
+      expect(entity).to be_present
+      expect(entity.name).to eq("Personal")
+      expect(entity.entity_type).to eq("individual")
+      expect(entity.timezone).to eq("America/Los_Angeles")
+      expect(user.memberships.find_by!(entity: entity).role).to eq("owner")
     end
   end
 end

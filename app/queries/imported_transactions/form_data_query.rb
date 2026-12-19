@@ -5,13 +5,13 @@ module ImportedTransactions
       keyword_init: true
     )
 
-    def initialize(user:)
-      @user = user
+    def initialize(entity:)
+      @entity = entity
     end
 
     def call
-      parties = user.parties.includes(:party_aliases).order(:display_name)
-      tenancies = user.tenancies.includes(:property, :rentable_unit).distinct
+      parties = entity.parties.includes(:party_aliases).order(:display_name)
+      tenancies = entity.tenancies.includes(:property, :rentable_unit).distinct
       p_t_map = party_tenancies_map
       t_p_map = tenancy_parties_map
 
@@ -25,11 +25,11 @@ module ImportedTransactions
 
     private
 
-      attr_reader :user
+      attr_reader :entity
 
       def party_tenancies_map
         map = Hash.new { |hash, key| hash[key] = [] }
-        TenancyParty.joins(:party).where(parties: { user_id: user.id }).pluck(:party_id, :tenancy_id).each do |party_id, tenancy_id|
+        TenancyParty.joins(:party).where(parties: { entity_id: entity.id }).pluck(:party_id, :tenancy_id).each do |party_id, tenancy_id|
           map[party_id] << tenancy_id
         end
         map
@@ -37,7 +37,7 @@ module ImportedTransactions
 
       def tenancy_parties_map
         map = Hash.new { |hash, key| hash[key] = [] }
-        TenancyParty.joins(tenancy: { rentable_unit: :property }).where(properties: { user_id: user.id }).pluck(:tenancy_id, :party_id).each do |tenancy_id, party_id|
+        TenancyParty.joins(tenancy: { rentable_unit: :property }).where(properties: { entity_id: entity.id }).pluck(:tenancy_id, :party_id).each do |tenancy_id, party_id|
           map[tenancy_id] << party_id
         end
         map

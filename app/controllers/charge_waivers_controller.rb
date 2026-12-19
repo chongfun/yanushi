@@ -36,7 +36,7 @@ class ChargeWaiversController < ApplicationController
   private
 
     def set_charge
-      @charge = authenticated_user.charges.find(params.expect(:charge_id))
+      @charge = current_entity.charges.find(params.expect(:charge_id))
     end
 
     def waiver_params

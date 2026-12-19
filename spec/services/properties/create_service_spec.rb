@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Properties::CreateService do
-  let(:user) { create(:user) }
+  let(:user) { create(:entity) }
 
   describe ".call" do
     context "with valid property attributes and no explicit unit" do
@@ -16,7 +16,7 @@ RSpec.describe Properties::CreateService do
       it "creates a property and an implicit Main Unit atomically" do
         result = nil
         expect {
-          result = described_class.call(user: user, params: params)
+          result = described_class.call(entity: user, params: params)
         }.to change(Property, :count).by(1)
          .and change(RentableUnit, :count).by(1)
 
@@ -49,7 +49,7 @@ RSpec.describe Properties::CreateService do
       end
 
       it "creates the property with the specified custom unit" do
-        result = described_class.call(user: user, params: params)
+        result = described_class.call(entity: user, params: params)
 
         expect(result).to be_success
         property = result.value!.data[:property]
@@ -65,7 +65,7 @@ RSpec.describe Properties::CreateService do
     context "with explicit property_params and unit_params arguments" do
       it "creates property with unit_params without name falling back to main unit" do
         result = described_class.call(
-          user: user,
+          entity: user,
           property_params: { address: "200 Oak St", asset_type: "single_family" },
           unit_params: { name: "", square_footage: 1200 }
         )
@@ -76,7 +76,7 @@ RSpec.describe Properties::CreateService do
 
       it "handles record invalid when property address is blank" do
         result = described_class.call(
-          user: user,
+          entity: user,
           property_params: { address: "", asset_type: "single_family" }
         )
         expect(result).to be_failure
@@ -95,7 +95,7 @@ RSpec.describe Properties::CreateService do
       it "returns a failure result and does not create property or units" do
         result = nil
         expect {
-          result = described_class.call(user: user, params: params)
+          result = described_class.call(entity: user, params: params)
         }.not_to change(Property, :count)
 
         expect(result).to be_failure

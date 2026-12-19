@@ -11,12 +11,12 @@ RSpec.describe "Portfolio", type: :request do
       end
 
       it "returns a successful response and renders properties with occupancy and balances" do
-        Accounting::ChartOfAccounts.ensure_for(user)
-        property = create(:property, user: user, address: "123 Portfolio St")
+        Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+        property = create(:property, entity: user.default_entity, address: "123 Portfolio St")
         unit = create(:rentable_unit, property: property, name: "Unit A")
         tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1))
         create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1))
-        party = create(:party, user: user, display_name: "Jane Smith")
+        party = create(:party, entity: user.default_entity, display_name: "Jane Smith")
         create(:tenancy_party, tenancy: tenancy, party: party)
 
         Charges::CreateService.call(
@@ -26,7 +26,7 @@ RSpec.describe "Portfolio", type: :request do
           charge_date: Date.current
         )
 
-        other_property = create(:property, user: other_user, address: "999 Secret Ave")
+        other_property = create(:property, entity: other_user.default_entity, address: "999 Secret Ave")
 
         get portfolio_url
         expect(response).to be_successful
@@ -38,11 +38,11 @@ RSpec.describe "Portfolio", type: :request do
       end
 
       it "renders credit for properties with only tenant credits and does not net debt against credit" do
-        Accounting::ChartOfAccounts.ensure_for(user)
-        credit_property = create(:property, user: user, address: "456 Credit Ave")
+        Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+        credit_property = create(:property, entity: user.default_entity, address: "456 Credit Ave")
         unit_credit = create(:rentable_unit, property: credit_property, name: "Unit C")
         tenancy_credit = create(:tenancy, :month_to_month, rentable_unit: unit_credit, commencement_date: Date.new(2025, 1, 1))
-        party = create(:party, user: user, display_name: "Credit Tenant")
+        party = create(:party, entity: user.default_entity, display_name: "Credit Tenant")
         create(:tenancy_party, tenancy: tenancy_credit, party: party)
 
         Receipts::CreateService.call(

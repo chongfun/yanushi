@@ -1,5 +1,5 @@
 module Accounting
-  # Period totals for a user's whole portfolio (optionally narrowed to one
+  # Period totals for an entity's whole portfolio (optionally narrowed to one
   # property), shaped like PropertySummaryQuery's income/expense/net figures so
   # the same summary strip renders for Money Activity and property Activity.
   #
@@ -17,9 +17,9 @@ module Accounting
       :net_income_cents
     )
 
-    def self.call(user:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil)
+    def self.call(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil)
       new(
-        user: user,
+        entity: entity,
         date_range: date_range,
         from: from,
         through: through,
@@ -28,14 +28,14 @@ module Accounting
       ).call
     end
 
-    def initialize(user:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil)
-      @user = user
+    def initialize(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil)
+      @entity = entity
       @date_range = date_range || DateRange.parse(from: from, through: through, year: year)
       @property_id = property_id.presence
     end
 
     def call
-      return empty_result unless user && date_range.valid?
+      return empty_result unless entity && date_range.valid?
 
       net_cash_movement_cents = 0
       income_recognized_cents = 0
@@ -77,7 +77,7 @@ module Accounting
 
     private
 
-      attr_reader :user, :date_range, :property_id
+      attr_reader :entity, :date_range, :property_id
 
       def grouped_amounts
         scope = Posting.joins(:account, :journal_entry).where(property_id: property_scope.select(:id))
@@ -92,7 +92,7 @@ module Accounting
       end
 
       def property_scope
-        scope = user.properties
+        scope = entity.properties
         property_id ? scope.where(id: property_id) : scope
       end
 

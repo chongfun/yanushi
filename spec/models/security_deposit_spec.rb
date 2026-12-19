@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe SecurityDeposit, type: :model do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
   let(:security_deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000) }
@@ -60,13 +60,13 @@ RSpec.describe SecurityDeposit, type: :model do
       expect(deposit).not_to be_valid
     end
 
-    it "delegates accounting_user, property, and rentable_unit" do
-      expect(security_deposit.accounting_user).to eq(user)
+    it "delegates accounting_entity, property, and rentable_unit" do
+      expect(security_deposit.accounting_entity).to eq(user)
       expect(security_deposit.property).to eq(property)
       expect(security_deposit.rentable_unit).to eq(unit)
 
       orphan_deposit = SecurityDeposit.new
-      expect(orphan_deposit.accounting_user).to be_nil
+      expect(orphan_deposit.accounting_entity).to be_nil
       expect(orphan_deposit.property).to be_nil
       expect(orphan_deposit.rentable_unit).to be_nil
     end

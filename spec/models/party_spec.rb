@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe Party, type: :model do
   describe "associations" do
-    it { is_expected.to belong_to(:user) }
+    it { is_expected.to belong_to(:entity) }
     it { is_expected.to have_many(:party_aliases).dependent(:destroy) }
     it { is_expected.to have_many(:tenancy_parties).dependent(:restrict_with_error) }
     it { is_expected.to have_many(:tenancies).through(:tenancy_parties) }
@@ -66,18 +66,18 @@ RSpec.describe Party, type: :model do
   end
 
   describe "nested attributes for party_aliases" do
-    let(:user) { create(:user) }
+    let(:user) { create(:entity) }
 
     it "accepts nested attributes for party_aliases" do
-      party = create(:party, user: user, display_name: "Alice Smith", party_aliases_attributes: [ { alias_name: "Ali Smith" }, { alias_name: "@alice_s" } ])
+      party = create(:party, entity: user, display_name: "Alice Smith", party_aliases_attributes: [ { alias_name: "Ali Smith" }, { alias_name: "@alice_s" } ])
       expect(party.party_aliases.count).to eq(2)
       expect(party.party_aliases.pluck(:alias_name)).to contain_exactly("Ali Smith", "@alice_s")
     end
   end
 
   describe "#alias_candidate?" do
-    let(:user) { create(:user) }
-    let(:party) { create(:party, user: user, display_name: "Alice Smith") }
+    let(:user) { create(:entity) }
+    let(:party) { create(:party, entity: user, display_name: "Alice Smith") }
 
     it "returns false if alias_name is blank" do
       expect(party.alias_candidate?(nil)).to be false
@@ -112,12 +112,12 @@ RSpec.describe Party, type: :model do
     end
   end
 
-  describe "#accounting_user" do
-    let(:user) { create(:user) }
-    let(:party) { create(:party, user: user) }
+  describe "#accounting_entity" do
+    let(:user) { create(:entity) }
+    let(:party) { create(:party, entity: user) }
 
     it "returns the user who owns the party" do
-      expect(party.accounting_user).to eq(user)
+      expect(party.accounting_entity).to eq(user)
     end
   end
 end

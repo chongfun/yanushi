@@ -8,17 +8,17 @@ class TenancyPartiesController < ApplicationController
       effective_until: @tenancy.termination_date,
       role: "tenant"
     )
-    @parties = authenticated_user.parties.order(:display_name)
+    @parties = current_entity.parties.order(:display_name)
   end
 
   def edit
-    @parties = authenticated_user.parties.order(:display_name)
+    @parties = current_entity.parties.order(:display_name)
   end
 
   def create
     result = TenancyParties::CreateService.call(
       tenancy: @tenancy,
-      user: authenticated_user,
+      entity: current_entity,
       params: tenancy_party_params
     )
 
@@ -30,7 +30,7 @@ class TenancyPartiesController < ApplicationController
       end
     else
       @tenancy_party = (result.failure.data && result.failure.data[:tenancy_party]) || @tenancy.tenancy_parties.new(tenancy_party_params.to_h)
-      @parties = authenticated_user.parties.order(:display_name)
+      @parties = current_entity.parties.order(:display_name)
       respond_to do |format|
         format.html { render :new, status: :unprocessable_content }
         format.json { render json: @tenancy_party.errors, status: :unprocessable_content }
@@ -51,7 +51,7 @@ class TenancyPartiesController < ApplicationController
         format.json { render json: @tenancy_party, status: :ok }
       end
     else
-      @parties = authenticated_user.parties.order(:display_name)
+      @parties = current_entity.parties.order(:display_name)
       respond_to do |format|
         format.html { render :edit, status: :unprocessable_content }
         format.json { render json: @tenancy_party.errors, status: :unprocessable_content }
@@ -78,7 +78,7 @@ class TenancyPartiesController < ApplicationController
   private
 
   def set_tenancy
-    @tenancy = authenticated_user.tenancies.find(params.expect(:tenancy_id))
+    @tenancy = current_entity.tenancies.find(params.expect(:tenancy_id))
   end
 
   def set_tenancy_party

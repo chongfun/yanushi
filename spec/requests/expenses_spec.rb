@@ -3,8 +3,8 @@ require "rails_helper"
 RSpec.describe "Expenses", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
-  let(:other_property) { create(:property, user: other_user) }
+  let(:property) { create(:property, entity: user.default_entity) }
+  let(:other_property) { create(:property, entity: other_user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:other_unit) { create(:rentable_unit, property: other_property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
@@ -38,7 +38,7 @@ RSpec.describe "Expenses", type: :request do
     end
 
     context "with filters" do
-      let(:beta_property) { create(:property, user: user, address: "200 Beta Blvd") }
+      let(:beta_property) { create(:property, entity: user.default_entity, address: "200 Beta Blvd") }
 
       let!(:insurance_expense) do
         Expenses::CreateService.call(
@@ -152,7 +152,7 @@ RSpec.describe "Expenses", type: :request do
       end
 
       it "excludes voided expenses from the total and reports them separately" do
-        Expenses::VoidService.call(expense: insurance_expense, user: user)
+        Expenses::VoidService.call(expense: insurance_expense, entity: user.default_entity)
 
         get expenses_url, params: { year: "2025" }
         expect(response).to be_successful

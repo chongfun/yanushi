@@ -2,16 +2,16 @@ require "rails_helper"
 
 RSpec.describe "PropertyTaxReviewResolutions", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:other_user) { create(:user) }
-  let(:other_property) { create(:property, user: other_user) }
+  let(:other_property) { create(:property, entity: other_user.default_entity) }
   let(:tenancy) { create(:tenancy, property: property) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user.default_entity) }
   let(:deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
-    Accounting::ChartOfAccounts.ensure_for(other_user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+    Accounting::ChartOfAccounts.ensure_for(other_user.default_entity)
     post session_path, params: { email: user.email, password: "password" }
     SecurityDepositTransactions::ReceiveService.call(
       security_deposit: deposit,
@@ -77,9 +77,9 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
     end
 
     it "renders validation errors inside schedule_e_review with 422 and without success toast on Turbo Stream failure" do
-      unmapped_account = user.accounts.create!(name: "Custom Roof", key: "expense_custom_roof_err", account_type: "expense")
+      unmapped_account = user.default_entity.accounts.create!(name: "Custom Roof", key: "expense_custom_roof_err", account_type: "expense")
       expense = create(:expense, property: property)
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
+      expense_entry = create(:journal_entry, entity: user.default_entity, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 300_000, account: unmapped_account)
 
       expect {
@@ -121,9 +121,9 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
     end
 
     it "creates a resolution mapping an unmapped expense to a Schedule E category" do
-      unmapped_account = user.accounts.create!(name: "Custom Roof", key: "expense_custom_roof", account_type: "expense")
+      unmapped_account = user.default_entity.accounts.create!(name: "Custom Roof", key: "expense_custom_roof", account_type: "expense")
       expense = create(:expense, property: property)
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
+      expense_entry = create(:journal_entry, entity: user.default_entity, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 300_000, account: unmapped_account)
 
       expect {
@@ -144,9 +144,9 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
     end
 
     it "rejects include_in_rents for an unmapped expense entry" do
-      unmapped_account = user.accounts.create!(name: "Custom Roof", key: "expense_custom_roof_2", account_type: "expense")
+      unmapped_account = user.default_entity.accounts.create!(name: "Custom Roof", key: "expense_custom_roof_2", account_type: "expense")
       expense = create(:expense, property: property)
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
+      expense_entry = create(:journal_entry, entity: user.default_entity, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 300_000, account: unmapped_account)
 
       expect {
@@ -164,8 +164,8 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
     end
 
     it "rejects resolving another user's JournalEntry with my property" do
-      other_entry = create(:journal_entry, user: other_user, occurred_on: Date.new(2025, 5, 1), source: other_property)
-      create(:posting, journal_entry: other_entry, property: other_property, amount_cents: 10_000, account: other_user.accounts.find_by!(key: "cash"))
+      other_entry = create(:journal_entry, entity: other_user.default_entity, occurred_on: Date.new(2025, 5, 1), source: other_property)
+      create(:posting, journal_entry: other_entry, property: other_property, amount_cents: 10_000, account: other_user.default_entity.accounts.find_by!(key: "cash"))
 
       expect {
         post property_tax_review_resolutions_path(property), params: {
@@ -178,7 +178,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       }.not_to change(PropertyTaxReviewResolution, :count)
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2025))
-      expect(flash[:alert]).to include("Failed to record tax treatment: Journal entry must belong to the same user as the property")
+      expect(flash[:alert]).to include("Failed to record tax treatment: Journal entry must belong to the same entity as the property")
     end
 
     it "rejects resolving a JournalEntry for a mismatched tax year" do
@@ -279,9 +279,9 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
 
     it "rejects resolution creation for an ordinary already-mapped expense entry" do
       expense = create(:expense, property: property, expense_kind: "repairs", amount_cents: 10_000)
-      mapped_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
-      create(:posting, journal_entry: mapped_entry, property: property, amount_cents: 10_000, account: user.accounts.find_by!(key: "expense_repairs"))
-      create(:posting, journal_entry: mapped_entry, property: property, amount_cents: -10_000, account: user.accounts.find_by!(key: "cash"))
+      mapped_entry = create(:journal_entry, entity: user.default_entity, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
+      create(:posting, journal_entry: mapped_entry, property: property, amount_cents: 10_000, account: user.default_entity.accounts.find_by!(key: "expense_repairs"))
+      create(:posting, journal_entry: mapped_entry, property: property, amount_cents: -10_000, account: user.default_entity.accounts.find_by!(key: "cash"))
 
       expect {
         post property_tax_review_resolutions_path(property), params: {

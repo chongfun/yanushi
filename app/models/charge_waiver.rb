@@ -36,8 +36,8 @@ class ChargeWaiver < ApplicationRecord
     charge&.tenancy
   end
 
-  def accounting_user
-    tenancy&.accounting_user
+  def accounting_entity
+    tenancy&.accounting_entity
   end
 
   private

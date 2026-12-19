@@ -81,13 +81,13 @@ class ChargesController < ApplicationController
   private
 
     def set_tenancy
-      @tenancy = authenticated_user.tenancies
+      @tenancy = current_entity.tenancies
                                   .includes({ tenancy_parties: :party }, { rentable_unit: :property })
                                   .find(params.expect(:tenancy_id))
     end
 
     def set_charge
-      @charge = authenticated_user.charges.find(params.expect(:id))
+      @charge = current_entity.charges.find(params.expect(:id))
     end
 
     def charge_params

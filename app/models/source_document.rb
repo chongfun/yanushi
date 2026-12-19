@@ -1,5 +1,5 @@
 class SourceDocument < ApplicationRecord
-  belongs_to :user
+  belongs_to :entity
   has_many :imported_transactions, dependent: :destroy
 
   enum :document_type, {
@@ -21,7 +21,7 @@ class SourceDocument < ApplicationRecord
   validates :attachment_filename, presence: true
   validates :attachment_content_type, presence: true
   validates :attachment_sha256, presence: true
-  validates :attachment_sha256, uniqueness: { scope: :user_id, message: "has already been uploaded" }
+  validates :attachment_sha256, uniqueness: { scope: :entity_id, message: "has already been uploaded" }
   validates :status, presence: true
   validates :document_type, presence: true
 
@@ -30,8 +30,8 @@ class SourceDocument < ApplicationRecord
 
   before_destroy :prevent_destroy_if_confirmed_transactions_exist, prepend: true
 
-  def accounting_user
-    user
+  def accounting_entity
+    entity
   end
 
   private
@@ -43,8 +43,8 @@ class SourceDocument < ApplicationRecord
     end
 
     def prevent_immutable_attributes_mutation
-      if will_save_change_to_user_id?
-        errors.add(:user, "cannot be changed after document creation")
+      if will_save_change_to_entity_id?
+        errors.add(:entity, "cannot be changed after document creation")
       end
 
       attachment_attributes = %w[attachment_file attachment_filename attachment_content_type attachment_sha256]

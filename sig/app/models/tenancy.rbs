@@ -18,7 +18,7 @@ class Tenancy < ApplicationRecord
   def current_balance_cents: () -> Integer
   def balance_as_of: (?Date date) -> BigDecimal
   def current_balance: () -> BigDecimal
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
 

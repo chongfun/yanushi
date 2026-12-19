@@ -4,7 +4,7 @@ RSpec.describe GenerateDueRentChargesJob, type: :job do
   include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let!(:tenancy) do
     create(:tenancy,
@@ -49,7 +49,7 @@ RSpec.describe GenerateDueRentChargesJob, type: :job do
 
     it "evaluates Date.current in each user's timezone when as_of is nil" do
       pacific_user = create(:user, timezone: "America/Los_Angeles")
-      pacific_property = create(:property, user: pacific_user)
+      pacific_property = create(:property, entity: pacific_user.default_entity)
       pacific_unit = create(:rentable_unit, property: pacific_property)
       pacific_tenancy = create(:tenancy,
         rentable_unit: pacific_unit,

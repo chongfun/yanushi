@@ -1,7 +1,7 @@
 class SecurityDeposit < ApplicationRecord
   def required_amount: () -> Float
   def required_amount=: (untyped) -> void
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
   def property: () -> Property?
   def rentable_unit: () -> RentableUnit?
   def held_cents: (?as_of: Date) -> Integer

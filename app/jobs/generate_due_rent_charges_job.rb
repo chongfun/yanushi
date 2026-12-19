@@ -12,11 +12,11 @@ class GenerateDueRentChargesJob < ApplicationJob
         generate_for_tenancy(tenancy, through_date, failures)
       end
     else
-      User.find_each do |user|
-        tz = user.timezone.presence || "UTC"
+      Entity.find_each do |entity|
+        tz = entity.timezone.presence || "UTC"
         Time.use_zone(tz) do
           through_date = Date.current
-          user.tenancies.where("tenancies.commencement_date <= ?", through_date).find_each do |tenancy|
+          entity.tenancies.where("tenancies.commencement_date <= ?", through_date).find_each do |tenancy|
             generate_for_tenancy(tenancy, through_date, failures)
           end
         end

@@ -9,6 +9,19 @@
 
   <!-- Search across the portfolio. A tool, not one of the five primary
        destinations (PRD 6.1), so it sits above navigation, not inside it. -->
+  <% if Current.entity %>
+    <div class="px-3 pb-2">
+      <%= link_to entities_path, class: "flex items-center justify-between gap-2 rounded-md border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 no-underline", title: "Switch or manage entities" do %>
+        <span class="truncate"><%= Current.entity.name %></span>
+        <% if Current.membership&.read_only? %>
+          <span class="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Read-only</span>
+        <% else %>
+          <span class="shrink-0 text-[10px] text-stone-500">Switch</span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
   <div class="px-3 pb-3">
     <%= render "search/field", field_id: "sidebar-search-q", label: "Search" %>
   </div>

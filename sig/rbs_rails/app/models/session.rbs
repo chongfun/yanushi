@@ -323,6 +323,46 @@ class ::Session < ::ApplicationRecord
     def last_active_at_before_type_cast: () -> ::Time
 
     def last_active_at_for_database: () -> ::Time
+
+    def current_entity_id: () -> ::Integer?
+
+    def current_entity_id=: (::Integer?) -> ::Integer?
+
+    def current_entity_id?: () -> bool
+
+    def current_entity_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def current_entity_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def current_entity_id_will_change!: () -> void
+
+    def current_entity_id_was: () -> ::Integer?
+
+    def current_entity_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def current_entity_id_previous_change: () -> ::Array[::Integer?]?
+
+    def current_entity_id_previously_was: () -> ::Integer?
+
+    def current_entity_id_before_last_save: () -> ::Integer?
+
+    def current_entity_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def current_entity_id_in_database: () -> ::Integer?
+
+    def saved_change_to_current_entity_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_current_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_current_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_current_entity_id!: () -> void
+
+    def clear_current_entity_id_change: () -> void
+
+    def current_entity_id_before_type_cast: () -> ::Integer?
+
+    def current_entity_id_for_database: () -> ::Integer?
   end
   include ::Session::GeneratedAttributeMethods
   module ::Session::GeneratedAliasAttributeMethods
@@ -376,6 +416,12 @@ class ::Session < ::ApplicationRecord
   def build_user: (?untyped) -> ::User
   def create_user: (?untyped) -> ::User
   def create_user!: (?untyped) -> ::User
+  def current_entity: () -> ::Entity?
+  def current_entity=: (::Entity?) -> ::Entity?
+  def reload_current_entity: () -> ::Entity?
+  def build_current_entity: (?untyped) -> ::Entity
+  def create_current_entity: (?untyped) -> ::Entity
+  def create_current_entity!: (?untyped) -> ::Entity
 
   module ::Session::GeneratedAssociationMethods
   end
@@ -414,4 +460,6 @@ end
 class ::ApplicationRecord < ::ActiveRecord::Base
 end
 class ::User < ::ApplicationRecord
+end
+class ::Entity < ::ApplicationRecord
 end

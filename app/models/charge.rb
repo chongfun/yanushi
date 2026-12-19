@@ -93,8 +93,8 @@ class Charge < ApplicationRecord
     end
   end
 
-  def accounting_user
-    tenancy&.accounting_user
+  def accounting_entity
+    tenancy&.accounting_entity
   end
 
   def deposit_applied_cents
@@ -223,8 +223,8 @@ class Charge < ApplicationRecord
       t = tenancy
       return unless exp && t
 
-      if exp.accounting_user != t.accounting_user
-        errors.add(:source_expense, "must belong to the same user as the tenancy")
+      if exp.accounting_entity != t.accounting_entity
+        errors.add(:source_expense, "must belong to the same entity as the tenancy")
       end
     end
 

@@ -1,12 +1,12 @@
 require "rails_helper"
 
 RSpec.describe Reports::ScheduleEStatusesQuery do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
 
-  let!(:property_no_profile) { create(:property, user: user, address: "123 Main St") }
+  let!(:property_no_profile) { create(:property, entity: user, address: "123 Main St") }
 
-  let(:property_needs_review) { create(:property, user: user, address: "456 Oak Ave") }
+  let(:property_needs_review) { create(:property, entity: user, address: "456 Oak Ave") }
   let!(:tax_profile_review) do
     create(
       :property_tax_profile,
@@ -16,7 +16,7 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
     )
   end
 
-  let(:property_ready) { create(:property, user: user, address: "742 Evergreen Terrace") }
+  let(:property_ready) { create(:property, entity: user, address: "742 Evergreen Terrace") }
   let!(:tax_profile_ready) do
     create(
       :property_tax_profile,
@@ -34,7 +34,7 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
     unit = create(:rentable_unit, property: property_ready)
     tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1))
     create(:rent_term, tenancy: tenancy, amount_cents: 100_000, effective_from: Date.new(2025, 1, 1))
-    party = create(:party, user: user)
+    party = create(:party, entity: user)
 
     Receipts::CreateService.call(
       tenancy: tenancy,
@@ -47,7 +47,7 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
     # For property_needs_review: create a deposit_applied entry in 2025 that requires review
     entry = create(
       :journal_entry,
-      user: user,
+      entity: user,
       occurred_on: Date.new(2025, 9, 12),
       event_type: "deposit_applied",
       source: property_needs_review
@@ -58,7 +58,7 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
 
   describe ".call" do
     it "returns per-property schedule E status for the tax year" do
-      statuses = described_class.call(user: user, tax_year: 2025)
+      statuses = described_class.call(entity: user, tax_year: 2025)
       expect(statuses.size).to eq(3)
 
       status_no_prof = statuses.find { |s| s.property.id == property_no_profile.id }
@@ -81,16 +81,16 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
 
     it "orders needs_profile, then needs_review, then ready, with address as the tiebreak" do
       # Addresses chosen so alphabetical order disagrees with state order.
-      ready_first_alphabetically = create(:property, user: user, address: "001 Ready Ave")
+      ready_first_alphabetically = create(:property, entity: user, address: "001 Ready Ave")
       create(
         :property_tax_profile,
         property: ready_first_alphabetically,
         tax_year: 2025,
         schedule_e_property_type: "single_family_residence"
       )
-      create(:property, user: user, address: "999 Zebra Way")
+      create(:property, entity: user, address: "999 Zebra Way")
 
-      statuses = described_class.call(user: user, tax_year: 2025)
+      statuses = described_class.call(entity: user, tax_year: 2025)
 
       expect(statuses.map { |status| [ status.state, status.property.address ] }).to eq(
         [
@@ -104,7 +104,7 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
     end
 
     it "flags the states that still require action" do
-      statuses = described_class.call(user: user, tax_year: 2025).index_by(&:state)
+      statuses = described_class.call(entity: user, tax_year: 2025).index_by(&:state)
 
       expect(statuses[:needs_profile]).to be_needs_work
       expect(statuses[:needs_review]).to be_needs_work
@@ -112,7 +112,7 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
     end
 
     it "enforces cross-user isolation" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user)
       create(
         :property_tax_profile,
         property: other_property,
@@ -120,18 +120,18 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
         schedule_e_property_type: "single_family_residence"
       )
 
-      statuses = described_class.call(user: user, tax_year: 2025)
+      statuses = described_class.call(entity: user, tax_year: 2025)
       expect(statuses.map(&:property)).not_to include(other_property)
     end
 
     it "maintains exact agreement with ScheduleEQuery for in-year and cross-year reversed events" do
       # Case A: in-year reversal of an unresolved review event
-      reversed_prop = create(:property, user: user, address: "888 Reversed Way")
+      reversed_prop = create(:property, entity: user, address: "888 Reversed Way")
       create(:property_tax_profile, property: reversed_prop, tax_year: 2025, schedule_e_property_type: "single_family_residence")
 
       original_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 4, 1),
         event_type: "deposit_applied",
         source: reversed_prop
@@ -141,7 +141,7 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
 
       reversal_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 4, 15),
         event_type: "reversal",
         source: reversed_prop,

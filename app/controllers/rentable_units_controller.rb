@@ -54,7 +54,7 @@ class RentableUnitsController < ApplicationController
   private
 
     def set_property
-      @property = authenticated_user.properties.find(params.expect(:property_id))
+      @property = current_entity.properties.find(params.expect(:property_id))
     end
 
     def set_rentable_unit

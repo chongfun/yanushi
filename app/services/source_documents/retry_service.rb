@@ -1,16 +1,16 @@
 module SourceDocuments
   class RetryService
-    def self.call(user:, document:)
-      new(user: user, document: document).call
+    def self.call(entity:, document:)
+      new(entity: entity, document: document).call
     end
 
-    def initialize(user:, document:)
-      @user = user
+    def initialize(entity:, document:)
+      @entity = entity
       @document = document
     end
 
     def call
-      return failure("Document was not found.", :not_found) unless document.user_id == user.id
+      return failure("Document was not found.", :not_found) unless document.entity_id == entity.id
 
       res = document.with_lock do
         document.reload
@@ -24,21 +24,21 @@ module SourceDocuments
         end
 
         document.update!(status: "processing", error_message: nil)
-        user.increment_inbox_revision!
+        entity.increment_inbox_revision!
         success(source_document: document)
       end
 
       if res.success?
-        ImportedTransactions::InboxBroadcastService.call(user: user, document: document)
+        ImportedTransactions::InboxBroadcastService.call(entity: entity, document: document)
 
         begin
           IngestSourceDocumentJob.perform_later(document.id)
         rescue => e
           document.transaction do
             document.update_columns(status: "failed", error_message: "Failed to queue ingestion job: #{e.message}")
-            user.increment_inbox_revision!
+            entity.increment_inbox_revision!
           end
-          ImportedTransactions::InboxBroadcastService.call(user: user, document: document)
+          ImportedTransactions::InboxBroadcastService.call(entity: entity, document: document)
           return failure("Failed to queue document processing.", :enqueue_failed)
         end
       end
@@ -53,7 +53,7 @@ module SourceDocuments
 
     private
 
-      attr_reader :user, :document
+      attr_reader :entity, :document
 
       def success(data)
         ServiceResult.success(data)

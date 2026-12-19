@@ -190,8 +190,8 @@ class Tenancy < ApplicationRecord
     balance_as_of(Date.current)
   end
 
-  def accounting_user
-    rentable_unit&.property&.user
+  def accounting_entity
+    rentable_unit&.property&.entity
   end
 
   private

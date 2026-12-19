@@ -4,14 +4,27 @@ FactoryBot.define do
     password { "password" }
   end
 
+  factory :entity do
+    sequence(:name) { |n| "Entity #{n}" }
+    entity_type { "individual" }
+    timezone { "UTC" }
+  end
+
+  factory :membership do
+    association :user
+    association :entity
+    role { "owner" }
+  end
+
   factory :session do
     association :user
+    current_entity { user.default_entity }
     ip_address { "127.0.0.1" }
     user_agent { "TestAgent" }
   end
 
   factory :property do
-    association :user
+    association :entity
     sequence(:address) { |n| "#{n} Main St" }
     asset_type { "single_family" }
     square_footage { 1500 }
@@ -26,7 +39,7 @@ FactoryBot.define do
   end
 
   factory :party do
-    association :user
+    association :entity
     sequence(:display_name) { |n| "Party #{n}" }
     party_type { "individual" }
     mailing_address { "123 Street" }
@@ -54,7 +67,7 @@ FactoryBot.define do
 
   factory :tenancy_party do
     association :tenancy
-    party { association :party, user: tenancy.rentable_unit.property.user }
+    party { association :party, entity: tenancy.rentable_unit.property.entity }
     role { "tenant" }
     effective_from { tenancy&.commencement_date || Date.current }
     effective_until { tenancy&.termination_date }
@@ -71,8 +84,8 @@ FactoryBot.define do
 
   factory :receipt do
     association :tenancy
-    user { tenancy.rentable_unit.property.user }
-    payer_party { association :party, user: user }
+    entity { tenancy.rentable_unit.property.entity }
+    payer_party { association :party, entity: entity }
     amount_cents { 120_000 }
     received_on { Date.current }
     payment_method { "check" }
@@ -90,7 +103,7 @@ FactoryBot.define do
     trait :superseded do
       posted_at { 1.day.ago }
       voided_at { Time.current }
-      superseded_by { association :receipt, tenancy: tenancy, user: user, payer_party: payer_party }
+      superseded_by { association :receipt, tenancy: tenancy, entity: entity, payer_party: payer_party }
     end
   end
 
@@ -128,7 +141,7 @@ FactoryBot.define do
   end
 
   factory :source_document do
-    association :user
+    association :entity
     document_type { "unknown" }
     sequence(:attachment_file) { |n| "%PDF-1.4\nattachment_file_#{n}" }
     attachment_filename { "receipt.pdf" }
@@ -137,8 +150,8 @@ FactoryBot.define do
   end
 
   factory :imported_transaction do
-    association :user
-    source_document { association :source_document, user: user }
+    association :entity
+    source_document { association :source_document, entity: entity }
     source { "pdf_upload" }
     transaction_kind { "unknown" }
     status { "pending" }
@@ -155,9 +168,9 @@ FactoryBot.define do
 
     trait :matched do
       status { "matched" }
-      matched_party { association :party, user: user }
+      matched_party { association :party, entity: entity }
       matched_tenancy do
-        property = association(:property, user: user)
+        property = association(:property, entity: entity)
         unit = association(:rentable_unit, property: property)
         association(:tenancy, rentable_unit: unit)
       end
@@ -184,15 +197,15 @@ FactoryBot.define do
       amount_cents { 100_000 }
       occurred_on { Date.current }
       sequence(:external_reference) { |n| "ZEL-CONF-#{n}" }
-      matched_party { association :party, user: user }
+      matched_party { association :party, entity: entity }
       matched_tenancy do
-        property = association(:property, user: user)
+        property = association(:property, entity: entity)
         unit = association(:rentable_unit, property: property)
         association(:tenancy, rentable_unit: unit)
       end
       confirmed_source do
         association :receipt,
-                    user: user,
+                    entity: entity,
                     tenancy: matched_tenancy,
                     payer_party: matched_party,
                     amount_cents: amount_cents,
@@ -209,9 +222,9 @@ FactoryBot.define do
       amount_cents { 100_000 }
       occurred_on { Date.current }
       sequence(:external_reference) { |n| "DEP-CONF-#{n}" }
-      matched_party { association :party, user: user }
+      matched_party { association :party, entity: entity }
       matched_tenancy do
-        property = association(:property, user: user)
+        property = association(:property, entity: entity)
         unit = association(:rentable_unit, property: property)
         association(:tenancy, rentable_unit: unit)
       end
@@ -229,7 +242,7 @@ FactoryBot.define do
   end
 
   factory :account do
-    association :user
+    association :entity
     sequence(:key) { |n| "custom_account_#{n}" }
     sequence(:name) { |n| "Custom Account #{n}" }
     account_type { "asset" }
@@ -237,7 +250,7 @@ FactoryBot.define do
   end
 
   factory :journal_entry do
-    association :user
+    association :entity
     source_type { "Expense" }
     sequence(:source_id) { |n| 1000 + n }
     event_type { "expense_posted" }
@@ -248,7 +261,7 @@ FactoryBot.define do
 
   factory :posting do
     association :journal_entry
-    account { association :account, user: journal_entry.user }
+    account { association :account, entity: journal_entry.entity }
     amount_cents { 10_000 }
   end
 
@@ -284,7 +297,7 @@ FactoryBot.define do
       description { "Utility Reimbursement" }
       source_expense do
         association :expense,
-          property: tenancy.property || association(:property, user: tenancy.accounting_user)
+          property: tenancy.property || association(:property, entity: tenancy.accounting_entity)
       end
     end
 
@@ -313,17 +326,17 @@ FactoryBot.define do
     transaction_kind { "received" }
     amount_cents { 200_000 }
     occurred_on { Date.current }
-    party { association :party, user: security_deposit.accounting_user }
+    party { association :party, entity: security_deposit.accounting_entity }
 
     trait :received do
       transaction_kind { "received" }
-      party { association :party, user: security_deposit.accounting_user }
+      party { association :party, entity: security_deposit.accounting_entity }
       charge { nil }
     end
 
     trait :refunded do
       transaction_kind { "refunded" }
-      party { association :party, user: security_deposit.accounting_user }
+      party { association :party, entity: security_deposit.accounting_entity }
       charge { nil }
     end
 
@@ -368,9 +381,9 @@ FactoryBot.define do
   factory :property_tax_review_resolution do
     property
     journal_entry do
-      entry = association :journal_entry, user: property.user, occurred_on: Date.new(tax_year, 6, 1), event_type: "custom_income", source: property
-      cash_acct = property.user.accounts.find_by(key: "cash") || create(:account, user: property.user, key: "cash", account_type: "asset")
-      equity_acct = property.user.accounts.find_by(key: "opening_balance_equity") || create(:account, user: property.user, key: "opening_balance_equity", account_type: "equity")
+      entry = association :journal_entry, entity: property.entity, occurred_on: Date.new(tax_year, 6, 1), event_type: "custom_income", source: property
+      cash_acct = property.entity.accounts.find_by(key: "cash") || create(:account, entity: property.entity, key: "cash", account_type: "asset")
+      equity_acct = property.entity.accounts.find_by(key: "opening_balance_equity") || create(:account, entity: property.entity, key: "opening_balance_equity", account_type: "equity")
       create(:posting, journal_entry: entry, property: property, amount_cents: 10_000, account: cash_acct)
       create(:posting, journal_entry: entry, property: property, amount_cents: -10_000, account: equity_acct)
       entry

@@ -1,10 +1,10 @@
 require "rails_helper"
 
 RSpec.describe ImportedTransactions::IngestionService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user, display_name: "Jane Doe") }
+  let(:party) { create(:party, entity: user, display_name: "Jane Doe") }
   let!(:tenancy) do
     t = create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
     create(:tenancy_party, tenancy: t, party: party, role: "tenant")
@@ -42,13 +42,13 @@ RSpec.describe ImportedTransactions::IngestionService do
       io = create_pdf_io(pdf_text)
 
       expect {
-        result = described_class.call(user: user, pdf_path_or_io: io)
+        result = described_class.call(entity: user, pdf_path_or_io: io)
         expect(result).to be_success
         txns = result.value!.data[:imported_transactions]
         expect(txns.size).to eq(1)
 
         txn = txns.first
-        expect(txn.user).to eq(user)
+        expect(txn.entity).to eq(user)
         expect(txn.transaction_kind).to eq("unknown")
         expect(txn.status).to eq("matched")
         expect(txn.amount_cents).to eq(125_000)
@@ -69,34 +69,34 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       doc = create(
         :source_document,
-        user: user,
+        entity: user,
         attachment_file: pdf_bytes,
         attachment_filename: "202604 Zelle.pdf",
         attachment_content_type: "application/pdf",
         status: "processing"
       )
 
-      result = described_class.call(user: user, pdf_path_or_io: doc)
+      result = described_class.call(entity: user, pdf_path_or_io: doc)
       expect(result).to be_success
       doc.reload
       expect(doc.status).to eq("success")
     end
 
     it "rejects ingesting a SourceDocument that belongs to another user" do
-      other_user = create(:user)
+      other_user = create(:entity)
       pdf_path = Rails.root.join("spec/fixtures/files/receipts/202604 Zelle.pdf")
       pdf_bytes = File.binread(pdf_path)
 
       other_doc = create(
         :source_document,
-        user: other_user,
+        entity: other_user,
         attachment_file: pdf_bytes,
         attachment_filename: "202604 Zelle.pdf",
         attachment_content_type: "application/pdf",
         status: "processing"
       )
 
-      result = described_class.call(user: user, pdf_path_or_io: other_doc)
+      result = described_class.call(entity: user, pdf_path_or_io: other_doc)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:not_found)
       expect(other_doc.reload.status).to eq("processing")
@@ -105,7 +105,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
     it "ingests from a file path string" do
       pdf_path = Rails.root.join("spec/fixtures/files/receipts/202604 Zelle.pdf").to_s
-      result = described_class.call(user: user, pdf_path_or_io: pdf_path)
+      result = described_class.call(entity: user, pdf_path_or_io: pdf_path)
       expect(result).to be_success
     end
 
@@ -121,7 +121,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_success
       txns = result.value!.data[:imported_transactions]
       expect(txns.first.payment_method).to eq("venmo")
@@ -144,7 +144,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_success
       txn = result.value!.data[:imported_transactions].first
       expect(txn.status).to eq("ambiguous")
@@ -154,7 +154,7 @@ RSpec.describe ImportedTransactions::IngestionService do
     it "skips duplicate candidate creation if external identity already exists" do
       create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source: "pdf_upload",
         payment_method: "zelle",
         external_reference: "123456789",
@@ -171,7 +171,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_success
       expect(result.value!.data[:imported_transactions]).to be_empty
     end
@@ -187,7 +187,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_success
       txns = result.value!.data[:imported_transactions]
       expect(txns.size).to eq(2)
@@ -213,7 +213,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:no_transactions_found)
     end
@@ -233,7 +233,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_success
       txn = result.value!.data[:imported_transactions].first
       expect(txn.status).to eq("failed")
@@ -244,7 +244,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       pdf_text = "Random invoice without recognizable layout"
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unrecognized_format)
     end
@@ -259,7 +259,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       TEXT
       io = create_pdf_io(pdf_text, pages: 2)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unsupported_pages)
     end
@@ -276,7 +276,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       TEXT
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_success
       txns = result.value!.data[:imported_transactions]
       expect(txns.size).to eq(3)
@@ -309,21 +309,21 @@ RSpec.describe ImportedTransactions::IngestionService do
       pdf_bytes1 = create_pdf_io("#{pdf_text}\nDoc 1").read
       pdf_bytes2 = create_pdf_io("#{pdf_text}\nDoc 2").read
 
-      doc1 = create(:source_document, user: user, attachment_file: pdf_bytes1, attachment_filename: "r1.pdf", status: "processing")
-      doc2 = create(:source_document, user: user, attachment_file: pdf_bytes2, attachment_filename: "r2.pdf", status: "processing")
+      doc1 = create(:source_document, entity: user, attachment_file: pdf_bytes1, attachment_filename: "r1.pdf", status: "processing")
+      doc2 = create(:source_document, entity: user, attachment_file: pdf_bytes2, attachment_filename: "r2.pdf", status: "processing")
 
       res1 = nil
       res2 = nil
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res1 = described_class.call(user: user, pdf_path_or_io: doc1)
+          res1 = described_class.call(entity: user, pdf_path_or_io: doc1)
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res2 = described_class.call(user: user, pdf_path_or_io: doc2)
+          res2 = described_class.call(entity: user, pdf_path_or_io: doc2)
         end
       end
 
@@ -335,7 +335,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(doc1.reload.status).to eq("success")
       expect(doc2.reload.status).to eq("success")
 
-      expect(ImportedTransaction.where(user: user, external_reference: "RACE123456").count).to eq(1)
+      expect(ImportedTransaction.where(entity: user, external_reference: "RACE123456").count).to eq(1)
     end
 
     it "re-raises unexpected validation errors during candidate save" do
@@ -355,7 +355,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       end
 
       expect {
-        described_class.call(user: user, pdf_path_or_io: io)
+        described_class.call(entity: user, pdf_path_or_io: io)
       }.to raise_error(ActiveRecord::RecordInvalid)
     end
 
@@ -371,14 +371,14 @@ RSpec.describe ImportedTransactions::IngestionService do
       TEXT
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:no_transactions_found)
       expect(ImportedTransaction.count).to eq(0)
     end
 
     it "keeps ambiguous party match status when multiple active tenancies exist" do
-      create(:party, user: user, display_name: "Jane Doe") # creates ambiguous party resolution
+      create(:party, entity: user, display_name: "Jane Doe") # creates ambiguous party resolution
       unit2 = create(:rentable_unit, property: property)
       tenancy2 = create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2025, 1, 1))
       create(:tenancy_party, tenancy: tenancy2, party: party, role: "tenant")
@@ -392,7 +392,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       TEXT
       io = create_pdf_io(pdf_text)
 
-      result = described_class.call(user: user, pdf_path_or_io: io)
+      result = described_class.call(entity: user, pdf_path_or_io: io)
       expect(result).to be_success
       txn = result.value!.data[:imported_transactions].first
       expect(txn.status).to eq("ambiguous")
@@ -410,15 +410,15 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       pdf_bytes = create_pdf_io(pdf_text).read
 
-      doc = create(:source_document, user: user, attachment_file: pdf_bytes, attachment_filename: "chase.pdf", status: "processing")
+      doc = create(:source_document, entity: user, attachment_file: pdf_bytes, attachment_filename: "chase.pdf", status: "processing")
 
-      res1 = described_class.call(user: user, pdf_path_or_io: doc)
+      res1 = described_class.call(entity: user, pdf_path_or_io: doc)
       expect(res1).to be_success
       expect(res1.value!.data[:imported_transactions].size).to eq(2)
       expect(doc.reload.status).to eq("success")
 
       # Second processing of the same document returns existing candidates
-      res2 = described_class.call(user: user, pdf_path_or_io: doc)
+      res2 = described_class.call(entity: user, pdf_path_or_io: doc)
       expect(res2).to be_success
       expect(res2.value!.data[:imported_transactions].size).to eq(2)
 
@@ -438,20 +438,20 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       pdf_bytes = create_pdf_io(pdf_text).read
 
-      doc = create(:source_document, user: user, attachment_file: pdf_bytes, attachment_filename: "chase.pdf", status: "processing")
+      doc = create(:source_document, entity: user, attachment_file: pdf_bytes, attachment_filename: "chase.pdf", status: "processing")
 
       res1 = nil
       res2 = nil
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res1 = described_class.call(user: user, pdf_path_or_io: doc)
+          res1 = described_class.call(entity: user, pdf_path_or_io: doc)
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res2 = described_class.call(user: user, pdf_path_or_io: doc)
+          res2 = described_class.call(entity: user, pdf_path_or_io: doc)
         end
       end
 
@@ -477,7 +477,7 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       pdf_bytes = create_pdf_io(pdf_text).read
 
-      doc = create(:source_document, user: user, attachment_file: pdf_bytes, attachment_filename: "chase.pdf", status: "processing")
+      doc = create(:source_document, entity: user, attachment_file: pdf_bytes, attachment_filename: "chase.pdf", status: "processing")
 
       call_count = 0
       allow_any_instance_of(ImportedTransaction).to receive(:save!).and_wrap_original do |m, *args|
@@ -489,7 +489,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       end
 
       expect {
-        described_class.call(user: user, pdf_path_or_io: doc)
+        described_class.call(entity: user, pdf_path_or_io: doc)
       }.to raise_error(StandardError, "Simulated crash after first candidate")
 
       # No partial candidates survive
@@ -521,7 +521,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       )
 
       expect {
-        described_class.call(user: user, pdf_path_or_io: io)
+        described_class.call(entity: user, pdf_path_or_io: io)
       }.to raise_error(ActiveRecord::RecordInvalid) do |e|
         expect(e.record.errors[:external_reference]).to include("is too long (maximum is 255 characters)")
       end
@@ -540,20 +540,20 @@ RSpec.describe ImportedTransactions::IngestionService do
       pdf_bytes = create_pdf_io(pdf_text).read
 
       io1 = StringIO.new(pdf_bytes)
-      res1 = described_class.call(user: user, pdf_path_or_io: io1)
+      res1 = described_class.call(entity: user, pdf_path_or_io: io1)
       expect(res1).to be_success
       expect(res1.value!.data[:imported_transactions].size).to eq(2)
       doc1 = res1.value!.data[:source_document]
 
       io2 = StringIO.new(pdf_bytes)
-      res2 = described_class.call(user: user, pdf_path_or_io: io2)
+      res2 = described_class.call(entity: user, pdf_path_or_io: io2)
       expect(res2).to be_success
       expect(res2.value!.data[:imported_transactions].size).to eq(2)
       doc2 = res2.value!.data[:source_document]
 
       expect(doc2.id).to eq(doc1.id)
-      expect(SourceDocument.where(user: user).count).to eq(1)
-      expect(ImportedTransaction.where(user: user).count).to eq(2)
+      expect(SourceDocument.where(entity: user).count).to eq(1)
+      expect(ImportedTransaction.where(entity: user).count).to eq(2)
     end
 
     it "creates only one SourceDocument and one candidate set when same Chase PDF is ingested concurrently" do
@@ -573,13 +573,13 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res1 = described_class.call(user: user, pdf_path_or_io: StringIO.new(pdf_bytes))
+          res1 = described_class.call(entity: user, pdf_path_or_io: StringIO.new(pdf_bytes))
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res2 = described_class.call(user: user, pdf_path_or_io: StringIO.new(pdf_bytes))
+          res2 = described_class.call(entity: user, pdf_path_or_io: StringIO.new(pdf_bytes))
         end
       end
 
@@ -587,8 +587,8 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       expect(res1).to be_success
       expect(res2).to be_success
-      expect(SourceDocument.where(user: user).count).to eq(1)
-      expect(ImportedTransaction.where(user: user).count).to eq(2)
+      expect(SourceDocument.where(entity: user).count).to eq(1)
+      expect(ImportedTransaction.where(entity: user).count).to eq(2)
     end
 
     it "does not deduplicate transactions merely by amount/date/payer when PDF bytes are different" do
@@ -611,15 +611,15 @@ RSpec.describe ImportedTransactions::IngestionService do
       io1 = create_pdf_io(pdf_text1)
       io2 = create_pdf_io(pdf_text2)
 
-      res1 = described_class.call(user: user, pdf_path_or_io: io1)
-      res2 = described_class.call(user: user, pdf_path_or_io: io2)
+      res1 = described_class.call(entity: user, pdf_path_or_io: io1)
+      res2 = described_class.call(entity: user, pdf_path_or_io: io2)
 
       expect(res1).to be_success
       expect(res2).to be_success
 
       # Two distinct documents and two distinct candidates
-      expect(SourceDocument.where(user: user).count).to eq(2)
-      expect(ImportedTransaction.where(user: user).count).to eq(2)
+      expect(SourceDocument.where(entity: user).count).to eq(2)
+      expect(ImportedTransaction.where(entity: user).count).to eq(2)
     end
 
     it "ingests a PDF from a Tempfile with path and original_filename" do
@@ -642,7 +642,7 @@ RSpec.describe ImportedTransactions::IngestionService do
         "custom_name.pdf"
       end
 
-      res = described_class.call(user: user, pdf_path_or_io: tempfile)
+      res = described_class.call(entity: user, pdf_path_or_io: tempfile)
       expect(res).to be_success
       expect(res.value!.data[:source_document].attachment_filename).to eq("custom_name.pdf")
       tempfile.close
@@ -665,7 +665,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       tempfile.flush
       tempfile.close
 
-      res = described_class.call(user: user, pdf_path_or_io: tempfile.path)
+      res = described_class.call(entity: user, pdf_path_or_io: tempfile.path)
       expect(res).to be_success
       expect(res.value!.data[:imported_transactions].size).to eq(1)
       tempfile.unlink
@@ -703,21 +703,21 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       allow_any_instance_of(ImportedTransactions::Parsers::Zelle).to receive(:parse).and_return([ r1, r2 ])
 
-      res = described_class.call(user: user, pdf_path_or_io: io)
+      res = described_class.call(entity: user, pdf_path_or_io: io)
       expect(res).to be_success
       expect(res.value!.data[:imported_transactions].size).to eq(1)
     end
 
     it "sets status to ambiguous when matched party belongs to multiple active tenancies" do
-      prop1 = create(:property, user: user)
+      prop1 = create(:property, entity: user)
       unit1 = create(:rentable_unit, property: prop1)
       t1 = create(:tenancy, rentable_unit: unit1, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
 
-      prop2 = create(:property, user: user)
+      prop2 = create(:property, entity: user)
       unit2 = create(:rentable_unit, property: prop2)
       t2 = create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
 
-      payer = create(:party, user: user, display_name: "Multi Tenant")
+      payer = create(:party, entity: user, display_name: "Multi Tenant")
       create(:tenancy_party, tenancy: t1, party: payer, effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
       create(:tenancy_party, tenancy: t2, party: payer, effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
 
@@ -730,7 +730,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       TEXT
 
       io = create_pdf_io(pdf_text)
-      res = described_class.call(user: user, pdf_path_or_io: io)
+      res = described_class.call(entity: user, pdf_path_or_io: io)
       expect(res).to be_success
       txn = res.value!.data[:imported_transactions].first
       expect(txn.status).to eq("ambiguous")
@@ -748,7 +748,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       TEXT
       io1 = create_pdf_io(statement_one_text)
 
-      first_res = described_class.call(user: user, pdf_path_or_io: io1)
+      first_res = described_class.call(entity: user, pdf_path_or_io: io1)
       expect(first_res).to be_success
       first_txns = first_res.value!.data[:imported_transactions]
       expect(first_txns.size).to eq(2)
@@ -757,7 +757,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       # Re-uploading identical statement returns the same SourceDocument without creating new transactions
       io1.rewind
       expect {
-        repeat_res = described_class.call(user: user, pdf_path_or_io: io1)
+        repeat_res = described_class.call(entity: user, pdf_path_or_io: io1)
         expect(repeat_res).to be_success
         expect(repeat_res.value!.data[:source_document].id).to eq(first_res.value!.data[:source_document].id)
       }.not_to change(ImportedTransaction, :count)
@@ -771,7 +771,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       TEXT
       io2 = create_pdf_io(statement_two_text)
 
-      overlap_res = described_class.call(user: user, pdf_path_or_io: io2)
+      overlap_res = described_class.call(entity: user, pdf_path_or_io: io2)
       expect(overlap_res).to be_success
       overlap_txn = overlap_res.value!.data[:imported_transactions].first
       expect(overlap_txn.possible_duplicates).to contain_exactly(first_txns.find { |t| t.amount_cents == 20_000 })

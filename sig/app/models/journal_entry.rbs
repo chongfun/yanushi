@@ -1,7 +1,7 @@
 class JournalEntry < ApplicationRecord
   def reversed?: () -> bool
   def reversal?: () -> bool
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
 

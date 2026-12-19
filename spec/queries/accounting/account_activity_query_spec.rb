@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Accounting::AccountActivityQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -121,7 +121,7 @@ RSpec.describe Accounting::AccountActivityQuery do
         u = create(:rentable_unit, property: property)
         t = create(:tenancy, rentable_unit: u, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
         create(:rent_term, tenancy: t, amount_cents: 100_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
-        p = create(:party, user: user)
+        p = create(:party, entity: user)
         create(:tenancy_party, tenancy: t, party: p)
         Charges::CreateService.call(tenancy: t, charge_kind: "rent", amount_cents: 100_000, charge_date: Date.new(2026, 1, 1))
         Receipts::CreateService.call(tenancy: t, payer_party: p, amount_cents: 100_000, received_on: Date.new(2026, 1, 5), payment_method: "check")

@@ -1,16 +1,16 @@
 require "rails_helper"
 
 RSpec.describe Receipt, type: :model do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:payer_party) { create(:party, user: user) }
+  let(:payer_party) { create(:party, entity: user) }
 
   subject(:receipt) do
     build(:receipt,
       tenancy: tenancy,
-      user: user,
+      entity: user,
       payer_party: payer_party,
       amount_cents: 100_000,
       received_on: Date.current,
@@ -21,7 +21,7 @@ RSpec.describe Receipt, type: :model do
   end
 
   describe "associations" do
-    it { is_expected.to belong_to(:user) }
+    it { is_expected.to belong_to(:entity) }
     it { is_expected.to belong_to(:tenancy) }
     it { is_expected.to belong_to(:payer_party).class_name("Party") }
     it { is_expected.to belong_to(:superseded_by).class_name("Receipt").optional }
@@ -44,27 +44,27 @@ RSpec.describe Receipt, type: :model do
     end
 
     it "validates that tenancy belongs to the same user" do
-      other_user = create(:user)
-      other_property = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_property = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
 
       receipt.tenancy = other_tenancy
       expect(receipt).not_to be_valid
-      expect(receipt.errors[:tenancy]).to include("must belong to the receipt owner")
+      expect(receipt.errors[:tenancy]).to include("must belong to the receipt entity")
     end
 
     it "validates that payer party belongs to the same user" do
-      other_user = create(:user)
-      other_party = create(:party, user: other_user)
+      other_user = create(:entity)
+      other_party = create(:party, entity: other_user)
 
       receipt.payer_party = other_party
       expect(receipt).not_to be_valid
-      expect(receipt.errors[:payer_party]).to include("must belong to the receipt owner")
+      expect(receipt.errors[:payer_party]).to include("must belong to the receipt entity")
     end
 
     it "allows payer party who is not a participant in the tenancy" do
-      external_party = create(:party, user: user, display_name: "Parent / Employer")
+      external_party = create(:party, entity: user, display_name: "Parent / Employer")
       receipt.payer_party = external_party
       expect(receipt).to be_valid
     end
@@ -88,7 +88,7 @@ RSpec.describe Receipt, type: :model do
   describe "external reference uniqueness" do
     it "prevents duplicate active external references for the same user and method" do
       create(:receipt,
-        user: user,
+        entity: user,
         tenancy: tenancy,
         payer_party: payer_party,
         payment_method: "zelle",
@@ -96,7 +96,7 @@ RSpec.describe Receipt, type: :model do
       )
 
       dup = build(:receipt,
-        user: user,
+        entity: user,
         tenancy: tenancy,
         payer_party: payer_party,
         payment_method: "zelle",
@@ -109,7 +109,7 @@ RSpec.describe Receipt, type: :model do
 
     it "allows same external reference for different payment methods" do
       create(:receipt,
-        user: user,
+        entity: user,
         tenancy: tenancy,
         payer_party: payer_party,
         payment_method: "zelle",
@@ -117,7 +117,7 @@ RSpec.describe Receipt, type: :model do
       )
 
       diff_method = build(:receipt,
-        user: user,
+        entity: user,
         tenancy: tenancy,
         payer_party: payer_party,
         payment_method: "venmo",
@@ -129,21 +129,21 @@ RSpec.describe Receipt, type: :model do
 
     it "allows same external reference for different users" do
       create(:receipt,
-        user: user,
+        entity: user,
         tenancy: tenancy,
         payer_party: payer_party,
         payment_method: "zelle",
         external_reference: "TXN100"
       )
 
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_prop)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
-      other_party = create(:party, user: other_user)
+      other_party = create(:party, entity: other_user)
 
       other_receipt = build(:receipt,
-        user: other_user,
+        entity: other_user,
         tenancy: other_tenancy,
         payer_party: other_party,
         payment_method: "zelle",
@@ -155,7 +155,7 @@ RSpec.describe Receipt, type: :model do
 
     it "allows reusing external reference when prior receipt is voided" do
       r1 = create(:receipt,
-        user: user,
+        entity: user,
         tenancy: tenancy,
         payer_party: payer_party,
         payment_method: "zelle",
@@ -164,7 +164,7 @@ RSpec.describe Receipt, type: :model do
       r1.update_columns(voided_at: Time.current)
 
       r2 = build(:receipt,
-        user: user,
+        entity: user,
         tenancy: tenancy,
         payer_party: payer_party,
         payment_method: "zelle",
@@ -277,16 +277,16 @@ RSpec.describe Receipt, type: :model do
     end
 
     it "validates that superseded_by belongs to the same user" do
-      other_user = create(:user)
-      other_party = create(:party, user: other_user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_party = create(:party, entity: other_user)
+      other_prop = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_prop)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
-      other_receipt = create(:receipt, user: other_user, tenancy: other_tenancy, payer_party: other_party)
+      other_receipt = create(:receipt, entity: other_user, tenancy: other_tenancy, payer_party: other_party)
 
-      unposted_receipt = build(:receipt, user: user, tenancy: tenancy, payer_party: payer_party, superseded_by: other_receipt)
+      unposted_receipt = build(:receipt, entity: user, tenancy: tenancy, payer_party: payer_party, superseded_by: other_receipt)
       expect(unposted_receipt).not_to be_valid
-      expect(unposted_receipt.errors[:superseded_by]).to include("must belong to the same user")
+      expect(unposted_receipt.errors[:superseded_by]).to include("must belong to the same entity")
     end
   end
 end

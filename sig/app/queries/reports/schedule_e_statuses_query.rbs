@@ -19,15 +19,15 @@ module Reports
       def needs_work?: () -> bool
     end
 
-    def self.call: (user: User, tax_year: Integer | String) -> Array[ScheduleEStatus]
+    def self.call: (entity: Entity, tax_year: Integer | String) -> Array[ScheduleEStatus]
     def self.status_for: (property: Property?, tax_year: Integer | String) -> ScheduleEStatus?
     def self.build_status: (property: Property, schedule_e_result: TaxReporting::ScheduleEResult) -> ScheduleEStatus
-    def initialize: (user: User, tax_year: Integer | String) -> void
+    def initialize: (entity: Entity, tax_year: Integer | String) -> void
     def call: () -> Array[ScheduleEStatus]
 
     private
 
-    attr_reader user: User
+    attr_reader entity: Entity
     attr_reader tax_year: Integer
   end
 end

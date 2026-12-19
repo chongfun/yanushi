@@ -12,7 +12,7 @@ module Charges
       ?rent_term: untyped,
       ?service_period_start: untyped,
       ?service_period_end: untyped,
-      ?user: User?
+      ?entity: Entity?
     ) -> untyped
 
     def initialize: (
@@ -27,7 +27,7 @@ module Charges
       ?rent_term: untyped,
       ?service_period_start: untyped,
       ?service_period_end: untyped,
-      ?user: User?
+      ?entity: Entity?
     ) -> void
 
     def call: () -> untyped
@@ -45,7 +45,7 @@ module Charges
     attr_reader raw_rent_term: untyped
     attr_reader raw_service_period_start: untyped
     attr_reader raw_service_period_end: untyped
-    attr_reader user: User?
+    attr_reader entity: Entity?
 
     def parse_date: (untyped val) -> Date?
     def parse_cents: () -> Integer?

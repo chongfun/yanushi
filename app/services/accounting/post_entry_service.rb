@@ -1,8 +1,8 @@
 module Accounting
   class PostEntryService
-    def self.call(source:, event_type:, occurred_on:, postings:, user: nil, description: nil)
+    def self.call(source:, event_type:, occurred_on:, postings:, entity: nil, description: nil)
       new(
-        user: user,
+        entity: entity,
         source: source,
         event_type: event_type,
         occurred_on: occurred_on,
@@ -11,8 +11,8 @@ module Accounting
       ).call
     end
 
-    def initialize(source:, event_type:, occurred_on:, postings:, user: nil, description: nil)
-      @user = user
+    def initialize(source:, event_type:, occurred_on:, postings:, entity: nil, description: nil)
+      @entity = entity
       @source = source
       @event_type = event_type.to_s
       @raw_occurred_on = occurred_on
@@ -25,20 +25,20 @@ module Accounting
         return ServiceResult.failure(error: "Source must be a persisted ActiveRecord object", code: :invalid_source)
       end
 
-      unless source.respond_to?(:accounting_user)
-        return ServiceResult.failure(error: "Source must implement accounting_user", code: :invalid_source)
+      unless source.respond_to?(:accounting_entity)
+        return ServiceResult.failure(error: "Source must implement accounting_entity", code: :invalid_source)
       end
 
-      source_user = source.public_send(:accounting_user) # : User?
-      unless source_user.is_a?(User) && source_user.persisted? && !source_user.destroyed?
-        return ServiceResult.failure(error: "Source accounting_user must be a persisted user", code: :invalid_source)
+      source_entity = source.public_send(:accounting_entity) # : Entity?
+      unless source_entity.is_a?(Entity) && source_entity.persisted? && !source_entity.destroyed?
+        return ServiceResult.failure(error: "Source accounting_entity must be a persisted entity", code: :invalid_source)
       end
 
-      if (u = user) && u.id != source_user.id
-        return ServiceResult.failure(error: "Source does not belong to user", code: :ownership_mismatch)
+      if (e = entity) && e.id != source_entity.id
+        return ServiceResult.failure(error: "Source does not belong to entity", code: :ownership_mismatch)
       end
 
-      target_user = source_user
+      target_entity = source_entity
 
       if event_type.blank?
         return ServiceResult.failure(error: "Event type is required", code: :invalid_input)
@@ -49,7 +49,7 @@ module Accounting
         return ServiceResult.failure(error: "Occurred on must be a valid date", code: :invalid_input)
       end
 
-      builder_result = PostingBuilder.call(user: target_user, postings: postings)
+      builder_result = PostingBuilder.call(entity: target_entity, postings: postings)
       return builder_result unless builder_result.success?
 
       normalized_postings = builder_result.value!.data[:postings]
@@ -58,7 +58,7 @@ module Accounting
 
       # 1. Pre-check existing entry
       existing_entry = JournalEntry.find_by(
-        user_id: target_user.id,
+        entity_id: target_entity.id,
         source_type: source_type,
         source_id: source_id,
         event_type: event_type
@@ -72,7 +72,7 @@ module Accounting
       created_entry = nil
       begin
         JournalEntry.transaction do
-          entry = target_user.journal_entries.create!(
+          entry = target_entity.journal_entries.create!(
             source_type: source_type,
             source_id: source_id,
             event_type: event_type,
@@ -99,7 +99,7 @@ module Accounting
       rescue ActiveRecord::RecordNotUnique
         # Concurrency race: lost insertion race to concurrent process
         existing = JournalEntry.find_by!(
-          user_id: target_user.id,
+          entity_id: target_entity.id,
           source_type: source_type,
           source_id: source_id,
           event_type: event_type
@@ -112,7 +112,7 @@ module Accounting
 
     private
 
-      attr_reader :user, :source, :event_type, :raw_occurred_on, :postings, :description
+      attr_reader :entity, :source, :event_type, :raw_occurred_on, :postings, :description
 
       def parse_date(val)
         return nil if val.blank?

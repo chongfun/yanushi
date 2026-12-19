@@ -62,8 +62,8 @@ class PropertyTaxProfile < ApplicationRecord
     end
   end
 
-  def accounting_user
-    property&.user
+  def accounting_entity
+    property&.entity
   end
 
   private

@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Receipts::PostService, type: :service do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:payer_party) { create(:party, user: user) }
+  let(:payer_party) { create(:party, entity: user) }
   let(:receipt) do
     create(:receipt,
-      user: user,
+      entity: user,
       tenancy: tenancy,
       payer_party: payer_party,
       amount_cents: 150_000,
@@ -28,7 +28,7 @@ RSpec.describe Receipts::PostService, type: :service do
       expect(entry.source).to eq(receipt)
       expect(entry.event_type).to eq("receipt_posted")
       expect(entry.occurred_on).to eq(Date.new(2026, 1, 15))
-      expect(entry.user).to eq(user)
+      expect(entry.entity).to eq(user)
 
       postings = entry.postings.includes(:account, :party, :tenancy, :property, :rentable_unit)
       expect(postings.count).to eq(2)

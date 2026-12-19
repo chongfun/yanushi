@@ -3,12 +3,12 @@ class Posting < ApplicationRecord
   def credit?: () -> bool
   def debit_amount: () -> Integer?
   def credit_amount: () -> Integer?
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
 
   def prevent_mutation: () -> void
-  def account_belongs_to_journal_entry_user: () -> void
-  def dimensions_belong_to_journal_entry_user: () -> void
+  def account_belongs_to_journal_entry_entity: () -> void
+  def dimensions_belong_to_journal_entry_entity: () -> void
   def dimension_hierarchy_coherent: () -> void
 end

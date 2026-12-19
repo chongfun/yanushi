@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Accounting::ChartOfAccounts do
-  let!(:user) { create(:user) }
+  let!(:user) { create(:entity) }
 
   describe "user provisioning on create" do
     it "automatically provisions all system accounts on user creation" do
@@ -17,7 +17,7 @@ RSpec.describe Accounting::ChartOfAccounts do
     end
 
     it "provisions charts independently for different users" do
-      other_user = create(:user)
+      other_user = create(:entity)
       expect(user.accounts.count).to eq(described_class::SYSTEM_ACCOUNTS.count)
       expect(other_user.accounts.count).to eq(described_class::SYSTEM_ACCOUNTS.count)
 
@@ -30,10 +30,10 @@ RSpec.describe Accounting::ChartOfAccounts do
       allow(described_class).to receive(:ensure_for).and_raise(StandardError, "Provisioning exploded")
 
       expect {
-        User.create!(email: "rollback-test@example.com", password: "password")
+        Entity.create!(name: "Rollback LLC", entity_type: "llc")
       }.to raise_error(StandardError, "Provisioning exploded")
 
-      expect(User.find_by(email: "rollback-test@example.com")).to be_nil
+      expect(Entity.find_by(name: "Rollback LLC")).to be_nil
     end
   end
 
@@ -53,7 +53,7 @@ RSpec.describe Accounting::ChartOfAccounts do
 
       expect {
         described_class.ensure_for(user)
-      }.to change { Account.where(user: user).count }.by(1)
+      }.to change { Account.where(entity: user).count }.by(1)
 
       restored_cash = user.accounts.find_by(key: "cash")
       expect(restored_cash).to be_present
@@ -67,7 +67,7 @@ RSpec.describe Accounting::ChartOfAccounts do
 
       expect {
         described_class.ensure_for(user)
-      }.to raise_error(Accounting::ChartOfAccounts::AccountTypeMismatchError, /Account 'cash' for user #{user.id} has type 'liability', expected 'asset'/)
+      }.to raise_error(Accounting::ChartOfAccounts::AccountTypeMismatchError, /Account 'cash' for entity #{user.id} has type 'liability', expected 'asset'/)
     end
 
     it "provisions newly-added system accounts for an existing user missing them" do
@@ -90,7 +90,7 @@ RSpec.describe Accounting::ChartOfAccounts do
       end
 
       # Can successfully post an expense using each new category
-      property = create(:property, user: user)
+      property = create(:property, entity: user)
       %w[auto_and_travel commissions mortgage_interest other_interest].each do |kind|
         result = Expenses::CreateService.call(
           property: property,

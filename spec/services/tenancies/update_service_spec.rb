@@ -1,10 +1,10 @@
 require "rails_helper"
 
 RSpec.describe Tenancies::UpdateService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let(:tenancy) do
     create(:tenancy,
       rentable_unit: unit,
@@ -42,7 +42,7 @@ RSpec.describe Tenancies::UpdateService do
       end
 
       it "successfully updates tenancy and caps open-ended child records" do
-        result = described_class.call(user: user, tenancy: tenancy, params: params)
+        result = described_class.call(entity: user, tenancy: tenancy, params: params)
 
         expect(result).to be_success
         expect(tenancy.reload.late_period_days).to eq(10)
@@ -82,7 +82,7 @@ RSpec.describe Tenancies::UpdateService do
       let!(:past_party) do
         create(:tenancy_party,
           tenancy: fixed_tenancy,
-          party: create(:party, user: user, display_name: "Past Occupant"),
+          party: create(:party, entity: user, display_name: "Past Occupant"),
           role: "occupant",
           effective_from: Date.new(2025, 1, 1),
           effective_until: Date.new(2025, 6, 30)
@@ -91,7 +91,7 @@ RSpec.describe Tenancies::UpdateService do
 
       it "auto-extends child records ending at old termination date to new termination date" do
         result = described_class.call(
-          user: user,
+          entity: user,
           tenancy: fixed_tenancy,
           params: { termination_date: Date.new(2026, 3, 31) }
         )
@@ -106,7 +106,7 @@ RSpec.describe Tenancies::UpdateService do
 
       it "auto-extends child records to nil when converting fixed-term to open-ended" do
         result = described_class.call(
-          user: user,
+          entity: user,
           tenancy: fixed_tenancy,
           params: { agreement_type: "month_to_month", termination_date: nil }
         )
@@ -127,7 +127,7 @@ RSpec.describe Tenancies::UpdateService do
       end
 
       it "prevents update and returns failure" do
-        result = described_class.call(user: user, tenancy: tenancy, params: params)
+        result = described_class.call(entity: user, tenancy: tenancy, params: params)
 
         expect(result).to be_failure
         expect(result.failure.error).to include("Cannot set termination date before the start of existing rent term")
@@ -147,7 +147,7 @@ RSpec.describe Tenancies::UpdateService do
       end
 
       it "prevents update and returns failure" do
-        result = described_class.call(user: user, tenancy: tenancy, params: params)
+        result = described_class.call(entity: user, tenancy: tenancy, params: params)
 
         expect(result).to be_failure
         expect(result.failure.error).to include("Cannot set termination date before existing participant start date")
@@ -155,7 +155,7 @@ RSpec.describe Tenancies::UpdateService do
 
       it "returns validation error when termination_date is a malformed string" do
         params = { termination_date: "not-a-date" }
-        result = described_class.call(user: user, tenancy: tenancy, params: params)
+        result = described_class.call(entity: user, tenancy: tenancy, params: params)
 
         expect(result).to be_failure
         expect(result.failure.code).to eq(:validation_error)

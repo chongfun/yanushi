@@ -34,7 +34,7 @@ module NavigationHelper
   def inbox_reviewable_count
     return @inbox_reviewable_count if defined?(@inbox_reviewable_count)
 
-    user = Current.user
-    @inbox_reviewable_count = user ? user.imported_transactions.reviewable.count : 0
+    entity = Current.entity
+    @inbox_reviewable_count = entity ? entity.imported_transactions.reviewable.count : 0
   end
 end

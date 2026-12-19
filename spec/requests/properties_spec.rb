@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Properties", type: :request do
   let(:user) { create(:user) }
-  let!(:property) { create(:property, user: user) }
+  let!(:property) { create(:property, entity: user.default_entity) }
 
   before do
     sign_in_as(user)
@@ -60,10 +60,10 @@ RSpec.describe "Properties", type: :request do
     end
 
     it "displays property security deposits held balance and units" do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
       unit = create(:rentable_unit, property: property, name: "Unit 1")
       tenancy = create(:tenancy, rentable_unit: unit)
-      party = create(:party, user: user, display_name: "Jane Smith")
+      party = create(:party, entity: user.default_entity, display_name: "Jane Smith")
       create(:tenancy_party, tenancy: tenancy, party: party)
       create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.current)
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
@@ -103,7 +103,7 @@ RSpec.describe "Properties", type: :request do
     it "renders a dash for unit rent when active tenancy is in a legal gap between rent terms" do
       unit_gap = create(:rentable_unit, property: property, name: "Unit Gap")
       gap_tenancy = create(:tenancy, :month_to_month, rentable_unit: unit_gap, commencement_date: Date.current - 6.months)
-      create(:tenancy_party, tenancy: gap_tenancy, party: create(:party, user: user, display_name: "Gap Tenant"))
+      create(:tenancy_party, tenancy: gap_tenancy, party: create(:party, entity: user.default_entity, display_name: "Gap Tenant"))
       create(:rent_term, tenancy: gap_tenancy, amount_cents: 200_000, effective_from: Date.current - 6.months, effective_until: Date.current - 1.month)
       create(:rent_term, tenancy: gap_tenancy, amount_cents: 220_000, effective_from: Date.current + 1.month, effective_until: nil)
 
@@ -118,9 +118,9 @@ RSpec.describe "Properties", type: :request do
       turn_tenancy = create(:tenancy, :fixed_term, rentable_unit: unit_turn, commencement_date: Date.current - 6.months, termination_date: Date.current + 6.months)
       create(:rent_term, tenancy: turn_tenancy, amount_cents: 180_000, effective_from: Date.current - 6.months)
 
-      alice = create(:party, user: user, display_name: "Alice Past")
-      bob = create(:party, user: user, display_name: "Bob Present")
-      gary = create(:party, user: user, display_name: "Gary Guarantor")
+      alice = create(:party, entity: user.default_entity, display_name: "Alice Past")
+      bob = create(:party, entity: user.default_entity, display_name: "Bob Present")
+      gary = create(:party, entity: user.default_entity, display_name: "Gary Guarantor")
 
       create(:tenancy_party, tenancy: turn_tenancy, party: alice, role: "tenant", effective_from: Date.current - 6.months, effective_until: Date.current - 3.months)
       create(:tenancy_party, tenancy: turn_tenancy, party: bob, role: "tenant", effective_from: Date.current - 3.months, effective_until: Date.current + 6.months)
@@ -183,7 +183,7 @@ RSpec.describe "Properties", type: :request do
 
       expect(response).to redirect_to(portfolio_url)
 
-      second_property = create(:property, user: user)
+      second_property = create(:property, entity: user.default_entity)
       delete property_url(second_property, format: :json)
       expect(response).to have_http_status(:no_content)
     end
@@ -220,9 +220,9 @@ RSpec.describe "Properties", type: :request do
     end
 
     it "redirects and shows alert when unresolved review items exist" do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
       create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
-      unmapped_account = user.accounts.create!(
+      unmapped_account = user.default_entity.accounts.create!(
         name: "Capital Improvements",
         key: "expense_capital_improvements",
         account_type: "expense",
@@ -230,7 +230,7 @@ RSpec.describe "Properties", type: :request do
       )
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user.default_entity,
         occurred_on: Date.new(2025, 4, 1),
         description: "New roof installation",
         event_type: "expense_posted"
@@ -304,7 +304,7 @@ RSpec.describe "Properties", type: :request do
     it "renders cross-year reversal review item with original audit link and functioning resolution form" do
       create(:property_tax_profile, property: property, tax_year: 2026, schedule_e_property_type: "single_family_residence")
       tenancy = create(:tenancy, property: property)
-      party = create(:party, user: user)
+      party = create(:party, entity: user.default_entity)
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
       SecurityDepositTransactions::ReceiveService.call(
         security_deposit: deposit,
@@ -330,14 +330,14 @@ RSpec.describe "Properties", type: :request do
       # 2026 reversal of the 2025 deposit_applied
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user.default_entity,
         occurred_on: Date.new(2026, 2, 1),
         event_type: "reversal",
         reversal_of: orig_entry,
         source: property
       )
-      create(:posting, journal_entry: rev_entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
-      create(:posting, journal_entry: rev_entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
+      create(:posting, journal_entry: rev_entry, property: property, amount_cents: 50_000, account: user.default_entity.accounts.find_by!(key: "tenant_receivable"))
+      create(:posting, journal_entry: rev_entry, property: property, amount_cents: -50_000, account: user.default_entity.accounts.find_by!(key: "security_deposits_held"))
 
       get schedule_e_property_url(property, year: 2026)
       expect(response).to be_successful
@@ -368,7 +368,7 @@ RSpec.describe "Properties", type: :request do
 
     it "returns 404 for unowned property" do
       other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_prop = create(:property, entity: other_user.default_entity)
       get schedule_e_property_url(other_prop)
       expect(response).to have_http_status(:not_found)
     end

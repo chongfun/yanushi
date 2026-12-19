@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Accounting Invariants", type: :model do
-  let!(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let!(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
   let(:dummy_source) { create(:expense, property: property) }
@@ -34,7 +34,7 @@ RSpec.describe "Accounting Invariants", type: :model do
         end
 
         result = Accounting::PostEntryService.call(
-          user: user,
+          entity: user,
           source: dummy_source,
           event_type: "invariant_test_#{i}",
           occurred_on: Date.current,
@@ -54,7 +54,7 @@ RSpec.describe "Accounting Invariants", type: :model do
         Accounting::PostingSpec.new(account_key: "rental_income", amount_cents: -200_001, tenancy: tenancy)
       ]
 
-      result = Accounting::PostingBuilder.call(user: user, postings: specs)
+      result = Accounting::PostingBuilder.call(entity: user, postings: specs)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unbalanced_entry)
       expect(result.failure.error).to include("unbalanced: net sum is -1")

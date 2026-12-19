@@ -100,8 +100,8 @@ module SecurityDepositTransactions
           return ServiceResult.failure(error: "Party is required", code: :invalid_party)
         end
 
-        if res_party && res_party.user_id != deposit.accounting_user&.id
-          return ServiceResult.failure(error: "Party must belong to your account", code: :party_user_mismatch)
+        if res_party && res_party.entity_id != deposit.accounting_entity&.id
+          return ServiceResult.failure(error: "Party must belong to your entity", code: :party_entity_mismatch)
         end
       end
 

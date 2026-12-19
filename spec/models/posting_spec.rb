@@ -1,13 +1,13 @@
 require "rails_helper"
 
 RSpec.describe Posting, type: :model do
-  let(:user) { create(:user) }
-  let(:journal_entry) { create(:journal_entry, user: user) }
-  let(:account) { create(:account, user: user, key: "bank_cash", account_type: "asset") }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:journal_entry) { create(:journal_entry, entity: user) }
+  let(:account) { create(:account, entity: user, key: "bank_cash", account_type: "asset") }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   describe "associations" do
     it { is_expected.to belong_to(:journal_entry) }
@@ -43,58 +43,58 @@ RSpec.describe Posting, type: :model do
     end
 
     it "validates that account belongs to journal_entry user" do
-      other_user = create(:user)
-      other_account = create(:account, user: other_user, key: "other_cash", account_type: "asset")
+      other_user = create(:entity)
+      other_account = create(:account, entity: other_user, key: "other_cash", account_type: "asset")
 
       posting = build(:posting, journal_entry: journal_entry, account: other_account)
       expect(posting).not_to be_valid
-      expect(posting.errors[:account]).to include("must belong to the journal entry user")
+      expect(posting.errors[:account]).to include("must belong to the journal entry entity")
     end
 
     it "validates that property belongs to journal_entry user" do
-      other_user = create(:user)
-      other_property = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_property = create(:property, entity: other_user)
 
       posting = build(:posting, journal_entry: journal_entry, account: account, property: other_property)
       expect(posting).not_to be_valid
-      expect(posting.errors[:property]).to include("must belong to the journal entry user")
+      expect(posting.errors[:property]).to include("must belong to the journal entry entity")
     end
 
     it "validates that rentable_unit belongs to journal_entry user" do
-      other_user = create(:user)
-      other_unit = create(:rentable_unit, property: create(:property, user: other_user))
+      other_user = create(:entity)
+      other_unit = create(:rentable_unit, property: create(:property, entity: other_user))
 
       posting = build(:posting, journal_entry: journal_entry, account: account, rentable_unit: other_unit)
       expect(posting).not_to be_valid
-      expect(posting.errors[:rentable_unit]).to include("must belong to the journal entry user")
+      expect(posting.errors[:rentable_unit]).to include("must belong to the journal entry entity")
     end
 
     it "validates that tenancy belongs to journal_entry user" do
-      other_user = create(:user)
-      other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, user: other_user)))
+      other_user = create(:entity)
+      other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, entity: other_user)))
 
       posting = build(:posting, journal_entry: journal_entry, account: account, tenancy: other_tenancy)
       expect(posting).not_to be_valid
-      expect(posting.errors[:tenancy]).to include("must belong to the journal entry user")
+      expect(posting.errors[:tenancy]).to include("must belong to the journal entry entity")
     end
 
     it "validates that party belongs to journal_entry user" do
-      other_user = create(:user)
-      other_party = create(:party, user: other_user)
+      other_user = create(:entity)
+      other_party = create(:party, entity: other_user)
 
       posting = build(:posting, journal_entry: journal_entry, account: account, party: other_party)
       expect(posting).not_to be_valid
-      expect(posting.errors[:party]).to include("must belong to the journal entry user")
+      expect(posting.errors[:party]).to include("must belong to the journal entry entity")
     end
 
     it "permits party that belongs to user even if not a participant in the tenancy" do
-      non_participant_party = create(:party, user: user)
+      non_participant_party = create(:party, entity: user)
       posting = build(:posting, journal_entry: journal_entry, account: account, tenancy: tenancy, party: non_participant_party)
       expect(posting).to be_valid
     end
 
     it "rejects contradictory unit and property dimensions" do
-      other_property = create(:property, user: user)
+      other_property = create(:property, entity: user)
       posting = build(:posting, journal_entry: journal_entry, account: account, property: other_property, rentable_unit: unit)
       expect(posting).not_to be_valid
       expect(posting.errors[:property]).to include("does not match rentable unit property")
@@ -108,7 +108,7 @@ RSpec.describe Posting, type: :model do
     end
 
     it "rejects contradictory tenancy and property dimensions" do
-      other_property = create(:property, user: user)
+      other_property = create(:property, entity: user)
       posting = build(:posting, journal_entry: journal_entry, account: account, tenancy: tenancy, property: other_property)
       expect(posting).not_to be_valid
       expect(posting.errors[:property]).to include("does not match tenancy property")
@@ -133,21 +133,21 @@ RSpec.describe Posting, type: :model do
     end
   end
 
-  describe "#accounting_user" do
+  describe "#accounting_entity" do
     let(:posting) { build(:posting, journal_entry: journal_entry, account: account, amount_cents: 10_000) }
 
     it "returns the user via journal_entry or account" do
-      expect(posting.accounting_user).to eq(user)
+      expect(posting.accounting_entity).to eq(user)
     end
 
     it "returns user from account when journal_entry is absent" do
       orphan = build(:posting, journal_entry: nil, account: account, amount_cents: 10_000)
-      expect(orphan.accounting_user).to eq(user)
+      expect(orphan.accounting_entity).to eq(user)
     end
 
     it "returns nil when journal_entry and account are absent" do
       orphan = build(:posting, journal_entry: nil, account: nil, amount_cents: 10_000)
-      expect(orphan.accounting_user).to be_nil
+      expect(orphan.accounting_entity).to be_nil
     end
   end
 end

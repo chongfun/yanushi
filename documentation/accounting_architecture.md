@@ -27,7 +27,7 @@ Yanushi enforces a strict separation of concerns between **domain modules** and 
 |                              ACCOUNTING LAYER                                     |
 |  Accounting::PostEntryService | Accounting::PostingBuilder | ReverseEntryService  |
 |  - Validates dimension hierarchies, account ownership, and balanced sums.         |
-|  - Enforces idempotency via (user_id, source_type, source_id, event_type).        |
+|  - Enforces idempotency via (entity_id, source_type, source_id, event_type).      |
 +-----------------------------------------------------------------------------------+
                                          |
                                          | Writes Immutable Ledger Rows
@@ -42,6 +42,7 @@ Yanushi enforces a strict separation of concerns between **domain modules** and 
 ```
 
 ### Key Principles
+- **Entity Ownership & Workspace Boundary:** All ledger and domain root records (`Account`, `JournalEntry`, `Property`, `Party`, `Receipt`, `SourceDocument`, `ImportedTransaction`) belong to an `Entity` rather than directly to a `User`. `User` access is granted through `Membership` (`owner`, `manager`, or `accountant_read_only`), with active workspace selection persisted on `Session#current_entity_id` and exposed via `Current.entity` / `Current.membership`. Mutating requests require `owner` or `manager` roles (`can_write?`), while `owner` (`can_manage_entity?`) can also update entity settings.
 - **Domain models never directly mutate ledger rows.** All ledger operations occur through dedicated domain services (`RentCharges::GenerateThroughService`, `Receipts::CreateService`, `Expenses::CreateService`, `SecurityDepositTransactions::ReceiveService`, etc.) delegating to `Accounting::PostEntryService`.
 - **Ledger records are immutable.** `JournalEntry` and `Posting` tables lack `updated_at` columns and abort update/destroy operations. Corrections are made solely by posting linked reversal entries.
 - **Foreign Key Protection.** Accounting postings maintain foreign keys with `on_delete: :restrict` against dimension records (`properties`, `rentable_units`, `tenancies`, `parties`) to prevent orphaned ledger history.
@@ -70,7 +71,7 @@ Yanushi represents double-entry amounts using signed 64-bit integers (`amount_ce
 
 ## 3. Chart of Accounts
 
-Every user is automatically provisioned with standard system accounts via `Accounting::ChartOfAccounts.ensure_for(user)` upon user creation:
+Every `Entity` is automatically provisioned with standard system accounts via `Accounting::ChartOfAccounts.ensure_for(entity)` upon entity creation:
 
 | Account Key | Account Name | Account Type | Normal Balance | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
@@ -159,7 +160,7 @@ Forgiveness cancels part or all of a posted charge without cash, such as a few c
 
 Yanushi enforces strict idempotency at the database and service layers:
 
-1. **Composite Unique Index:** `idx_journal_entries_source_event` on `(user_id, source_type, source_id, event_type)` ensures each domain event posts at most once.
+1. **Composite Unique Index:** `idx_journal_entries_source_event` on `(entity_id, source_type, source_id, event_type)` ensures each domain event posts at most once.
 2. **Payload Verification:** `Accounting::PostEntryService` checks if an entry already exists for the given source event:
    - If the existing postings match the requested payload exactly, the existing entry is returned successfully (idempotent no-op).
    - If the existing postings differ, the service aborts with `:idempotency_conflict` to prevent silent corruption.
@@ -248,7 +249,7 @@ When introducing a new financial event type into Yanushi, complete this architec
    - Which dimensions are required? (`property_id`, `rentable_unit_id`, `tenancy_id`, `party_id`).
    - Validate dimension ownership hierarchy (`tenancy` -> `rentable_unit` -> `property`).
 5. **Idempotency Strategy:**
-   - Ensure the event is dispatched via `Accounting::PostEntryService` with `(user_id, source_type, source_id, event_type)`.
+   - Ensure the event is dispatched via `Accounting::PostEntryService` with `(entity_id, source_type, source_id, event_type)`.
 6. **Reversal / Void Mechanics:**
    - Define how the event is cancelled (use `Accounting::ReverseEntryService`).
    - If accompanied by a replacement event, execute reversal and replacement within a single database transaction.

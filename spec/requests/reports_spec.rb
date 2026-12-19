@@ -11,15 +11,15 @@ RSpec.describe "Reports", type: :request do
       end
 
       it "returns a successful response and lists properties for Schedule E" do
-        property_unconfigured = create(:property, user: user, address: "777 Tax Way")
-        property_configured = create(:property, user: user, address: "999 Ready Way")
+        property_unconfigured = create(:property, entity: user.default_entity, address: "777 Tax Way")
+        property_configured = create(:property, entity: user.default_entity, address: "999 Ready Way")
         create(
           :property_tax_profile,
           property: property_configured,
           tax_year: Date.current.year - 1,
           schedule_e_property_type: "single_family_residence"
         )
-        other_property = create(:property, user: other_user, address: "888 Other Way")
+        other_property = create(:property, entity: other_user.default_entity, address: "888 Other Way")
 
         get reports_url
         expect(response).to be_successful
@@ -34,9 +34,9 @@ RSpec.describe "Reports", type: :request do
 
       it "groups the properties that need work above the ready ones" do
         previous_year = Date.current.year - 1
-        create(:property, user: user, address: "999 Zebra Way")
-        create(:property, user: user, address: "888 Yak St")
-        property_ready = create(:property, user: user, address: "111 Ready Ave")
+        create(:property, entity: user.default_entity, address: "999 Zebra Way")
+        create(:property, entity: user.default_entity, address: "888 Yak St")
+        property_ready = create(:property, entity: user.default_entity, address: "111 Ready Ave")
         create(
           :property_tax_profile,
           property: property_ready,
@@ -66,7 +66,7 @@ RSpec.describe "Reports", type: :request do
       end
 
       it "falls back gracefully to previous year when given an invalid year parameter" do
-        create(:property, user: user, address: "101 Maple St")
+        create(:property, entity: user.default_entity, address: "101 Maple St")
         previous_year = Date.current.year - 1
 
         # Non-numeric string
@@ -86,7 +86,7 @@ RSpec.describe "Reports", type: :request do
       end
 
       it "renders status rows for a valid explicit year parameter" do
-        property = create(:property, user: user, address: "202 Pine St")
+        property = create(:property, entity: user.default_entity, address: "202 Pine St")
         create(:property_tax_profile, property: property, tax_year: 2024, schedule_e_property_type: "single_family_residence")
 
         get reports_url, params: { year: 2024 }

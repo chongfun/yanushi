@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe ChargeWaiver do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
   let(:charge) do
@@ -76,8 +76,8 @@ RSpec.describe ChargeWaiver do
   it "reaches its tenancy and accounting user through the charge" do
     waiver = build_waiver
     expect(waiver.tenancy).to eq(tenancy)
-    expect(waiver.accounting_user).to eq(user)
-    expect(described_class.new.accounting_user).to be_nil
+    expect(waiver.accounting_entity).to eq(user)
+    expect(described_class.new.accounting_entity).to be_nil
   end
 
   it "is active only while posted and not voided" do
@@ -100,7 +100,7 @@ RSpec.describe ChargeWaiver do
   end
 
   it "computes waived_cents and deposit_applied_cents accurately whether associations are loaded or not" do
-    party = create(:party, user: user)
+    party = create(:party, entity: user)
     deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 50_000)
     SecurityDepositTransactions::ReceiveService.call(
       security_deposit: deposit, party: party, amount_cents: 50_000, occurred_on: Date.new(2026, 1, 1)

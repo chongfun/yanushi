@@ -1,0 +1,40 @@
+<% content_for :title, "Entities" %>
+
+<div class="max-w-3xl space-y-6">
+  <div class="flex items-center justify-between gap-4">
+    <%= render "shared/page_header",
+          title: "Entities",
+          meta: "Switch workspaces or manage your legal entities." %>
+    <%= link_to "New entity", new_entity_path, class: "yn-btn yn-btn-primary shrink-0" %>
+  </div>
+
+  <div class="yn-surface divide-y divide-stone-200">
+    <% @memberships.each do |membership| %>
+      <% entity = membership.entity %>
+      <% active = Current.entity&.id == entity.id %>
+      <div class="flex items-center justify-between gap-4 p-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <p class="font-medium text-stone-900 truncate"><%= entity.name %></p>
+            <% if active %>
+              <span class="rounded bg-stone-900 px-2 py-0.5 text-xs font-medium text-white">Current</span>
+            <% end %>
+            <span class="rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700"><%= membership.role.humanize %></span>
+          </div>
+          <p class="mt-0.5 text-xs text-stone-500">
+            <%= entity.entity_type == "llc" ? "LLC" : entity.entity_type.titleize %> &middot; <%= entity.timezone %>
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <% unless active %>
+            <%= button_to "Switch", switch_entity_path(entity), method: :post, class: "yn-btn yn-btn-secondary yn-btn-sm" %>
+          <% end %>
+          <% if membership.can_manage_entity? %>
+            <%= link_to "Edit", edit_entity_path(entity), class: "yn-btn yn-btn-ghost yn-btn-sm" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

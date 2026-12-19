@@ -1,20 +1,20 @@
 require "rails_helper"
 
 RSpec.describe Accounting::PortfolioActivityQuery do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
 
-  let(:property1) { create(:property, user: user, address: "123 Main St") }
+  let(:property1) { create(:property, entity: user, address: "123 Main St") }
   let(:unit1) { create(:rentable_unit, property: property1, name: "Unit 1") }
   let(:tenancy1) { create(:tenancy, rentable_unit: unit1, commencement_date: Date.new(2025, 1, 1)) }
   let!(:rent_term1) { create(:rent_term, tenancy: tenancy1, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1)) }
 
-  let(:property2) { create(:property, user: user, address: "456 Oak Ave") }
+  let(:property2) { create(:property, entity: user, address: "456 Oak Ave") }
   let(:unit2) { create(:rentable_unit, property: property2, name: "Unit 2") }
   let(:tenancy2) { create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2025, 1, 1)) }
   let!(:rent_term2) { create(:rent_term, tenancy: tenancy2, amount_cents: 150_000, effective_from: Date.new(2025, 1, 1)) }
 
-  let(:party) { create(:party, user: user, display_name: "Tenant Alice") }
+  let(:party) { create(:party, entity: user, display_name: "Tenant Alice") }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -48,7 +48,7 @@ RSpec.describe Accounting::PortfolioActivityQuery do
         amount_cents: 40_000
       )
 
-      result = described_class.call(user: user, year: 2026, per_page: 2, page: 1)
+      result = described_class.call(entity: user, year: 2026, per_page: 2, page: 1)
 
       expect(result.total_count).to eq(3)
       expect(result.total_pages).to eq(2)
@@ -65,7 +65,7 @@ RSpec.describe Accounting::PortfolioActivityQuery do
       expect(result.rows[1].kind).to eq("payment")
       expect(result.rows[1].property).to eq(property2)
 
-      page2 = described_class.call(user: user, year: 2026, per_page: 2, page: 2)
+      page2 = described_class.call(entity: user, year: 2026, per_page: 2, page: 2)
       expect(page2.rows.size).to eq(1)
       expect(page2.rows[0].occurred_on).to eq(Date.new(2026, 1, 1))
       expect(page2.rows[0].kind).to eq("rent")
@@ -86,14 +86,14 @@ RSpec.describe Accounting::PortfolioActivityQuery do
         charge_date: Date.new(2026, 1, 1)
       )
 
-      result = described_class.call(user: user, property_id: property2.id, year: 2026)
+      result = described_class.call(entity: user, property_id: property2.id, year: 2026)
       expect(result.total_count).to eq(1)
       expect(result.rows.first.property).to eq(property2)
       expect(result.rows.first.amount_cents).to eq(150_000)
     end
 
     it "enforces cross-user isolation" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit, commencement_date: Date.new(2025, 1, 1))
       create(:rent_term, tenancy: other_tenancy, amount_cents: 300_000, effective_from: Date.new(2025, 1, 1))
@@ -105,18 +105,18 @@ RSpec.describe Accounting::PortfolioActivityQuery do
         charge_date: Date.new(2026, 1, 1)
       )
 
-      user_result = described_class.call(user: user, year: 2026)
+      user_result = described_class.call(entity: user, year: 2026)
       expect(user_result.total_count).to eq(0)
       expect(user_result.rows).to be_empty
 
-      # Passing another user's property_id yields 0 records
-      isolated = described_class.call(user: user, property_id: other_property.id, year: 2026)
+      # Passing another entity's property_id yields 0 records
+      isolated = described_class.call(entity: user, property_id: other_property.id, year: 2026)
       expect(isolated.total_count).to eq(0)
     end
 
     it "avoids N+1 queries when loading rows" do
       5.times do |i|
-        p = create(:party, user: user, display_name: "Tenant #{i}")
+        p = create(:party, entity: user, display_name: "Tenant #{i}")
         Receipts::CreateService.call(
           tenancy: tenancy1,
           payer_party: p,
@@ -126,7 +126,7 @@ RSpec.describe Accounting::PortfolioActivityQuery do
         )
       end
 
-      result = described_class.call(user: user, year: 2026)
+      result = described_class.call(entity: user, year: 2026)
       expect(result.rows.size).to eq(5)
 
       queries = []
@@ -156,7 +156,7 @@ RSpec.describe Accounting::PortfolioActivityQuery do
       )
 
       # through only
-      result = described_class.call(user: user, through: Date.new(2026, 1, 31), page: 10, per_page: 25)
+      result = described_class.call(entity: user, through: Date.new(2026, 1, 31), page: 10, per_page: 25)
       expect(result.total_count).to eq(1)
       expect(result.page).to eq(1)
       expect(result.rows.size).to eq(1)
@@ -179,7 +179,7 @@ RSpec.describe Accounting::PortfolioActivityQuery do
         description: "Corrected supplies"
       )
 
-      result = described_class.call(user: user, year: 2026)
+      result = described_class.call(entity: user, year: 2026)
       expect(result.total_count).to eq(3)
 
       rows = result.rows
@@ -201,7 +201,7 @@ RSpec.describe Accounting::PortfolioActivityQuery do
 
     it "returns empty_result when date_range is invalid or user is nil" do
       invalid_dr = Accounting::DateRange.new(from: Date.new(2026, 12, 31), through: Date.new(2026, 1, 1))
-      res = described_class.call(user: user, date_range: invalid_dr)
+      res = described_class.call(entity: user, date_range: invalid_dr)
       expect(res.rows).to be_empty
       expect(res.total_count).to eq(0)
       expect(res.total_pages).to eq(0)

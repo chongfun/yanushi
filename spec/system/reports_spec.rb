@@ -2,8 +2,8 @@ require "rails_helper"
 
 RSpec.describe "Reports", type: :system do
   let!(:user) { create(:user) }
-  let!(:prop1) { create(:property, user: user, address: "123 Main St") }
-  let!(:prop2) { create(:property, user: user, address: "742 Evergreen Terrace") }
+  let!(:prop1) { create(:property, entity: user.default_entity, address: "123 Main St") }
+  let!(:prop2) { create(:property, entity: user.default_entity, address: "742 Evergreen Terrace") }
   let!(:tax_profile_prop2) do
     create(
       :property_tax_profile,
@@ -14,12 +14,12 @@ RSpec.describe "Reports", type: :system do
   end
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
 
     unit = create(:rentable_unit, property: prop2)
     tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1))
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1))
-    party = create(:party, user: user)
+    party = create(:party, entity: user.default_entity)
     create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant")
 
     Receipts::CreateService.call(

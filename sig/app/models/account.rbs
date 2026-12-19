@@ -1,6 +1,6 @@
 class Account < ApplicationRecord
   ACCOUNT_TYPES: Array[String]
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
 

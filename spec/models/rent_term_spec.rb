@@ -132,20 +132,20 @@ RSpec.describe RentTerm, type: :model do
     end
   end
 
-  describe "#accounting_user" do
-    let(:user) { create(:user) }
-    let(:property) { create(:property, user: user) }
+  describe "#accounting_entity" do
+    let(:user) { create(:entity) }
+    let(:property) { create(:property, entity: user) }
     let(:unit) { create(:rentable_unit, property: property) }
     let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
     let(:term) { create(:rent_term, tenancy: tenancy, amount_cents: 100_000, effective_from: Date.new(2025, 1, 1)) }
 
     it "returns the user owning the property" do
-      expect(term.accounting_user).to eq(user)
+      expect(term.accounting_entity).to eq(user)
     end
 
     it "returns nil when tenancy is absent" do
       orphan_term = build(:rent_term, tenancy: nil)
-      expect(orphan_term.accounting_user).to be_nil
+      expect(orphan_term.accounting_entity).to be_nil
     end
   end
 end

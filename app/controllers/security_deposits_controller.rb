@@ -53,7 +53,7 @@ class SecurityDepositsController < ApplicationController
   end
 
   def receive
-    party = authenticated_user.parties.find_by(id: params[:party_id])
+    party = current_entity.parties.find_by(id: params[:party_id])
     result = SecurityDepositTransactions::ReceiveService.call(
       security_deposit: @security_deposit,
       party: party,
@@ -71,7 +71,7 @@ class SecurityDepositsController < ApplicationController
   end
 
   def refund
-    party = authenticated_user.parties.find_by(id: params[:party_id])
+    party = current_entity.parties.find_by(id: params[:party_id])
     result = SecurityDepositTransactions::RefundService.call(
       security_deposit: @security_deposit,
       party: party,
@@ -111,7 +111,7 @@ class SecurityDepositsController < ApplicationController
       @transactions = @security_deposit.transactions
                                        .includes(:party, :charge, :superseded_by, :superseded_transaction)
                                        .order(occurred_on: :desc, id: :desc)
-      @parties = authenticated_user.parties.order(:display_name)
+      @parties = current_entity.parties.order(:display_name)
       @active_charges = @tenancy.charges.posted.active.includes(:security_deposit_applications, :waivers).order(charge_date: :desc)
 
       # The ledger balance is one SUM; derive everything the page shows from it
@@ -133,7 +133,7 @@ class SecurityDepositsController < ApplicationController
     end
 
     def set_tenancy
-      @tenancy = authenticated_user.tenancies.find(params[:tenancy_id])
+      @tenancy = current_entity.tenancies.find(params[:tenancy_id])
     end
 
     def set_security_deposit

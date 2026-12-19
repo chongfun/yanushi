@@ -125,16 +125,16 @@ module Accounting
       net_income_cents = income_recognized_cents - total_expenses_cents
 
       as_of_date = date_range.as_of
-      user = property.user
+      entity = property.entity
 
-      tenant_receivable_account = user.accounts.find_by(key: "tenant_receivable")
+      tenant_receivable_account = entity.accounts.find_by(key: "tenant_receivable")
       tenant_receivable_cents = AccountBalanceQuery.new(
         account: tenant_receivable_account,
         as_of: as_of_date,
         property: property
       ).natural_balance_cents
 
-      security_deposits_account = user.accounts.find_by(key: "security_deposits_held")
+      security_deposits_account = entity.accounts.find_by(key: "security_deposits_held")
       security_deposits_held_cents = AccountBalanceQuery.new(
         account: security_deposits_account,
         as_of: as_of_date,

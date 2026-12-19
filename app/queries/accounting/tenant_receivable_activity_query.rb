@@ -71,10 +71,10 @@ module Accounting
       t = tenancy
       return empty_result unless t && date_range.valid?
 
-      user = t.accounting_user
-      return empty_result unless user
+      entity = t.accounting_entity
+      return empty_result unless entity
 
-      account = user.accounts.find_by(key: "tenant_receivable")
+      account = entity.accounts.find_by(key: "tenant_receivable")
       return empty_result unless account
 
       opening_cents = compute_opening_balance(account)

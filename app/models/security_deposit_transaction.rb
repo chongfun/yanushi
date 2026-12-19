@@ -78,8 +78,8 @@ class SecurityDepositTransaction < ApplicationRecord
     tenancy&.rentable_unit
   end
 
-  def accounting_user
-    security_deposit&.accounting_user
+  def accounting_entity
+    security_deposit&.accounting_entity
   end
 
   private
@@ -110,8 +110,8 @@ class SecurityDepositTransaction < ApplicationRecord
       return unless security_deposit
 
       p = party
-      if p && p.user_id != security_deposit.accounting_user&.id
-        errors.add(:party, "must belong to your account")
+      if p && p.entity_id != security_deposit.accounting_entity&.id
+        errors.add(:party, "must belong to this entity")
       end
 
       c = charge
@@ -119,8 +119,8 @@ class SecurityDepositTransaction < ApplicationRecord
         if c.tenancy_id != security_deposit.tenancy_id
           errors.add(:charge, "must belong to the same tenancy as the security deposit")
         end
-        if c.tenancy&.accounting_user != security_deposit.accounting_user
-          errors.add(:charge, "must belong to your account")
+        if c.tenancy&.accounting_entity != security_deposit.accounting_entity
+          errors.add(:charge, "must belong to this entity")
         end
         if applied? && occurred_on.present? && c.charge_date.present? && occurred_on < c.charge_date
           errors.add(:occurred_on, "cannot precede the charge being settled (#{c.charge_date})")

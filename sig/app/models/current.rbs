@@ -1,7 +1,9 @@
 class Current < ActiveSupport::CurrentAttributes
   def self.session: () -> Session?
-
   def self.session=: (Session? session) -> Session?
-
+  def self.entity: () -> Entity?
+  def self.entity=: (Entity? entity) -> Entity?
+  def self.membership: () -> Membership?
+  def self.membership=: (Membership? membership) -> Membership?
   def self.user: () -> User?
 end

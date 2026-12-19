@@ -35,18 +35,18 @@ RSpec.describe PartyAlias, type: :model do
     end
   end
 
-  describe "#accounting_user" do
-    let(:user) { create(:user) }
-    let(:party) { create(:party, user: user) }
+  describe "#accounting_entity" do
+    let(:user) { create(:entity) }
+    let(:party) { create(:party, entity: user) }
     let(:party_alias) { create(:party_alias, party: party, alias_name: "Johnny") }
 
     it "returns the user who owns the party" do
-      expect(party_alias.accounting_user).to eq(user)
+      expect(party_alias.accounting_entity).to eq(user)
     end
 
     it "returns nil when party is absent" do
       orphan = build(:party_alias, party: nil)
-      expect(orphan.accounting_user).to be_nil
+      expect(orphan.accounting_entity).to be_nil
     end
   end
 end

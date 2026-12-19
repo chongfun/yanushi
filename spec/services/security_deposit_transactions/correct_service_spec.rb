@@ -1,12 +1,12 @@
 require "rails_helper"
 
 RSpec.describe SecurityDepositTransactions::CorrectService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
-  let(:party2) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
+  let(:party2) { create(:party, entity: user) }
   let(:security_deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000) }
 
   before do
@@ -619,13 +619,13 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
       expect(res.failure.code).to eq(:invalid_charge)
     end
 
-    it "rejects party belonging to another user" do
-      other_user = create(:user)
-      other_party = create(:party, user: other_user)
+    it "rejects party belonging to another entity" do
+      other_user = create(:entity)
+      other_party = create(:party, entity: other_user)
 
       res = described_class.call(transaction: receive_txn, party: other_party)
       expect(res).to be_failure
-      expect(res.failure.code).to eq(:party_user_mismatch)
+      expect(res.failure.code).to eq(:party_entity_mismatch)
     end
 
     it "rejects when party is explicitly passed as nil or blank" do
@@ -790,9 +790,9 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
       expect(rep.external_reference).to eq("NEW-REF-123")
     end
 
-    it "rejects party belonging to another user" do
-      other_user = create(:user)
-      other_party = create(:party, user: other_user)
+    it "rejects party belonging to another entity" do
+      other_user = create(:entity)
+      other_party = create(:party, entity: other_user)
       res = SecurityDepositTransactions::ReceiveService.call(
         security_deposit: security_deposit,
         party: party,
@@ -807,7 +807,7 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
       )
 
       expect(correct_res).to be_failure
-      expect(correct_res.failure.code).to eq(:party_user_mismatch)
+      expect(correct_res.failure.code).to eq(:party_entity_mismatch)
     end
 
     it "rejects when corrected application amount exceeds available AR" do

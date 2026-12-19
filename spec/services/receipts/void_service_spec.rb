@@ -3,11 +3,11 @@ require "rails_helper"
 RSpec.describe Receipts::VoidService, type: :service do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2026, 1, 1)) }
-  let(:payer_party) { create(:party, user: user) }
+  let(:payer_party) { create(:party, entity: user) }
 
   let!(:receipt_result) do
     Receipts::CreateService.call(

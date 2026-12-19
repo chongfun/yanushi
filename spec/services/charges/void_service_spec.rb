@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Charges::VoidService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(:tenancy,
@@ -129,7 +129,7 @@ RSpec.describe Charges::VoidService do
     end
 
     it "rejects voiding when active deposit applications exist" do
-      party = create(:party, user: user)
+      party = create(:party, entity: user)
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
       SecurityDepositTransactions::ReceiveService.call(
         security_deposit: deposit,

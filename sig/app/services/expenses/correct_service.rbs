@@ -11,7 +11,7 @@ module Expenses
       ?vendor_name: untyped,
       ?external_reference: untyped,
       ?description: untyped,
-      ?user: User?
+      ?entity: Entity?
     ) -> untyped
 
     def initialize: (
@@ -25,7 +25,7 @@ module Expenses
       ?vendor_name: untyped,
       ?external_reference: untyped,
       ?description: untyped,
-      ?user: User?
+      ?entity: Entity?
     ) -> void
 
     def call: () -> untyped
@@ -42,7 +42,7 @@ module Expenses
     attr_reader raw_vendor_name: untyped
     attr_reader raw_external_reference: untyped
     attr_reader raw_description: untyped
-    attr_reader user: User?
+    attr_reader entity: Entity?
 
     def parse_date: (untyped val) -> Date?
     def parse_cents: () -> Integer?

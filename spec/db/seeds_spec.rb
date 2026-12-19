@@ -14,6 +14,8 @@ RSpec.describe "db/seeds.rb" do
   def verify_demonstration_states!(anchor_date)
     user = User.find_by!(email: "me@kylechong.com")
 
+    entity = user.default_entity
+
     # 1. Structural counts
     expect(Property.count).to eq(4)
     expect(RentableUnit.count).to eq(7)
@@ -33,7 +35,7 @@ RSpec.describe "db/seeds.rb" do
     expect(tenancy_john.upcoming?(anchor_date)).to be true
 
     # 3. Schedule E states for filing year 2025
-    statuses = Reports::ScheduleEStatusesQuery.call(user: user, tax_year: 2025)
+    statuses = Reports::ScheduleEStatusesQuery.call(entity: entity, tax_year: 2025)
     prop_1_status = statuses.find { |s| s.property.address == "742 Evergreen Terrace" }
     prop_2_status = statuses.find { |s| s.property.address == "1042 Elm Street" }
     prop_3_status = statuses.find { |s| s.property.address == "500 Market Street" }
@@ -46,7 +48,7 @@ RSpec.describe "db/seeds.rb" do
 
     # 4. Attention items at anchor date
     travel_to anchor_date do
-      attention_items = Dashboards::AttentionQuery.call(user: user)
+      attention_items = Dashboards::AttentionQuery.call(entity: entity)
 
       inbox_item = attention_items.find { |i| i.kind == :inbox_review }
       expect(inbox_item).to be_present
@@ -70,7 +72,7 @@ RSpec.describe "db/seeds.rb" do
     end
 
     # 5. Provenance of confirmed imported transactions
-    confirmed_txs = user.imported_transactions.confirmed
+    confirmed_txs = entity.imported_transactions.confirmed
     expect(confirmed_txs.count).to eq(2)
 
     tricia_tx = confirmed_txs.find_by!(payer_name: "Tricia McMillan")

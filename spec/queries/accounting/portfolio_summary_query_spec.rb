@@ -1,20 +1,20 @@
 require "rails_helper"
 
 RSpec.describe Accounting::PortfolioSummaryQuery do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
 
-  let(:property1) { create(:property, user: user, address: "123 Main St") }
+  let(:property1) { create(:property, entity: user, address: "123 Main St") }
   let(:unit1) { create(:rentable_unit, property: property1, name: "Unit 1") }
   let(:tenancy1) { create(:tenancy, rentable_unit: unit1, commencement_date: Date.new(2025, 1, 1)) }
   let!(:rent_term1) { create(:rent_term, tenancy: tenancy1, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1)) }
 
-  let(:property2) { create(:property, user: user, address: "456 Oak Ave") }
+  let(:property2) { create(:property, entity: user, address: "456 Oak Ave") }
   let(:unit2) { create(:rentable_unit, property: property2, name: "Unit 2") }
   let(:tenancy2) { create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2025, 1, 1)) }
   let!(:rent_term2) { create(:rent_term, tenancy: tenancy2, amount_cents: 150_000, effective_from: Date.new(2025, 1, 1)) }
 
-  let(:party) { create(:party, user: user, display_name: "Tenant Alice") }
+  let(:party) { create(:party, entity: user, display_name: "Tenant Alice") }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -60,7 +60,7 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
     it "totals income, expenses, net income, and net cash movement across every property" do
       build_portfolio_activity
 
-      summary = described_class.call(user: user, year: 2026)
+      summary = described_class.call(entity: user, year: 2026)
 
       expect(summary.income_recognized_cents).to eq(200_000)
       expect(summary.operating_expenses_cents).to eq(40_000)
@@ -75,7 +75,7 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
     it "narrows the totals to one property" do
       build_portfolio_activity
 
-      summary = described_class.call(user: user, property_id: property1.id, year: 2026)
+      summary = described_class.call(entity: user, property_id: property1.id, year: 2026)
 
       expect(summary.property_id).to eq(property1.id)
       expect(summary.income_recognized_cents).to eq(200_000)
@@ -89,7 +89,7 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
     it "matches the property summary for a single property" do
       build_portfolio_activity
 
-      portfolio = described_class.call(user: user, property_id: property2.id, year: 2026)
+      portfolio = described_class.call(entity: user, property_id: property2.id, year: 2026)
       per_property = Accounting::PropertySummaryQuery.call(property: property2, year: 2026)
 
       expect(portfolio.income_recognized_cents).to eq(per_property.income_recognized_cents)
@@ -114,13 +114,13 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
         amount_cents: 22_000
       )
 
-      expect(described_class.call(user: user, year: 2025).total_expenses_cents).to eq(11_000)
-      expect(described_class.call(user: user, year: 2026).total_expenses_cents).to eq(22_000)
+      expect(described_class.call(entity: user, year: 2025).total_expenses_cents).to eq(11_000)
+      expect(described_class.call(entity: user, year: 2026).total_expenses_cents).to eq(22_000)
 
-      custom = described_class.call(user: user, from: "2025-01-01", through: "2026-12-31")
+      custom = described_class.call(entity: user, from: "2025-01-01", through: "2026-12-31")
       expect(custom.total_expenses_cents).to eq(33_000)
 
-      through_only = described_class.call(user: user, through: Date.new(2025, 12, 31))
+      through_only = described_class.call(entity: user, through: Date.new(2025, 12, 31))
       expect(through_only.total_expenses_cents).to eq(11_000)
     end
 
@@ -140,13 +140,13 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
         paid_on: Date.new(2026, 1, 10)
       )
 
-      summary = described_class.call(user: user, year: 2026)
+      summary = described_class.call(entity: user, year: 2026)
       expect(summary.total_expenses_cents).to eq(60_000)
       expect(summary.net_cash_movement_cents).to eq(-60_000)
     end
 
     it "enforces cross-user isolation" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user)
       Expenses::CreateService.call(
         property: other_property,
         expense_kind: "repairs",
@@ -154,11 +154,11 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
         amount_cents: 77_000
       )
 
-      summary = described_class.call(user: user, year: 2026)
+      summary = described_class.call(entity: user, year: 2026)
       expect(summary.total_expenses_cents).to eq(0)
 
       # Another user's property_id yields zeroes rather than their figures.
-      isolated = described_class.call(user: user, property_id: other_property.id, year: 2026)
+      isolated = described_class.call(entity: user, property_id: other_property.id, year: 2026)
       expect(isolated.total_expenses_cents).to eq(0)
     end
 
@@ -166,7 +166,7 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
       build_portfolio_activity
 
       invalid_range = Accounting::DateRange.new(from: Date.new(2026, 12, 31), through: Date.new(2026, 1, 1))
-      summary = described_class.call(user: user, date_range: invalid_range)
+      summary = described_class.call(entity: user, date_range: invalid_range)
 
       expect(summary.income_recognized_cents).to eq(0)
       expect(summary.total_expenses_cents).to eq(0)
@@ -183,7 +183,7 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
       }
 
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
-        described_class.call(user: user, year: 2026)
+        described_class.call(entity: user, year: 2026)
       end
 
       expect(queries.size).to eq(1)

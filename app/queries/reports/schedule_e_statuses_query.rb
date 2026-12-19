@@ -18,8 +18,8 @@ module Reports
       end
     end
 
-    def self.call(user:, tax_year:)
-      new(user: user, tax_year: tax_year).call
+    def self.call(entity:, tax_year:)
+      new(entity: entity, tax_year: tax_year).call
     end
 
     # Calculates Schedule E readiness status for a property
@@ -55,15 +55,15 @@ module Reports
       end
     end
 
-    def initialize(user:, tax_year:)
-      @user = user
+    def initialize(entity:, tax_year:)
+      @entity = entity
       @tax_year = tax_year.to_i
     end
 
     def call
-      return [] unless user
+      return [] unless entity
 
-      properties = user.properties.includes(:tax_profiles).order(:address)
+      properties = entity.properties.includes(:tax_profiles).order(:address)
       statuses = properties.map do |property|
         schedule_e_result = TaxReporting::ScheduleEQuery.call(property: property, tax_year: tax_year)
         self.class.build_status(property: property, schedule_e_result: schedule_e_result)
@@ -77,6 +77,6 @@ module Reports
 
     private
 
-      attr_reader :user, :tax_year
+      attr_reader :entity, :tax_year
   end
 end

@@ -36,7 +36,7 @@ RSpec.describe "SourceDocuments", type: :request do
 
     it "shows informative notice when re-uploading an already processing document" do
       pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      create(:source_document, user: user, attachment_file: pdf_file.read, status: "processing")
+      create(:source_document, entity: user.default_entity, attachment_file: pdf_file.read, status: "processing")
       pdf_file.rewind
 
       post source_documents_path, params: { source_document: { pdf_file: pdf_file } }
@@ -48,7 +48,7 @@ RSpec.describe "SourceDocuments", type: :request do
 
     it "shows informative notice when re-uploading an already processed document" do
       pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      create(:source_document, user: user, attachment_file: pdf_file.read, status: "success")
+      create(:source_document, entity: user.default_entity, attachment_file: pdf_file.read, status: "success")
       pdf_file.rewind
 
       post source_documents_path, params: { source_document: { pdf_file: pdf_file } }
@@ -60,7 +60,7 @@ RSpec.describe "SourceDocuments", type: :request do
 
     it "shows informative alert when re-uploading a failed document, prompting Retry" do
       pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      create(:source_document, user: user, attachment_file: pdf_file.read, status: "failed", error_message: "Format error")
+      create(:source_document, entity: user.default_entity, attachment_file: pdf_file.read, status: "failed", error_message: "Format error")
       pdf_file.rewind
 
       post source_documents_path, params: { source_document: { pdf_file: pdf_file } }
@@ -76,7 +76,7 @@ RSpec.describe "SourceDocuments", type: :request do
       post source_documents_path, params: { source_document: { pdf_file: pdf_file } }
 
       expect(response).to redirect_to(inbox_path(view: "processing"))
-      expect(user.source_documents.last.attachment_content_type).to eq("application/pdf")
+      expect(user.default_entity.source_documents.last.attachment_content_type).to eq("application/pdf")
     end
 
     it "redirects to new on upload failure" do
@@ -94,7 +94,7 @@ RSpec.describe "SourceDocuments", type: :request do
 
   describe "GET /source_documents/:id/download" do
     it "sends document as a safe attachment with application/pdf and nosniff" do
-      doc = create(:source_document, user: user, attachment_file: "test bytes", attachment_filename: "doc.pdf", attachment_content_type: "text/html")
+      doc = create(:source_document, entity: user.default_entity, attachment_file: "test bytes", attachment_filename: "doc.pdf", attachment_content_type: "text/html")
 
       get download_source_document_path(doc)
       expect(response).to have_http_status(:ok)
@@ -105,7 +105,7 @@ RSpec.describe "SourceDocuments", type: :request do
     end
 
     it "redirects with alert if attachment is missing" do
-      doc = create(:source_document, user: user)
+      doc = create(:source_document, entity: user.default_entity)
       doc.update_column(:attachment_file, nil)
 
       get download_source_document_path(doc)
@@ -117,7 +117,7 @@ RSpec.describe "SourceDocuments", type: :request do
 
   describe "DELETE /source_documents/:id" do
     it "deletes document and redirects" do
-      doc = create(:source_document, user: user)
+      doc = create(:source_document, entity: user.default_entity)
 
       delete source_document_path(doc)
       expect(response).to redirect_to(inbox_path(view: "processing"))
@@ -126,8 +126,8 @@ RSpec.describe "SourceDocuments", type: :request do
     end
 
     it "redirects with alert if deletion fails due to confirmed transactions" do
-      doc = create(:source_document, user: user)
-      create(:imported_transaction, :confirmed_receipt, user: user, source_document: doc)
+      doc = create(:source_document, entity: user.default_entity)
+      create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: doc)
 
       delete source_document_path(doc)
       expect(response).to redirect_to(inbox_path(view: "processing"))
@@ -138,7 +138,7 @@ RSpec.describe "SourceDocuments", type: :request do
 
   describe "POST /source_documents/:id/retry" do
     it "retries a failed document and redirects with notice" do
-      doc = create(:source_document, user: user, status: "failed", error_message: "Old error")
+      doc = create(:source_document, entity: user.default_entity, status: "failed", error_message: "Old error")
 
       expect {
         post retry_source_document_path(doc)
@@ -151,7 +151,7 @@ RSpec.describe "SourceDocuments", type: :request do
     end
 
     it "redirects with alert if retry fails" do
-      doc = create(:source_document, user: user, status: "success")
+      doc = create(:source_document, entity: user.default_entity, status: "success")
 
       post retry_source_document_path(doc)
       expect(response).to redirect_to(inbox_path(view: "processing"))

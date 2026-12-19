@@ -23,7 +23,7 @@ module Accounting
     end
 
     def self.call: (
-      user: User,
+      entity: Entity,
       ?date_range: DateRange?,
       ?from: (Date | String)?,
       ?through: (Date | String)?,
@@ -32,7 +32,7 @@ module Accounting
     ) -> PortfolioSummaryResult
 
     def initialize: (
-      user: User,
+      entity: Entity,
       ?date_range: DateRange?,
       ?from: (Date | String)?,
       ?through: (Date | String)?,
@@ -44,7 +44,7 @@ module Accounting
 
     private
 
-    attr_reader user: User
+    attr_reader entity: Entity
     attr_reader date_range: DateRange
     attr_reader property_id: (Integer | String)?
 

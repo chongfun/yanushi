@@ -38,7 +38,7 @@ class PropertyTaxProfilesController < ApplicationController
   private
 
     def set_property
-      @property = authenticated_user.properties.find(params[:property_id])
+      @property = current_entity.properties.find(params[:property_id])
     end
 
     def set_tax_profile

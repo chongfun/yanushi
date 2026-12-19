@@ -44,7 +44,7 @@ class Expense < ApplicationRecord
   validates :paid_on, presence: true
 
   validate :validate_rentable_unit_property_consistency
-  validate :validate_superseded_by_same_user
+  validate :validate_superseded_by_same_entity
   validate :prevent_mutation_after_posting, on: :update
   before_destroy :prevent_destroy_if_posted
 
@@ -128,8 +128,8 @@ class Expense < ApplicationRecord
     reimbursed? && remaining_reimbursable_cents <= 0
   end
 
-  def accounting_user
-    property&.user
+  def accounting_entity
+    property&.entity
   end
 
   private
@@ -143,11 +143,11 @@ class Expense < ApplicationRecord
       end
     end
 
-    def validate_superseded_by_same_user
+    def validate_superseded_by_same_entity
       return unless (superseded = superseded_by)
 
-      if superseded.accounting_user != accounting_user
-        errors.add(:superseded_by, "must belong to the same user")
+      if superseded.accounting_entity != accounting_entity
+        errors.add(:superseded_by, "must belong to the same entity")
       end
     end
 

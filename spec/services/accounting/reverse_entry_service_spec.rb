@@ -1,16 +1,16 @@
 require "rails_helper"
 
 RSpec.describe Accounting::ReverseEntryService do
-  let!(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let!(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let(:dummy_source) { create(:expense, property: property) }
 
   let!(:original_entry) do
     entry = create(:journal_entry,
-      user: user,
+      entity: user,
       source_type: "Expense",
       source_id: dummy_source.id,
       event_type: "expense_posted",
@@ -63,7 +63,7 @@ RSpec.describe Accounting::ReverseEntryService do
 
       # Reversal entry check
       expect(reversal).to be_persisted
-      expect(reversal.user_id).to eq(user.id)
+      expect(reversal.entity_id).to eq(user.id)
       expect(reversal.source_type).to eq("JournalEntry")
       expect(reversal.source_id).to eq(original_entry.id)
       expect(reversal.event_type).to eq("reversal")
@@ -243,7 +243,7 @@ RSpec.describe Accounting::ReverseEntryService do
     end
 
     it "rejects unpersisted journal entry" do
-      unpersisted = build(:journal_entry, user: user)
+      unpersisted = build(:journal_entry, entity: user)
       result = described_class.call(
         journal_entry: unpersisted,
         occurred_on: Date.current
@@ -253,7 +253,7 @@ RSpec.describe Accounting::ReverseEntryService do
     end
 
     it "rejects destroyed journal entry" do
-      entry = create(:journal_entry, user: user, source_type: "Expense", source_id: 999, event_type: "test")
+      entry = create(:journal_entry, entity: user, source_type: "Expense", source_id: 999, event_type: "test")
       entry.delete
       result = described_class.call(
         journal_entry: entry,

@@ -115,9 +115,9 @@ RSpec.describe "Application Shell Navigation", type: :system do
   # without JavaScript; `table_scroll_controller` takes it back off any table
   # that fits, so a reader is not stopped on a table that has nothing hidden.
   describe "keyboard access to horizontally scrolling tables", js: true do
-    let!(:property) { create(:property, user: user, address: "100 Elm Street") }
+    let!(:property) { create(:property, entity: user.default_entity, address: "100 Elm Street") }
     let!(:unit) { create(:rentable_unit, property: property, name: "Unit A With A Long Name") }
-    let!(:party) { create(:party, user: user, display_name: "Alexander Montgomery-Smith") }
+    let!(:party) { create(:party, entity: user.default_entity, display_name: "Alexander Montgomery-Smith") }
     let!(:tenancy) do
       create(:tenancy, :month_to_month, property: property, rentable_unit: unit,
         commencement_date: Date.current - 2.months)
@@ -130,7 +130,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
     end
 
     before do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
       visit new_session_path
       fill_in "email", with: user.email
       fill_in "password", with: "password"

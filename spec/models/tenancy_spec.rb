@@ -103,8 +103,8 @@ RSpec.describe Tenancy, type: :model do
     end
 
     describe "#continuous_tenant_coverage?" do
-      let(:party1) { create(:party, user: unit.property.user) }
-      let(:party2) { create(:party, user: unit.property.user) }
+      let(:party1) { create(:party, entity: unit.property.entity) }
+      let(:party2) { create(:party, entity: unit.property.entity) }
 
       context "with a fixed term tenancy" do
         let(:tenancy) do
@@ -222,7 +222,7 @@ RSpec.describe Tenancy, type: :model do
     end
 
     describe "#financial_history? and current_balance" do
-      let(:party) { create(:party, user: unit.property.user) }
+      let(:party) { create(:party, entity: unit.property.entity) }
       let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.current.beginning_of_month) }
       let!(:tenancy_party) { create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant") }
       let!(:rent_term) do
@@ -270,16 +270,16 @@ RSpec.describe Tenancy, type: :model do
       end
     end
 
-    describe "#accounting_user" do
+    describe "#accounting_entity" do
       let(:tenancy) { create(:tenancy, rentable_unit: unit) }
 
       it "returns the user owning the property" do
-        expect(tenancy.accounting_user).to eq(unit.property.user)
+        expect(tenancy.accounting_entity).to eq(unit.property.entity)
       end
 
       it "returns nil when rentable_unit is absent" do
         orphan = build(:tenancy, rentable_unit: nil)
-        expect(orphan.accounting_user).to be_nil
+        expect(orphan.accounting_entity).to be_nil
       end
     end
 
@@ -334,14 +334,14 @@ RSpec.describe Tenancy, type: :model do
     end
 
     describe "participant projection methods" do
-      let(:user) { unit.property.user }
+      let(:user) { unit.property.entity }
       let(:tenancy) do
         create(:tenancy, rentable_unit: unit, agreement_type: "fixed_term", commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
       end
-      let(:alice) { create(:party, user: user, display_name: "Alice") }
-      let(:bob) { create(:party, user: user, display_name: "Bob") }
-      let(:guarantor_gary) { create(:party, user: user, display_name: "Gary Guarantor") }
-      let(:occupant_olivia) { create(:party, user: user, display_name: "Olivia Occupant") }
+      let(:alice) { create(:party, entity: user, display_name: "Alice") }
+      let(:bob) { create(:party, entity: user, display_name: "Bob") }
+      let(:guarantor_gary) { create(:party, entity: user, display_name: "Gary Guarantor") }
+      let(:occupant_olivia) { create(:party, entity: user, display_name: "Olivia Occupant") }
 
       before do
         # Alice was tenant Jan 1 - Jun 30
@@ -454,7 +454,7 @@ RSpec.describe Tenancy, type: :model do
         it "returns false when a receipt exists" do
           clean_unit = create(:rentable_unit, property: unit.property, name: "Clean Unit 3")
           clean_tenancy = create(:tenancy, rentable_unit: clean_unit, commencement_date: Date.current)
-          create(:receipt, user: user, tenancy: clean_tenancy, payer_party: alice)
+          create(:receipt, entity: user, tenancy: clean_tenancy, payer_party: alice)
           expect(clean_tenancy.deletable?).to be false
         end
 

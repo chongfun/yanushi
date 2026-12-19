@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe Property, type: :model do
   describe "associations" do
-    it { is_expected.to belong_to(:user) }
+    it { is_expected.to belong_to(:entity) }
     it { is_expected.to have_many(:rentable_units).dependent(:destroy) }
     it { is_expected.to have_many(:tenancies).through(:rentable_units) }
     it { is_expected.to have_many(:expenses).dependent(:restrict_with_error) }
@@ -29,25 +29,25 @@ RSpec.describe Property, type: :model do
     it { is_expected.to validate_numericality_of(:square_footage).only_integer.is_greater_than(0).allow_nil }
 
     it "validates address uniqueness scoped to user_id" do
-      user = create(:user)
-      create(:property, user: user, address: "123 Main St")
-      duplicate = build(:property, user: user, address: "123 Main St")
+      user = create(:entity)
+      create(:property, entity: user, address: "123 Main St")
+      duplicate = build(:property, entity: user, address: "123 Main St")
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:address]).to include("has already been taken")
     end
 
     it "allows same address for different users" do
-      user1 = create(:user)
-      user2 = create(:user)
-      create(:property, user: user1, address: "123 Main St")
-      other_user_property = build(:property, user: user2, address: "123 Main St")
+      user1 = create(:entity)
+      user2 = create(:entity)
+      create(:property, entity: user1, address: "123 Main St")
+      other_user_property = build(:property, entity: user2, address: "123 Main St")
       expect(other_user_property).to be_valid
     end
   end
 
   describe "delegation and query methods" do
-    let(:user) { create(:user) }
-    let(:property) { create(:property, user: user) }
+    let(:user) { create(:entity) }
+    let(:property) { create(:property, entity: user) }
     let(:unit) { create(:rentable_unit, property: property) }
     let(:tenancy) { create(:tenancy, rentable_unit: unit) }
 
@@ -59,8 +59,8 @@ RSpec.describe Property, type: :model do
       expect(summary.total_income).to eq(0)
     end
 
-    it "returns the owning user via #accounting_user" do
-      expect(property.accounting_user).to eq(user)
+    it "returns the owning user via #accounting_entity" do
+      expect(property.accounting_entity).to eq(user)
     end
   end
 end

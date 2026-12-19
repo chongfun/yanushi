@@ -14,8 +14,8 @@ module ImportedTransactions
       :filters
     )
 
-    def initialize(user:)
-      @user = user
+    def initialize(entity:)
+      @entity = entity
     end
 
     def call(page: 1, per_page: 20, filters: {})
@@ -24,7 +24,7 @@ module ImportedTransactions
       active_filters = normalize_filters(filters)
 
       5.times do
-        before_revision = user.reload.inbox_revision
+        before_revision = entity.reload.inbox_revision
 
         confirmed_scope = apply_filters(confirmed_transactions_scope, active_filters)
         total_confirmed_count = confirmed_scope.count
@@ -34,12 +34,12 @@ module ImportedTransactions
         transactions = confirmed_scope.order(occurred_on: :desc, created_at: :desc).limit(per_page).offset((current_page - 1) * per_page).to_a
         preload_confirmed_sources(transactions)
 
-        rev_count = user.imported_transactions.reviewable.count
-        proc_count = user.source_documents.processing.count
-        fail_count = user.source_documents.failed.count
-        hist_count = user.imported_transactions.confirmed.count
+        rev_count = entity.imported_transactions.reviewable.count
+        proc_count = entity.source_documents.processing.count
+        fail_count = entity.source_documents.failed.count
+        hist_count = entity.imported_transactions.confirmed.count
 
-        after_revision = user.reload.inbox_revision
+        after_revision = entity.reload.inbox_revision
         next unless before_revision == after_revision
 
         return HistoryResult.new(
@@ -57,8 +57,8 @@ module ImportedTransactions
         )
       end
 
-      User.transaction do
-        user.lock!
+      Entity.transaction do
+        entity.lock!
 
         confirmed_scope = apply_filters(confirmed_transactions_scope, active_filters)
         total_confirmed_count = confirmed_scope.count
@@ -68,11 +68,11 @@ module ImportedTransactions
         transactions = confirmed_scope.order(occurred_on: :desc, created_at: :desc).limit(per_page).offset((current_page - 1) * per_page).to_a
         preload_confirmed_sources(transactions)
 
-        rev_count = user.imported_transactions.reviewable.count
-        proc_count = user.source_documents.processing.count
-        fail_count = user.source_documents.failed.count
-        hist_count = user.imported_transactions.confirmed.count
-        revision = user.inbox_revision
+        rev_count = entity.imported_transactions.reviewable.count
+        proc_count = entity.source_documents.processing.count
+        fail_count = entity.source_documents.failed.count
+        hist_count = entity.imported_transactions.confirmed.count
+        revision = entity.inbox_revision
 
         HistoryResult.new(
           confirmed_transactions: transactions,
@@ -92,7 +92,7 @@ module ImportedTransactions
 
     private
 
-      attr_reader :user
+      attr_reader :entity
 
       def preload_confirmed_sources(transactions)
         receipts = transactions.map(&:confirmed_source).grep(Receipt)
@@ -107,7 +107,7 @@ module ImportedTransactions
       end
 
       def confirmed_transactions_scope
-        user.imported_transactions
+        entity.imported_transactions
             .includes(:matched_party, :source_document, :confirmed_source, matched_tenancy: { rentable_unit: :property })
             .confirmed
       end

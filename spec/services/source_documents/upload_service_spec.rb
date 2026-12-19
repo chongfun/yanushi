@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe SourceDocuments::UploadService do
-  let(:user) { create(:user) }
+  let(:user) { create(:entity) }
 
   describe "#call" do
     it "uploads a valid PDF and queues an IngestSourceDocumentJob" do
@@ -11,11 +11,11 @@ RSpec.describe SourceDocuments::UploadService do
       )
 
       expect {
-        result = described_class.call(user: user, pdf_param: pdf_file)
+        result = described_class.call(entity: user, pdf_param: pdf_file)
         expect(result).to be_success
         doc = result.value!.data[:source_document]
         expect(result.value!.data[:upload_status]).to eq(:queued)
-        expect(doc.user).to eq(user)
+        expect(doc.entity).to eq(user)
         expect(doc.status).to eq("processing")
         expect(doc.document_type).to eq("unknown")
       }.to have_enqueued_job(IngestSourceDocumentJob)
@@ -23,7 +23,7 @@ RSpec.describe SourceDocuments::UploadService do
     end
 
     it "rejects missing file" do
-      result = described_class.call(user: user, pdf_param: nil)
+      result = described_class.call(entity: user, pdf_param: nil)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:missing_file)
     end
@@ -34,7 +34,7 @@ RSpec.describe SourceDocuments::UploadService do
       def file.content_type; "text/plain"; end
       def file.size; 20; end
 
-      result = described_class.call(user: user, pdf_param: file)
+      result = described_class.call(entity: user, pdf_param: file)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_file_type)
     end
@@ -45,7 +45,7 @@ RSpec.describe SourceDocuments::UploadService do
       def file.content_type; "application/pdf"; end
       def file.size; 11.megabytes; end
 
-      result = described_class.call(user: user, pdf_param: file)
+      result = described_class.call(entity: user, pdf_param: file)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:file_too_large)
     end
@@ -54,7 +54,7 @@ RSpec.describe SourceDocuments::UploadService do
       pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
       allow(user.source_documents).to receive(:create!).and_raise(ActiveRecord::RecordInvalid.new(SourceDocument.new))
 
-      result = described_class.call(user: user, pdf_param: pdf_file)
+      result = described_class.call(entity: user, pdf_param: pdf_file)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:validation_error)
     end
@@ -64,7 +64,7 @@ RSpec.describe SourceDocuments::UploadService do
       allow(user.source_documents).to receive(:find_by).and_return(nil)
       allow(user.source_documents).to receive(:create!).and_raise(StandardError, "Unexpected disk failure")
 
-      result = described_class.call(user: user, pdf_param: pdf_file)
+      result = described_class.call(entity: user, pdf_param: pdf_file)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unexpected_error)
     end
@@ -73,13 +73,13 @@ RSpec.describe SourceDocuments::UploadService do
       pdf_file1 = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
       pdf_file2 = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
 
-      res1 = described_class.call(user: user, pdf_param: pdf_file1)
+      res1 = described_class.call(entity: user, pdf_param: pdf_file1)
       expect(res1).to be_success
       doc1 = res1.value!.data[:source_document]
       expect(res1.value!.data[:upload_status]).to eq(:queued)
 
       expect {
-        res2 = described_class.call(user: user, pdf_param: pdf_file2)
+        res2 = described_class.call(entity: user, pdf_param: pdf_file2)
         expect(res2).to be_success
         doc2 = res2.value!.data[:source_document]
         expect(res2.value!.data[:upload_status]).to eq(:already_processing)
@@ -91,20 +91,20 @@ RSpec.describe SourceDocuments::UploadService do
 
     it "distinguishes status for existing processed vs failed vs processing documents" do
       pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      res1 = described_class.call(user: user, pdf_param: pdf_file)
+      res1 = described_class.call(entity: user, pdf_param: pdf_file)
       doc = res1.value!.data[:source_document]
 
       # When existing document is success
       doc.update_columns(status: "success")
       pdf_file2 = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      res2 = described_class.call(user: user, pdf_param: pdf_file2)
+      res2 = described_class.call(entity: user, pdf_param: pdf_file2)
       expect(res2).to be_success
       expect(res2.value!.data[:upload_status]).to eq(:already_processed)
 
       # When existing document is failed
       doc.update_columns(status: "failed", error_message: "Parse error")
       pdf_file3 = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      res3 = described_class.call(user: user, pdf_param: pdf_file3)
+      res3 = described_class.call(entity: user, pdf_param: pdf_file3)
       expect(res3).to be_success
       expect(res3.value!.data[:upload_status]).to eq(:retry_required)
     end
@@ -116,14 +116,14 @@ RSpec.describe SourceDocuments::UploadService do
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-          res1 = described_class.call(user: user, pdf_param: pdf_file)
+          res1 = described_class.call(entity: user, pdf_param: pdf_file)
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-          res2 = described_class.call(user: user, pdf_param: pdf_file)
+          res2 = described_class.call(entity: user, pdf_param: pdf_file)
         end
       end
 
@@ -137,14 +137,14 @@ RSpec.describe SourceDocuments::UploadService do
 
     it "does not queue a new background job when an existing failed document is re-uploaded" do
       pdf_file1 = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      res1 = described_class.call(user: user, pdf_param: pdf_file1)
+      res1 = described_class.call(entity: user, pdf_param: pdf_file1)
       expect(res1).to be_success
       doc = res1.value!.data[:source_document]
       doc.update_columns(status: "failed", error_message: "Simulated parse failure")
 
       pdf_file2 = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
       expect {
-        res2 = described_class.call(user: user, pdf_param: pdf_file2)
+        res2 = described_class.call(entity: user, pdf_param: pdf_file2)
         expect(res2).to be_success
         expect(res2.value!.data[:source_document].id).to eq(doc.id)
         expect(res2.value!.data[:upload_status]).to eq(:retry_required)
@@ -160,7 +160,7 @@ RSpec.describe SourceDocuments::UploadService do
       allow(IngestSourceDocumentJob).to receive(:perform_later).and_raise(StandardError, "Queue connection error")
 
       expect {
-        result = described_class.call(user: user, pdf_param: pdf_file1)
+        result = described_class.call(entity: user, pdf_param: pdf_file1)
         expect(result).to be_failure
         expect(result.failure.code).to eq(:unexpected_error)
       }.to change(SourceDocument, :count).by(1)
@@ -171,14 +171,14 @@ RSpec.describe SourceDocuments::UploadService do
 
       # Concurrent or subsequent upload observes the durable document without disappearing
       allow(IngestSourceDocumentJob).to receive(:perform_later).and_call_original
-      res2 = described_class.call(user: user, pdf_param: pdf_file2)
+      res2 = described_class.call(entity: user, pdf_param: pdf_file2)
       expect(res2).to be_success
       expect(res2.value!.data[:source_document].id).to eq(doc.id)
       expect(res2.value!.data[:upload_status]).to eq(:retry_required)
       expect(SourceDocument.exists?(res2.value!.data[:source_document].id)).to be(true)
 
       # User can retry the durable failed document
-      retry_res = SourceDocuments::RetryService.call(user: user, document: doc)
+      retry_res = SourceDocuments::RetryService.call(entity: user, document: doc)
       expect(retry_res).to be_success
       expect(doc.reload.status).to eq("processing")
     end
@@ -195,7 +195,7 @@ RSpec.describe SourceDocuments::UploadService do
             q1.push(:created)
             raise StandardError, "Queue timeout"
           end
-          res1 = described_class.call(user: user, pdf_param: pdf_file)
+          res1 = described_class.call(entity: user, pdf_param: pdf_file)
         end
       end
 
@@ -203,7 +203,7 @@ RSpec.describe SourceDocuments::UploadService do
         ActiveRecord::Base.connection_pool.with_connection do
           q1.pop
           pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-          res2 = described_class.call(user: user, pdf_param: pdf_file)
+          res2 = described_class.call(entity: user, pdf_param: pdf_file)
         end
       end
 
@@ -224,20 +224,20 @@ RSpec.describe SourceDocuments::UploadService do
       allow(user.source_documents).to receive(:create!).and_raise(
         ActiveRecord::RecordInvalid.new(SourceDocument.new.tap { |d| d.errors.add(:base, "Invalid document structure") })
       )
-      res = described_class.call(user: user, pdf_param: pdf_file)
+      res = described_class.call(entity: user, pdf_param: pdf_file)
       expect(res).to be_failure
       expect(res.failure.code).to eq(:validation_error)
     end
 
     it "returns :already_processing for existing document with status 'processing' or other status" do
       pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      res1 = described_class.call(user: user, pdf_param: pdf_file)
+      res1 = described_class.call(entity: user, pdf_param: pdf_file)
       expect(res1).to be_success
       doc = res1.value!.data[:source_document]
       doc.update_columns(status: "custom_status")
 
       pdf_file2 = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-      res2 = described_class.call(user: user, pdf_param: pdf_file2)
+      res2 = described_class.call(entity: user, pdf_param: pdf_file2)
       expect(res2).to be_success
       expect(res2.value!.data[:upload_status]).to eq(:already_processing)
     end
@@ -247,7 +247,7 @@ RSpec.describe SourceDocuments::UploadService do
       allow(user.source_documents).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique, "other constraint")
       allow(user.source_documents).to receive(:find_by).and_return(nil)
 
-      result = described_class.call(user: user, pdf_param: pdf_file)
+      result = described_class.call(entity: user, pdf_param: pdf_file)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unexpected_error)
     end

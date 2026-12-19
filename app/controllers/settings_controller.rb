@@ -1,4 +1,6 @@
 class SettingsController < ApplicationController
+  allow_read_only_access
+
   def show
     @user = authenticated_user
   end

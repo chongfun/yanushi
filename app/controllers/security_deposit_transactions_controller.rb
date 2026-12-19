@@ -11,7 +11,7 @@ class SecurityDepositTransactionsController < ApplicationController
       return
     end
 
-    @parties = authenticated_user.parties.order(:display_name)
+    @parties = current_entity.parties.order(:display_name)
     @active_charges = load_active_charges
   end
 
@@ -30,7 +30,7 @@ class SecurityDepositTransactionsController < ApplicationController
       replacement = result.value!.data[:replacement]
       redirect_to security_deposit_transaction_path(replacement), notice: "Deposit transaction corrected successfully."
     else
-      @parties = authenticated_user.parties.order(:display_name)
+      @parties = current_entity.parties.order(:display_name)
       @active_charges = load_active_charges
       flash.now[:alert] = result.failure.error
       render :correction, status: :unprocessable_entity
@@ -63,7 +63,7 @@ class SecurityDepositTransactionsController < ApplicationController
 
     def set_transaction
       @transaction = SecurityDepositTransaction.joins(security_deposit: { tenancy: { rentable_unit: :property } })
-                                              .where(properties: { user_id: authenticated_user.id })
+                                              .where(properties: { entity_id: current_entity.id })
                                               .find(params[:id])
     end
 

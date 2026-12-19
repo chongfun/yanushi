@@ -1,12 +1,12 @@
 module Accounting
   class ActiveYearsQuery
-    def self.call(property: nil, user: nil, additional_years: [])
-      new(property: property, user: user).call(additional_years: additional_years)
+    def self.call(property: nil, entity: nil, additional_years: [])
+      new(property: property, entity: entity).call(additional_years: additional_years)
     end
 
-    def initialize(property: nil, user: nil)
+    def initialize(property: nil, entity: nil)
       @property = property
-      @user = user
+      @entity = entity
     end
 
     def call(additional_years: [])
@@ -21,10 +21,10 @@ module Accounting
           .compact
 
         years.merge(db_years)
-      elsif user
+      elsif entity
         db_years = JournalEntry
           .joins(:postings)
-          .where(postings: { property_id: user.properties.select(:id) })
+          .where(postings: { property_id: entity.properties.select(:id) })
           .pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM journal_entries.occurred_on)::integer"))
           .compact
 
@@ -43,6 +43,6 @@ module Accounting
 
     private
 
-      attr_reader :property, :user
+      attr_reader :property, :entity
   end
 end

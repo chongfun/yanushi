@@ -4,11 +4,12 @@ class Session < ApplicationRecord
   ACTIVITY_TOUCH_INTERVAL = 1.hour
 
   belongs_to :user
+  belongs_to :current_entity, class_name: "Entity", optional: true
 
   before_validation :set_default_expiration, on: :create
 
-  def accounting_user
-    user
+  def accounting_entity
+    current_entity || user&.default_entity
   end
 
   def expired?(now = Time.current)
@@ -31,5 +32,6 @@ class Session < ApplicationRecord
       now = Time.current
       self.expires_at ||= (now + ABSOLUTE_TTL).in_time_zone
       self.last_active_at ||= now.in_time_zone
+      self.current_entity ||= user&.default_entity
     end
 end

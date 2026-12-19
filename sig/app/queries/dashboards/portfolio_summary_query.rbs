@@ -27,19 +27,19 @@ module Dashboards
       def expenses: () -> BigDecimal
     end
 
-    @user: User?
+    @entity: Entity?
     @date_range: Accounting::DateRange
     @properties: untyped
     @tenancies: untyped
     @balances: untyped
 
-    def self.call: (user: User?, ?date_range: Accounting::DateRange?, ?properties: untyped, ?tenancies: untyped, ?balances: untyped) -> PortfolioSummary
-    def initialize: (user: User?, ?date_range: Accounting::DateRange?, ?properties: untyped, ?tenancies: untyped, ?balances: untyped) -> void
+    def self.call: (entity: Entity?, ?date_range: Accounting::DateRange?, ?properties: untyped, ?tenancies: untyped, ?balances: untyped) -> PortfolioSummary
+    def initialize: (entity: Entity?, ?date_range: Accounting::DateRange?, ?properties: untyped, ?tenancies: untyped, ?balances: untyped) -> void
     def call: () -> PortfolioSummary
 
     private
 
-    def user: () -> User?
+    def entity: () -> Entity?
     def date_range: () -> Accounting::DateRange
     def properties: () -> untyped
     def tenancies: () -> untyped

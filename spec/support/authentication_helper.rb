@@ -1,6 +1,7 @@
 module AuthenticationHelper
-  def sign_in_as(user)
+  def sign_in_as(user, entity: nil)
     session = user.sessions.create!(
+      current_entity: entity || user.default_entity,
       user_agent: "TestAgent",
       ip_address: "127.0.0.1"
     )
@@ -14,6 +15,10 @@ module AuthenticationHelper
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
+      if entity
+        user.sessions.order(:id).last&.update!(current_entity: entity)
+        visit root_path
+      end
     end
     session
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -21,9 +21,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.string "key", null: false
     t.string "name", null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["user_id", "key"], name: "index_accounts_on_user_id_and_key", unique: true
-    t.index ["user_id"], name: "index_accounts_on_user_id"
+    t.bigint "entity_id", null: false
+    t.index ["entity_id", "key"], name: "index_accounts_on_entity_id_and_key", unique: true
+    t.index ["entity_id"], name: "index_accounts_on_entity_id"
     t.check_constraint "account_type::text = ANY (ARRAY['asset'::character varying::text, 'liability'::character varying::text, 'equity'::character varying::text, 'income'::character varying::text, 'expense'::character varying::text])", name: "check_accounts_account_type"
   end
 
@@ -72,6 +72,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.check_constraint "service_period_end IS NULL OR service_period_start IS NULL OR service_period_end >= service_period_start", name: "charges_service_period_valid"
   end
 
+  create_table "entities", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "entity_type", default: "individual", null: false
+    t.string "timezone", default: "UTC", null: false
+    t.bigint "inbox_revision", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.check_constraint "entity_type::text = ANY (ARRAY['individual'::character varying::text, 'llc'::character varying::text, 'partnership'::character varying::text, 'trust'::character varying::text, 'corporation'::character varying::text, 'other'::character varying::text])", name: "check_entities_entity_type"
+  end
+
   create_table "expenses", force: :cascade do |t|
     t.bigint "amount_cents", null: false
     t.datetime "created_at", null: false
@@ -118,13 +128,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.string "status", default: "pending", null: false
     t.string "transaction_kind", default: "unknown", null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
+    t.bigint "entity_id", null: false
     t.index ["confirmed_source_type", "confirmed_source_id"], name: "idx_imported_txns_confirmed_source", unique: true, where: "(confirmed_source_id IS NOT NULL)"
+    t.index ["entity_id", "source", "payment_method", "external_reference"], name: "idx_imported_txns_entity_src_method_ext_ref", unique: true, where: "((payment_method IS NOT NULL) AND (external_reference IS NOT NULL))"
+    t.index ["entity_id"], name: "index_imported_transactions_on_entity_id"
     t.index ["matched_party_id"], name: "index_imported_transactions_on_matched_party_id"
     t.index ["matched_tenancy_id"], name: "index_imported_transactions_on_matched_tenancy_id"
     t.index ["source_document_id"], name: "index_imported_transactions_on_source_document_id"
-    t.index ["user_id", "source", "payment_method", "external_reference"], name: "idx_imported_txns_user_src_method_ext_ref", unique: true, where: "((payment_method IS NOT NULL) AND (external_reference IS NOT NULL))"
-    t.index ["user_id"], name: "index_imported_transactions_on_user_id"
     t.check_constraint "amount_cents IS NULL OR amount_cents > 0", name: "imported_transactions_amount_cents_check"
     t.check_constraint "status::text = 'confirmed'::text AND confirmed_source_type IS NOT NULL AND confirmed_source_id IS NOT NULL OR status::text <> 'confirmed'::text AND confirmed_source_type IS NULL AND confirmed_source_id IS NULL", name: "imported_transactions_confirmed_source_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'matched'::character varying::text, 'unmatched'::character varying::text, 'ambiguous'::character varying::text, 'confirmed'::character varying::text, 'failed'::character varying::text])", name: "imported_transactions_status_check"
@@ -140,13 +150,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.bigint "reversal_of_id"
     t.bigint "source_id", null: false
     t.string "source_type", null: false
-    t.bigint "user_id", null: false
+    t.bigint "entity_id", null: false
+    t.index ["entity_id", "occurred_on", "id"], name: "index_journal_entries_on_entity_id_and_occurred_on_and_id"
+    t.index ["entity_id", "source_type", "source_id", "event_type"], name: "idx_journal_entries_source_event", unique: true
+    t.index ["entity_id"], name: "index_journal_entries_on_entity_id"
     t.index ["occurred_on"], name: "index_journal_entries_on_occurred_on"
     t.index ["reversal_of_id"], name: "idx_journal_entries_single_reversal", unique: true, where: "(reversal_of_id IS NOT NULL)"
-    t.index ["user_id", "occurred_on", "id"], name: "index_journal_entries_on_user_id_and_occurred_on_and_id"
-    t.index ["user_id", "source_type", "source_id", "event_type"], name: "idx_journal_entries_source_event", unique: true
-    t.index ["user_id"], name: "index_journal_entries_on_user_id"
     t.check_constraint "source_id > 0", name: "check_journal_entries_source_id_positive"
+  end
+
+  create_table "memberships", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "entity_id", null: false
+    t.string "role", default: "owner", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_memberships_on_entity_id"
+    t.index ["user_id", "entity_id"], name: "index_memberships_on_user_id_and_entity_id", unique: true
+    t.index ["user_id"], name: "index_memberships_on_user_id"
+    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying::text, 'manager'::character varying::text, 'accountant_read_only'::character varying::text])", name: "check_memberships_role"
   end
 
   create_table "parties", force: :cascade do |t|
@@ -157,8 +179,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.string "party_type", null: false
     t.string "phone_number"
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["user_id"], name: "index_parties_on_user_id"
+    t.bigint "entity_id", null: false
+    t.index ["entity_id"], name: "index_parties_on_entity_id"
   end
 
   create_table "party_aliases", force: :cascade do |t|
@@ -200,8 +222,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.datetime "created_at", null: false
     t.integer "square_footage"
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["user_id"], name: "index_properties_on_user_id"
+    t.bigint "entity_id", null: false
+    t.index ["entity_id"], name: "index_properties_on_entity_id"
   end
 
   create_table "property_tax_profiles", force: :cascade do |t|
@@ -242,15 +264,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.bigint "superseded_by_id"
     t.bigint "tenancy_id", null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
     t.datetime "voided_at"
+    t.bigint "entity_id", null: false
+    t.index ["entity_id", "payment_method", "external_reference"], name: "index_receipts_on_entity_method_external_ref_active", unique: true, where: "((external_reference IS NOT NULL) AND (voided_at IS NULL))"
+    t.index ["entity_id"], name: "index_receipts_on_entity_id"
     t.index ["payer_party_id"], name: "index_receipts_on_payer_party_id"
     t.index ["received_on"], name: "index_receipts_on_received_on"
     t.index ["superseded_by_id"], name: "index_receipts_on_superseded_by_id"
     t.index ["superseded_by_id"], name: "index_receipts_on_superseded_by_id_unique", unique: true, where: "(superseded_by_id IS NOT NULL)"
     t.index ["tenancy_id"], name: "index_receipts_on_tenancy_id"
-    t.index ["user_id", "payment_method", "external_reference"], name: "index_receipts_on_user_method_external_ref_active", unique: true, where: "((external_reference IS NOT NULL) AND (voided_at IS NULL))"
-    t.index ["user_id"], name: "index_receipts_on_user_id"
     t.index ["voided_at"], name: "index_receipts_on_voided_at"
     t.check_constraint "amount_cents > 0", name: "receipts_amount_cents_positive"
   end
@@ -324,6 +346,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.bigint "user_id", null: false
     t.datetime "expires_at", null: false
     t.datetime "last_active_at", null: false
+    t.bigint "current_entity_id"
+    t.index ["current_entity_id"], name: "index_sessions_on_current_entity_id"
     t.index ["expires_at"], name: "index_sessions_on_expires_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
@@ -338,9 +362,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.text "error_message"
     t.string "status", default: "processing", null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["user_id", "attachment_sha256"], name: "idx_source_documents_user_id_sha256", unique: true
-    t.index ["user_id"], name: "index_source_documents_on_user_id"
+    t.bigint "entity_id", null: false
+    t.index ["entity_id", "attachment_sha256"], name: "idx_source_documents_entity_id_sha256", unique: true
+    t.index ["entity_id"], name: "index_source_documents_on_entity_id"
   end
 
   create_table "tenancies", force: :cascade do |t|
@@ -370,14 +394,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", null: false
-    t.bigint "inbox_revision", default: 0, null: false
     t.string "password_digest", null: false
     t.string "timezone", default: "UTC", null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
-  add_foreign_key "accounts", "users"
+  add_foreign_key "accounts", "entities"
   add_foreign_key "charge_waivers", "charges"
   add_foreign_key "charges", "charges", column: "superseded_by_id"
   add_foreign_key "charges", "expenses", column: "source_expense_id"
@@ -386,13 +409,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
   add_foreign_key "expenses", "expenses", column: "superseded_by_id"
   add_foreign_key "expenses", "properties"
   add_foreign_key "expenses", "rentable_units"
+  add_foreign_key "imported_transactions", "entities"
   add_foreign_key "imported_transactions", "parties", column: "matched_party_id"
   add_foreign_key "imported_transactions", "source_documents"
   add_foreign_key "imported_transactions", "tenancies", column: "matched_tenancy_id"
-  add_foreign_key "imported_transactions", "users"
+  add_foreign_key "journal_entries", "entities"
   add_foreign_key "journal_entries", "journal_entries", column: "reversal_of_id"
-  add_foreign_key "journal_entries", "users"
-  add_foreign_key "parties", "users"
+  add_foreign_key "memberships", "entities"
+  add_foreign_key "memberships", "users"
+  add_foreign_key "parties", "entities"
   add_foreign_key "party_aliases", "parties"
   add_foreign_key "postings", "accounts"
   add_foreign_key "postings", "journal_entries"
@@ -400,14 +425,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
   add_foreign_key "postings", "properties"
   add_foreign_key "postings", "rentable_units"
   add_foreign_key "postings", "tenancies"
-  add_foreign_key "properties", "users"
+  add_foreign_key "properties", "entities"
   add_foreign_key "property_tax_profiles", "properties"
   add_foreign_key "property_tax_review_resolutions", "journal_entries"
   add_foreign_key "property_tax_review_resolutions", "properties"
+  add_foreign_key "receipts", "entities"
   add_foreign_key "receipts", "parties", column: "payer_party_id"
   add_foreign_key "receipts", "receipts", column: "superseded_by_id"
   add_foreign_key "receipts", "tenancies"
-  add_foreign_key "receipts", "users"
   add_foreign_key "rent_terms", "tenancies"
   add_foreign_key "rentable_units", "properties"
   add_foreign_key "security_deposit_transactions", "charges"
@@ -415,8 +440,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
   add_foreign_key "security_deposit_transactions", "security_deposit_transactions", column: "superseded_by_id"
   add_foreign_key "security_deposit_transactions", "security_deposits"
   add_foreign_key "security_deposits", "tenancies"
+  add_foreign_key "sessions", "entities", column: "current_entity_id", on_delete: :nullify
   add_foreign_key "sessions", "users"
-  add_foreign_key "source_documents", "users"
+  add_foreign_key "source_documents", "entities"
   add_foreign_key "tenancies", "rentable_units"
   add_foreign_key "tenancy_parties", "parties"
   add_foreign_key "tenancy_parties", "tenancies"

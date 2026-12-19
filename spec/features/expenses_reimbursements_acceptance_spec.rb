@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Expenses and Reimbursements Acceptance", type: :feature do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit_a) { create(:rentable_unit, property: property, name: "Unit A") }
   let(:unit_b) { create(:rentable_unit, property: property, name: "Unit B") }
   let(:tenancy_a) { create(:tenancy, rentable_unit: unit_a, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31)) }
@@ -54,10 +54,10 @@ RSpec.describe "Expenses and Reimbursements Acceptance", type: :feature do
     end
 
     # Financial breakdown verification:
-    cash_account = user.accounts.find_by!(key: "cash")
-    utilities_account = user.accounts.find_by!(key: "expense_utilities")
-    receivable_account = user.accounts.find_by!(key: "tenant_receivable")
-    reimbursement_income_account = user.accounts.find_by!(key: "reimbursement_income")
+    cash_account = user.default_entity.accounts.find_by!(key: "cash")
+    utilities_account = user.default_entity.accounts.find_by!(key: "expense_utilities")
+    receivable_account = user.default_entity.accounts.find_by!(key: "tenant_receivable")
+    reimbursement_income_account = user.default_entity.accounts.find_by!(key: "reimbursement_income")
 
     # Cash: -30000
     expect(Posting.where(account: cash_account).sum(:amount_cents)).to eq(-30_000)

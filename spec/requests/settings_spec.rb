@@ -67,8 +67,8 @@ RSpec.describe "Settings", type: :request do
   end
 
   describe "request time zone handling" do
-    it "executes authenticated requests inside the user's configured time zone" do
-      user.update!(timezone: "America/Los_Angeles")
+    it "executes authenticated requests inside the current entity's configured time zone" do
+      user.default_entity.update!(timezone: "America/Los_Angeles")
       observed_date = nil
       observed_zone = nil
 

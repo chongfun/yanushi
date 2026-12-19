@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Accounting::ActiveYearsQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2024, 1, 1), termination_date: nil) }
   let!(:rent_term) do

@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Receipts::ReceiptPdfService, type: :service do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user, address: "123 Main St") }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user, address: "123 Main St") }
   let(:unit) { create(:rentable_unit, property: property, name: "Unit 4B") }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:payer_party) { create(:party, user: user, display_name: "Alice Walker") }
+  let(:payer_party) { create(:party, entity: user, display_name: "Alice Walker") }
   let(:receipt) do
     create(:receipt,
-      user: user,
+      entity: user,
       tenancy: tenancy,
       payer_party: payer_party,
       amount_cents: 125_000,

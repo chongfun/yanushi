@@ -3,14 +3,14 @@ require "rails_helper"
 RSpec.describe ApplicationHelper, type: :helper do
   describe "#activity_source_path" do
     let(:user) { create(:user) }
-    let(:tenancy) { create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, user: user))) }
+    let(:tenancy) { create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, entity: user.default_entity))) }
     let(:charge) do
       Charges::CreateService.call(
         tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1)
       ).value!.data[:charge]
     end
 
-    before { Accounting::ChartOfAccounts.ensure_for(user) }
+    before { Accounting::ChartOfAccounts.ensure_for(user.default_entity) }
 
     def row_for(entry)
       Accounting::ActivityProjector.project(entry)

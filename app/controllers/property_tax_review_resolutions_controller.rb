@@ -88,7 +88,7 @@ class PropertyTaxReviewResolutionsController < ApplicationController
   private
 
     def set_property
-      @property = authenticated_user.properties.find(params[:property_id])
+      @property = current_entity.properties.find(params[:property_id])
     end
 
     def parse_return_to_year(default_year:)

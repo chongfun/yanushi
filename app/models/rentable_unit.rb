@@ -22,7 +22,7 @@ class RentableUnit < ApplicationRecord
     tenancies.any? { |t| t.active?(as_of) }
   end
 
-  def accounting_user
-    property&.user
+  def accounting_entity
+    property&.entity
   end
 end

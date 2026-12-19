@@ -324,45 +324,45 @@ class ::Party < ::ApplicationRecord
 
     def updated_at_for_database: () -> ::Time
 
-    def user_id: () -> ::Integer
+    def entity_id: () -> ::Integer
 
-    def user_id=: (::Integer) -> ::Integer
+    def entity_id=: (::Integer) -> ::Integer
 
-    def user_id?: () -> bool
+    def entity_id?: () -> bool
 
-    def user_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+    def entity_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
 
-    def user_id_change: () -> [ ::Integer?, ::Integer? ]
+    def entity_id_change: () -> [ ::Integer?, ::Integer? ]
 
-    def user_id_will_change!: () -> void
+    def entity_id_will_change!: () -> void
 
-    def user_id_was: () -> ::Integer?
+    def entity_id_was: () -> ::Integer?
 
-    def user_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+    def entity_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
 
-    def user_id_previous_change: () -> ::Array[::Integer?]?
+    def entity_id_previous_change: () -> ::Array[::Integer?]?
 
-    def user_id_previously_was: () -> ::Integer?
+    def entity_id_previously_was: () -> ::Integer?
 
-    def user_id_before_last_save: () -> ::Integer?
+    def entity_id_before_last_save: () -> ::Integer?
 
-    def user_id_change_to_be_saved: () -> ::Array[::Integer?]?
+    def entity_id_change_to_be_saved: () -> ::Array[::Integer?]?
 
-    def user_id_in_database: () -> ::Integer?
+    def entity_id_in_database: () -> ::Integer?
 
-    def saved_change_to_user_id: () -> ::Array[::Integer?]?
+    def saved_change_to_entity_id: () -> ::Array[::Integer?]?
 
-    def saved_change_to_user_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+    def saved_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
 
-    def will_save_change_to_user_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+    def will_save_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
 
-    def restore_user_id!: () -> void
+    def restore_entity_id!: () -> void
 
-    def clear_user_id_change: () -> void
+    def clear_entity_id_change: () -> void
 
-    def user_id_before_type_cast: () -> ::Integer
+    def entity_id_before_type_cast: () -> ::Integer
 
-    def user_id_for_database: () -> ::Integer
+    def entity_id_for_database: () -> ::Integer
   end
   include ::Party::GeneratedAttributeMethods
   module ::Party::GeneratedAliasAttributeMethods
@@ -438,12 +438,12 @@ class ::Party < ::ApplicationRecord
   def imported_transaction_ids: () -> ::Array[::Integer]
   def imported_transaction_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
-  def user: () -> ::User
-  def user=: (::User?) -> ::User?
-  def reload_user: () -> ::User?
-  def build_user: (?untyped) -> ::User
-  def create_user: (?untyped) -> ::User
-  def create_user!: (?untyped) -> ::User
+  def entity: () -> ::Entity
+  def entity=: (::Entity?) -> ::Entity?
+  def reload_entity: () -> ::Entity?
+  def build_entity: (?untyped) -> ::Entity
+  def create_entity: (?untyped) -> ::Entity
+  def create_entity!: (?untyped) -> ::Entity
 
   module ::Party::GeneratedAssociationMethods
     def party_aliases_attributes=: (Hash[untyped, untyped] | Array[Hash[untyped, untyped]]) -> void
@@ -529,5 +529,5 @@ class ::ImportedTransaction < ::ApplicationRecord
 end
 class ::ImportedTransaction::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
-class ::User < ::ApplicationRecord
+class ::Entity < ::ApplicationRecord
 end

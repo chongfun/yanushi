@@ -2,9 +2,9 @@ require "rails_helper"
 
 RSpec.describe "Expenses", type: :system do
   let!(:user) { create(:user) }
-  let!(:property) { create(:property, user: user, address: "999 Expense Ave") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "999 Expense Ave") }
   let!(:unit) { create(:rentable_unit, property: property) }
-  let!(:party) { create(:party, user: user, display_name: "Tenant Party") }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "Tenant Party") }
   let!(:tenancy) { create(:tenancy, rentable_unit: unit) }
   let!(:tenancy_party) { create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant") }
 

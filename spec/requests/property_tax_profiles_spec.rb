@@ -3,8 +3,8 @@ require "rails_helper"
 RSpec.describe "PropertyTaxProfiles", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user, asset_type: "multifamily") }
-  let(:other_property) { create(:property, user: other_user) }
+  let(:property) { create(:property, entity: user.default_entity, asset_type: "multifamily") }
+  let(:other_property) { create(:property, entity: other_user.default_entity) }
 
   before do
     post session_path, params: { email: user.email, password: "password" }

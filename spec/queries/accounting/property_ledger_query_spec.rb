@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Accounting::PropertyLedgerQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -166,7 +166,7 @@ RSpec.describe Accounting::PropertyLedgerQuery do
     end
 
     it "isolates multifamily properties" do
-      prop2 = create(:property, user: user)
+      prop2 = create(:property, entity: user)
       unit2 = create(:rentable_unit, property: prop2)
       tenancy2 = create(:tenancy, rentable_unit: unit2, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
       create(:rent_term, tenancy: tenancy2, amount_cents: 150_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
@@ -211,7 +211,7 @@ RSpec.describe Accounting::PropertyLedgerQuery do
 
     it "avoids N+1 Party queries when projecting multiple receipts" do
       5.times do |i|
-        p = create(:party, user: user, display_name: "Tenant #{i}")
+        p = create(:party, entity: user, display_name: "Tenant #{i}")
         Receipts::CreateService.call(
           tenancy: tenancy,
           payer_party: p,

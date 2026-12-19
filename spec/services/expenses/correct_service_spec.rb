@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Expenses::CorrectService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
 
@@ -46,7 +46,7 @@ RSpec.describe Expenses::CorrectService do
   end
 
   it "allows cross-property correction within the same user's portfolio" do
-    prop2 = create(:property, user: user)
+    prop2 = create(:property, entity: user)
     create_res = Expenses::CreateService.call(
       property: property,
       expense_kind: "utilities",
@@ -65,8 +65,8 @@ RSpec.describe Expenses::CorrectService do
   end
 
   it "rejects cross-user property transfer before reversal starts" do
-    other_user = create(:user)
-    other_prop = create(:property, user: other_user)
+    other_user = create(:entity)
+    other_prop = create(:property, entity: other_user)
     create_res = Expenses::CreateService.call(
       property: property,
       expense_kind: "utilities",
@@ -173,7 +173,7 @@ RSpec.describe Expenses::CorrectService do
     expect(charge_res).to be_success
 
     # Transfer to another property fails
-    other_prop = create(:property, user: user)
+    other_prop = create(:property, entity: user)
     res_prop = described_class.call(expense: original, property: other_prop)
     expect(res_prop).to be_failure
     expect(res_prop.failure.code).to eq(:property_mismatch)
@@ -185,7 +185,7 @@ RSpec.describe Expenses::CorrectService do
     expect(res_unit.failure.code).to eq(:unit_mismatch)
 
     # Active deposit application on reimbursement charge blocks expense correction
-    party = create(:party, user: user)
+    party = create(:party, entity: user)
     deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
     SecurityDepositTransactions::ReceiveService.call(
       security_deposit: deposit,
@@ -406,7 +406,7 @@ RSpec.describe Expenses::CorrectService do
       create_res = Expenses::CreateService.call(property: property, expense_kind: "utilities", paid_on: Date.current, amount_cents: 10_000)
       exp = create_res.value!.data[:expense]
 
-      other_prop = create(:property, user: user)
+      other_prop = create(:property, entity: user)
       foreign_unit = create(:rentable_unit, property: other_prop)
 
       # Unit mismatch
@@ -434,13 +434,13 @@ RSpec.describe Expenses::CorrectService do
       expect(described_class.call(expense: exp, amount_cents: -500)).to be_failure
 
       # User mismatch
-      other_user = create(:user)
-      res_user = described_class.call(expense: exp, user: other_user)
+      other_user = create(:entity)
+      res_user = described_class.call(expense: exp, entity: other_user)
       expect(res_user).to be_failure
       expect(res_user.failure.code).to eq(:not_found)
 
       # Property ownership mismatch
-      other_user_prop = create(:property, user: other_user)
+      other_user_prop = create(:property, entity: other_user)
       res_prop = described_class.call(expense: exp, property: other_user_prop)
       expect(res_prop).to be_failure
       expect(res_prop.failure.code).to eq(:ownership_mismatch)
@@ -472,7 +472,7 @@ RSpec.describe Expenses::CorrectService do
     end
 
     it "rejects changing property or unit on an expense with an active reimbursement" do
-      prop2 = create(:property, user: user)
+      prop2 = create(:property, entity: user)
       unit2 = create(:rentable_unit, property: prop2)
       create(:tenancy, rentable_unit: unit2)
 
@@ -519,8 +519,8 @@ RSpec.describe Expenses::CorrectService do
       rep_exp = num_res.value!.data[:replacement]
 
       # Ownership mismatch property
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       bad_prop = described_class.call(expense: rep_exp, property: other_prop)
       expect(bad_prop).to be_failure
       expect(bad_prop.failure.code).to eq(:ownership_mismatch)

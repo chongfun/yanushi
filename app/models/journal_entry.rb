@@ -1,5 +1,5 @@
 class JournalEntry < ApplicationRecord
-  belongs_to :user
+  belongs_to :entity
   belongs_to :source, polymorphic: true, optional: true
   belongs_to :reversal_of, class_name: "JournalEntry", optional: true
   has_one :reversal, class_name: "JournalEntry", foreign_key: :reversal_of_id, dependent: :restrict_with_error
@@ -11,7 +11,7 @@ class JournalEntry < ApplicationRecord
   validates :occurred_on, presence: true
   validates :posted_at, presence: true
   validates :source_id, uniqueness: {
-    scope: %i[user_id source_type event_type],
+    scope: %i[entity_id source_type event_type],
     message: "has already been posted for this event"
   }
   validates :reversal_of_id, presence: true, if: -> { event_type == "reversal" }
@@ -31,8 +31,8 @@ class JournalEntry < ApplicationRecord
     reversal_of_id.present?
   end
 
-  def accounting_user
-    user
+  def accounting_entity
+    entity
   end
 
   private

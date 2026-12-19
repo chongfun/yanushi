@@ -1,6 +1,6 @@
 <% content_for :title, "Inbox - Yanushi" %>
 
-<%= turbo_stream_from [Current.user, :inbox] %>
+<%= turbo_stream_from [Current.entity, :inbox] %>
 
 <%= render "imported_transactions/sync_target", revision: @inbox_revision, review_count: @review_count %>
 

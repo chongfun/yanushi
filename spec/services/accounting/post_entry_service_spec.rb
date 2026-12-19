@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Accounting::PostEntryService do
-  let!(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let!(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
   let(:dummy_source) { create(:expense, property: property) }
@@ -26,7 +26,7 @@ RSpec.describe Accounting::PostEntryService do
     it "persists a balanced journal entry and postings atomically" do
       expect {
         result = described_class.call(
-          user: user,
+          entity: user,
           source: dummy_source,
           event_type: "rent_assessed",
           occurred_on: Date.new(2026, 1, 1),
@@ -37,7 +37,7 @@ RSpec.describe Accounting::PostEntryService do
         expect(result).to be_success
         entry = result.value!.data[:journal_entry]
         expect(entry).to be_persisted
-        expect(entry.user_id).to eq(user.id)
+        expect(entry.entity_id).to eq(user.id)
         expect(entry.source_type).to eq("Expense")
         expect(entry.source_id).to eq(dummy_source.id)
         expect(entry.event_type).to eq("rent_assessed")
@@ -51,7 +51,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "is idempotent on exact retry and returns the existing entry without creating new records" do
       first_result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -63,7 +63,7 @@ RSpec.describe Accounting::PostEntryService do
 
       expect {
         retry_result = described_class.call(
-          user: user,
+          entity: user,
           source: dummy_source,
           event_type: "rent_assessed",
           occurred_on: Date.new(2026, 1, 1),
@@ -78,7 +78,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "fails with :idempotency_conflict when repeating same source identity with changed amount" do
       described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -91,7 +91,7 @@ RSpec.describe Accounting::PostEntryService do
       ]
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -105,7 +105,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "fails with :idempotency_conflict when repeating same source identity with changed date" do
       described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -113,7 +113,7 @@ RSpec.describe Accounting::PostEntryService do
       )
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 2, 1),
@@ -125,12 +125,12 @@ RSpec.describe Accounting::PostEntryService do
     end
 
     it "rejects a source belonging to a different user" do
-      other_user = create(:user)
-      other_property = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_property = create(:property, entity: other_user)
       other_expense = create(:expense, property: other_property)
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: other_expense,
         event_type: "expense_posted",
         occurred_on: Date.current,
@@ -139,18 +139,18 @@ RSpec.describe Accounting::PostEntryService do
 
       expect(result).to be_failure
       expect(result.failure.code).to eq(:ownership_mismatch)
-      expect(result.failure.error).to include("Source does not belong to user")
+      expect(result.failure.error).to include("Source does not belong to entity")
     end
 
     it "rejects a RentTerm belonging to a different user when user is passed explicitly" do
-      other_user = create(:user)
-      other_property = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_property = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit, agreement_type: "month_to_month", commencement_date: Date.new(2026, 1, 1), termination_date: nil)
       other_term = create(:rent_term, tenancy: other_tenancy, amount_cents: 150_000, effective_from: Date.new(2026, 1, 1))
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: other_term,
         event_type: "rent_scheduled",
         occurred_on: Date.current,
@@ -159,15 +159,15 @@ RSpec.describe Accounting::PostEntryService do
 
       expect(result).to be_failure
       expect(result.failure.code).to eq(:ownership_mismatch)
-      expect(result.failure.error).to include("Source does not belong to user")
+      expect(result.failure.error).to include("Source does not belong to entity")
     end
 
-    it "rejects a source that does not implement accounting_user" do
-      dummy_record = create(:user)
-      dummy_record.singleton_class.undef_method(:accounting_user)
+    it "rejects a source that does not implement accounting_entity" do
+      dummy_record = create(:entity)
+      dummy_record.singleton_class.undef_method(:accounting_entity)
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_record,
         event_type: "custom_event",
         occurred_on: Date.current,
@@ -176,15 +176,15 @@ RSpec.describe Accounting::PostEntryService do
 
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_source)
-      expect(result.failure.error).to include("Source must implement accounting_user")
+      expect(result.failure.error).to include("Source must implement accounting_entity")
     end
 
-    it "fails when source accounting_user is nil or unpersisted" do
+    it "fails when source accounting_entity is nil or unpersisted" do
       orphan_expense = create(:expense, property: property)
-      allow(orphan_expense).to receive(:accounting_user).and_return(nil)
+      allow(orphan_expense).to receive(:accounting_entity).and_return(nil)
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: orphan_expense,
         event_type: "expense_posted",
         occurred_on: Date.current,
@@ -193,12 +193,12 @@ RSpec.describe Accounting::PostEntryService do
 
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_source)
-      expect(result.failure.error).to include("Source accounting_user must be a persisted user")
+      expect(result.failure.error).to include("Source accounting_entity must be a persisted entity")
     end
 
     it "fails when event_type is blank" do
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "",
         occurred_on: Date.current,
@@ -210,7 +210,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "fails when occurred_on is nil" do
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: nil,
@@ -222,7 +222,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "fails when occurred_on is an invalid date string" do
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: "not-a-date",
@@ -236,7 +236,7 @@ RSpec.describe Accounting::PostEntryService do
     it "fails when source is destroyed" do
       dummy_source.destroy
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.current,
@@ -248,7 +248,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "accepts a string date for occurred_on" do
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed_string_date",
         occurred_on: "2026-03-01",
@@ -260,7 +260,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "fails with :idempotency_conflict when repeating same source identity with changed description" do
       described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -269,7 +269,7 @@ RSpec.describe Accounting::PostEntryService do
       )
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -283,7 +283,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "fails with :idempotency_conflict when repeating same source identity with different posting count" do
       described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -297,7 +297,7 @@ RSpec.describe Accounting::PostEntryService do
       ]
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed",
         occurred_on: Date.new(2026, 1, 1),
@@ -312,7 +312,7 @@ RSpec.describe Accounting::PostEntryService do
       allow(JournalEntry).to receive(:transaction).and_raise(ActiveRecord::RecordInvalid.new(JournalEntry.new))
 
       result = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed_invalid",
         occurred_on: Date.current,
@@ -325,7 +325,7 @@ RSpec.describe Accounting::PostEntryService do
     it "rolls back everything if one posting fails persistence" do
       unpersisted = build(:expense, property: property)
       result = described_class.call(
-        user: user,
+        entity: user,
         source: unpersisted,
         event_type: "rent_assessed",
         occurred_on: Date.current,
@@ -341,7 +341,7 @@ RSpec.describe Accounting::PostEntryService do
 
       expect {
         result = described_class.call(
-          user: user,
+          entity: user,
           source: dummy_source,
           event_type: "rent_assessed",
           occurred_on: Date.current,
@@ -353,7 +353,7 @@ RSpec.describe Accounting::PostEntryService do
 
     it "accepts date string, Date object, and rejects invalid date or blank event type" do
       res1 = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed_string_date",
         occurred_on: "2026-01-15",
@@ -363,7 +363,7 @@ RSpec.describe Accounting::PostEntryService do
       expect(res1.value!.data[:journal_entry].occurred_on).to eq(Date.new(2026, 1, 15))
 
       res_bad_date = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "rent_assessed_bad_date",
         occurred_on: "not-a-date",
@@ -373,7 +373,7 @@ RSpec.describe Accounting::PostEntryService do
       expect(res_bad_date.failure.code).to eq(:invalid_input)
 
       res_blank_event = described_class.call(
-        user: user,
+        entity: user,
         source: dummy_source,
         event_type: "",
         occurred_on: Date.current,
@@ -387,7 +387,7 @@ RSpec.describe Accounting::PostEntryService do
       it "recovers from RecordNotUnique race when parallel process commits first" do
         # Another process committed the entry in parallel
         parallel_entry = JournalEntry.create!(
-          user: user,
+          entity: user,
           source_type: "Expense",
           source_id: dummy_source.id,
           event_type: "rent_assessed",
@@ -410,7 +410,7 @@ RSpec.describe Accounting::PostEntryService do
         allow(user.journal_entries).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique, "PG::UniqueViolation")
 
         result = described_class.call(
-          user: user,
+          entity: user,
           source: dummy_source,
           event_type: "rent_assessed",
           occurred_on: Date.new(2026, 1, 1),

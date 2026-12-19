@@ -1,8 +1,8 @@
 module Search
   # One search across everything a landlord names out loud: an address, a unit,
-  # a tenancy, a person. Scoped to the signed-in user by construction — every
-  # scope starts from the user's own association or an explicit
-  # `properties.user_id` filter, so a match can never cross accounts.
+  # a tenancy, a person. Scoped to the current entity by construction — every
+  # scope starts from the entity's own association or an explicit
+  # `properties.entity_id` filter, so a match can never cross entities.
   #
   # Cost: each group runs one bounded SELECT (LIMIT `limit`) plus one COUNT,
   # and the count is skipped unless the group actually filled its cap. Rows are
@@ -17,12 +17,12 @@ module Search
 
     Result = Data.define(:query, :groups, :total_count)
 
-    def self.call(user:, query:, limit: GROUP_LIMIT)
-      new(user: user).call(query: query, limit: limit)
+    def self.call(entity:, query:, limit: GROUP_LIMIT)
+      new(entity: entity).call(query: query, limit: limit)
     end
 
-    def initialize(user:)
-      @user = user
+    def initialize(entity:)
+      @entity = entity
     end
 
     def call(query:, limit: GROUP_LIMIT)
@@ -47,7 +47,7 @@ module Search
 
     private
 
-      attr_reader :user
+      attr_reader :entity
 
       def like_pattern(term)
         "%#{ActiveRecord::Base.sanitize_sql_like(term)}%"
@@ -77,7 +77,7 @@ module Search
       end
 
       def properties_scope(pattern)
-        user.properties.where("properties.address ILIKE :q", q: pattern)
+        entity.properties.where("properties.address ILIKE :q", q: pattern)
       end
 
       def rentable_units_scope(pattern)
@@ -100,7 +100,7 @@ module Search
       end
 
       def parties_scope(pattern)
-        user.parties.left_joins(:party_aliases).where(
+        entity.parties.left_joins(:party_aliases).where(
           "parties.display_name ILIKE :q OR " \
           "party_aliases.alias_name ILIKE :q OR " \
           "parties.email_address ILIKE :q OR " \
@@ -110,11 +110,11 @@ module Search
       end
 
       def owned_units
-        RentableUnit.joins(:property).where(properties: { user_id: user.id })
+        RentableUnit.joins(:property).where(properties: { entity_id: entity.id })
       end
 
       def owned_tenancies
-        Tenancy.joins(rentable_unit: :property).where(properties: { user_id: user.id })
+        Tenancy.joins(rentable_unit: :property).where(properties: { entity_id: entity.id })
       end
   end
 end

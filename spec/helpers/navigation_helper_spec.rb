@@ -114,27 +114,33 @@ RSpec.describe NavigationHelper, type: :helper do
 
     after do
       Current.session = nil
+      Current.entity = nil
     end
 
-    it "returns 0 when there is no Current.user" do
+    it "returns 0 when there is no Current.entity" do
       Current.session = nil
+      Current.entity = nil
       expect(helper.inbox_reviewable_count).to eq(0)
     end
 
-    it "returns count of reviewable imported transactions for Current.user" do
-      Current.session = create(:session, user: user)
-      source_doc = create(:source_document, user: user)
-      create(:imported_transaction, :unmatched, user: user, source_document: source_doc)
-      create(:imported_transaction, :matched, user: user, source_document: source_doc)
-      create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_doc)
+    it "returns count of reviewable imported transactions for Current.entity" do
+      session = create(:session, user: user)
+      Current.session = session
+      Current.entity = session.current_entity
+      source_doc = create(:source_document, entity: session.current_entity)
+      create(:imported_transaction, :unmatched, entity: session.current_entity, source_document: source_doc)
+      create(:imported_transaction, :matched, entity: session.current_entity, source_document: source_doc)
+      create(:imported_transaction, :confirmed_receipt, entity: session.current_entity, source_document: source_doc)
 
       expect(helper.inbox_reviewable_count).to eq(2)
     end
 
     it "memoizes the count so multiple calls in one render only query once" do
-      Current.session = create(:session, user: user)
-      source_doc = create(:source_document, user: user)
-      create(:imported_transaction, :unmatched, user: user, source_document: source_doc)
+      session = create(:session, user: user)
+      Current.session = session
+      Current.entity = session.current_entity
+      source_doc = create(:source_document, entity: session.current_entity)
+      create(:imported_transaction, :unmatched, entity: session.current_entity, source_document: source_doc)
 
       queries = []
       callback = lambda { |_name, _start, _finish, _id, payload|

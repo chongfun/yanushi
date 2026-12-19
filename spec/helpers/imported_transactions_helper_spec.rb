@@ -2,18 +2,18 @@ require "rails_helper"
 
 RSpec.describe ImportedTransactionsHelper, type: :helper do
   let(:user) { create(:user) }
-  let(:party) { create(:party, user: user, display_name: "Jane Doe") }
-  let(:source_document) { create(:source_document, user: user) }
+  let(:party) { create(:party, entity: user.default_entity, display_name: "Jane Doe") }
+  let(:source_document) { create(:source_document, entity: user.default_entity) }
 
   it "returns nil if matched_party is nil" do
-    txn = build(:imported_transaction, user: user, matched_party: nil)
+    txn = build(:imported_transaction, entity: user.default_entity, matched_party: nil)
     expect(helper.imported_transaction_alias_proposal(txn)).to be_nil
   end
 
   it "suggests payer alias name if payer_name is candidate" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user.default_entity,
       source_document: source_document,
       matched_party: party,
       payer_name: "Jane D Doe"
@@ -25,7 +25,7 @@ RSpec.describe ImportedTransactionsHelper, type: :helper do
   it "suggests payer username if payer_name is not candidate but payer_username is candidate" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user.default_entity,
       source_document: source_document,
       matched_party: party,
       payer_name: "Jane Doe",
