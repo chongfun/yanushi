@@ -1,7 +1,13 @@
 class SourceDocument < ApplicationRecord
+  MAX_FILE_SIZE: Integer
+
   def prevent_destroy_if_confirmed_transactions_exist: () -> void
   def prevent_immutable_attributes_mutation: () -> void
   def prevent_mutation_if_confirmed_transactions_exist: () -> void
   def compute_attachment_sha256: () -> void
+  def file_must_be_attached: () -> void
+  def file_size_within_limit: () -> void
+  def attached_file_byte_size: () -> Integer?
+  def pending_or_persisted_file_bytes: () -> String?
   def accounting_entity: () -> Entity?
 end

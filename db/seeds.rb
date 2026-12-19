@@ -945,11 +945,13 @@ puts "Creating Inbox source documents and imported transactions..."
 
 # 1. Successful statement with confirmed historical transactions (History tab)
 oct_date_str = "#{prev_year}-10-02"
+oct_csv_bytes = "Date,Description,Amount\n#{oct_date_str},Rent Trillian,2400.00\n#{oct_date_str},Rent Dent,2200.00"
 doc_history = SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "chase_checking_oct_#{prev_year}.csv") do |d|
   d.document_type = "chase_statement"
   d.status = "success"
   d.attachment_content_type = "text/csv"
-  d.attachment_file = "Date,Description,Amount\n#{oct_date_str},Rent Trillian,2400.00\n#{oct_date_str},Rent Dent,2200.00"
+  d.attachment_sha256 = Digest::SHA256.hexdigest(oct_csv_bytes)
+  d.file.attach(io: StringIO.new(oct_csv_bytes), filename: d.attachment_filename, content_type: "text/csv")
 end
 
 # Link confirmed transactions to real receipts created earlier
@@ -994,11 +996,13 @@ if hist_receipt_arthur && !ImportedTransaction.exists?(confirmed_source: hist_re
 end
 
 # 2. Source document with pending reviewable transactions (Needs Review tab)
+zelle_csv_bytes = "Date,Sender,Amount\n#{today - 2.days},Arthur Dent,2200.00\n#{today - 3.days},Check 4021,1500.00"
 doc_review = SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "zelle_transactions_current.csv") do |d|
   d.document_type = "zelle"
   d.status = "success"
   d.attachment_content_type = "text/csv"
-  d.attachment_file = "Date,Sender,Amount\n#{today - 2.days},Arthur Dent,2200.00\n#{today - 3.days},Check 4021,1500.00"
+  d.attachment_sha256 = Digest::SHA256.hexdigest(zelle_csv_bytes)
+  d.file.attach(io: StringIO.new(zelle_csv_bytes), filename: d.attachment_filename, content_type: "text/csv")
 end
 
 # 2a. Matched: Ready to confirm with 1 click
@@ -1074,19 +1078,23 @@ unless ImportedTransaction.exists?(entity: entity, external_reference: "ERR-IMP-
 end
 
 # 3. In-progress statement upload (Processing tab)
+venmo_csv_bytes = "Date,Note,Amount\n#{today},Rent,1950.00"
 SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "venmo_batch_processing.csv") do |d|
   d.document_type = "venmo"
   d.status = "processing"
   d.attachment_content_type = "text/csv"
-  d.attachment_file = "Date,Note,Amount\n#{today},Rent,1950.00"
+  d.attachment_sha256 = Digest::SHA256.hexdigest(venmo_csv_bytes)
+  d.file.attach(io: StringIO.new(venmo_csv_bytes), filename: d.attachment_filename, content_type: "text/csv")
 end
 
 # 4. Failed statement upload (Processing tab & Attention Queue)
+corrupted_pdf_bytes = "%PDF-1.4-corrupt-data-stream-unreadable"
 SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "statement_scan_corrupted.pdf") do |d|
   d.document_type = "unknown"
   d.status = "failed"
   d.attachment_content_type = "application/pdf"
-  d.attachment_file = "%PDF-1.4-corrupt-data-stream-unreadable"
+  d.attachment_sha256 = Digest::SHA256.hexdigest(corrupted_pdf_bytes)
+  d.file.attach(io: StringIO.new(corrupted_pdf_bytes), filename: d.attachment_filename, content_type: "application/pdf")
   d.error_message = "Unrecognized statement header format: missing recognizable transaction columns"
 end
 

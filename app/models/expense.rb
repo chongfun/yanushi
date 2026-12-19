@@ -40,6 +40,7 @@ class Expense < ApplicationRecord
   has_many :journal_entries, as: :source, dependent: :restrict_with_error
   has_many :charges, foreign_key: :source_expense_id, dependent: :restrict_with_error
   has_many :reimbursement_charges, -> { where(charge_kind: "reimbursement") }, class_name: "Charge", foreign_key: :source_expense_id, dependent: :restrict_with_error
+  has_many :document_attachments, as: :attachable, dependent: :destroy
 
   accepts_nested_attributes_for :expense_lines, allow_destroy: true
 

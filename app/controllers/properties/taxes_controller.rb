@@ -11,6 +11,7 @@ module Properties
       @active_years = Accounting::ActiveYearsQuery.call(property: @property, additional_years: [ @year ])
       @pdf_available = ScheduleEGenerator.template_available?(@year)
       @capital_assets = @property.capital_assets.includes(:rentable_unit, :depreciation_entries).order(placed_in_service_on: :desc, id: :desc)
+      @document_attachments = @property.document_attachments.includes(file_attachment: :blob).recent_first.to_a
     end
 
     private

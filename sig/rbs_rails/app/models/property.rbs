@@ -377,6 +377,10 @@ class ::Property < ::ApplicationRecord
   def tax_review_resolutions=: (::PropertyTaxReviewResolution::ActiveRecord_Associations_CollectionProxy | ::Array[::PropertyTaxReviewResolution]) -> (::PropertyTaxReviewResolution::ActiveRecord_Associations_CollectionProxy | ::Array[::PropertyTaxReviewResolution])
   def tax_review_resolution_ids: () -> ::Array[::Integer]
   def tax_review_resolution_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def document_attachments: () -> ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy
+  def document_attachments=: (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment]) -> (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment])
+  def document_attachment_ids: () -> ::Array[::Integer]
+  def document_attachment_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   def entity: () -> ::Entity
   def entity=: (::Entity?) -> ::Entity?
@@ -519,6 +523,10 @@ end
 class ::PropertyTaxReviewResolution < ::ApplicationRecord
 end
 class ::PropertyTaxReviewResolution::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::DocumentAttachment < ::ApplicationRecord
+end
+class ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Entity < ::ApplicationRecord
 end

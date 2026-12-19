@@ -38,6 +38,7 @@ class ExpensesController < ApplicationController
   def show
     @expense_lines = @expense.expense_lines.includes(:property, :rentable_unit).to_a
     @reimbursements = @expense.reimbursement_charges.includes(tenancy: :rentable_unit).order(:created_at)
+    @document_attachments = @expense.document_attachments.includes(file_attachment: :blob).recent_first.to_a
   end
 
   def new

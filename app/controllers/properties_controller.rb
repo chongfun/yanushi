@@ -22,6 +22,7 @@ class PropertiesController < ApplicationController
     @ytd_summary = Accounting::PropertySummaryQuery.call(property: @property, date_range: ytd_range)
     recent_range = Accounting::DateRange.new(through: Date.current)
     @recent_activity = Accounting::PropertyLedgerQuery.call(property: @property, date_range: recent_range, limit: 5)
+    @document_attachments = @property.document_attachments.includes(file_attachment: :blob).recent_first.to_a
   end
 
   def schedule_e
