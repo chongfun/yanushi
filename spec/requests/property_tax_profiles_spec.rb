@@ -183,5 +183,29 @@ RSpec.describe "PropertyTaxProfiles", type: :request do
       expect(profile.reload.tax_year).to eq(2026)
       expect(profile.schedule_e_property_type).to eq("commercial")
     end
+
+    it "persists fair_rental_days, personal_use_days, and qjv and displays mixed-use warning on tax tab" do
+      patch property_tax_profile_path(property, profile), params: {
+        property_tax_profile: {
+          schedule_e_property_type: "vacation_short_term_rental",
+          fair_rental_days: 200,
+          personal_use_days: 30,
+          qjv: "1"
+        }
+      }
+
+      expect(response).to redirect_to(schedule_e_property_path(property, year: 2026))
+      profile.reload
+      expect(profile.fair_rental_days).to eq(200)
+      expect(profile.personal_use_days).to eq(30)
+      expect(profile.qjv).to be(true)
+
+      get property_tax_path(property, year: 2026)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Rental days: 200")
+      expect(response.body).to include("Personal days: 30")
+      expect(response.body).to include("QJV")
+      expect(response.body).to include("Mixed-use notice")
+    end
   end
 end

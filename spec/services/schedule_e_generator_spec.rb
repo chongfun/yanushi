@@ -196,12 +196,11 @@ RSpec.describe ScheduleEGenerator do
         # Line 19 description is populated
         expect(read_field(doc, map[:line_19_description])).to eq("Test other #{year}")
 
-        # 5. Dependent totals & summary lines: Line 18 depreciation is omitted and summary lines (23a-26)
-        # represent portfolio-wide totals on IRS Form 1040 Schedule E, so all summary totals (Lines 20-26)
-        # must remain blank on the single-property draft worksheet PDF.
+        # 5. Per-property totals (Line 20, Line 21, Line 22) are populated; portfolio summary lines (23a-26)
+        # remain blank on the single-property worksheet PDF.
         expect(read_field(doc, map[:depreciation_expense])).to be_nil.or(eq(""))
-        expect(read_field(doc, map[:total_expenses])).to be_nil.or(eq(""))
-        expect(read_field(doc, map[:net_income])).to be_nil.or(eq(""))
+        expect(read_field(doc, map[:total_expenses])).to eq("10600")
+        expect(read_field(doc, map[:net_income])).to eq("1650")
         expect(read_field(doc, map[:net_loss])).to be_nil.or(eq(""))
 
         # 6. Line 23a-23e summary fields semantics (all blank on single-property worksheet)
@@ -375,7 +374,7 @@ RSpec.describe ScheduleEGenerator do
       expect(generator.call).to be_present
     end
 
-    it "handles net loss by leaving dependent fields (Line 21, 22, 24, 25, 26) blank on worksheet" do
+    it "handles net loss by populating Lines 20–22 while leaving portfolio Lines 24–26 blank on worksheet" do
       Expenses::CreateService.call(property: property, expense_kind: "repairs", amount_cents: 150_000, paid_on: Date.new(2025, 6, 1))
       Receipts::CreateService.call(tenancy: tenancy, payer_party: party, received_on: Date.new(2025, 6, 1), amount_cents: 100_000, payment_method: "check")
 
@@ -386,8 +385,9 @@ RSpec.describe ScheduleEGenerator do
 
       expect(read_field(doc, map[:rents_received])).to eq("1000")
       expect(read_field(doc, map[:repairs])).to eq("1500")
-      expect(read_field(doc, map[:net_income])).to be_nil.or(eq(""))
-      expect(read_field(doc, map[:net_loss])).to be_nil.or(eq(""))
+      expect(read_field(doc, map[:total_expenses])).to eq("1500")
+      expect(read_field(doc, map[:net_income])).to eq("-500")
+      expect(read_field(doc, map[:net_loss])).to eq("-500")
       expect(read_field(doc, map[:line_24])).to be_nil.or(eq(""))
       expect(read_field(doc, map[:line_25])).to be_nil.or(eq(""))
       expect(read_field(doc, map[:line_26])).to be_nil.or(eq(""))
@@ -539,6 +539,189 @@ RSpec.describe ScheduleEGenerator do
       expect(read_field(doc, map[:line_19_description])).to eq("See attached statement")
       # Supplemental statement page appended (2 form pages + 1 statement page = 3 total pages)
       expect(doc.pages.count).to eq(3)
+    end
+  end
+
+  describe "multi-property portfolio Schedule E (Columns A–C, Lines 2, 20–26, pagination, Line 19 statement)" do
+    def add_property_with_data(address:, type: "single_family_residence", other_desc: nil, fair_days: nil, personal_days: nil, qjv: false, rent_cents: 0, repairs_cents: 0, mortgage_cents: 0, depreciation_cents: 0, other_cents: 0, other_note: "Misc expense", year: 2025)
+      prop = create(:property, entity: user, address: address)
+      u = create(:rentable_unit, property: prop)
+      t = create(:tenancy, rentable_unit: u, commencement_date: Date.new(year, 1, 1))
+      create(:tenancy_party, tenancy: t, party: party)
+      create(
+        :property_tax_profile,
+        property: prop,
+        tax_year: year,
+        schedule_e_property_type: type,
+        other_description: other_desc,
+        fair_rental_days: fair_days,
+        personal_use_days: personal_days,
+        qjv: qjv
+      )
+
+      if rent_cents.positive?
+        Receipts::CreateService.call(tenancy: t, payer_party: party, received_on: Date.new(year, 5, 1), amount_cents: rent_cents, payment_method: "check")
+      end
+      if repairs_cents.positive?
+        Expenses::CreateService.call(property: prop, expense_kind: "repairs", amount_cents: repairs_cents, paid_on: Date.new(year, 6, 1))
+      end
+      if mortgage_cents.positive?
+        Expenses::CreateService.call(property: prop, expense_kind: "mortgage_interest", amount_cents: mortgage_cents, paid_on: Date.new(year, 6, 2))
+      end
+      if other_cents.positive?
+        Expenses::CreateService.call(property: prop, expense_kind: "other", amount_cents: other_cents, paid_on: Date.new(year, 6, 3), description: other_note)
+      end
+      if depreciation_cents.positive?
+        asset = CapitalAssets::CreateService.call(
+          property: prop,
+          description: "HVAC #{address}",
+          asset_class: "appliance_equipment",
+          placed_in_service_on: Date.new(year, 1, 1),
+          cost_cents: depreciation_cents * 10,
+          land_basis_cents: 0,
+          recovery_years: 5
+        ).value!.data[:capital_asset]
+        DepreciationEntries::CreateService.call(capital_asset: asset, tax_year: year, amount_cents: depreciation_cents)
+      end
+
+      prop
+    end
+
+    it "raises ArgumentError for empty property collection" do
+      empty_entity = create(:entity)
+      expect {
+        described_class.for_portfolio(empty_entity, 2025).call
+      }.to raise_error(ArgumentError, /At least one property/)
+    end
+
+    it "fills Columns A, B, C, Line 2 days & QJV, Lines 20–26, and consolidated Line 19 statement across template years" do
+      [ 2025, 2022, 2018, 2014, 2011 ].each do |year|
+        prop_a = add_property_with_data(
+          address: "101 First Ave",
+          type: "single_family_residence",
+          fair_days: 365,
+          personal_days: 0,
+          qjv: true,
+          rent_cents: 2_400_000,
+          repairs_cents: 200_000,
+          mortgage_cents: 400_000,
+          other_cents: 30_000,
+          other_note: "Annual HOA reserve assessment for building exterior maintenance",
+          year: year
+        )
+        prop_b = add_property_with_data(
+          address: "202 Second Ave",
+          type: "commercial",
+          fair_days: 300,
+          personal_days: 20,
+          qjv: false,
+          rent_cents: 1_000_000,
+          repairs_cents: 800_000,
+          mortgage_cents: 500_000,
+          depreciation_cents: 200_000,
+          other_cents: 10_000,
+          other_note: "Short note",
+          year: year
+        )
+        prop_c = add_property_with_data(
+          address: "303 Third Ave",
+          type: "other",
+          other_desc: "Boat slip",
+          fair_days: 250,
+          personal_days: 0,
+          rent_cents: 600_000,
+          repairs_cents: 100_000,
+          year: year
+        )
+
+        pdf_data = described_class.new([ prop_a, prop_b, prop_c ], year).call
+        doc = HexaPDF::Document.new(io: StringIO.new(pdf_data))
+
+        map_a = TaxReporting::ScheduleEPdfFieldMap.for(year, column: 0)
+        map_b = TaxReporting::ScheduleEPdfFieldMap.for(year, column: 1)
+        map_c = TaxReporting::ScheduleEPdfFieldMap.for(year, column: 2)
+        summary = TaxReporting::ScheduleEPdfFieldMap.summary_for(year)
+
+        expect(read_field(doc, map_a[:property_address])).to eq("101 First Ave")
+        expect(read_field(doc, map_b[:property_address])).to eq("202 Second Ave")
+        expect(read_field(doc, map_c[:property_address])).to eq("303 Third Ave")
+
+        expect(read_field(doc, map_a[:fair_rental_days])).to eq("365")
+        expect(read_field(doc, map_b[:personal_use_days])).to eq("20")
+        expect(doc.acro_form.field_by_name(map_a[:qjv]).field_value).to be_present
+
+        expect(read_field(doc, map_a[:rents_received])).to eq("24000")
+        expect(read_field(doc, map_a[:total_expenses])).to eq("6300")
+        expect(read_field(doc, map_a[:net_income])).to eq("17700")
+        expect(read_field(doc, map_a[:net_loss])).to be_nil.or(eq(""))
+
+        expect(read_field(doc, map_b[:rents_received])).to eq("10000")
+        expect(read_field(doc, map_b[:depreciation_expense])).to eq("2000")
+        expect(read_field(doc, map_b[:total_expenses])).to eq("15100")
+        expect(read_field(doc, map_b[:net_income])).to eq("-5100")
+        expect(read_field(doc, map_b[:net_loss])).to eq("-5100")
+
+        expect(read_field(doc, map_c[:other_type_description])).to include("C: Boat slip")
+        expect(read_field(doc, map_c[:net_income])).to eq("5000")
+
+        # Portfolio summary totals (Page 1):
+        # Line 23a rents = 24000 + 10000 + 6000 = 40000
+        # Line 23c mortgage = 4000 + 5000 = 9000
+        # Line 23d depreciation = 2000
+        # Line 23e total expenses = 6300 + 15100 + 1000 = 22400
+        # Line 24 positive net incomes = 17700 + 5000 = 22700
+        # Line 25 losses = -5100
+        # Line 26 combined net = 17600
+        expect(read_field(doc, summary[:line_23a])).to eq("40000")
+        expect(read_field(doc, summary[:line_23c])).to eq("9000")
+        expect(read_field(doc, summary[:line_23d])).to eq("2000")
+        expect(read_field(doc, summary[:line_23e])).to eq("22400")
+        expect(read_field(doc, summary[:line_24])).to eq("22700")
+        expect(read_field(doc, summary[:line_25])).to eq("-5100")
+        expect(read_field(doc, summary[:line_26])).to eq("17600")
+        expect(read_field(doc, summary[:line_19_description])).to eq("See attached statement")
+
+        expect(doc.pages.count).to eq(3)
+
+        ActiveRecord::Base.connection.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        ActiveRecord::Base.connection.execute(
+          "TRUNCATE TABLE postings, journal_entries, depreciation_entries, capital_assets, charge_waivers, charges, expenses, receipts, " \
+          "property_tax_review_resolutions, property_tax_profiles, tenancy_parties, tenancies, rentable_units, properties RESTART IDENTITY CASCADE"
+        )
+        ActiveRecord::Base.connection.execute("SET CONSTRAINTS ALL DEFERRED")
+      end
+    end
+
+    it "paginates 4+ properties onto a continuation Schedule E page while aggregating Lines 23–26 on page 1" do
+      props = (1..4).map do |idx|
+        add_property_with_data(
+          address: "#{idx}00 Portfolio Way",
+          type: (idx == 4 ? "other" : "single_family_residence"),
+          other_desc: (idx == 4 ? "Parking lot" : nil),
+          fair_days: 365,
+          rent_cents: idx * 500_000,
+          repairs_cents: 100_000,
+          year: 2025
+        )
+      end
+
+      pdf_data = described_class.new(props, 2025).call
+      doc = HexaPDF::Document.new(io: StringIO.new(pdf_data))
+
+      # Page 1 (Cols A-C) + Continuation Page 2 (Col A for 4th property) + IRS template Page 2 = 3 pages
+      expect(doc.pages.count).to eq(3)
+
+      summary = TaxReporting::ScheduleEPdfFieldMap.summary_for(2025)
+      # Rents: 5k + 10k + 15k + 20k = 50k; Expenses: 4 * 1k = 4k; Net = 46k
+      expect(read_field(doc, summary[:line_23a])).to eq("50000")
+      expect(read_field(doc, summary[:line_23e])).to eq("4000")
+      expect(read_field(doc, summary[:line_24])).to eq("46000")
+      expect(read_field(doc, summary[:line_26])).to eq("46000")
+
+      cont_addr = read_field(doc, "continuation_1.Page1[0].Table_Line1a[0].RowA[0].f1_3[0]")
+      expect(cont_addr).to eq("400 Portfolio Way")
+      cont_line26 = read_field(doc, "continuation_1.Page1[0].f1_84[0]")
+      expect(cont_line26).to be_nil.or(eq(""))
     end
   end
 end

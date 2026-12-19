@@ -49,14 +49,20 @@ class PropertyTaxProfilesController < ApplicationController
       params.require(:property_tax_profile).permit(
         :tax_year,
         :schedule_e_property_type,
-        :other_description
+        :other_description,
+        :fair_rental_days,
+        :personal_use_days,
+        :qjv
       )
     end
 
     def update_tax_profile_params
       params.require(:property_tax_profile).permit(
         :schedule_e_property_type,
-        :other_description
+        :other_description,
+        :fair_rental_days,
+        :personal_use_days,
+        :qjv
       )
     end
 end
