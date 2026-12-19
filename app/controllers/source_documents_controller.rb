@@ -36,15 +36,19 @@ class SourceDocumentsController < ApplicationController
   end
 
   def download
-    if @source_document.attachment_file.present?
+    if @source_document.file.attached?
+      bytes = @source_document.file.download
       response.headers["X-Content-Type-Options"] = "nosniff"
-      send_data @source_document.attachment_file,
+      response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+      send_data bytes,
                 type: "application/pdf",
                 disposition: "attachment",
                 filename: @source_document.attachment_filename
     else
       redirect_to inbox_path(view: "processing"), alert: "Document attachment data is missing.", status: :see_other
     end
+  rescue ActiveStorage::FileNotFoundError
+    redirect_to inbox_path(view: "processing"), alert: "Document attachment data is missing.", status: :see_other
   end
 
   def destroy

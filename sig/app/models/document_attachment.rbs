@@ -1,0 +1,20 @@
+class DocumentAttachment < ApplicationRecord
+  ATTACHABLE_TYPES: Array[String]
+  CATEGORIES: Array[String]
+  CATEGORIES_BY_ATTACHABLE: Hash[String, Array[String]]
+  CATEGORY_LABELS: Hash[String, String]
+  ALLOWED_CONTENT_TYPES: Array[String]
+  MAX_FILE_SIZE: Integer
+
+  def self.categories_for: (untyped attachable) -> Array[String]
+
+  def category_label: () -> String
+  def locked_by_accounting_period?: () -> bool
+
+  private
+
+  def file_must_be_attached: () -> void
+  def attachable_belongs_to_same_entity: () -> void
+  def category_allowed_for_attachable_type: () -> void
+  def prevent_destroy_if_locked_by_period: () -> void
+end

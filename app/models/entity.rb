@@ -23,6 +23,7 @@ class Entity < ApplicationRecord
   has_many :parties, dependent: :destroy
   has_many :imported_transactions, dependent: :destroy
   has_many :source_documents, dependent: :destroy
+  has_many :document_attachments, dependent: :destroy
   has_many :accounts, dependent: :restrict_with_error
   has_many :journal_entries, dependent: :restrict_with_error
   has_many :postings, dependent: :restrict_with_error

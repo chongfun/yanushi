@@ -74,4 +74,11 @@
           property: @property,
           recent_activity: @recent_activity %>
   </div>
+
+  <%= render "shared/document_attachments",
+        attachable: @property,
+        document_attachments: @document_attachments,
+        upload_url: property_document_attachments_path(@property),
+        return_to: "overview",
+        subtitle: "Attach insurance policies, property tax bills, or Form 1098 statements (PDF, JPEG, PNG, WebP up to 10 MB)." %>
 </div>

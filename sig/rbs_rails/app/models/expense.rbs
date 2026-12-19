@@ -705,6 +705,10 @@ class ::Expense < ::ApplicationRecord
   def reimbursement_charges=: (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge]) -> (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge])
   def reimbursement_charge_ids: () -> ::Array[::Integer]
   def reimbursement_charge_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def document_attachments: () -> ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy
+  def document_attachments=: (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment]) -> (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment])
+  def document_attachment_ids: () -> ::Array[::Integer]
+  def document_attachment_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   def superseded_expense: () -> ::Expense?
   def superseded_expense=: (::Expense?) -> ::Expense?
@@ -915,6 +919,10 @@ end
 class ::Charge < ::ApplicationRecord
 end
 class ::Charge::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::DocumentAttachment < ::ApplicationRecord
+end
+class ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Expense < ::ApplicationRecord
 end

@@ -401,6 +401,10 @@ class ::Tenancy < ::ApplicationRecord
   def imported_transactions=: (::ImportedTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::ImportedTransaction]) -> (::ImportedTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::ImportedTransaction])
   def imported_transaction_ids: () -> ::Array[::Integer]
   def imported_transaction_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def document_attachments: () -> ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy
+  def document_attachments=: (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment]) -> (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment])
+  def document_attachment_ids: () -> ::Array[::Integer]
+  def document_attachment_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   def property: () -> ::Property?
   def property=: (::Property?) -> ::Property?
@@ -524,6 +528,10 @@ end
 class ::ImportedTransaction < ::ApplicationRecord
 end
 class ::ImportedTransaction::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::DocumentAttachment < ::ApplicationRecord
+end
+class ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Property < ::ApplicationRecord
 end

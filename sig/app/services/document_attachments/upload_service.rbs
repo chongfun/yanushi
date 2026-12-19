@@ -1,0 +1,46 @@
+module DocumentAttachments
+  class UploadService
+    @entity: Entity
+    @attachable: untyped
+    @file: untyped
+    @category: String?
+    @description: String?
+    @tax_year: untyped
+
+    def self.call: (
+      entity: Entity,
+      attachable: untyped,
+      file: untyped,
+      ?category: String?,
+      ?description: String?,
+      ?tax_year: untyped
+    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (
+      entity: Entity,
+      attachable: untyped,
+      file: untyped,
+      ?category: String?,
+      ?description: String?,
+      ?tax_year: untyped
+    ) -> void
+
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader entity: Entity
+    attr_reader attachable: untyped
+    attr_reader file: untyped
+    attr_reader category: String?
+    attr_reader description: String?
+    attr_reader tax_year: untyped
+
+    def valid_attachable_owner?: () -> bool
+    def default_category_for: (untyped record) -> String
+    def parsed_tax_year: () -> Integer?
+    def read_file_bytes: () -> String
+    def sanitize_filename: () -> String
+    def detect_content_type: (String bytes) -> String?
+  end
+end

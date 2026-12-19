@@ -28,12 +28,16 @@ module SourceDocuments
       begin
         source_document = entity.source_documents.transaction do
           doc = entity.source_documents.create!(
-            attachment_file: file_bytes,
             attachment_filename: pdf_param.original_filename,
             attachment_content_type: "application/pdf",
             attachment_sha256: sha256,
             status: "processing",
-            document_type: "unknown"
+            document_type: "unknown",
+            file: {
+              io: StringIO.new(file_bytes),
+              filename: pdf_param.original_filename,
+              content_type: "application/pdf"
+            }
           )
           entity.increment_inbox_revision!
           doc
