@@ -29,16 +29,16 @@ module Accounting
 
     SYSTEM_KEYS = SYSTEM_ACCOUNTS.map { |defn| defn[:key] }.freeze
 
-    def self.ensure_for(user)
-      new(user).ensure_accounts
+    def self.ensure_for(entity)
+      new(entity).ensure_accounts
     end
 
-    def initialize(user)
-      @user = user
+    def initialize(entity)
+      @entity = entity
     end
 
     def ensure_accounts
-      existing_accounts = user.accounts.reload.index_by(&:key)
+      existing_accounts = entity.accounts.reload.index_by(&:key)
 
       Account.transaction do
         SYSTEM_ACCOUNTS.each do |defn|
@@ -50,10 +50,10 @@ module Accounting
           if existing
             if existing.account_type != account_type
               raise AccountTypeMismatchError,
-                    "Account '#{key}' for user #{user.id} has type '#{existing.account_type}', expected '#{account_type}'"
+                    "Account '#{key}' for entity #{entity.id} has type '#{existing.account_type}', expected '#{account_type}'"
             end
           else
-            created = user.accounts.create!(
+            created = entity.accounts.create!(
               key: key,
               name: name,
               account_type: account_type,
@@ -64,11 +64,11 @@ module Accounting
         end
       end
 
-      user.accounts.where(key: SYSTEM_KEYS)
+      entity.accounts.where(key: SYSTEM_KEYS)
     end
 
     private
 
-      attr_reader :user
+      attr_reader :entity
   end
 end

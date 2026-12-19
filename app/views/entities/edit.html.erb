@@ -1,0 +1,11 @@
+<% content_for :title, "Edit Entity" %>
+
+<div class="max-w-xl">
+  <%= render "shared/page_header",
+        title: "Edit Entity",
+        meta: "Update entity details and workspace time zone." %>
+
+  <div class="yn-surface p-6">
+    <%= render "form", entity: @entity, submit_label: "Save entity" %>
+  </div>
+</div>

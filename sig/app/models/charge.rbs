@@ -9,7 +9,7 @@ class Charge < ApplicationRecord
   def active?: () -> bool
   def superseded?: () -> bool
   def lifecycle_status: () -> Symbol
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
   def deposit_applied_cents: () -> Integer
   def waived_cents: () -> Integer
   def remaining_credit_cents: () -> Integer

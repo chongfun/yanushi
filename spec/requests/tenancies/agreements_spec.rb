@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Tenancies::Agreements", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let!(:tenancy) do
     create(:tenancy,
@@ -13,7 +13,7 @@ RSpec.describe "Tenancies::Agreements", type: :request do
       late_period_days: 5
     )
   end
-  let!(:party) { create(:party, user: user, display_name: "Alice Walker") }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "Alice Walker") }
   let!(:tenancy_party) do
     create(:tenancy_party,
       tenancy: tenancy,
@@ -34,7 +34,7 @@ RSpec.describe "Tenancies::Agreements", type: :request do
 
   before do
     sign_in_as(user)
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
   end
 
   describe "GET /tenancies/:tenancy_id/agreement" do
@@ -80,7 +80,7 @@ RSpec.describe "Tenancies::Agreements", type: :request do
 
     it "rejects accessing another user's tenancy agreement" do
       other_user = create(:user)
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user.default_entity)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
 

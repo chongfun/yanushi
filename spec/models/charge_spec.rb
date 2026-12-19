@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Charge, type: :model do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(:tenancy,
@@ -229,7 +229,7 @@ RSpec.describe Charge, type: :model do
       end
 
       it "rejects source_expense belonging to a different property" do
-        other_property = create(:property, user: user)
+        other_property = create(:property, entity: user)
         other_expense = create(:expense, property: other_property)
         charge = build(:charge,
           charge_kind: "reimbursement",
@@ -241,8 +241,8 @@ RSpec.describe Charge, type: :model do
       end
 
       it "rejects source_expense belonging to a different user" do
-        other_user = create(:user)
-        other_property = create(:property, user: other_user)
+        other_user = create(:entity)
+        other_property = create(:property, entity: other_user)
         other_expense = create(:expense, property: other_property)
         charge = build(:charge,
           charge_kind: "reimbursement",
@@ -391,15 +391,15 @@ RSpec.describe Charge, type: :model do
     end
   end
 
-  describe "#accounting_user" do
+  describe "#accounting_entity" do
     it "returns the user owning the tenancy property" do
       charge = build(:charge, tenancy: tenancy)
-      expect(charge.accounting_user).to eq(user)
+      expect(charge.accounting_entity).to eq(user)
     end
 
     it "returns nil if tenancy is absent" do
       charge = build(:charge, tenancy: nil)
-      expect(charge.accounting_user).to be_nil
+      expect(charge.accounting_entity).to be_nil
     end
   end
 

@@ -4,7 +4,8 @@ module Authentication
   included do
     # @type self: singleton(ActionController::Base)
     before_action :require_authentication
-    helper_method :authenticated?
+    before_action :resolve_current_entity
+    helper_method :authenticated?, :current_entity, :current_membership
   end
 
   class_methods do
@@ -12,6 +13,7 @@ module Authentication
     def allow_unauthenticated_access(**options)
       # @type self: singleton(ActionController::Base)
       skip_before_action :require_authentication, **options
+      skip_before_action :resolve_current_entity, **options
     end
   end
 
@@ -26,6 +28,25 @@ module Authentication
 
     def resume_session
       Current.session ||= find_session_by_cookie
+    end
+
+    def resolve_current_entity
+      session = Current.session
+      return unless session
+
+      scoped_entity_id = request.path_parameters[:entity_id]
+      membership = if scoped_entity_id.present?
+        session.user.memberships.includes(:entity).find_by!(entity_id: scoped_entity_id).tap do |resolved|
+          if request.get? && !prefetch_request? && session.current_entity_id != resolved.entity_id
+            session.update_column(:current_entity_id, resolved.entity_id)
+          end
+        end
+      else
+        session.resolve_default_membership!
+      end
+
+      Current.membership = membership
+      Current.entity = membership&.entity
     end
 
     def find_session_by_cookie
@@ -51,12 +72,16 @@ module Authentication
     end
 
     def after_authentication_url
-      session.delete(:return_to_after_authenticating) || root_url
+      session.delete(:return_to_after_authenticating) || (
+        (entity_id = Current.session&.current_entity_id) ? dashboard_url(entity_id: entity_id) : root_url
+      )
     end
 
     def start_new_session_for(user)
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
+        Current.entity = session.current_entity
+        Current.membership = user.memberships.find_by(entity_id: session.current_entity_id) if session.current_entity_id
         cookies.signed[:session_id] = {
           value: session.id,
           expires: session.expires_at,
@@ -68,6 +93,15 @@ module Authentication
 
     def terminate_session
       Current.session&.destroy
+      Current.session = nil
+      Current.entity = nil
+      Current.membership = nil
       cookies.delete(:session_id)
+    end
+
+    def prefetch_request?
+      [ request.headers["Sec-Purpose"], request.headers["X-Sec-Purpose"] ].any? do |value|
+        value.to_s.include?("prefetch")
+      end
     end
 end

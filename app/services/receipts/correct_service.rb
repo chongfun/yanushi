@@ -64,17 +64,17 @@ module Receipts
       target_tenancy = tenancy || receipt.tenancy
       target_payer = payer_party || receipt.payer_party
 
-      owner = receipt.user
-      unless target_tenancy&.accounting_user == owner
+      owner = receipt.entity
+      unless target_tenancy&.accounting_entity == owner
         return ServiceResult.failure(
-          error: "Cannot move receipt to another user's tenancy",
+          error: "Cannot move receipt to another entity's tenancy",
           code: :ownership_mismatch
         )
       end
 
-      unless target_payer&.user == owner
+      unless target_payer&.entity == owner
         return ServiceResult.failure(
-          error: "Cannot assign payer belonging to another user",
+          error: "Cannot assign payer belonging to another entity",
           code: :ownership_mismatch
         )
       end

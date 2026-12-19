@@ -1,9 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "Double-Entry Accounting Operational Invariants", type: :model do
-  let(:user) { create(:user) }
-  let(:property_a) { create(:property, user: user, address: "Property A") }
-  let(:property_b) { create(:property, user: user, address: "Property B") }
+  let(:user) { create(:entity) }
+  let(:property_a) { create(:property, entity: user, address: "Property A") }
+  let(:property_b) { create(:property, entity: user, address: "Property B") }
   let(:unit_a1) { create(:rentable_unit, property: property_a, name: "Unit A1") }
   let(:unit_a2) { create(:rentable_unit, property: property_a, name: "Unit A2") }
   let(:unit_b1) { create(:rentable_unit, property: property_b, name: "Unit B1") }
@@ -16,9 +16,9 @@ RSpec.describe "Double-Entry Accounting Operational Invariants", type: :model do
   let!(:rent_term_a2) { create(:rent_term, tenancy: tenancy_a2, amount_cents: 150_000, effective_from: Date.new(2026, 1, 1), effective_until: nil) }
   let!(:rent_term_b1) { create(:rent_term, tenancy: tenancy_b1, amount_cents: 300_000, effective_from: Date.new(2026, 1, 1), effective_until: nil) }
 
-  let(:party_a1) { create(:party, user: user) }
-  let(:party_a2) { create(:party, user: user) }
-  let(:party_b1) { create(:party, user: user) }
+  let(:party_a1) { create(:party, entity: user) }
+  let(:party_a2) { create(:party, entity: user) }
+  let(:party_b1) { create(:party, entity: user) }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)

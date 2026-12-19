@@ -32,8 +32,8 @@ class TenancyParty < ApplicationRecord
     starts_on <= target_date && (ends_on.nil? || ends_on >= target_date)
   end
 
-  def accounting_user
-    tenancy&.property&.user
+  def accounting_entity
+    tenancy&.property&.entity
   end
 
   private
@@ -49,10 +49,10 @@ class TenancyParty < ApplicationRecord
     end
 
     def party_belongs_to_tenancy_owner
-      return unless tenancy&.rentable_unit&.property&.user_id && party&.user_id
+      return unless tenancy&.rentable_unit&.property&.entity_id && party&.entity_id
 
-      if party.user_id != tenancy.rentable_unit.property.user_id
-        errors.add(:party, "must belong to the same user as the tenancy")
+      if party.entity_id != tenancy.rentable_unit.property.entity_id
+        errors.add(:party, "must belong to the same entity as the tenancy")
       end
     end
 

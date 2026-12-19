@@ -1,5 +1,5 @@
 class SettingsController < ApplicationController
-  @user: User
+  @entity: Entity
 
   def show: () -> void
   def update: () -> void

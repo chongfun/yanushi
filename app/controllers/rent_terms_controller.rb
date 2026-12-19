@@ -45,7 +45,7 @@ class RentTermsController < ApplicationController
   private
 
     def set_tenancy
-      @tenancy = authenticated_user.tenancies.find(params.expect(:tenancy_id))
+      @tenancy = current_entity.tenancies.find(params.expect(:tenancy_id))
     end
 
     def rent_term_params

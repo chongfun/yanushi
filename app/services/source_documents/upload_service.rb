@@ -2,12 +2,12 @@ module SourceDocuments
   class UploadService
     MAX_FILE_SIZE = 10.megabytes
 
-    def self.call(user:, pdf_param:)
-      new(user: user, pdf_param: pdf_param).call
+    def self.call(entity:, pdf_param:)
+      new(entity: entity, pdf_param: pdf_param).call
     end
 
-    def initialize(user:, pdf_param:)
-      @user = user
+    def initialize(entity:, pdf_param:)
+      @entity = entity
       @pdf_param = pdf_param
     end
 
@@ -20,14 +20,14 @@ module SourceDocuments
       pdf_param.rewind if pdf_param.respond_to?(:rewind)
       sha256 = Digest::SHA256.hexdigest(file_bytes)
 
-      existing = user.source_documents.find_by(attachment_sha256: sha256)
+      existing = entity.source_documents.find_by(attachment_sha256: sha256)
       if existing
         return existing_result(existing)
       end
 
       begin
-        source_document = user.source_documents.transaction do
-          doc = user.source_documents.create!(
+        source_document = entity.source_documents.transaction do
+          doc = entity.source_documents.create!(
             attachment_file: file_bytes,
             attachment_filename: pdf_param.original_filename,
             attachment_content_type: "application/pdf",
@@ -35,12 +35,12 @@ module SourceDocuments
             status: "processing",
             document_type: "unknown"
           )
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
           doc
         end
       rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
         if e.is_a?(ActiveRecord::RecordNotUnique) || (e.is_a?(ActiveRecord::RecordInvalid) && e.record.errors[:attachment_sha256].any?)
-          existing = user.source_documents.find_by(attachment_sha256: sha256)
+          existing = entity.source_documents.find_by(attachment_sha256: sha256)
           return existing_result(existing) if existing
         end
         if e.is_a?(ActiveRecord::RecordInvalid)
@@ -50,7 +50,7 @@ module SourceDocuments
         end
       end
 
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: source_document)
+      ImportedTransactions::InboxBroadcastService.call(entity: entity, document: source_document)
 
       begin
         IngestSourceDocumentJob.perform_later(source_document.id)
@@ -60,9 +60,9 @@ module SourceDocuments
             status: "failed",
             error_message: "Failed to queue ingestion job: #{e.message}"
           )
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
         end
-        ImportedTransactions::InboxBroadcastService.call(user: user, document: source_document)
+        ImportedTransactions::InboxBroadcastService.call(entity: entity, document: source_document)
         raise e
       end
 
@@ -74,7 +74,7 @@ module SourceDocuments
 
     private
 
-      attr_reader :user, :pdf_param
+      attr_reader :entity, :pdf_param
 
       def existing_result(existing)
         upload_status = case existing.status

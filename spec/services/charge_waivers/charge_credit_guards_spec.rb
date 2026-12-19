@@ -4,11 +4,11 @@ require "rails_helper"
 # against one charge. These specs check that every service touching a charge
 # respects active forgiveness.
 RSpec.describe "Charge forgiveness guards" do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let(:deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 100_000) }
 
   let(:charge) do

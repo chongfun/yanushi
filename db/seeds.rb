@@ -6,13 +6,15 @@ return unless Rails.env.development? || Rails.env.test? || ENV["FORCE_SEEDS"] ==
 
 puts "== Seeding Yanushi demonstration data =="
 
-# 1. User & Chart of Accounts
+# 1. User, Entity & Chart of Accounts
 user = User.find_by(email: "me@kylechong.com")
-if user.nil?
-  user = User.create!(email: "me@kylechong.com", password: "password123")
-else
-  Accounting::ChartOfAccounts.ensure_for(user)
+user ||= User.create!(email: "me@kylechong.com", password: "password123")
+entity = user.default_entity || begin
+  created_entity = Entity.create!(name: "Personal", entity_type: "individual", timezone: "UTC")
+  user.memberships.create!(entity: created_entity, role: "owner")
+  created_entity
 end
+Accounting::ChartOfAccounts.ensure_for(entity)
 
 # Anchor demo data to a fixed date so all demonstration scenarios
 # (overdue rent, upcoming lease, tax profiles, inbox items) remain
@@ -25,7 +27,7 @@ prev_year = this_year - 1
 puts "Creating contacts and parties..."
 
 # 2. Contacts & Parties
-party_homer = Party.find_or_create_by!(user: user, display_name: "Homer Simpson") do |p|
+party_homer = Party.find_or_create_by!(entity: entity, display_name: "Homer Simpson") do |p|
   p.party_type = "individual"
   p.email_address = "homer@springfield.net"
   p.phone_number = "555-0100"
@@ -33,45 +35,45 @@ end
 party_homer.party_aliases.find_or_create_by!(alias_name: "HOMER J SIMPSON")
 party_homer.party_aliases.find_or_create_by!(alias_name: "@Homer-Simpson")
 
-party_marge = Party.find_or_create_by!(user: user, display_name: "Marge Simpson") do |p|
+party_marge = Party.find_or_create_by!(entity: entity, display_name: "Marge Simpson") do |p|
   p.party_type = "individual"
   p.email_address = "marge@springfield.net"
   p.phone_number = "555-0101"
 end
 
-party_sarah = Party.find_or_create_by!(user: user, display_name: "Sarah Connor") do |p|
+party_sarah = Party.find_or_create_by!(entity: entity, display_name: "Sarah Connor") do |p|
   p.party_type = "individual"
   p.email_address = "sarah.connor@cyberdyne.org"
   p.phone_number = "415-555-0199"
 end
 party_sarah.party_aliases.find_or_create_by!(alias_name: "SARAH J CONNOR")
 
-party_miles = Party.find_or_create_by!(user: user, display_name: "Miles Dyson") do |p|
+party_miles = Party.find_or_create_by!(entity: entity, display_name: "Miles Dyson") do |p|
   p.party_type = "individual"
   p.email_address = "miles.dyson@cyberdyne.org"
   p.phone_number = "415-555-0188"
 end
 
-party_john = Party.find_or_create_by!(user: user, display_name: "John Connor") do |p|
+party_john = Party.find_or_create_by!(entity: entity, display_name: "John Connor") do |p|
   p.party_type = "individual"
   p.email_address = "john@resistance.io"
   p.phone_number = "415-555-0177"
 end
 
-party_cyberdyne = Party.find_or_create_by!(user: user, display_name: "Cyberdyne Systems Inc") do |p|
+party_cyberdyne = Party.find_or_create_by!(entity: entity, display_name: "Cyberdyne Systems Inc") do |p|
   p.party_type = "organization"
   p.email_address = "billing@cyberdyne.org"
   p.phone_number = "415-555-9000"
 end
 
-party_arthur = Party.find_or_create_by!(user: user, display_name: "Arthur Dent") do |p|
+party_arthur = Party.find_or_create_by!(entity: entity, display_name: "Arthur Dent") do |p|
   p.party_type = "individual"
   p.email_address = "arthur@dent.co.uk"
   p.phone_number = "617-555-4242"
 end
 party_arthur.party_aliases.find_or_create_by!(alias_name: "A DENT")
 
-party_tricia = Party.find_or_create_by!(user: user, display_name: "Tricia McMillan") do |p|
+party_tricia = Party.find_or_create_by!(entity: entity, display_name: "Tricia McMillan") do |p|
   p.party_type = "individual"
   p.email_address = "trillian@galaxy.org"
   p.phone_number = "617-555-4200"
@@ -79,13 +81,13 @@ end
 party_tricia.party_aliases.find_or_create_by!(alias_name: "Trillian")
 
 # Vendors
-Party.find_or_create_by!(user: user, display_name: "Apex Plumbing LLC") do |p|
+Party.find_or_create_by!(entity: entity, display_name: "Apex Plumbing LLC") do |p|
   p.party_type = "organization"
   p.email_address = "service@apexplumbing.com"
   p.phone_number = "415-555-7800"
 end
 
-Party.find_or_create_by!(user: user, display_name: "City Water & Power") do |p|
+Party.find_or_create_by!(entity: entity, display_name: "City Water & Power") do |p|
   p.party_type = "organization"
   p.email_address = "billing@citywaterpower.gov"
   p.phone_number = "800-555-0199"
@@ -97,7 +99,7 @@ puts "Creating Property 1: 742 Evergreen Terrace (Single-Family, Overdue Scenari
 # Property 1: 742 Evergreen Terrace (Single-Family Residence)
 # Demonstrates: Single family, active tenancy, overdue balance outside grace period
 # ==============================================================================
-prop_1 = Property.find_or_create_by!(user: user, address: "742 Evergreen Terrace") do |p|
+prop_1 = Property.find_or_create_by!(entity: entity, address: "742 Evergreen Terrace") do |p|
   p.asset_type = "single_family"
   p.square_footage = 2200
 end
@@ -232,7 +234,7 @@ puts "Creating Property 2: 1042 Elm Street (Multi-Family Triplex, Vacancy, Rent 
 # Demonstrates: Triplex, month-to-month, rent increase, past tenancy, deposit deduction
 # and refund, upcoming tenancy, vacant unit, tax review items (resolved + unresolved)
 # ==============================================================================
-prop_2 = Property.find_or_create_by!(user: user, address: "1042 Elm Street") do |p|
+prop_2 = Property.find_or_create_by!(entity: entity, address: "1042 Elm Street") do |p|
   p.asset_type = "multifamily"
   p.square_footage = 3600
 end
@@ -573,7 +575,7 @@ puts "Creating Property 3: 500 Market Street (Commercial, Grace Period, Missing 
 # Demonstrates: Commercial asset type, organization tenant, grace period balance,
 # missing Schedule E tax profile in filing tax year
 # ==============================================================================
-prop_3 = Property.find_or_create_by!(user: user, address: "500 Market Street") do |p|
+prop_3 = Property.find_or_create_by!(entity: entity, address: "500 Market Street") do |p|
   p.asset_type = "commercial"
   p.square_footage = 2800
 end
@@ -699,7 +701,7 @@ puts "Creating Property 4: 84 Beacon Street (Historic Brownstone Duplex, Waived 
 # Property 4: 84 Beacon Street (Historic Multi-Family Duplex)
 # Demonstrates: Duplex, fee waiver/reversal in ledger, P2P Venmo payments, Ready tax status
 # ==============================================================================
-prop_4 = Property.find_or_create_by!(user: user, address: "84 Beacon Street") do |p|
+prop_4 = Property.find_or_create_by!(entity: entity, address: "84 Beacon Street") do |p|
   p.asset_type = "multifamily"
   p.square_footage = 2400
 end
@@ -943,7 +945,7 @@ puts "Creating Inbox source documents and imported transactions..."
 
 # 1. Successful statement with confirmed historical transactions (History tab)
 oct_date_str = "#{prev_year}-10-02"
-doc_history = SourceDocument.find_or_create_by!(user: user, attachment_filename: "chase_checking_oct_#{prev_year}.csv") do |d|
+doc_history = SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "chase_checking_oct_#{prev_year}.csv") do |d|
   d.document_type = "chase_statement"
   d.status = "success"
   d.attachment_content_type = "text/csv"
@@ -954,7 +956,7 @@ end
 hist_receipt_tricia = Receipt.find_by(tenancy: tenancy_4b, external_reference: "VEN-TRIL-#{prev_year}10")
 if hist_receipt_tricia && !ImportedTransaction.exists?(confirmed_source: hist_receipt_tricia)
   ImportedTransaction.create!(
-    user: user,
+    entity: entity,
     source_document: doc_history,
     source: "chase",
     transaction_kind: "tenant_receipt",
@@ -974,7 +976,7 @@ end
 hist_receipt_arthur = Receipt.find_by(tenancy: tenancy_4a, external_reference: "ZEL-DENT-#{prev_year}10")
 if hist_receipt_arthur && !ImportedTransaction.exists?(confirmed_source: hist_receipt_arthur)
   ImportedTransaction.create!(
-    user: user,
+    entity: entity,
     source_document: doc_history,
     source: "chase",
     transaction_kind: "tenant_receipt",
@@ -992,7 +994,7 @@ if hist_receipt_arthur && !ImportedTransaction.exists?(confirmed_source: hist_re
 end
 
 # 2. Source document with pending reviewable transactions (Needs Review tab)
-doc_review = SourceDocument.find_or_create_by!(user: user, attachment_filename: "zelle_transactions_current.csv") do |d|
+doc_review = SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "zelle_transactions_current.csv") do |d|
   d.document_type = "zelle"
   d.status = "success"
   d.attachment_content_type = "text/csv"
@@ -1000,9 +1002,9 @@ doc_review = SourceDocument.find_or_create_by!(user: user, attachment_filename: 
 end
 
 # 2a. Matched: Ready to confirm with 1 click
-unless ImportedTransaction.exists?(user: user, external_reference: "ZEL-IMP-MATCHED-01")
+unless ImportedTransaction.exists?(entity: entity, external_reference: "ZEL-IMP-MATCHED-01")
   ImportedTransaction.create!(
-    user: user,
+    entity: entity,
     source_document: doc_review,
     source: "zelle",
     transaction_kind: "tenant_receipt",
@@ -1020,9 +1022,9 @@ unless ImportedTransaction.exists?(user: user, external_reference: "ZEL-IMP-MATC
 end
 
 # 2b. Unmatched: No party or tenancy assigned
-unless ImportedTransaction.exists?(user: user, external_reference: "CHK-IMP-UNMATCHED-01")
+unless ImportedTransaction.exists?(entity: entity, external_reference: "CHK-IMP-UNMATCHED-01")
   ImportedTransaction.create!(
-    user: user,
+    entity: entity,
     source_document: doc_review,
     source: "chase",
     transaction_kind: "unknown",
@@ -1037,9 +1039,9 @@ unless ImportedTransaction.exists?(user: user, external_reference: "CHK-IMP-UNMA
 end
 
 # 2c. Ambiguous: Multiple potential candidate matches
-unless ImportedTransaction.exists?(user: user, external_reference: "VEN-IMP-AMBIGUOUS-01")
+unless ImportedTransaction.exists?(entity: entity, external_reference: "VEN-IMP-AMBIGUOUS-01")
   ImportedTransaction.create!(
-    user: user,
+    entity: entity,
     source_document: doc_review,
     source: "venmo",
     transaction_kind: "tenant_receipt",
@@ -1055,9 +1057,9 @@ unless ImportedTransaction.exists?(user: user, external_reference: "VEN-IMP-AMBI
 end
 
 # 2d. Failed: Parse / ingestion issue
-unless ImportedTransaction.exists?(user: user, external_reference: "ERR-IMP-FAILED-01")
+unless ImportedTransaction.exists?(entity: entity, external_reference: "ERR-IMP-FAILED-01")
   ImportedTransaction.create!(
-    user: user,
+    entity: entity,
     source_document: doc_review,
     source: "zelle",
     transaction_kind: "unknown",
@@ -1072,7 +1074,7 @@ unless ImportedTransaction.exists?(user: user, external_reference: "ERR-IMP-FAIL
 end
 
 # 3. In-progress statement upload (Processing tab)
-SourceDocument.find_or_create_by!(user: user, attachment_filename: "venmo_batch_processing.csv") do |d|
+SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "venmo_batch_processing.csv") do |d|
   d.document_type = "venmo"
   d.status = "processing"
   d.attachment_content_type = "text/csv"
@@ -1080,7 +1082,7 @@ SourceDocument.find_or_create_by!(user: user, attachment_filename: "venmo_batch_
 end
 
 # 4. Failed statement upload (Processing tab & Attention Queue)
-SourceDocument.find_or_create_by!(user: user, attachment_filename: "statement_scan_corrupted.pdf") do |d|
+SourceDocument.find_or_create_by!(entity: entity, attachment_filename: "statement_scan_corrupted.pdf") do |d|
   d.document_type = "unknown"
   d.status = "failed"
   d.attachment_content_type = "application/pdf"
@@ -1088,12 +1090,12 @@ SourceDocument.find_or_create_by!(user: user, attachment_filename: "statement_sc
   d.error_message = "Unrecognized statement header format: missing recognizable transaction columns"
 end
 
-user.increment_inbox_revision!
+entity.increment_inbox_revision!
 
 puts "== Seed data complete! =="
 puts "Portfolio Summary:"
-puts "  Properties: #{user.properties.count}"
-puts "  Rentable Units: #{user.rentable_units.count} (#{user.rentable_units.count { |u| u.occupied?(today) }} occupied, #{user.rentable_units.count { |u| !u.occupied?(today) }} vacant)"
-puts "  Tenancies: #{user.tenancies.count}"
-puts "  Source Documents: #{user.source_documents.count}"
-puts "  Imported Transactions: #{user.imported_transactions.count} (#{user.imported_transactions.reviewable.count} reviewable, #{user.imported_transactions.confirmed.count} confirmed)"
+puts "  Properties: #{entity.properties.count}"
+puts "  Rentable Units: #{entity.rentable_units.count} (#{entity.rentable_units.count { |u| u.occupied?(today) }} occupied, #{entity.rentable_units.count { |u| !u.occupied?(today) }} vacant)"
+puts "  Tenancies: #{entity.tenancies.count}"
+puts "  Source Documents: #{entity.source_documents.count}"
+puts "  Imported Transactions: #{entity.imported_transactions.count} (#{entity.imported_transactions.reviewable.count} reviewable, #{entity.imported_transactions.confirmed.count} confirmed)"

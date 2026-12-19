@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe SecurityDepositTransactions::ReceiveService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let(:security_deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000) }
 
   before do
@@ -73,8 +73,8 @@ RSpec.describe SecurityDepositTransactions::ReceiveService do
     expect(res1).to be_failure
     expect(res1.failure.code).to eq(:invalid_date)
 
-    other_user = create(:user)
-    other_party = create(:party, user: other_user)
+    other_user = create(:entity)
+    other_party = create(:party, entity: other_user)
     res2 = described_class.call(
       security_deposit: security_deposit,
       party: other_party,
@@ -82,7 +82,7 @@ RSpec.describe SecurityDepositTransactions::ReceiveService do
       occurred_on: Date.current
     )
     expect(res2).to be_failure
-    expect(res2.failure.code).to eq(:party_user_mismatch)
+    expect(res2.failure.code).to eq(:party_entity_mismatch)
   end
 
   it "rejects invalid amount, unpersisted deposit, unpersisted party, or missing occurred_on" do

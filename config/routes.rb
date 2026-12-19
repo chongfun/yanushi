@@ -1,101 +1,111 @@
 Rails.application.routes.draw do
-  root "dashboards#index"
-  get "dashboards/index", to: redirect("/", status: 301)
-
-  get "portfolio", to: "portfolio#show", as: :portfolio
-  get "money", to: "money#show", as: :money
-  get "inbox", to: "imported_transactions#index", as: :inbox
-  get "reports", to: "reports#show", as: :reports
-  get "search", to: "search#show", as: :search
-
-  resources :properties do
-    scope module: :properties do
-      resources :tenancies, only: :index
-      resource :activity, only: :show
-      resource :tax, only: :show
-    end
-    resources :rentable_units, only: %i[new create edit update destroy]
-    resources :expenses, only: %i[new create]
-    resources :tax_profiles, controller: "property_tax_profiles", only: %i[new create edit update]
-    resources :tax_review_resolutions, controller: "property_tax_review_resolutions", only: %i[create destroy]
-
-    member do
-      get :schedule_e
-      get :schedule_e_pdf
-    end
+  scope defaults: { entity_id: nil } do
+    root "entities#home"
+    get "dashboards/index", to: redirect("/", status: 301)
   end
 
-  resources :parties
+  scope "/e/:entity_id", constraints: { entity_id: /\d+/ } do
+    get "/", to: "dashboards#index", as: :dashboard
 
-  resources :tenancies do
-    scope module: :tenancies do
-      resource :agreement, only: :show
-    end
-    resources :receipts, only: %i[new create]
-    resources :charges, only: %i[new create]
-    resources :tenancy_parties, only: %i[new create edit update destroy]
-    resources :rent_terms, only: %i[new create]
-    resource :security_deposit, only: %i[new create show edit update] do
-      post :receive
-      post :refund
-      post :apply
-    end
-    member do
-      get :statement
-    end
-  end
+    get "portfolio", to: "portfolio#show", as: :portfolio
+    get "money", to: "money#show", as: :money
+    get "inbox", to: "imported_transactions#index", as: :inbox
+    get "reports", to: "reports#show", as: :reports
+    get "search", to: "search#show", as: :search
 
-  resources :accounts, only: %i[index show]
-  resources :journal_entries, only: %i[show]
+    resources :properties do
+      scope module: :properties do
+        resources :tenancies, only: :index
+        resource :activity, only: :show
+        resource :tax, only: :show
+      end
+      resources :rentable_units, only: %i[new create edit update destroy]
+      resources :expenses, only: %i[new create]
+      resources :tax_profiles, controller: "property_tax_profiles", only: %i[new create edit update]
+      resources :tax_review_resolutions, controller: "property_tax_review_resolutions", only: %i[create destroy]
 
-  resources :security_deposit_transactions, only: %i[show] do
-    member do
-      get :correction
-      post :correct
-      post :void
-    end
-  end
-
-  resources :expenses, only: %i[index show new create] do
-    resources :reimbursements, only: %i[new create], controller: "expense_reimbursements"
-    member do
-      get :correction
-      post :correct
-      post :void
-    end
-  end
-  resources :receipts, only: %i[index show new create] do
-    member do
-      get :correction
-      post :correct
-      post :void
-    end
-  end
-  resources :charges, only: %i[show] do
-    member do
-      post :void
-    end
-    resources :waivers, only: %i[create], controller: "charge_waivers" do
       member do
+        get :schedule_e
+        get :schedule_e_pdf
+      end
+    end
+
+    resources :parties
+
+    resources :tenancies do
+      scope module: :tenancies do
+        resource :agreement, only: :show
+      end
+      resources :receipts, only: %i[new create]
+      resources :charges, only: %i[new create]
+      resources :tenancy_parties, only: %i[new create edit update destroy]
+      resources :rent_terms, only: %i[new create]
+      resource :security_deposit, only: %i[new create show edit update] do
+        post :receive
+        post :refund
+        post :apply
+      end
+      member do
+        get :statement
+      end
+    end
+
+    resources :accounts, only: %i[index show]
+    resources :journal_entries, only: %i[show]
+
+    resources :security_deposit_transactions, only: %i[show] do
+      member do
+        get :correction
+        post :correct
         post :void
       end
     end
-  end
-  resources :source_documents, only: %i[new create destroy] do
-    member do
-      get :download
-      post :retry
+
+    resources :expenses, only: %i[index show new create] do
+      resources :reimbursements, only: %i[new create], controller: "expense_reimbursements"
+      member do
+        get :correction
+        post :correct
+        post :void
+      end
     end
-  end
-  resources :imported_transactions, only: %i[index show update destroy] do
-    member do
-      post :confirm
+    resources :receipts, only: %i[index show new create] do
+      member do
+        get :correction
+        post :correct
+        post :void
+      end
     end
+    resources :charges, only: %i[show] do
+      member do
+        post :void
+      end
+      resources :waivers, only: %i[create], controller: "charge_waivers" do
+        member do
+          post :void
+        end
+      end
+    end
+    resources :source_documents, only: %i[new create destroy] do
+      member do
+        get :download
+        post :retry
+      end
+    end
+    resources :imported_transactions, only: %i[index show update destroy] do
+      member do
+        post :confirm
+      end
+    end
+
+    resource :settings, only: %i[show update]
   end
 
-  resource :session, only: %i[new create destroy]
-  resource :settings, only: %i[show update]
-  resources :passwords, param: :token, only: %i[new create edit update]
+  scope defaults: { entity_id: nil } do
+    resource :session, only: %i[new create destroy]
+    resources :entities, only: %i[index new create edit update]
+    resources :passwords, param: :token, only: %i[new create edit update]
 
-  get "up" => "rails/health#show", as: :rails_health_check
+    get "up" => "rails/health#show", as: :rails_health_check
+  end
 end

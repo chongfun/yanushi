@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe ChargeWaivers::CreateService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
@@ -10,7 +10,7 @@ RSpec.describe ChargeWaivers::CreateService do
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   let(:rent_charge) do
     Charges::CreateService.call(

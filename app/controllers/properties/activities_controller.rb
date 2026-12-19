@@ -9,7 +9,7 @@ module Properties
       end
       @year = @date_range.year || Date.current.year
       @activity_result = Accounting::PortfolioActivityQuery.call(
-        user: authenticated_user,
+        entity: current_entity,
         property_id: @property.id,
         date_range: @date_range,
         page: params[:page],
@@ -22,7 +22,7 @@ module Properties
     private
 
       def set_property
-        @property = authenticated_user.properties.includes(rentable_units: :tenancies).find(params.expect(:property_id))
+        @property = current_entity.properties.includes(rentable_units: :tenancies).find(params.expect(:property_id))
       end
   end
 end

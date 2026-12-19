@@ -1,17 +1,17 @@
 module ImportedTransactions
   class UpdateService
-    def self.call(user:, transaction:, params:)
-      new(user: user, transaction: transaction, params: params).call
+    def self.call(entity:, transaction:, params:)
+      new(entity: entity, transaction: transaction, params: params).call
     end
 
-    def initialize(user:, transaction:, params:)
-      @user = user
+    def initialize(entity:, transaction:, params:)
+      @entity = entity
       @transaction = transaction
       @params = params
     end
 
     def call
-      return failure("Imported transaction was not found.", :not_found) unless transaction.user_id == user.id
+      return failure("Imported transaction was not found.", :not_found) unless transaction.entity_id == entity.id
 
       res = transaction.with_lock do
         return failure("Cannot update a confirmed imported transaction", :immutable) if transaction.confirmed?
@@ -25,7 +25,7 @@ module ImportedTransactions
         recompute_matching_status
 
         if transaction.save
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
           success(transaction)
         else
           failure(transaction.errors.full_messages.to_sentence, :validation_error)
@@ -33,7 +33,7 @@ module ImportedTransactions
       end
 
       if res.success?
-        ImportedTransactions::InboxBroadcastService.call(user: user, updated_transaction_id: transaction.id)
+        ImportedTransactions::InboxBroadcastService.call(entity: entity, updated_transaction_id: transaction.id)
       end
 
       res
@@ -47,7 +47,7 @@ module ImportedTransactions
 
     private
 
-      attr_reader :user, :transaction, :params
+      attr_reader :entity, :transaction, :params
 
       def recompute_matching_status
         return if transaction.confirmed?

@@ -1,13 +1,13 @@
 require "rails_helper"
 
 RSpec.describe SecurityDepositTransaction, type: :model do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
-  let(:other_user) { create(:user) }
-  let(:other_party) { create(:party, user: other_user) }
+  let(:party) { create(:party, entity: user) }
+  let(:other_user) { create(:entity) }
+  let(:other_party) { create(:party, entity: other_user) }
   let(:security_deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000) }
   let(:charge) { create(:charge, tenancy: tenancy, amount_cents: 50_000) }
 
@@ -66,7 +66,7 @@ RSpec.describe SecurityDepositTransaction, type: :model do
     it "rejects party from another user" do
       txn = build(:security_deposit_transaction, :received, security_deposit: security_deposit, party: other_party)
       expect(txn).not_to be_valid
-      expect(txn.errors[:party]).to include("must belong to your account")
+      expect(txn.errors[:party]).to include("must belong to this entity")
     end
 
     it "rejects charge from a different tenancy" do
@@ -80,15 +80,15 @@ RSpec.describe SecurityDepositTransaction, type: :model do
     end
 
     it "rejects applied transaction when charge belongs to another user" do
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_prop)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
       other_charge = create(:charge, tenancy: other_tenancy, amount_cents: 50_000)
 
       txn = build(:security_deposit_transaction, :applied, security_deposit: security_deposit, charge: other_charge)
       expect(txn).not_to be_valid
-      expect(txn.errors[:charge]).to include("must belong to your account")
+      expect(txn.errors[:charge]).to include("must belong to this entity")
     end
 
     it "rejects applied transaction when occurred_on precedes charge_date" do
@@ -154,7 +154,7 @@ RSpec.describe SecurityDepositTransaction, type: :model do
       expect(posted_txn.update(occurred_on: 2.days.ago.to_date)).to be false
       expect(posted_txn.errors[:occurred_on]).to include("cannot be changed after transaction is posted")
 
-      expect(posted_txn.update(party: create(:party, user: user))).to be false
+      expect(posted_txn.update(party: create(:party, entity: user))).to be false
       expect(posted_txn.errors[:party_id]).to include("cannot be changed after transaction is posted")
 
       expect(posted_txn.update(memo: "New memo")).to be false
@@ -222,7 +222,7 @@ RSpec.describe SecurityDepositTransaction, type: :model do
       expect(txn.tenancy).to eq(tenancy)
       expect(txn.property).to eq(property)
       expect(txn.rentable_unit).to eq(unit)
-      expect(txn.accounting_user).to eq(user)
+      expect(txn.accounting_entity).to eq(user)
 
       txn.update_columns(posted_at: Time.current)
       expect(txn).to be_posted
@@ -242,7 +242,7 @@ RSpec.describe SecurityDepositTransaction, type: :model do
       expect(orphan.tenancy).to be_nil
       expect(orphan.property).to be_nil
       expect(orphan.rentable_unit).to be_nil
-      expect(orphan.accounting_user).to be_nil
+      expect(orphan.accounting_entity).to be_nil
     end
   end
 end

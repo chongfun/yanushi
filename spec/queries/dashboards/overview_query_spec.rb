@@ -3,10 +3,10 @@ require "rails_helper"
 RSpec.describe Dashboards::OverviewQuery do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
 
-  let(:property) { create(:property, user: user, address: "123 Main St") }
+  let(:property) { create(:property, entity: user, address: "123 Main St") }
   let(:unit1) { create(:rentable_unit, property: property, name: "Unit 1") }
   let(:unit2) { create(:rentable_unit, property: property, name: "Unit 2") }
 
@@ -16,7 +16,7 @@ RSpec.describe Dashboards::OverviewQuery do
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user, display_name: "Jane Smith") }
+  let(:party) { create(:party, entity: user, display_name: "Jane Smith") }
 
   # The overdue rule keys off today; pin the clock and restore it afterwards.
   around do |example|
@@ -41,7 +41,7 @@ RSpec.describe Dashboards::OverviewQuery do
         charge_date: Date.current - 10.days
       )
 
-      result = described_class.call(user: user)
+      result = described_class.call(entity: user)
 
       expect(result).to be_a(Dashboards::OverviewQuery::OverviewResult)
       expect(result.attention_items.size).to eq(1)
@@ -64,7 +64,7 @@ RSpec.describe Dashboards::OverviewQuery do
     end
 
     it "handles zero state when user has no properties or activity" do
-      result = described_class.call(user: other_user)
+      result = described_class.call(entity: other_user)
 
       expect(result.attention_items).to eq([])
       expect(result.portfolio_summary.properties_count).to eq(0)
@@ -73,18 +73,18 @@ RSpec.describe Dashboards::OverviewQuery do
     end
 
     it "isolates all overview data strictly to the requested user" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user)
       create(:rentable_unit, property: other_property)
 
-      user_result = described_class.call(user: user)
-      other_result = described_class.call(user: other_user)
+      user_result = described_class.call(entity: user)
+      other_result = described_class.call(entity: other_user)
 
       expect(user_result.properties.map(&:property)).to eq([ property ])
       expect(other_result.properties.map(&:property)).to eq([ other_property ])
     end
 
     it "handles nil user cleanly with empty result" do
-      result = described_class.call(user: nil)
+      result = described_class.call(entity: nil)
       expect(result.attention_items).to eq([])
       expect(result.portfolio_summary.properties_count).to eq(0)
       expect(result.properties).to eq([])
@@ -121,7 +121,7 @@ RSpec.describe Dashboards::OverviewQuery do
         payment_method: "cash"
       )
 
-      result = described_class.call(user: user)
+      result = described_class.call(entity: user)
       prop_row = result.properties.first
       expect(prop_row.balance_cents).to eq(50_000)
     end
@@ -130,14 +130,14 @@ RSpec.describe Dashboards::OverviewQuery do
       unit2 # active unit 2
       create(:rentable_unit, property: property, name: "Historical Unit", active: false)
 
-      result = described_class.call(user: user)
+      result = described_class.call(entity: user)
       prop_row = result.properties.first
       expect(prop_row.total_units_count).to eq(2)
     end
 
     it "handles property with zero units" do
-      empty_property = create(:property, user: user, address: "Empty Property")
-      result = described_class.call(user: user)
+      empty_property = create(:property, entity: user, address: "Empty Property")
+      result = described_class.call(entity: user)
       empty_row = result.properties.find { |p| p.property == empty_property }
       expect(empty_row.total_units_count).to eq(0)
       expect(empty_row.occupied_units_count).to eq(0)
@@ -153,7 +153,7 @@ RSpec.describe Dashboards::OverviewQuery do
         payment_method: "check"
       )
 
-      result = described_class.call(user: user)
+      result = described_class.call(entity: user)
       prop_row = result.properties.first
       expect(prop_row.balance_cents).to eq(-886_000)
     end
@@ -161,7 +161,7 @@ RSpec.describe Dashboards::OverviewQuery do
     it "invokes Accounting::TenancyBalancesQuery only once per dashboard computation" do
       allow(Accounting::TenancyBalancesQuery).to receive(:call).and_call_original
 
-      described_class.call(user: user)
+      described_class.call(entity: user)
 
       expect(Accounting::TenancyBalancesQuery).to have_received(:call).once
     end
@@ -169,7 +169,7 @@ RSpec.describe Dashboards::OverviewQuery do
     it "splits overdue from not-yet-due money in one batched pass" do
       allow(Tenancies::OverdueQuery).to receive(:call).and_call_original
 
-      described_class.call(user: user)
+      described_class.call(entity: user)
 
       expect(Tenancies::OverdueQuery).to have_received(:call).once
     end
@@ -182,7 +182,7 @@ RSpec.describe Dashboards::OverviewQuery do
         charge_date: Date.current
       )
 
-      result = described_class.call(user: user)
+      result = described_class.call(entity: user)
 
       expect(result.attention_items).to eq([])
       expect(result.portfolio_summary.outstanding_balances_cents).to eq(35_000)

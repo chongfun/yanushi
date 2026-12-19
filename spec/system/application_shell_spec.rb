@@ -15,7 +15,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
     it "renders the 5 primary destinations, secondary accounting, and handles navigation" do
       # On Overview (root_path)
       within("aside.yn-sidebar") do
-        expect(page).to have_link("Overview", href: root_path)
+        expect(page).to have_link("Overview", href: dashboard_path)
         expect(page).to have_link("Portfolio", href: portfolio_path)
         expect(page).to have_link("Money", href: money_path)
         expect(page).to have_link("Inbox", href: inbox_path)
@@ -115,9 +115,9 @@ RSpec.describe "Application Shell Navigation", type: :system do
   # without JavaScript; `table_scroll_controller` takes it back off any table
   # that fits, so a reader is not stopped on a table that has nothing hidden.
   describe "keyboard access to horizontally scrolling tables", js: true do
-    let!(:property) { create(:property, user: user, address: "100 Elm Street") }
+    let!(:property) { create(:property, entity: user.default_entity, address: "100 Elm Street") }
     let!(:unit) { create(:rentable_unit, property: property, name: "Unit A With A Long Name") }
-    let!(:party) { create(:party, user: user, display_name: "Alexander Montgomery-Smith") }
+    let!(:party) { create(:party, entity: user.default_entity, display_name: "Alexander Montgomery-Smith") }
     let!(:tenancy) do
       create(:tenancy, :month_to_month, property: property, rentable_unit: unit,
         commencement_date: Date.current - 2.months)
@@ -130,12 +130,12 @@ RSpec.describe "Application Shell Navigation", type: :system do
     end
 
     before do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
       visit new_session_path
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
     end
 
     after { resize_window_to(1400, 1400) }
@@ -239,7 +239,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
     end
 
     after do
@@ -252,7 +252,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
       # Check if dialog opened with links
       expect(page).to have_css("#navigation-drawer[open]")
       within("#navigation-drawer") do
-        expect(page).to have_link("Overview", href: root_path)
+        expect(page).to have_link("Overview", href: dashboard_path)
         expect(page).to have_link("Portfolio", href: portfolio_path)
         expect(page).to have_link("Money", href: money_path)
         expect(page).to have_link("Inbox", href: inbox_path)

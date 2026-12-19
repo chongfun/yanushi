@@ -3,23 +3,25 @@ require "rails_helper"
 RSpec.describe "Settings", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:user) { create(:user, timezone: "UTC") }
+  let(:user) { create(:user) }
+  let(:entity) { user.default_entity }
 
   before do
     sign_in_as(user)
   end
 
-  describe "GET /settings" do
-    it "renders the settings page" do
+  describe "GET /e/:entity_id/settings" do
+    it "renders the entity settings page" do
       get settings_path
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Settings")
+      expect(response.body).to include(entity.name)
       expect(response.body).to include("Time zone")
     end
 
     it "preserves and selects an IANA time zone option" do
-      user.update!(timezone: "America/Los_Angeles")
+      entity.update!(timezone: "America/Los_Angeles")
 
       get settings_path
 
@@ -28,7 +30,7 @@ RSpec.describe "Settings", type: :request do
     end
 
     it "preserves and selects an unmapped IANA time zone option" do
-      user.update!(timezone: "America/Boise")
+      entity.update!(timezone: "America/Boise")
 
       get settings_path
 
@@ -37,7 +39,7 @@ RSpec.describe "Settings", type: :request do
     end
 
     it "selects a standard Rails time zone once without duplicating options" do
-      user.update!(timezone: "Pacific Time (US & Canada)")
+      entity.update!(timezone: "Pacific Time (US & Canada)")
 
       get settings_path
 
@@ -47,28 +49,28 @@ RSpec.describe "Settings", type: :request do
     end
   end
 
-  describe "PATCH /settings" do
-    it "updates the user's timezone" do
-      patch settings_path, params: { user: { timezone: "Pacific Time (US & Canada)" } }
+  describe "PATCH /e/:entity_id/settings" do
+    it "updates the current entity's timezone" do
+      patch settings_path, params: { entity: { timezone: "Pacific Time (US & Canada)" } }
 
       expect(response).to redirect_to(settings_path)
       expect(response).to have_http_status(:see_other)
-      expect(user.reload.timezone).to eq("Pacific Time (US & Canada)")
+      expect(entity.reload.timezone).to eq("Pacific Time (US & Canada)")
     end
 
     it "returns unprocessable_content for an invalid timezone without rendering it as an option" do
-      patch settings_path, params: { user: { timezone: "Invalid/Zone" } }
+      patch settings_path, params: { entity: { timezone: "Invalid/Zone" } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("is not a recognized time zone")
       expect(response.body).not_to include('value="Invalid/Zone"')
-      expect(user.reload.timezone).to eq("UTC")
+      expect(entity.reload.timezone).to eq("UTC")
     end
   end
 
   describe "request time zone handling" do
-    it "executes authenticated requests inside the user's configured time zone" do
-      user.update!(timezone: "America/Los_Angeles")
+    it "executes authenticated requests inside the current entity's configured time zone" do
+      entity.update!(timezone: "America/Los_Angeles")
       observed_date = nil
       observed_zone = nil
 
@@ -79,7 +81,7 @@ RSpec.describe "Settings", type: :request do
       end
 
       travel_to Time.utc(2026, 1, 1, 1, 0, 0) do
-        get root_path
+        get dashboard_path
       end
 
       expect(response).to have_http_status(:ok)

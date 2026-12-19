@@ -10,7 +10,7 @@ class SecurityDepositTransaction < ApplicationRecord
   def tenancy: () -> Tenancy?
   def property: () -> Property?
   def rentable_unit: () -> RentableUnit?
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
   def validate_occurred_on_not_in_future: () -> void

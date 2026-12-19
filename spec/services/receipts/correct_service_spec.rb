@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Receipts::CorrectService, type: :service do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit1) { create(:rentable_unit, property: property) }
   let(:unit2) { create(:rentable_unit, property: property) }
   let(:tenancy1) { create(:tenancy, rentable_unit: unit1, commencement_date: Date.new(2026, 1, 1)) }
   let(:tenancy2) { create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2026, 1, 1)) }
-  let(:party_alice) { create(:party, user: user, display_name: "Alice Tenant") }
-  let(:party_bob) { create(:party, user: user, display_name: "Bob Tenant") }
+  let(:party_alice) { create(:party, entity: user, display_name: "Alice Tenant") }
+  let(:party_bob) { create(:party, entity: user, display_name: "Bob Tenant") }
 
   let!(:receipt_result) do
     Receipts::CreateService.call(
@@ -187,12 +187,12 @@ RSpec.describe Receipts::CorrectService, type: :service do
       expect(frac_res.failure.code).to eq(:invalid_amount)
     end
 
-    it "rejects moving receipt to another user's tenancy" do
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+    it "rejects moving receipt to another entity's tenancy" do
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_prop)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
-      other_party = create(:party, user: other_user)
+      other_party = create(:party, entity: other_user)
 
       expect {
         result = described_class.call(
@@ -202,7 +202,7 @@ RSpec.describe Receipts::CorrectService, type: :service do
         )
         expect(result).to be_failure
         expect(result.failure.code).to eq(:ownership_mismatch)
-        expect(result.failure.error).to eq("Cannot move receipt to another user's tenancy")
+        expect(result.failure.error).to eq("Cannot move receipt to another entity's tenancy")
       }.not_to change(Receipt, :count)
 
       expect(receipt.reload.active?).to be true
@@ -211,9 +211,9 @@ RSpec.describe Receipts::CorrectService, type: :service do
       expect(JournalEntry.where(event_type: "receipt_reversal")).to be_empty
     end
 
-    it "rejects assigning payer belonging to another user" do
-      other_user = create(:user)
-      other_party = create(:party, user: other_user)
+    it "rejects assigning payer belonging to another entity" do
+      other_user = create(:entity)
+      other_party = create(:party, entity: other_user)
 
       expect {
         result = described_class.call(
@@ -222,7 +222,7 @@ RSpec.describe Receipts::CorrectService, type: :service do
         )
         expect(result).to be_failure
         expect(result.failure.code).to eq(:ownership_mismatch)
-        expect(result.failure.error).to eq("Cannot assign payer belonging to another user")
+        expect(result.failure.error).to eq("Cannot assign payer belonging to another entity")
       }.not_to change(Receipt, :count)
 
       expect(receipt.reload.active?).to be true

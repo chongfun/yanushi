@@ -9,9 +9,9 @@ module ImportedTransactions
       def status: () -> Symbol
     end
 
-    def resolve: (User user, String? display_name, String? username) -> untyped
+    def resolve: (Entity entity, String? display_name, String? username) -> untyped
 
     private
-    def find_candidates: (User user, String? display_name, String? username) -> Array[Party]
+    def find_candidates: (Entity entity, String? display_name, String? username) -> Array[Party]
   end
 end

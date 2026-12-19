@@ -1,60 +1,60 @@
 require "rails_helper"
 
 RSpec.describe SourceDocuments::DestroyService do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:source_document) { create(:source_document, user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:source_document) { create(:source_document, entity: user) }
 
   describe "#call" do
     it "destroys document and cascades unconfirmed imported transactions" do
-      txn = create(:imported_transaction, user: user, source_document: source_document, status: "pending")
+      txn = create(:imported_transaction, entity: user, source_document: source_document, status: "pending")
 
       expect(ImportedTransactions::InboxBroadcastService).to receive(:call).with(
-        user: user,
+        entity: user,
         deleted_document_id: source_document.id,
         deleted_transaction_ids: [ txn.id ]
       )
 
       expect {
-        result = described_class.call(user: user, document: source_document)
+        result = described_class.call(entity: user, document: source_document)
         expect(result).to be_success
       }.to change(SourceDocument, :count).by(-1)
        .and change(ImportedTransaction, :count).by(-1)
     end
 
     it "prevents deleting document when confirmed transactions exist" do
-      create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+      create(:imported_transaction, :confirmed_receipt, entity: user, source_document: source_document)
       expect {
-        result = described_class.call(user: user, document: source_document)
+        result = described_class.call(entity: user, document: source_document)
         expect(result).to be_failure
         expect(result.failure.code).to eq(:immutable)
       }.to change(SourceDocument, :count).by(0)
     end
 
     it "rejects when document belongs to another user" do
-      foreign_doc = create(:source_document, user: other_user)
-      result = described_class.call(user: user, document: foreign_doc)
+      foreign_doc = create(:source_document, entity: other_user)
+      result = described_class.call(entity: user, document: foreign_doc)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:not_found)
     end
 
     it "handles ActiveRecord::RecordNotDestroyed" do
       allow(source_document).to receive(:destroy!).and_raise(ActiveRecord::RecordNotDestroyed.new("Destroy error", source_document))
-      result = described_class.call(user: user, document: source_document)
+      result = described_class.call(entity: user, document: source_document)
       expect(result).to be_failure
       expect(result.failure.code).to eq(:destroy_failed)
     end
 
     it "serializes concurrent document destroy vs transaction confirm" do
-      property = create(:property, user: user)
+      property = create(:property, entity: user)
       unit = create(:rentable_unit, property: property)
-      party = create(:party, user: user)
+      party = create(:party, entity: user)
       tenancy = create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
       create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant")
 
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -77,13 +77,13 @@ RSpec.describe SourceDocuments::DestroyService do
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          destroy_res = described_class.call(user: user, document: document)
+          destroy_res = described_class.call(entity: user, document: document)
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          confirm_res = ImportedTransactions::ConfirmService.call(user: user, transaction: transaction)
+          confirm_res = ImportedTransactions::ConfirmService.call(entity: user, transaction: transaction)
         end
       end
 

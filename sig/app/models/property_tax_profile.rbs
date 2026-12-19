@@ -5,7 +5,7 @@ class PropertyTaxProfile < ApplicationRecord
 
   def schedule_e_code: () -> Integer
   def schedule_e_code_description: () -> String
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
 

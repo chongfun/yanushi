@@ -4,7 +4,7 @@ RSpec.describe "Properties", type: :system do
   let!(:user) { create(:user) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     visit new_session_path
     fill_in "email", with: user.email
     fill_in "password", with: "password"
@@ -12,7 +12,7 @@ RSpec.describe "Properties", type: :system do
     expect(page).to have_button("Sign out")
   end
 
-  let!(:property) { create(:property, user: user, address: "123 Main St") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "123 Main St") }
 
   it "navigates across property workspace tabs with history and direct entry", js: true do
     visit property_path(property)
@@ -63,7 +63,7 @@ RSpec.describe "Properties", type: :system do
 
   it "filters activity ledger in property activity tab" do
     past_year = Date.current.year - 1
-    property = create(:property, user: user, address: "999 Ledger St")
+    property = create(:property, entity: user.default_entity, address: "999 Ledger St")
     unit = create(:rentable_unit, property: property)
     tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.new(past_year, 1, 1))
     create(:rent_term, tenancy: tenancy, amount_cents: 100_000, effective_from: Date.new(past_year, 1, 1))
@@ -98,7 +98,7 @@ RSpec.describe "Properties", type: :system do
   end
 
   it "walks Portfolio to a property's activity and on to the accounting detail" do
-    property = create(:property, user: user, address: "77 Journey Lane")
+    property = create(:property, entity: user.default_entity, address: "77 Journey Lane")
     unit = create(:rentable_unit, property: property)
     tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.current.beginning_of_year)
     create(:rent_term, tenancy: tenancy, amount_cents: 180_000, effective_from: Date.current.beginning_of_year)
@@ -151,7 +151,7 @@ RSpec.describe "Properties", type: :system do
     unit1 = create(:rentable_unit, property: property, name: "Unit 1 With Long Description")
     tenancy1 = create(:tenancy, :month_to_month, rentable_unit: unit1, commencement_date: Date.current - 2.months)
     create(:rent_term, tenancy: tenancy1, amount_cents: 245_000, effective_from: Date.current - 2.months)
-    create(:tenancy_party, tenancy: tenancy1, party: create(:party, user: user, display_name: "Alexander Montgomery-Smith"))
+    create(:tenancy_party, tenancy: tenancy1, party: create(:party, entity: user.default_entity, display_name: "Alexander Montgomery-Smith"))
 
     Expenses::CreateService.call(
       property: property,
@@ -182,7 +182,7 @@ RSpec.describe "Properties", type: :system do
     expect(page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).to be true
 
     # 5. Dashboard Overview
-    visit root_path
+    visit dashboard_path
     expect(page).to have_text("Overview")
     expect(page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).to be true
   end

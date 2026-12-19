@@ -3,11 +3,12 @@ class Session < ApplicationRecord
   IDLE_TTL: ActiveSupport::Duration
   ACTIVITY_TOUCH_INTERVAL: ActiveSupport::Duration
 
-  def accounting_user: () -> User?
+  def resolve_default_membership!: () -> Membership?
   def expired?: (?(ActiveSupport::TimeWithZone | Time) now) -> bool
   def touch_activity!: (?(ActiveSupport::TimeWithZone | Time) now) -> void
 
   private
 
   def set_default_expiration: () -> void
+  def disconnect_cable_subscriptions: () -> void
 end

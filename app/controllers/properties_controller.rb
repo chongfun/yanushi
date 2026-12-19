@@ -4,12 +4,12 @@ class PropertiesController < ApplicationController
   def index
     respond_to do |format|
       format.html { redirect_to portfolio_path, status: :moved_permanently }
-      format.json { @properties = authenticated_user.properties.includes(:rentable_units) }
+      format.json { @properties = current_entity.properties.includes(:rentable_units) }
     end
   end
 
   def show
-    @property = authenticated_user.properties.includes(
+    @property = current_entity.properties.includes(
       rentable_units: { tenancies: [ :parties, :tenancy_parties, :rent_terms ] }
     ).find(params.expect(:id))
     @tenancies = @property.rentable_units.flat_map(&:tenancies)
@@ -66,7 +66,7 @@ class PropertiesController < ApplicationController
 
   def create
     result = Properties::CreateService.call(
-      user: authenticated_user,
+      entity: current_entity,
       property_params: property_params,
       unit_params: unit_params
     )
@@ -115,7 +115,7 @@ class PropertiesController < ApplicationController
   private
 
     def set_property
-      @property = authenticated_user.properties.find(params.expect(:id))
+      @property = current_entity.properties.find(params.expect(:id))
     end
 
     def property_params

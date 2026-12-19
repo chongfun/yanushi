@@ -8,6 +8,7 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
     cookies.signed[:session_id] = session.id
     connect "/cable"
     expect(connection.current_user).to eq(user)
+    expect(connection.current_session).to eq(session)
   end
 
   it "rejects connection without session cookie" do
@@ -42,6 +43,7 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
 
     connect "/cable"
     expect(connection.current_user).to eq(user)
+    expect(connection.current_session).to eq(session)
     expect(session.reload.last_active_at).to be > stale_time
   end
 end

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Parties", type: :request do
   let(:user) { create(:user) }
-  let!(:party) { create(:party, user: user) }
+  let!(:party) { create(:party, entity: user.default_entity) }
 
   before do
     sign_in_as(user)
@@ -126,13 +126,13 @@ RSpec.describe "Parties", type: :request do
 
       expect(response).to redirect_to(parties_url)
 
-      second_party = create(:party, user: user)
+      second_party = create(:party, entity: user.default_entity)
       delete party_url(second_party, format: :json)
       expect(response).to have_http_status(:no_content)
     end
 
     it "prevents deleting a party with tenancy history (HTML & JSON)" do
-      property = create(:property, user: user)
+      property = create(:property, entity: user.default_entity)
       unit = create(:rentable_unit, property: property)
       tenancy = create(:tenancy, rentable_unit: unit)
       create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant")

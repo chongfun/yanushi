@@ -2,7 +2,7 @@ class AccountsController < ApplicationController
   before_action :set_account, only: :show
 
   def index
-    @accounts = authenticated_user.accounts.order(:account_type, :key)
+    @accounts = current_entity.accounts.order(:account_type, :key)
     raw_sums = Posting.joins(:journal_entry)
                       .where(account_id: @accounts.map(&:id))
                       .where("journal_entries.occurred_on <= ?", Date.current)
@@ -17,16 +17,16 @@ class AccountsController < ApplicationController
 
   def show
     @date_range = Accounting::DateRange.parse(params)
-    @properties = authenticated_user.properties.order(:address)
-    @tenancies = authenticated_user.tenancies.includes(:property, :rentable_unit).order("properties.address ASC, tenancies.id DESC")
+    @properties = current_entity.properties.order(:address)
+    @tenancies = current_entity.tenancies.includes(:property, :rentable_unit).order("properties.address ASC, tenancies.id DESC")
 
     if params[:property_id].present?
-      @selected_property = authenticated_user.properties.find_by(id: params[:property_id])
+      @selected_property = current_entity.properties.find_by(id: params[:property_id])
       return head :not_found if @selected_property.nil?
     end
 
     if params[:tenancy_id].present?
-      @selected_tenancy = authenticated_user.tenancies.find_by(id: params[:tenancy_id])
+      @selected_tenancy = current_entity.tenancies.find_by(id: params[:tenancy_id])
       return head :not_found if @selected_tenancy.nil?
     end
 
@@ -53,7 +53,7 @@ class AccountsController < ApplicationController
   private
 
     def set_account
-      @account = authenticated_user.accounts.find(params.expect(:id))
+      @account = current_entity.accounts.find(params.expect(:id))
     rescue ActiveRecord::RecordNotFound
       head :not_found
     end

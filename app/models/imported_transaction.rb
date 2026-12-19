@@ -27,7 +27,7 @@ class ImportedTransaction < ApplicationRecord
     failed: "failed"
   }, validate: true
 
-  belongs_to :user
+  belongs_to :entity
   belongs_to :source_document
   belongs_to :matched_party, class_name: "Party", optional: true
   belongs_to :matched_tenancy, class_name: "Tenancy", optional: true
@@ -43,7 +43,7 @@ class ImportedTransaction < ApplicationRecord
   validates :external_reference, length: { maximum: 255 }, allow_blank: true
   validates :external_reference,
             uniqueness: {
-              scope: [ :user_id, :source, :payment_method ],
+              scope: [ :entity_id, :source, :payment_method ],
               allow_nil: true,
               allow_blank: true,
               message: "has already been imported for this payment method"
@@ -51,7 +51,7 @@ class ImportedTransaction < ApplicationRecord
 
   validate :validate_parse_status
   validate :validate_confirmed_source_consistency
-  validate :source_document_owned_by_user
+  validate :source_document_owned_by_entity
   validate :prevent_mutation_after_confirmed, on: :update
 
   before_destroy :prevent_destroy_if_confirmed
@@ -120,8 +120,8 @@ class ImportedTransaction < ApplicationRecord
     status.in?(%w[matched unmatched ambiguous failed])
   end
 
-  def accounting_user
-    user
+  def accounting_entity
+    entity
   end
 
   # Returns transactions from other documents with the same date, amount,
@@ -134,7 +134,7 @@ class ImportedTransaction < ApplicationRecord
     return ImportedTransaction.none if party_id.nil? && payer_key.nil?
 
     candidates = ImportedTransaction
-      .where(user_id: user_id, amount_cents: amount_cents, occurred_on: occurred_on, payment_method: payment_method)
+      .where(entity_id: entity_id, amount_cents: amount_cents, occurred_on: occurred_on, payment_method: payment_method)
       .where.not(source_document_id: source_document_id)
     same_name_sql = "BTRIM(REGEXP_REPLACE(LOWER(imported_transactions.payer_name), '\\s+', ' ', 'g')) = ?"
 
@@ -190,7 +190,7 @@ class ImportedTransaction < ApplicationRecord
             return
           end
 
-          errors.add(:confirmed_source, "accounting user must match imported transaction user") if receipt.user_id != user_id
+          errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if receipt.entity_id != entity_id
           errors.add(:confirmed_source, "tenancy must match matched tenancy") if receipt.tenancy_id != matched_tenancy_id
           errors.add(:confirmed_source, "payer party must match matched party") if receipt.payer_party_id != matched_party_id
           errors.add(:confirmed_source, "amount must match imported transaction amount") if receipt.amount_cents != amount_cents
@@ -210,9 +210,9 @@ class ImportedTransaction < ApplicationRecord
           end
 
           deposit = deposit_txn.security_deposit
-          deposit_user_id = deposit&.tenancy&.property&.user_id
+          deposit_entity_id = deposit&.tenancy&.property&.entity_id
 
-          errors.add(:confirmed_source, "accounting user must match imported transaction user") if deposit_user_id.present? && deposit_user_id != user_id
+          errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if deposit_entity_id.present? && deposit_entity_id != entity_id
           errors.add(:confirmed_source, "transaction kind must be received") if deposit_txn.transaction_kind != "received"
           errors.add(:confirmed_source, "tenancy must match matched tenancy") if deposit&.tenancy_id != matched_tenancy_id
           errors.add(:confirmed_source, "party must match matched party") if deposit_txn.party_id != matched_party_id
@@ -237,11 +237,11 @@ class ImportedTransaction < ApplicationRecord
       end
     end
 
-    def source_document_owned_by_user
-      return unless user_id && source_document
-      return if source_document.user_id == user_id
+    def source_document_owned_by_entity
+      return unless entity_id && source_document
+      return if source_document.entity_id == entity_id
 
-      errors.add(:source_document, "must belong to the same user")
+      errors.add(:source_document, "must belong to the same entity")
     end
 
     def prevent_destroy_if_confirmed

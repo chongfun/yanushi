@@ -1,20 +1,20 @@
 module Dashboards
   class RecentActivityQuery
-    def self.call(user:, through: Date.current, limit: 8)
-      new(user: user, through: through, limit: limit).call
+    def self.call(entity:, through: Date.current, limit: 8)
+      new(entity: entity, through: through, limit: limit).call
     end
 
-    def initialize(user:, through: Date.current, limit: 8)
-      @user = user
+    def initialize(entity:, through: Date.current, limit: 8)
+      @entity = entity
       @through = parse_through(through) || Date.current
       @limit = limit
     end
 
     def call
-      u = user
-      return [] unless u
+      e = entity
+      return [] unless e
 
-      entries = u.journal_entries
+      entries = e.journal_entries
                  .where("occurred_on <= ?", through)
                  .order(occurred_on: :desc, id: :desc)
                  .limit(limit)
@@ -36,7 +36,7 @@ module Dashboards
 
     private
 
-      attr_reader :user, :through, :limit
+      attr_reader :entity, :through, :limit
 
       def parse_through(val)
         return nil if val.blank?

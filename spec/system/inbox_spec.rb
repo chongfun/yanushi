@@ -2,18 +2,18 @@ require "rails_helper"
 
 RSpec.describe "Inbox", type: :system do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user, address: "742 Evergreen Terrace") }
+  let(:property) { create(:property, entity: user.default_entity, address: "742 Evergreen Terrace") }
   let(:unit) { create(:rentable_unit, property: property, unit_identifier: "Main") }
-  let(:party) { create(:party, user: user, display_name: "Homer Simpson") }
+  let(:party) { create(:party, entity: user.default_entity, display_name: "Homer Simpson") }
   let!(:tenancy) do
     t = create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
     create(:tenancy_party, tenancy: t, party: party, role: "tenant")
     t
   end
-  let(:source_document) { create(:source_document, user: user, status: "success", attachment_filename: "chase_aug.pdf") }
+  let(:source_document) { create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "chase_aug.pdf") }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     visit new_session_path
     fill_in "email", with: user.email
     fill_in "password", with: "password"
@@ -47,7 +47,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -62,7 +62,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -77,7 +77,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn3 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -157,7 +157,7 @@ RSpec.describe "Inbox", type: :system do
       txn1, txn2, txn3 = [ 100_000, 200_000, 300_000 ].each_with_index.map do |cents, index|
         create(
           :imported_transaction,
-          user: user,
+          entity: user.default_entity,
           source_document: source_document,
           status: "matched",
           transaction_kind: "tenant_receipt",
@@ -231,7 +231,7 @@ RSpec.describe "Inbox", type: :system do
 
       unmatched_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "unmatched",
         transaction_kind: "unknown",
@@ -270,11 +270,11 @@ RSpec.describe "Inbox", type: :system do
     it "dynamically updates the alias proposal when changing payer and persists the alias for the selected party" do
       resize_window_to(1280, 800)
 
-      party_bob = create(:party, user: user, display_name: "Bob Belcher")
+      party_bob = create(:party, entity: user.default_entity, display_name: "Bob Belcher")
 
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -314,13 +314,13 @@ RSpec.describe "Inbox", type: :system do
     it "dynamically switches alias proposal candidate when new party has existing alias and confirms the exact proposal" do
       resize_window_to(1280, 800)
 
-      party_bob = create(:party, user: user, display_name: "Bob Belcher")
+      party_bob = create(:party, entity: user.default_entity, display_name: "Bob Belcher")
       # party_bob already has "HOMER_SIMPSON_99" as an alias, so proposed candidate for party_bob is "@homersimpson"
       create(:party_alias, party: party_bob, alias_name: "HOMER_SIMPSON_99")
 
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -361,7 +361,7 @@ RSpec.describe "Inbox", type: :system do
 
       invalid_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -405,7 +405,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "unknown",
@@ -458,7 +458,7 @@ RSpec.describe "Inbox", type: :system do
 
       invalid_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -495,7 +495,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "unmatched",
         transaction_kind: "unknown",
@@ -505,7 +505,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -560,7 +560,7 @@ RSpec.describe "Inbox", type: :system do
 
   describe "State-aware caught-up view" do
     it "displays failed import notice when queue is empty but failed documents exist" do
-      create(:source_document, user: user, status: "failed", error_message: "Unreadable format")
+      create(:source_document, entity: user.default_entity, status: "failed", error_message: "Unreadable format")
 
       visit inbox_path
 
@@ -570,7 +570,7 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "displays processing notice when queue is empty but documents are in-flight" do
-      create(:source_document, user: user, status: "processing")
+      create(:source_document, entity: user.default_entity, status: "processing")
 
       visit inbox_path
 
@@ -582,8 +582,8 @@ RSpec.describe "Inbox", type: :system do
 
   describe "Processing & failed tab" do
     it "displays failed and in-flight processing documents and supports retrying" do
-      failed_doc = create(:source_document, user: user, status: "failed", error_message: "Multi-page statement PDFs are not supported", attachment_filename: "chase_aug.pdf")
-      create(:source_document, user: user, status: "processing", attachment_filename: "venmo_aug.pdf")
+      failed_doc = create(:source_document, entity: user.default_entity, status: "failed", error_message: "Multi-page statement PDFs are not supported", attachment_filename: "chase_aug.pdf")
+      create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "venmo_aug.pdf")
 
       visit inbox_path(view: "processing")
 
@@ -601,7 +601,7 @@ RSpec.describe "Inbox", type: :system do
 
   describe "Background broadcast updates", js: true do
     it "removes the document row on processing success, updates badges, and preserves active tab" do
-      processing_doc = create(:source_document, user: user, status: "processing", attachment_filename: "live_success.pdf")
+      processing_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "live_success.pdf")
 
       visit inbox_path(view: "processing")
       expect(page).to have_content("live_success.pdf")
@@ -610,7 +610,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Simulate background job completing successfully
       processing_doc.update!(status: "success")
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: processing_doc)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: processing_doc)
 
       # Document row is removed from Processing tab in real time
       expect(page).to have_no_css("#source_document_#{processing_doc.id}")
@@ -628,7 +628,7 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "updates the default inbox view live when background ingestion finishes from caught up state" do
-      processing_doc = create(:source_document, user: user, status: "processing", attachment_filename: "chase_batch.pdf")
+      processing_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "chase_batch.pdf")
 
       visit inbox_path
       # Initial state: caught up view with processing notice
@@ -638,7 +638,7 @@ RSpec.describe "Inbox", type: :system do
       # Simulate background ingestion creating 1 reviewable item and marking doc success
       new_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: processing_doc,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -650,7 +650,7 @@ RSpec.describe "Inbox", type: :system do
         payment_method: "zelle"
       )
       processing_doc.update!(status: "success")
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: processing_doc)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: processing_doc)
 
       # The live view replaces 'Processing Statements' with the review list and detail pane
       expect(page).to have_no_content("Processing Statements")
@@ -671,7 +671,7 @@ RSpec.describe "Inbox", type: :system do
       # 1. Chase statement parsed row (payer_username is nil, raw_text contains description)
       chase_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -688,7 +688,7 @@ RSpec.describe "Inbox", type: :system do
       # 2. Matched but unclassified transaction
       unclassified_matched = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "unknown",
@@ -706,7 +706,7 @@ RSpec.describe "Inbox", type: :system do
 
       deposit_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "security_deposit",
@@ -719,7 +719,7 @@ RSpec.describe "Inbox", type: :system do
       # 4. Unmatched tenant receipt
       unmatched_receipt = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "unmatched",
         transaction_kind: "tenant_receipt",
@@ -761,7 +761,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -772,7 +772,7 @@ RSpec.describe "Inbox", type: :system do
         payment_method: "zelle"
       )
 
-      processing_doc = create(:source_document, user: user, status: "processing", attachment_filename: "second_doc.pdf")
+      processing_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "second_doc.pdf")
 
       visit inbox_path
       expect(page).to have_css("#review_form_#{txn1.id}")
@@ -784,7 +784,7 @@ RSpec.describe "Inbox", type: :system do
       # Simulate another statement finishing in the background (Item B)
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: processing_doc,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -795,7 +795,7 @@ RSpec.describe "Inbox", type: :system do
         payment_method: "zelle"
       )
       processing_doc.update!(status: "success")
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: processing_doc)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: processing_doc)
 
       # Badges update to reflect new total items (2)
       expect(page).to have_css("#sidebar_inbox_badge", text: "2")
@@ -823,7 +823,7 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "updates the document row to failed in real time when processing fails" do
-      processing_doc = create(:source_document, user: user, status: "processing", attachment_filename: "live_upload.pdf")
+      processing_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "live_upload.pdf")
 
       visit inbox_path(view: "processing")
       expect(page).to have_content("live_upload.pdf")
@@ -831,7 +831,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Simulate background job finishing with failure
       processing_doc.update!(status: "failed", error_message: "Unreadable format")
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: processing_doc)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: processing_doc)
 
       # Page updates automatically via Turbo Streams
       expect(page).to have_content("Failed")
@@ -840,14 +840,14 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "updates the default Needs review empty state in real time when processing fails and when retried" do
-      processing_doc = create(:source_document, user: user, status: "processing", attachment_filename: "live_upload.pdf")
+      processing_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "live_upload.pdf")
 
       visit inbox_path
       expect(page).to have_content("Processing Statements")
 
       # Simulate background job failing
       processing_doc.update!(status: "failed", error_message: "Corrupted statement")
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: processing_doc)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: processing_doc)
 
       # Empty state dynamically updates to Import Failed
       expect(page).to have_content("Import Failed")
@@ -855,7 +855,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Simulate retry from failed back to processing
       processing_doc.update!(status: "processing", error_message: nil)
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: processing_doc)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: processing_doc)
 
       # Empty state dynamically updates back to Processing Statements
       expect(page).to have_content("Processing Statements")
@@ -863,8 +863,8 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "retains /inbox?view=processing and Processing tab selection when clicking Retry or Delete on a document", :js do
-      failed_doc = create(:source_document, user: user, status: "failed", error_message: "Unreadable format", attachment_filename: "bad_upload.pdf")
-      delete_doc = create(:source_document, user: user, status: "failed", error_message: "Corrupted PDF", attachment_filename: "corrupt.pdf")
+      failed_doc = create(:source_document, entity: user.default_entity, status: "failed", error_message: "Unreadable format", attachment_filename: "bad_upload.pdf")
+      delete_doc = create(:source_document, entity: user.default_entity, status: "failed", error_message: "Corrupted PDF", attachment_filename: "corrupt.pdf")
 
       visit inbox_path(view: "processing")
       expect(page).to have_content("bad_upload.pdf")
@@ -901,8 +901,8 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "bootstraps the review workspace correctly when multiple documents complete concurrently" do
-      doc1 = create(:source_document, user: user, status: "processing", attachment_filename: "doc1.pdf")
-      doc2 = create(:source_document, user: user, status: "processing", attachment_filename: "doc2.pdf")
+      doc1 = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "doc1.pdf")
+      doc2 = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "doc2.pdf")
 
       visit inbox_path
       expect(page).to have_content("Processing Statements")
@@ -910,7 +910,7 @@ RSpec.describe "Inbox", type: :system do
       # Both background jobs finish and persist reviewable transactions before either broadcast runs
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc1,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -925,7 +925,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc2,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -939,8 +939,8 @@ RSpec.describe "Inbox", type: :system do
       doc2.update!(status: "success")
 
       # Concurrent broadcasts execute
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: doc1)
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: doc2)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: doc1)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: doc2)
 
       # Review workspace is bootstrapped and both items are present
       expect(page).to have_no_content("Processing Statements")
@@ -968,10 +968,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "removes deleted document rows and cascaded unconfirmed transactions in real time across open sessions" do
-      failed_doc = create(:source_document, user: user, status: "failed", error_message: "Invalid encoding", attachment_filename: "corrupt.pdf")
+      failed_doc = create(:source_document, entity: user.default_entity, status: "failed", error_message: "Invalid encoding", attachment_filename: "corrupt.pdf")
       unconfirmed_txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: failed_doc,
         status: "unmatched",
         amount_cents: 80_000,
@@ -983,7 +983,7 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_css("#source_document_#{failed_doc.id}")
 
       # Session 2: Deletes the failed document via service
-      SourceDocuments::DestroyService.call(user: user, document: failed_doc)
+      SourceDocuments::DestroyService.call(entity: user.default_entity, document: failed_doc)
 
       # Session 1 receives real-time broadcast removal
       expect(page).to have_no_css("#source_document_#{failed_doc.id}")
@@ -991,12 +991,12 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "reconciles a remote removal of an item this tab saved earlier, once the save response has settled" do
-      doc_a = create(:source_document, user: user, status: "success", attachment_filename: "doc_a.pdf")
-      doc_b = create(:source_document, user: user, status: "success", attachment_filename: "doc_b.pdf")
+      doc_a = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc_a.pdf")
+      doc_b = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc_b.pdf")
 
       txn_b = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc_b,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1009,7 +1009,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn_a = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc_a,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1033,7 +1033,7 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_field("rev-ref-#{txn_a.id}", with: "REF-A")
 
       # Later, another session removes A. This tab must still converge on B.
-      SourceDocuments::DestroyService.call(user: user, document: doc_a)
+      SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc_a)
 
       expect(page).to have_no_css("#imported_transaction_#{txn_a.id}", wait: 10)
       expect(page).to have_css("#imported_transaction_#{txn_b.id}[aria-current='true']", wait: 10)
@@ -1044,12 +1044,12 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "reconciles and lands on the next transaction when an item is deleted after submit-start but before lookup" do
-      doc_a = create(:source_document, user: user, status: "success", attachment_filename: "doc_a.pdf")
-      doc_b = create(:source_document, user: user, status: "success", attachment_filename: "doc_b.pdf")
+      doc_a = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc_a.pdf")
+      doc_b = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc_b.pdf")
 
       txn_b = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc_b,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1062,7 +1062,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn_a = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc_a,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1081,7 +1081,7 @@ RSpec.describe "Inbox", type: :system do
       original_set_transaction = ImportedTransactionsController.instance_method(:set_transaction)
       allow_any_instance_of(ImportedTransactionsController).to receive(:set_transaction) do |controller|
         if controller.params[:id] == txn_a.id.to_s
-          SourceDocuments::DestroyService.call(user: user, document: doc_a)
+          SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc_a)
         end
         original_set_transaction.bind(controller).call
       end
@@ -1098,12 +1098,12 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "releases pending id and reconciles queue when submission encounters a transport error" do
-      doc_a = create(:source_document, user: user, status: "success", attachment_filename: "doc_a.pdf")
-      doc_b = create(:source_document, user: user, status: "success", attachment_filename: "doc_b.pdf")
+      doc_a = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc_a.pdf")
+      doc_b = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc_b.pdf")
 
       txn_b = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc_b,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1116,7 +1116,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn_a = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc_a,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1140,7 +1140,7 @@ RSpec.describe "Inbox", type: :system do
         form.dispatchEvent(new CustomEvent("turbo:submit-end", { bubbles: true, detail: { success: false } }));
       JS
 
-      SourceDocuments::DestroyService.call(user: user, document: doc_a)
+      SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc_a)
 
       expect(page).to have_no_css("#imported_transaction_#{txn_a.id}", wait: 10)
       expect(page).to have_css("#imported_transaction_#{txn_b.id}[aria-current='true']", wait: 10)
@@ -1151,12 +1151,12 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "automatically selects the next transaction or transitions to caught-up when the actively reviewed item is destroyed remotely" do
-      doc1 = create(:source_document, user: user, status: "success", attachment_filename: "doc1.pdf")
-      doc2 = create(:source_document, user: user, status: "success", attachment_filename: "doc2.pdf")
+      doc1 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc1.pdf")
+      doc2 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc2.pdf")
 
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc1,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1169,7 +1169,7 @@ RSpec.describe "Inbox", type: :system do
 
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc2,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1186,7 +1186,7 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_css("#review_form_#{txn2.id}")
 
       # Another tab deletes doc2 (which cascades txn2)
-      SourceDocuments::DestroyService.call(user: user, document: doc2)
+      SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc2)
 
       # Tab 1 automatically observes removal and selects the next available item (txn1)
       expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
@@ -1197,7 +1197,7 @@ RSpec.describe "Inbox", type: :system do
       end
 
       # Now another tab deletes doc1 (which cascades the last remaining item txn1)
-      SourceDocuments::DestroyService.call(user: user, document: doc1)
+      SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc1)
 
       # Tab 1 transitions cleanly to caught-up without throwing RecordNotFound
       expect(page).to have_content("You’re caught up")
@@ -1205,10 +1205,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "reconciles and surfaces background review items if a stale confirm response arrives after newer ingestion" do
-      doc1 = create(:source_document, user: user, status: "success", attachment_filename: "doc1.pdf")
+      doc1 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc1.pdf")
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc1,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1223,10 +1223,10 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_css("#review_form_#{txn1.id}")
 
       # Ingest a new document B in background and broadcast with a newer revision
-      doc2 = create(:source_document, user: user, status: "success", attachment_filename: "doc2.pdf")
+      doc2 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc2.pdf")
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc2,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1237,18 +1237,18 @@ RSpec.describe "Inbox", type: :system do
         payment_method: "zelle"
       )
 
-      # Simulate background ingestion B committing and broadcasting (incrementing user.inbox_revision to newer_revision)
-      user.increment_inbox_revision!
-      newer_revision = user.reload.inbox_revision
+      # Simulate background ingestion B committing and broadcasting (incrementing user.default_entity.inbox_revision to newer_revision)
+      user.default_entity.increment_inbox_revision!
+      newer_revision = user.default_entity.reload.inbox_revision
 
-      Turbo::StreamsChannel.broadcast_replace_to(
-        [ user, :inbox ],
+      EntityInboxChannel.broadcast_replace_to(
+        user.default_entity,
         target: "inbox_sync",
         partial: "imported_transactions/sync_target",
         locals: { revision: newer_revision, review_count: 2 }
       )
-      Turbo::StreamsChannel.broadcast_replace_to(
-        [ user, :inbox ],
+      EntityInboxChannel.broadcast_replace_to(
+        user.default_entity,
         target: "sidebar_inbox_badge",
         partial: "shared/inbox_badge",
         locals: { count: 2, id: "sidebar_inbox_badge", target_id: "sidebar_inbox_badge" }
@@ -1281,7 +1281,7 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "does not steal keyboard focus during background Action Cable broadcasts" do
-      processing_doc = create(:source_document, user: user, status: "processing", attachment_filename: "bg_job.pdf")
+      processing_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "bg_job.pdf")
 
       visit inbox_path
       expect(page).to have_content("Processing Statements")
@@ -1292,7 +1292,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Background job fails and broadcasts
       processing_doc.update!(status: "failed", error_message: "Format error")
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: processing_doc)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: processing_doc)
 
       # Empty state updates live
       expect(page).to have_content("Import Failed")
@@ -1308,9 +1308,9 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_content("No uploads in flight and no failures.")
 
       # Another session uploads a PDF
-      new_doc = create(:source_document, user: user, status: "processing", attachment_filename: "statement_aug.pdf")
-      user.increment_inbox_revision!
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: new_doc)
+      new_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "statement_aug.pdf")
+      user.default_entity.increment_inbox_revision!
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: new_doc)
 
       # Open processing tab immediately displays the newly uploaded processing row
       expect(page).to have_content("statement_aug.pdf")
@@ -1319,17 +1319,17 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "reconciles and refreshes canonical state on the Processing tab when a stale broadcast arrives" do
-      doc = create(:source_document, user: user, status: "processing", attachment_filename: "doc_proc.pdf")
+      doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "doc_proc.pdf")
       visit inbox_path(view: "processing")
       expect(page).to have_content("doc_proc.pdf")
 
       # Advance user revision
-      user.increment_inbox_revision!
-      newer_revision = user.reload.inbox_revision
+      user.default_entity.increment_inbox_revision!
+      newer_revision = user.default_entity.reload.inbox_revision
 
       # Broadcast newer revision sync
-      Turbo::StreamsChannel.broadcast_replace_to(
-        [ user, :inbox ],
+      EntityInboxChannel.broadcast_replace_to(
+        user.default_entity,
         target: "inbox_sync",
         partial: "imported_transactions/sync_target",
         locals: { revision: newer_revision, review_count: 0 }
@@ -1357,10 +1357,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "reconciles and surfaces canonical state when a stale update response arrives after newer remote confirm/deletion" do
-      doc1 = create(:source_document, user: user, status: "success", attachment_filename: "doc1.pdf")
+      doc1 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc1.pdf")
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc1,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1375,7 +1375,7 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_css("#review_form_#{txn1.id}")
 
       # Another tab deletes doc1 (which cascades txn1 in DB, increments revision, and broadcasts caught-up)
-      SourceDocuments::DestroyService.call(user: user, document: doc1)
+      SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc1)
       expect(ImportedTransaction.exists?(txn1.id)).to be(false)
       expect(page).to have_content("You’re caught up")
       expect(page).to have_no_css("#sidebar_inbox_badge .yn-count")
@@ -1404,10 +1404,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "reconciles and reloads the canonical queue when background work arrives and the only visible row is removed remotely" do
-      doc1 = create(:source_document, user: user, status: "success", attachment_filename: "doc1.pdf")
+      doc1 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc1.pdf")
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc1,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1423,10 +1423,10 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
 
       # Background ingestion creates txn2 without replacing the existing active workspace
-      doc2 = create(:source_document, user: user, status: "success", attachment_filename: "doc2.pdf")
+      doc2 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc2.pdf")
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc2,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1436,7 +1436,7 @@ RSpec.describe "Inbox", type: :system do
         occurred_on: Date.new(2026, 8, 22),
         payment_method: "zelle"
       )
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: doc2)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: doc2)
 
       # Tab 1 badge becomes 2, while queue list still has only txn1
       expect(page).to have_css("#sidebar_inbox_badge", text: "2")
@@ -1444,7 +1444,7 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
 
       # Another tab deletes doc1 (which removes txn1 remotely)
-      SourceDocuments::DestroyService.call(user: user, document: doc1)
+      SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc1)
 
       # Tab 1 observes 0 remaining visible rows, automatically reloads canonical inbox, and surfaces txn2!
       expect(page).to have_no_css("#imported_transaction_#{txn1.id}")
@@ -1456,11 +1456,11 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "guards against write conflicts when a stale review form attempts to confirm a record modified elsewhere" do
-      party_bob = create(:party, user: user, display_name: "Bob Tenant")
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      party_bob = create(:party, entity: user.default_entity, display_name: "Bob Tenant")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "matched",
         transaction_kind: "tenant_receipt",
@@ -1481,7 +1481,7 @@ RSpec.describe "Inbox", type: :system do
 
       # In another tab/session (Tab B), user saves changes (e.g. changes payer to Bob and amount to $1,500)
       update_res = ImportedTransactions::UpdateService.call(
-        user: user,
+        entity: user.default_entity,
         transaction: txn,
         params: { matched_party_id: party_bob.id, amount: "1500.00", lock_version: txn.lock_version }
       )
@@ -1509,11 +1509,11 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "guards against write conflicts when a stale review form attempts to delete a record modified elsewhere" do
-      party_bob = create(:party, user: user, display_name: "Bob Tenant")
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      party_bob = create(:party, entity: user.default_entity, display_name: "Bob Tenant")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         transaction_kind: "unknown",
@@ -1530,7 +1530,7 @@ RSpec.describe "Inbox", type: :system do
 
       # In another tab/session (Tab B), user saves changes (updating amount to $1,500 and party to Bob)
       update_res = ImportedTransactions::UpdateService.call(
-        user: user,
+        entity: user.default_entity,
         transaction: txn,
         params: { matched_party_id: party_bob.id, amount: "1500.00", lock_version: txn.lock_version }
       )
@@ -1557,10 +1557,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "smoothly transitions workspace when a local save races with remote document deletion" do
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 200_000,
@@ -1569,7 +1569,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 100_000,
@@ -1581,10 +1581,10 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_css("#review_form_#{txn1.id}")
 
       original_call = ImportedTransactions::UpdateService.method(:call)
-      allow(ImportedTransactions::UpdateService).to receive(:call) do |user:, transaction:, params:|
-        res = original_call.call(user: user, transaction: transaction, params: params)
+      allow(ImportedTransactions::UpdateService).to receive(:call) do |entity:, transaction:, params:|
+        res = original_call.call(entity: entity, transaction: transaction, params: params)
         transaction.destroy!
-        user.increment_inbox_revision!
+        entity.increment_inbox_revision!
         res
       end
 
@@ -1596,10 +1596,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "reconciles frame selection responses when an older GET arrives after a remote update advances revision" do
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 200_000,
@@ -1608,7 +1608,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 100_000,
@@ -1627,7 +1627,7 @@ RSpec.describe "Inbox", type: :system do
         if !mocking && args[:updated_transaction_id] == txn2.id
           mocking = true
           txn2.update!(amount_cents: 250_000)
-          ImportedTransactions::InboxBroadcastService.call(user: user, updated_transaction_id: txn2.id)
+          ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, updated_transaction_id: txn2.id)
           mocking = false
         end
         query
@@ -1640,10 +1640,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "smoothly reconciles frame selection when requested transaction is deleted before snapshot" do
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 200_000,
@@ -1652,7 +1652,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 100_000,
@@ -1669,7 +1669,7 @@ RSpec.describe "Inbox", type: :system do
         if !mocking && args[:updated_transaction_id] == txn2.id
           mocking = true
           txn2.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           mocking = false
         end
         original_inbox_query.call(**args)
@@ -1682,10 +1682,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "smoothly reconciles frame selection when requested transaction is confirmed before snapshot" do
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 200_000,
@@ -1694,7 +1694,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 100_000,
@@ -1705,14 +1705,14 @@ RSpec.describe "Inbox", type: :system do
       visit inbox_path
       expect(page).to have_css("#review_form_#{txn1.id}")
 
-      receipt = create(:receipt, user: user, tenancy: tenancy, amount_cents: txn2.amount_cents)
+      receipt = create(:receipt, entity: user.default_entity, tenancy: tenancy, amount_cents: txn2.amount_cents)
       mocking = false
       original_inbox_query = ImportedTransactions::InboxQuery.method(:new)
       allow(ImportedTransactions::InboxQuery).to receive(:new) do |**args|
         if !mocking && args[:updated_transaction_id] == txn2.id
           mocking = true
           txn2.update_columns(status: "confirmed", confirmed_source_type: "Receipt", confirmed_source_id: receipt.id)
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           mocking = false
         end
         original_inbox_query.call(**args)
@@ -1725,10 +1725,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "refreshes canonical workspace selecting newly arrived background transaction when reviewed row is removed remotely" do
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn_b = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 200_000,
@@ -1738,7 +1738,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn_a = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 100_000,
@@ -1753,7 +1753,7 @@ RSpec.describe "Inbox", type: :system do
       # Background ingestion creates newer transaction D
       txn_d = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 300_000,
@@ -1763,10 +1763,10 @@ RSpec.describe "Inbox", type: :system do
       )
 
       # Another session confirms currently reviewed txn_a and broadcasts its removal
-      receipt_a = create(:receipt, user: user, tenancy: tenancy, amount_cents: txn_a.amount_cents)
+      receipt_a = create(:receipt, entity: user.default_entity, tenancy: tenancy, amount_cents: txn_a.amount_cents)
       txn_a.update_columns(status: "confirmed", confirmed_source_type: "Receipt", confirmed_source_id: receipt_a.id)
-      user.increment_inbox_revision!
-      ImportedTransactions::InboxBroadcastService.call(user: user, deleted_transaction_ids: [ txn_a.id ])
+      user.default_entity.increment_inbox_revision!
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, deleted_transaction_ids: [ txn_a.id ])
 
       # reconcileQueue refreshes the canonical queue which includes txn_d and selects txn_d
       expect(page).to have_css("#review_form_#{txn_d.id}")
@@ -1775,10 +1775,10 @@ RSpec.describe "Inbox", type: :system do
     end
 
     it "renders next canonical transaction when clicking a row that was deleted in DB prior to request" do
-      doc = create(:source_document, user: user, status: "success", attachment_filename: "doc.pdf")
+      doc = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc.pdf")
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 200_000,
@@ -1787,7 +1787,7 @@ RSpec.describe "Inbox", type: :system do
       )
       txn1 = create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: doc,
         status: "unmatched",
         amount_cents: 100_000,
@@ -1800,7 +1800,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Remote deletion occurs before client clicks
       txn2.destroy!
-      user.increment_inbox_revision!
+      user.default_entity.increment_inbox_revision!
 
       find("#imported_transaction_#{txn2.id}").click
 
@@ -1819,7 +1819,7 @@ RSpec.describe "Inbox", type: :system do
         create(
           :imported_transaction,
           :confirmed_receipt,
-          user: user,
+          entity: user.default_entity,
           source_document: source_document,
           matched_tenancy: tenancy,
           amount_cents: 100_000 + (i * 1000),
@@ -1833,7 +1833,7 @@ RSpec.describe "Inbox", type: :system do
         create(
           :imported_transaction,
           :confirmed_receipt,
-          user: user,
+          entity: user.default_entity,
           source_document: source_document,
           matched_tenancy: tenancy,
           amount_cents: 50_000 + (i * 1000),
@@ -1860,7 +1860,7 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_link("Next")
 
       # Background broadcast arrives
-      ImportedTransactions::InboxBroadcastService.call(user: user, document: nil)
+      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: nil)
 
       # Tab badge remains 25
       expect(page).to have_css("#tab_history_count", text: "25")

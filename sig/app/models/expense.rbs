@@ -20,12 +20,12 @@ class Expense < ApplicationRecord
   def superseded?: () -> bool
   def lifecycle_status: () -> Symbol
 
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
 
   def validate_rentable_unit_property_consistency: () -> void
-  def validate_superseded_by_same_user: () -> void
+  def validate_superseded_by_same_entity: () -> void
   def prevent_mutation_after_posting: () -> void
   def prevent_destroy_if_posted: () -> void
 end

@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Tenancies::StatementExport, type: :service do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user, address: "123 Main St") }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user, address: "123 Main St") }
   let(:unit) { create(:rentable_unit, property: property, name: "Unit 4B", unit_identifier: nil) }
   let(:tenancy) do
     create(:tenancy, :month_to_month, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1))
@@ -56,8 +56,8 @@ RSpec.describe Tenancies::StatementExport, type: :service do
 
   describe ".tenant_names" do
     it "lists the current tenants" do
-      first = create(:party, user: user, display_name: "Alice Walker")
-      second = create(:party, user: user, display_name: "Bob Walker")
+      first = create(:party, entity: user, display_name: "Alice Walker")
+      second = create(:party, entity: user, display_name: "Bob Walker")
       [ first, second ].each do |party|
         create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant",
           effective_from: Date.new(2025, 1, 1), effective_until: nil)
@@ -67,7 +67,7 @@ RSpec.describe Tenancies::StatementExport, type: :service do
     end
 
     it "falls back to every tenant on the tenancy, then says so when there is none" do
-      former = create(:party, user: user, display_name: "Carol Walker")
+      former = create(:party, entity: user, display_name: "Carol Walker")
       create(:tenancy_party, tenancy: tenancy, party: former, role: "tenant",
         effective_from: Date.new(2025, 1, 1), effective_until: Date.new(2025, 6, 30))
 
@@ -135,7 +135,7 @@ RSpec.describe Tenancies::StatementExport, type: :service do
     end
 
     it "names the participant, or says there is none" do
-      party = create(:party, user: user, display_name: "Alice Walker")
+      party = create(:party, entity: user, display_name: "Alice Walker")
 
       expect(described_class.party_name(activity_row(party: party))).to eq("Alice Walker")
       expect(described_class.party_name(activity_row)).to eq("—")

@@ -11,7 +11,7 @@ module Tenancies
     private
 
       def set_tenancy
-        @tenancy = authenticated_user.tenancies.includes(
+        @tenancy = current_entity.tenancies.includes(
           { rentable_unit: :property },
           { tenancy_parties: :party },
           :rent_terms,

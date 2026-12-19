@@ -284,45 +284,45 @@ class ::Receipt < ::ApplicationRecord
 
     def payment_method_for_database: () -> ::String
 
-    def posted_at: () -> untyped
+    def posted_at: () -> ::ActiveSupport::TimeWithZone?
 
-    def posted_at=: (untyped) -> untyped
+    def posted_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
 
     def posted_at?: () -> bool
 
-    def posted_at_changed?: (?from: untyped, ?to: untyped) -> bool
+    def posted_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
-    def posted_at_change: () -> [ untyped, untyped ]
+    def posted_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
 
     def posted_at_will_change!: () -> void
 
-    def posted_at_was: () -> untyped
+    def posted_at_was: () -> ::ActiveSupport::TimeWithZone?
 
-    def posted_at_previously_changed?: (?from: untyped, ?to: untyped) -> bool
+    def posted_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
-    def posted_at_previous_change: () -> ::Array[untyped]?
+    def posted_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
 
-    def posted_at_previously_was: () -> untyped
+    def posted_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
 
-    def posted_at_before_last_save: () -> untyped
+    def posted_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
 
-    def posted_at_change_to_be_saved: () -> ::Array[untyped]?
+    def posted_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
 
-    def posted_at_in_database: () -> untyped
+    def posted_at_in_database: () -> ::ActiveSupport::TimeWithZone?
 
-    def saved_change_to_posted_at: () -> ::Array[untyped]?
+    def saved_change_to_posted_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
 
-    def saved_change_to_posted_at?: (?from: untyped, ?to: untyped) -> bool
+    def saved_change_to_posted_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
-    def will_save_change_to_posted_at?: (?from: untyped, ?to: untyped) -> bool
+    def will_save_change_to_posted_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
     def restore_posted_at!: () -> void
 
     def clear_posted_at_change: () -> void
 
-    def posted_at_before_type_cast: () -> untyped?
+    def posted_at_before_type_cast: () -> ::Time?
 
-    def posted_at_for_database: () -> untyped?
+    def posted_at_for_database: () -> ::Time?
 
     def received_on: () -> ::Date
 
@@ -484,85 +484,85 @@ class ::Receipt < ::ApplicationRecord
 
     def updated_at_for_database: () -> ::Time
 
-    def user_id: () -> ::Integer
+    def voided_at: () -> ::ActiveSupport::TimeWithZone?
 
-    def user_id=: (::Integer) -> ::Integer
-
-    def user_id?: () -> bool
-
-    def user_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def user_id_change: () -> [ ::Integer?, ::Integer? ]
-
-    def user_id_will_change!: () -> void
-
-    def user_id_was: () -> ::Integer?
-
-    def user_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def user_id_previous_change: () -> ::Array[::Integer?]?
-
-    def user_id_previously_was: () -> ::Integer?
-
-    def user_id_before_last_save: () -> ::Integer?
-
-    def user_id_change_to_be_saved: () -> ::Array[::Integer?]?
-
-    def user_id_in_database: () -> ::Integer?
-
-    def saved_change_to_user_id: () -> ::Array[::Integer?]?
-
-    def saved_change_to_user_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def will_save_change_to_user_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def restore_user_id!: () -> void
-
-    def clear_user_id_change: () -> void
-
-    def user_id_before_type_cast: () -> ::Integer
-
-    def user_id_for_database: () -> ::Integer
-
-    def voided_at: () -> untyped
-
-    def voided_at=: (untyped) -> untyped
+    def voided_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
 
     def voided_at?: () -> bool
 
-    def voided_at_changed?: (?from: untyped, ?to: untyped) -> bool
+    def voided_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
-    def voided_at_change: () -> [ untyped, untyped ]
+    def voided_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
 
     def voided_at_will_change!: () -> void
 
-    def voided_at_was: () -> untyped
+    def voided_at_was: () -> ::ActiveSupport::TimeWithZone?
 
-    def voided_at_previously_changed?: (?from: untyped, ?to: untyped) -> bool
+    def voided_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
-    def voided_at_previous_change: () -> ::Array[untyped]?
+    def voided_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
 
-    def voided_at_previously_was: () -> untyped
+    def voided_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
 
-    def voided_at_before_last_save: () -> untyped
+    def voided_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
 
-    def voided_at_change_to_be_saved: () -> ::Array[untyped]?
+    def voided_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
 
-    def voided_at_in_database: () -> untyped
+    def voided_at_in_database: () -> ::ActiveSupport::TimeWithZone?
 
-    def saved_change_to_voided_at: () -> ::Array[untyped]?
+    def saved_change_to_voided_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
 
-    def saved_change_to_voided_at?: (?from: untyped, ?to: untyped) -> bool
+    def saved_change_to_voided_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
-    def will_save_change_to_voided_at?: (?from: untyped, ?to: untyped) -> bool
+    def will_save_change_to_voided_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
 
     def restore_voided_at!: () -> void
 
     def clear_voided_at_change: () -> void
 
-    def voided_at_before_type_cast: () -> untyped?
+    def voided_at_before_type_cast: () -> ::Time?
 
-    def voided_at_for_database: () -> untyped?
+    def voided_at_for_database: () -> ::Time?
+
+    def entity_id: () -> ::Integer
+
+    def entity_id=: (::Integer) -> ::Integer
+
+    def entity_id?: () -> bool
+
+    def entity_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def entity_id_will_change!: () -> void
+
+    def entity_id_was: () -> ::Integer?
+
+    def entity_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_previous_change: () -> ::Array[::Integer?]?
+
+    def entity_id_previously_was: () -> ::Integer?
+
+    def entity_id_before_last_save: () -> ::Integer?
+
+    def entity_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def entity_id_in_database: () -> ::Integer?
+
+    def saved_change_to_entity_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_entity_id!: () -> void
+
+    def clear_entity_id_change: () -> void
+
+    def entity_id_before_type_cast: () -> ::Integer
+
+    def entity_id_for_database: () -> ::Integer
   end
   include ::Receipt::GeneratedAttributeMethods
   module ::Receipt::GeneratedAliasAttributeMethods
@@ -626,12 +626,12 @@ class ::Receipt < ::ApplicationRecord
   def create_imported_transaction: (?untyped) -> ::ImportedTransaction
   def create_imported_transaction!: (?untyped) -> ::ImportedTransaction
   def reload_imported_transaction: () -> ::ImportedTransaction?
-  def user: () -> ::User
-  def user=: (::User?) -> ::User?
-  def reload_user: () -> ::User?
-  def build_user: (?untyped) -> ::User
-  def create_user: (?untyped) -> ::User
-  def create_user!: (?untyped) -> ::User
+  def entity: () -> ::Entity
+  def entity=: (::Entity?) -> ::Entity?
+  def reload_entity: () -> ::Entity?
+  def build_entity: (?untyped) -> ::Entity
+  def create_entity: (?untyped) -> ::Entity
+  def create_entity!: (?untyped) -> ::Entity
   def tenancy: () -> ::Tenancy
   def tenancy=: (::Tenancy?) -> ::Tenancy?
   def reload_tenancy: () -> ::Tenancy?
@@ -701,7 +701,7 @@ class ::Receipt < ::ApplicationRecord
 end
 class ::ImportedTransaction < ::ApplicationRecord
 end
-class ::User < ::ApplicationRecord
+class ::Entity < ::ApplicationRecord
 end
 class ::Tenancy < ::ApplicationRecord
 end

@@ -6,8 +6,8 @@ class ExpensesController < ApplicationController
   before_action :set_form_data, only: %i[new create correction correct]
 
   def index
-    @properties = authenticated_user.properties.order(:address)
-    @active_years = Accounting::ActiveYearsQuery.call(user: authenticated_user)
+    @properties = current_entity.properties.order(:address)
+    @active_years = Accounting::ActiveYearsQuery.call(entity: current_entity)
     @filter_range = filter_year_range
     @filters = {
       property_id: filter_property_id(@properties),
@@ -57,7 +57,7 @@ class ExpensesController < ApplicationController
       end
       nested
     else
-      authenticated_user.properties.find_by(id: expense_params[:property_id])
+      current_entity.properties.find_by(id: expense_params[:property_id])
     end
 
     unless property
@@ -161,7 +161,7 @@ class ExpensesController < ApplicationController
     # Preserve current property if omitted
     property = if expense_params.key?(:property_id)
       if expense_params[:property_id].present?
-        authenticated_user.properties.find_by(id: expense_params[:property_id])
+        current_entity.properties.find_by(id: expense_params[:property_id])
       end
     else
       @expense.property
@@ -229,7 +229,7 @@ class ExpensesController < ApplicationController
       vendor_name: expense_params.key?(:vendor_name) ? expense_params[:vendor_name] : :not_set,
       external_reference: expense_params.key?(:external_reference) ? expense_params[:external_reference] : :not_set,
       description: expense_params.key?(:description) ? expense_params[:description] : :not_set,
-      user: authenticated_user
+      entity: current_entity
     )
 
     if result.success?
@@ -262,7 +262,7 @@ class ExpensesController < ApplicationController
   end
 
   def void
-    result = Expenses::VoidService.call(expense: @expense, user: authenticated_user)
+    result = Expenses::VoidService.call(expense: @expense, entity: current_entity)
     if result.success?
       redirect_to @expense, notice: "Expense was successfully voided and reversed.", status: :see_other
     else
@@ -280,7 +280,7 @@ class ExpensesController < ApplicationController
     end
 
     def filtered_expenses
-      scope = authenticated_user.expenses
+      scope = current_entity.expenses
 
       if (property_id = @filters[:property_id])
         scope = scope.where(property_id: property_id)
@@ -306,17 +306,17 @@ class ExpensesController < ApplicationController
     end
 
     def set_expense
-      @expense = authenticated_user.expenses.find(params.expect(:id))
+      @expense = current_entity.expenses.find(params.expect(:id))
     end
 
     def set_nested_property
       prop_id = params[:property_id] || params[:rental_property_id]
-      @nested_property = authenticated_user.properties.find(prop_id) if prop_id.present?
+      @nested_property = current_entity.properties.find(prop_id) if prop_id.present?
     end
 
     def set_form_data
-      user = authenticated_user
-      @properties = user.properties.includes(:rentable_units).order(:address)
+      entity = current_entity
+      @properties = entity.properties.includes(:rentable_units).order(:address)
     end
 
     def expense_params

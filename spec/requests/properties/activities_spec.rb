@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "Properties::Activities", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let!(:tenancy) do
     create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1))
@@ -11,11 +11,11 @@ RSpec.describe "Properties::Activities", type: :request do
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1))
   end
-  let(:party) { create(:party, user: user, display_name: "Jane Smith") }
+  let(:party) { create(:party, entity: user.default_entity, display_name: "Jane Smith") }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
-    Accounting::ChartOfAccounts.ensure_for(other_user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+    Accounting::ChartOfAccounts.ensure_for(other_user.default_entity)
     create(:tenancy_party, tenancy: tenancy, party: party)
   end
 

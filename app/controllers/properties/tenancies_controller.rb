@@ -16,7 +16,7 @@ module Properties
     private
 
       def set_property
-        @property = authenticated_user.properties.includes(rentable_units: :tenancies).find(params.expect(:property_id))
+        @property = current_entity.properties.includes(rentable_units: :tenancies).find(params.expect(:property_id))
       end
   end
 end

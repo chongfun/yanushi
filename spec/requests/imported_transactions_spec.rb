@@ -3,26 +3,26 @@ require "rails_helper"
 RSpec.describe "ImportedTransactions", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:other_doc) { create(:source_document, user: other_user, status: "success") }
-  let(:other_txn) { create(:imported_transaction, user: other_user, source_document: other_doc, status: "unmatched") }
-  let(:property) { create(:property, user: user) }
+  let(:other_doc) { create(:source_document, entity: other_user.default_entity, status: "success") }
+  let(:other_txn) { create(:imported_transaction, entity: other_user.default_entity, source_document: other_doc, status: "unmatched") }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user, display_name: "Jane Doe") }
+  let(:party) { create(:party, entity: user.default_entity, display_name: "Jane Doe") }
   let!(:tenancy) do
     t = create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
     create(:tenancy_party, tenancy: t, party: party, role: "tenant")
     t
   end
-  let(:source_document) { create(:source_document, user: user, status: "success") }
+  let(:source_document) { create(:source_document, entity: user.default_entity, status: "success") }
 
   before do
     sign_in_as(user)
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
   end
 
   describe "GET /inbox and GET /imported_transactions" do
     it "renders the review queue view by default" do
-      txn = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+      txn = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
 
       get inbox_path
       expect(response).to have_http_status(:ok)
@@ -32,8 +32,8 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "renders processing and failed documents view when requested" do
-      failed_doc = create(:source_document, user: user, status: "failed", error_message: "Corrupted PDF file")
-      proc_doc = create(:source_document, user: user, status: "processing")
+      failed_doc = create(:source_document, entity: user.default_entity, status: "failed", error_message: "Corrupted PDF file")
+      proc_doc = create(:source_document, entity: user.default_entity, status: "processing")
 
       get inbox_path(view: "processing")
       expect(response).to have_http_status(:ok)
@@ -43,8 +43,8 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "renders paginated and filtered history view when requested" do
-      txn_zelle = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document, matched_tenancy: tenancy, payment_method: "zelle")
-      _txn_other = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document, matched_tenancy: tenancy, payment_method: "check")
+      txn_zelle = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: source_document, matched_tenancy: tenancy, payment_method: "zelle")
+      _txn_other = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: source_document, matched_tenancy: tenancy, payment_method: "check")
 
       get inbox_path(view: "history", payment_method: "zelle")
       expect(response).to have_http_status(:ok)
@@ -74,8 +74,8 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "enforces user isolation across views" do
-      other_doc = create(:source_document, user: other_user, status: "failed", error_message: "Other secret doc")
-      other_txn = create(:imported_transaction, :matched, user: other_user, payer_name: "Secret Foreign Payer")
+      other_doc = create(:source_document, entity: other_user.default_entity, status: "failed", error_message: "Other secret doc")
+      other_txn = create(:imported_transaction, :matched, entity: other_user.default_entity, payer_name: "Secret Foreign Payer")
 
       get inbox_path(view: "review")
       expect(response.body).not_to include("Secret Foreign Payer")
@@ -85,8 +85,8 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "supports selected_id query param to choose the active review item" do
-      txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000)
-      txn2 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000)
+      txn1 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000)
+      txn2 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000)
 
       get inbox_path(selected_id: txn1.id)
       expect(response).to have_http_status(:ok)
@@ -100,8 +100,8 @@ RSpec.describe "ImportedTransactions", type: :request do
 
   describe "GET /imported_transactions/:id" do
     it "renders the standalone review page with queue item position for non-frame requests" do
-      txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
-      _txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+      txn1 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+      _txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
       get imported_transaction_path(txn1)
       expect(response).to have_http_status(:ok)
@@ -111,14 +111,14 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "warns when another document has a likely duplicate payment" do
-      statement = create(:source_document, user: user, status: "success", attachment_filename: "november.pdf")
-      recorded = create(:imported_transaction, :confirmed_receipt, user: user, source_document: statement,
+      statement = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "november.pdf")
+      recorded = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: statement,
                         matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe",
                         amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
-      waiting = create(:imported_transaction, :unmatched, user: user,
-                       source_document: create(:source_document, user: user, status: "success", attachment_filename: "zelle.pdf"),
+      waiting = create(:imported_transaction, :unmatched, entity: user.default_entity,
+                       source_document: create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "zelle.pdf"),
                        payment_method: "zelle", payer_name: "Jane Doe", amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
-      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+      txn = create(:imported_transaction, :matched, :tenant_receipt, entity: user.default_entity, source_document: source_document,
                    matched_party: party, matched_tenancy: tenancy, payer_name: "JANE DOE",
                    amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
 
@@ -134,7 +134,7 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "shows no duplicate warning for a payment found in one document only" do
-      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+      txn = create(:imported_transaction, :matched, :tenant_receipt, entity: user.default_entity, source_document: source_document,
                    matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe")
 
       get imported_transaction_path(txn), headers: { "Turbo-Frame" => "inbox_review" }
@@ -143,14 +143,14 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "warns on the standalone review page when another document has a likely duplicate payment" do
-      statement = create(:source_document, user: user, status: "success", attachment_filename: "november.pdf")
-      recorded = create(:imported_transaction, :confirmed_receipt, user: user, source_document: statement,
+      statement = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "november.pdf")
+      recorded = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: statement,
                         matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe",
                         amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
-      waiting = create(:imported_transaction, :unmatched, user: user,
-                       source_document: create(:source_document, user: user, status: "success", attachment_filename: "zelle.pdf"),
+      waiting = create(:imported_transaction, :unmatched, entity: user.default_entity,
+                       source_document: create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "zelle.pdf"),
                        payment_method: "zelle", payer_name: "Jane Doe", amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
-      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+      txn = create(:imported_transaction, :matched, :tenant_receipt, entity: user.default_entity, source_document: source_document,
                    matched_party: party, matched_tenancy: tenancy, payer_name: "JANE DOE",
                    amount_cents: 125_000, occurred_on: Date.new(2026, 11, 3))
 
@@ -167,7 +167,7 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "shows no duplicate warning on the standalone review page for a payment found in one document only" do
-      txn = create(:imported_transaction, :matched, :tenant_receipt, user: user, source_document: source_document,
+      txn = create(:imported_transaction, :matched, :tenant_receipt, entity: user.default_entity, source_document: source_document,
                    matched_party: party, matched_tenancy: tenancy, payer_name: "Jane Doe")
 
       get imported_transaction_path(txn)
@@ -177,26 +177,26 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "renders review_detail partial within inbox_review frame with revision tag for turbo frame requests" do
-      txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+      txn1 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
 
       get imported_transaction_path(txn1), headers: { "Turbo-Frame" => "inbox_review" }
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(%(<turbo-frame id="inbox_review">))
       expect(response.body).to include(%(data-controller="inbox-sync"))
-      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.inbox_revision}"))
+      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.inbox_revision}"))
       expect(response.body).to include(%(id="review_form_#{txn1.id}"))
       expect(response.body).not_to include("<!DOCTYPE html>")
     end
 
     it "renders next canonical transaction when requested transaction is deleted concurrently during frame request" do
-      txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
-      txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+      txn1 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+      txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
       original_inbox_query = ImportedTransactions::InboxQuery.method(:new)
       allow(ImportedTransactions::InboxQuery).to receive(:new) do |**args|
         if args[:updated_transaction_id] == txn1.id
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
         end
         original_inbox_query.call(**args)
       end
@@ -205,18 +205,18 @@ RSpec.describe "ImportedTransactions", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).not_to include(%(id="review_form_#{txn1.id}"))
       expect(response.body).to include(%(id="review_form_#{txn2.id}"))
-      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.reload.inbox_revision}"))
+      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
     end
 
     it "redirects to next transaction when requested transaction is deleted concurrently during HTML request" do
-      txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
-      txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+      txn1 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+      txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
       original_inbox_query = ImportedTransactions::InboxQuery.method(:new)
       allow(ImportedTransactions::InboxQuery).to receive(:new) do |**args|
         if args[:updated_transaction_id] == txn1.id
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
         end
         original_inbox_query.call(**args)
       end
@@ -227,15 +227,15 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "renders next canonical transaction when requested transaction is confirmed concurrently during frame request" do
-      txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
-      txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
-      receipt = create(:receipt, user: user, tenancy: tenancy, amount_cents: txn1.amount_cents)
+      txn1 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+      txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
+      receipt = create(:receipt, entity: user.default_entity, tenancy: tenancy, amount_cents: txn1.amount_cents)
 
       original_inbox_query = ImportedTransactions::InboxQuery.method(:new)
       allow(ImportedTransactions::InboxQuery).to receive(:new) do |**args|
         if args[:updated_transaction_id] == txn1.id
           txn1.update_columns(status: "confirmed", confirmed_source_type: "Receipt", confirmed_source_id: receipt.id)
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
         end
         original_inbox_query.call(**args)
       end
@@ -244,19 +244,19 @@ RSpec.describe "ImportedTransactions", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).not_to include(%(id="review_form_#{txn1.id}"))
       expect(response.body).to include(%(id="review_form_#{txn2.id}"))
-      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.reload.inbox_revision}"))
+      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
     end
 
     it "redirects to next transaction when requested transaction is confirmed concurrently during HTML request" do
-      txn1 = create(:imported_transaction, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
-      txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
-      receipt = create(:receipt, user: user, tenancy: tenancy, amount_cents: txn1.amount_cents)
+      txn1 = create(:imported_transaction, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+      txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
+      receipt = create(:receipt, entity: user.default_entity, tenancy: tenancy, amount_cents: txn1.amount_cents)
 
       original_inbox_query = ImportedTransactions::InboxQuery.method(:new)
       allow(ImportedTransactions::InboxQuery).to receive(:new) do |**args|
         if args[:updated_transaction_id] == txn1.id
           txn1.update_columns(status: "confirmed", confirmed_source_type: "Receipt", confirmed_source_id: receipt.id)
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
         end
         original_inbox_query.call(**args)
       end
@@ -267,16 +267,16 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "renders next canonical transaction when requested transaction ID is already deleted in frame request" do
-      txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+      txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
       get imported_transaction_path(999_999), headers: { "Turbo-Frame" => "inbox_review" }
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(%(id="review_form_#{txn2.id}"))
-      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.inbox_revision}"))
+      expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.inbox_revision}"))
     end
 
     it "redirects to next transaction when requested transaction ID is already deleted in HTML request" do
-      txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+      txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
       get imported_transaction_path(999_999)
       expect(response).to have_http_status(:see_other)
@@ -290,9 +290,9 @@ RSpec.describe "ImportedTransactions", type: :request do
     end
 
     it "renders accurate Item X of Y position using SQL counting with deterministic order" do
-      t1 = create(:imported_transaction, :unmatched, user: user, source_document: source_document, created_at: 3.hours.ago)
-      t2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document, created_at: 2.hours.ago)
-      t3 = create(:imported_transaction, :unmatched, user: user, source_document: source_document, created_at: 1.hour.ago)
+      t1 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document, created_at: 3.hours.ago)
+      t2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document, created_at: 2.hours.ago)
+      t3 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document, created_at: 1.hour.ago)
 
       get imported_transaction_path(t2)
       expect(response).to have_http_status(:ok)
@@ -304,7 +304,7 @@ RSpec.describe "ImportedTransactions", type: :request do
     let!(:txn1) do
       create(
         :imported_transaction,
-        user: user,
+        entity: user.default_entity,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "matched",
@@ -318,7 +318,7 @@ RSpec.describe "ImportedTransactions", type: :request do
 
     context "standalone workflow (HTML format)" do
       it "confirms and redirects to the next reviewable transaction" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
         post confirm_imported_transaction_path(txn1, format: :html), params: { create_alias: "1" }
 
@@ -341,7 +341,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "renders show with 422 and preserves form on validation error" do
-        unclassified_txn = create(:imported_transaction, user: user, source_document: source_document, transaction_kind: "unknown", status: "matched")
+        unclassified_txn = create(:imported_transaction, entity: user.default_entity, source_document: source_document, transaction_kind: "unknown", status: "matched")
 
         post confirm_imported_transaction_path(unclassified_txn, format: :html)
 
@@ -353,14 +353,14 @@ RSpec.describe "ImportedTransactions", type: :request do
         unclassified_txn = create(
           :imported_transaction,
           :unmatched,
-          user: user,
+          entity: user.default_entity,
           source_document: source_document,
           transaction_kind: "unknown",
           amount_cents: 150_000,
           occurred_on: Date.new(2026, 3, 24),
           payment_method: "zelle"
         )
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
         # GET show page to check button is server-enabled for progressive enhancement
         get imported_transaction_path(unclassified_txn)
@@ -388,10 +388,10 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "redirects to next transaction when transaction is deleted before lock acquisition" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
         allow(ImportedTransactions::ConfirmService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -405,10 +405,10 @@ RSpec.describe "ImportedTransactions", type: :request do
 
     context "inbox frame workflow (Turbo Stream format)" do
       it "renders next transaction with inbox_sync revision and gone toast when transaction is deleted before lock acquisition" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
         allow(ImportedTransactions::ConfirmService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -418,13 +418,13 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response.body).to include(%(<turbo-stream action="replace" target="inbox_review_queue_list">))
         expect(response.body).to include(%(<turbo-stream action="replace" target="inbox_review">))
         expect(response.body).to include(%(id="review_form_#{txn2.id}"))
-        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.reload.inbox_revision}"))
+        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
         expect(response.body).to include("The transaction was deleted in another session.")
         expect(response.body).not_to include("Transaction confirmed and recorded successfully.")
       end
 
       it "confirms and emits Turbo Streams updating queue row, badges, tab counts, and next review detail" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
         post confirm_imported_transaction_path(txn1), as: :turbo_stream
 
@@ -453,7 +453,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       it "applies submitted parameters during confirmation" do
         unmatched_txn = create(
           :imported_transaction,
-          user: user,
+          entity: user.default_entity,
           source_document: source_document,
           transaction_kind: "unknown",
           status: "unmatched",
@@ -481,7 +481,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "renders review form into inbox_review frame with 422 on failure" do
-        unclassified_txn = create(:imported_transaction, user: user, source_document: source_document, transaction_kind: "unknown", status: "matched")
+        unclassified_txn = create(:imported_transaction, entity: user.default_entity, source_document: source_document, transaction_kind: "unknown", status: "matched")
 
         post confirm_imported_transaction_path(unclassified_txn), as: :turbo_stream
 
@@ -491,7 +491,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "confirms in HTML format and redirects to next transaction or inbox" do
-        txn2 = create(:imported_transaction, :tenant_receipt, :matched, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
+        txn2 = create(:imported_transaction, :tenant_receipt, :matched, entity: user.default_entity, source_document: source_document, matched_party: party, matched_tenancy: tenancy)
         post confirm_imported_transaction_path(txn1, format: :html)
         expect(response).to have_http_status(:see_other)
         expect(response).to redirect_to(imported_transaction_path(txn2))
@@ -505,7 +505,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       it "handles gone failure in HTML format on confirm" do
         allow(ImportedTransactions::ConfirmService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -517,7 +517,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       it "handles already-deleted transaction lookup gracefully in turbo stream format" do
         deleted_id = txn1.id
         txn1.destroy!
-        user.increment_inbox_revision!
+        user.default_entity.increment_inbox_revision!
 
         post confirm_imported_transaction_path(id: deleted_id), as: :turbo_stream
 
@@ -539,7 +539,7 @@ RSpec.describe "ImportedTransactions", type: :request do
   end
 
   describe "PATCH /imported_transactions/:id" do
-    let(:txn) { create(:imported_transaction, user: user, source_document: source_document, status: "unmatched") }
+    let(:txn) { create(:imported_transaction, entity: user.default_entity, source_document: source_document, status: "unmatched") }
 
     context "standalone workflow (HTML format)" do
       it "updates transaction details and redirects to show" do
@@ -563,7 +563,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "renders show with 422 on invalid update" do
-        confirmed_txn = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+        confirmed_txn = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: source_document)
 
         patch imported_transaction_path(confirmed_txn, format: :html), params: {
           imported_transaction: { amount: "999.00" }
@@ -573,10 +573,10 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "redirects to next transaction when transaction is deleted before lock acquisition" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
         allow(ImportedTransactions::UpdateService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -592,10 +592,10 @@ RSpec.describe "ImportedTransactions", type: :request do
 
     context "inbox frame workflow (Turbo Stream format)" do
       it "renders next transaction with inbox_sync revision when transaction is deleted before lock acquisition" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
         allow(ImportedTransactions::UpdateService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -607,7 +607,7 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response.body).to include(%(<turbo-stream action="replace" target="inbox_review_queue_list">))
         expect(response.body).to include(%(<turbo-stream action="replace" target="inbox_review">))
         expect(response.body).to include(%(id="review_form_#{txn2.id}"))
-        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.reload.inbox_revision}"))
+        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
         expect(response.body).to include("The transaction was deleted in another session.")
         expect(response.body).not_to include("Transaction record updated successfully.")
       end
@@ -628,7 +628,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "renders review form with 422 on update error in turbo stream format" do
-        confirmed_txn = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+        confirmed_txn = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: source_document)
 
         patch imported_transaction_path(confirmed_txn), params: {
           imported_transaction: { amount: "999.00" }
@@ -640,10 +640,10 @@ RSpec.describe "ImportedTransactions", type: :request do
 
       it "renders canonical transaction snapshot when another session updates the record before response snapshot" do
         original_call = ImportedTransactions::UpdateService.method(:call)
-        allow(ImportedTransactions::UpdateService).to receive(:call) do |user:, transaction:, params:|
-          res = original_call.call(user: user, transaction: transaction, params: params)
+        allow(ImportedTransactions::UpdateService).to receive(:call) do |entity:, transaction:, params:|
+          res = original_call.call(entity: entity, transaction: transaction, params: params)
           transaction.reload.update_columns(amount_cents: 180_000, lock_version: transaction.lock_version + 1)
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
           res
         end
 
@@ -656,17 +656,17 @@ RSpec.describe "ImportedTransactions", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("$1,800.00")
-        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.reload.inbox_revision}"))
+        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
       end
 
       it "transitions cleanly to next transaction when record is deleted before response snapshot" do
-        txn2 = create(:imported_transaction, user: user, source_document: source_document, status: "unmatched", amount_cents: 250_000)
+        txn2 = create(:imported_transaction, entity: user.default_entity, source_document: source_document, status: "unmatched", amount_cents: 250_000)
 
         original_call = ImportedTransactions::UpdateService.method(:call)
-        allow(ImportedTransactions::UpdateService).to receive(:call) do |user:, transaction:, params:|
-          res = original_call.call(user: user, transaction: transaction, params: params)
+        allow(ImportedTransactions::UpdateService).to receive(:call) do |entity:, transaction:, params:|
+          res = original_call.call(entity: entity, transaction: transaction, params: params)
           transaction.destroy!
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
           res
         end
 
@@ -680,14 +680,14 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response).to have_http_status(:ok)
         expect(response.body).not_to include(%(id="review_form_#{txn.id}"))
         expect(response.body).to include(%(id="review_form_#{txn2.id}"))
-        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.reload.inbox_revision}"))
+        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
       end
 
       it "handles already-deleted transaction lookup gracefully in turbo stream format" do
-        txn2 = create(:imported_transaction, user: user, source_document: source_document, status: "unmatched", amount_cents: 250_000)
+        txn2 = create(:imported_transaction, entity: user.default_entity, source_document: source_document, status: "unmatched", amount_cents: 250_000)
         deleted_id = txn.id
         txn.destroy!
-        user.increment_inbox_revision!
+        user.default_entity.increment_inbox_revision!
 
         patch imported_transaction_path(id: deleted_id), params: {
           imported_transaction: { amount: "1200.00" }
@@ -716,11 +716,11 @@ RSpec.describe "ImportedTransactions", type: :request do
   end
 
   describe "DELETE /imported_transactions/:id" do
-    let!(:txn1) { create(:imported_transaction, user: user, source_document: source_document, status: "unmatched") }
+    let!(:txn1) { create(:imported_transaction, entity: user.default_entity, source_document: source_document, status: "unmatched") }
 
     context "standalone workflow (HTML format)" do
       it "deletes transaction and redirects to next reviewable transaction" do
-        txn2 = create(:imported_transaction, user: user, source_document: source_document, status: "unmatched")
+        txn2 = create(:imported_transaction, entity: user.default_entity, source_document: source_document, status: "unmatched")
 
         delete imported_transaction_path(txn1, format: :html)
 
@@ -738,7 +738,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "renders show with 422 on delete failure" do
-        confirmed_txn = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+        confirmed_txn = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: source_document)
 
         delete imported_transaction_path(confirmed_txn, format: :html)
         expect(response).to have_http_status(:unprocessable_content)
@@ -758,10 +758,10 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "redirects to next transaction when transaction is deleted before lock acquisition" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
         allow(ImportedTransactions::DestroyService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -775,7 +775,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       it "redirects to inbox when transaction is deleted before lock acquisition and no items remain" do
         allow(ImportedTransactions::DestroyService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -789,10 +789,10 @@ RSpec.describe "ImportedTransactions", type: :request do
 
     context "inbox frame workflow (Turbo Stream format)" do
       it "renders next transaction with inbox_sync revision when transaction is deleted before lock acquisition" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
         allow(ImportedTransactions::DestroyService).to receive(:call).and_wrap_original do |original, **kwargs|
           txn1.destroy!
-          user.increment_inbox_revision!
+          user.default_entity.increment_inbox_revision!
           original.call(**kwargs)
         end
 
@@ -802,12 +802,12 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response.body).to include(%(<turbo-stream action="replace" target="inbox_review_queue_list">))
         expect(response.body).to include(%(<turbo-stream action="replace" target="inbox_review">))
         expect(response.body).to include(%(id="review_form_#{txn2.id}"))
-        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.reload.inbox_revision}"))
+        expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
         expect(response.body).to include("The transaction was deleted in another session.")
         expect(response.body).not_to include("Imported transaction was deleted.")
       end
       it "deletes transaction and streams queue update and badge updates when next item exists" do
-        txn2 = create(:imported_transaction, :unmatched, user: user, source_document: source_document)
+        txn2 = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
 
         delete imported_transaction_path(txn1), as: :turbo_stream
 
@@ -829,7 +829,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
 
       it "renders review form with 422 on delete error in turbo stream format" do
-        confirmed_txn = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+        confirmed_txn = create(:imported_transaction, :confirmed_receipt, entity: user.default_entity, source_document: source_document)
 
         delete imported_transaction_path(confirmed_txn), as: :turbo_stream
         expect(response).to have_http_status(:unprocessable_content)
@@ -853,7 +853,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       it "handles already-deleted transaction lookup gracefully in turbo stream format" do
         deleted_id = txn1.id
         txn1.destroy!
-        user.increment_inbox_revision!
+        user.default_entity.increment_inbox_revision!
 
         delete imported_transaction_path(id: deleted_id), as: :turbo_stream
 

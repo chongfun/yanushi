@@ -1,15 +1,15 @@
 require "rails_helper"
 
 RSpec.describe TaxReporting::ScheduleEResult, type: :query do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:profile) { create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence") }
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
   end
 
   let(:entry) do
-    e = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: property)
+    e = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: property)
     create(:posting, journal_entry: e, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "cash"))
     e
   end
@@ -92,7 +92,7 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(nil_entry_item.can_include_in_rents?).to be false
 
       # Pure expense entry
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: property)
+      expense_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: property)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 10_000, account: user.accounts.find_by!(key: "expense_repairs"))
       exp_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 4,
@@ -106,8 +106,8 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(exp_item.can_include_in_rents?).to be false
 
       # Cash income entry
-      income_prop = create(:property, user: user)
-      income_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "custom_income_single", source: income_prop)
+      income_prop = create(:property, entity: user)
+      income_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), event_type: "custom_income_single", source: income_prop)
       create(:posting, journal_entry: income_entry, property: income_prop, amount_cents: 20_000, account: user.accounts.find_by!(key: "cash"))
       create(:posting, journal_entry: income_entry, property: income_prop, amount_cents: -20_000, account: user.accounts.find_by!(key: "rental_income"))
       inc_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
@@ -122,7 +122,7 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(inc_item.can_include_in_rents?).to be true
 
       # Deposit applied entry
-      dep_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "deposit_applied", source: property)
+      dep_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), event_type: "deposit_applied", source: property)
       create(:posting, journal_entry: dep_entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
       create(:posting, journal_entry: dep_entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
       dep_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
@@ -137,7 +137,7 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(dep_item.can_include_in_rents?).to be true
 
       # Reversal of deposit applied entry
-      rev_dep_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 10), event_type: "reversal", reversal_of: dep_entry, source: property)
+      rev_dep_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 10), event_type: "reversal", reversal_of: dep_entry, source: property)
       create(:posting, journal_entry: rev_dep_entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
       create(:posting, journal_entry: rev_dep_entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
       rev_dep_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
@@ -151,11 +151,11 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(rev_dep_item.can_include_in_rents?).to be true
 
       # Reversal of cash inflow
-      other_prop = create(:property, user: user)
-      inc_entry_for_rev = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "custom_income_2", source: other_prop)
+      other_prop = create(:property, entity: user)
+      inc_entry_for_rev = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), event_type: "custom_income_2", source: other_prop)
       create(:posting, journal_entry: inc_entry_for_rev, property: other_prop, amount_cents: 20_000, account: user.accounts.find_by!(key: "cash"))
       create(:posting, journal_entry: inc_entry_for_rev, property: other_prop, amount_cents: -20_000, account: user.accounts.find_by!(key: "rental_income"))
-      rev_inc_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 10), event_type: "reversal", reversal_of: inc_entry_for_rev, source: other_prop)
+      rev_inc_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 10), event_type: "reversal", reversal_of: inc_entry_for_rev, source: other_prop)
       create(:posting, journal_entry: rev_inc_entry, property: other_prop, amount_cents: -20_000, account: user.accounts.find_by!(key: "cash"))
       create(:posting, journal_entry: rev_inc_entry, property: other_prop, amount_cents: 20_000, account: user.accounts.find_by!(key: "rental_income"))
       rev_inc_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
@@ -169,7 +169,7 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(rev_inc_item.can_include_in_rents?).to be true
 
       # Expense module event
-      exp_module_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), source_type: "Expense", event_type: "custom_event")
+      exp_module_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), source_type: "Expense", event_type: "custom_event")
       exp_module_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 9,
         occurred_on: Date.new(2025, 5, 1),
@@ -183,9 +183,9 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       # Cross-year reversal
       expect(item_unresolved.cross_year_reversal?).to be false
       expect(nil_entry_item.cross_year_reversal?).to be false
-      cross_year_prop = create(:property, user: user)
-      cross_year_orig = create(:journal_entry, user: user, occurred_on: Date.new(2025, 12, 1), event_type: "orig_event", source: cross_year_prop)
-      cross_year_rev = create(:journal_entry, user: user, occurred_on: Date.new(2026, 1, 5), event_type: "reversal", reversal_of: cross_year_orig, source: cross_year_prop)
+      cross_year_prop = create(:property, entity: user)
+      cross_year_orig = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 12, 1), event_type: "orig_event", source: cross_year_prop)
+      cross_year_rev = create(:journal_entry, entity: user, occurred_on: Date.new(2026, 1, 5), event_type: "reversal", reversal_of: cross_year_orig, source: cross_year_prop)
       cross_year_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 99,
         occurred_on: Date.new(2026, 1, 5),
@@ -197,8 +197,8 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(cross_year_item.cross_year_reversal?).to be true
 
       # Pure liability entry
-      liab_prop = create(:property, user: user)
-      liab_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), source: liab_prop, event_type: "custom_liab")
+      liab_prop = create(:property, entity: user)
+      liab_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), source: liab_prop, event_type: "custom_liab")
       create(:posting, journal_entry: liab_entry, property: liab_prop, amount_cents: 10_000, account: user.accounts.find_by!(key: "security_deposits_held"))
       liab_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 10,
@@ -225,7 +225,7 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
         label: "Rent",
         description: "Monthly rent",
         amount_cents: 100_000,
-        party: create(:party, user: user),
+        party: create(:party, entity: user),
         journal_entry: entry,
         reversal: false
       )
@@ -290,14 +290,14 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(default_item.unresolved?).to be true
 
       # Reversal entry
-      prop_for_rev = create(:property, user: user)
-      orig_entry_rev = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "custom_cash", source: prop_for_rev)
+      prop_for_rev = create(:property, entity: user)
+      orig_entry_rev = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), event_type: "custom_cash", source: prop_for_rev)
       create(:posting, journal_entry: orig_entry_rev, property: prop_for_rev, amount_cents: 10_000, account: user.accounts.find_by!(key: "cash"))
       # Reversal of expense entry
-      prop_exp = create(:property, user: user)
-      orig_exp = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: prop_exp)
+      prop_exp = create(:property, entity: user)
+      orig_exp = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: prop_exp)
       create(:posting, journal_entry: orig_exp, property: prop_exp, amount_cents: 10_000, account: user.accounts.find_by!(key: "expense_repairs"))
-      rev_exp = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 15), event_type: "reversal", reversal_of: orig_exp, source: prop_exp)
+      rev_exp = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 15), event_type: "reversal", reversal_of: orig_exp, source: prop_exp)
       create(:posting, journal_entry: rev_exp, property: prop_exp, amount_cents: -10_000, account: user.accounts.find_by!(key: "expense_repairs"))
       rev_exp_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 18,
@@ -310,7 +310,7 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       )
       expect(rev_exp_item.can_map_to_expense?).to be true
       expect(rev_exp_item.can_include_in_rents?).to be false
-      rev_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 15), event_type: "reversal", reversal_of: orig_entry_rev, source: prop_for_rev)
+      rev_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 5, 15), event_type: "reversal", reversal_of: orig_entry_rev, source: prop_for_rev)
       create(:posting, journal_entry: rev_entry, property: prop_for_rev, amount_cents: -10_000, account: user.accounts.find_by!(key: "cash"))
       rev_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 12,
@@ -339,10 +339,10 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(exp_kind_item.expense?).to be true
 
       # Cross year reversal
-      prop_cross = create(:property, user: user)
-      orig_cross = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_cash_2", source: prop_cross)
+      prop_cross = create(:property, entity: user)
+      orig_cross = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_cash_2", source: prop_cross)
       create(:posting, journal_entry: orig_cross, property: prop_cross, amount_cents: 10_000, account: user.accounts.find_by!(key: "cash"))
-      cross_year_rev = create(:journal_entry, user: user, occurred_on: Date.new(2026, 1, 15), event_type: "reversal", reversal_of: orig_cross, source: prop_cross)
+      cross_year_rev = create(:journal_entry, entity: user, occurred_on: Date.new(2026, 1, 15), event_type: "reversal", reversal_of: orig_cross, source: prop_cross)
       cross_year_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 14,
         occurred_on: Date.new(2026, 1, 15),
@@ -382,10 +382,10 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(nil_entry_item.treatment).to be_nil
 
       # Same year reversal
-      prop_same = create(:property, user: user)
-      orig_same = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_cash_same", source: prop_same)
+      prop_same = create(:property, entity: user)
+      orig_same = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_cash_same", source: prop_same)
       create(:posting, journal_entry: orig_same, property: prop_same, amount_cents: 10_000, account: user.accounts.find_by!(key: "cash"))
-      same_year_rev = create(:journal_entry, user: user, occurred_on: Date.new(2025, 7, 15), event_type: "reversal", reversal_of: orig_same, source: prop_same)
+      same_year_rev = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 7, 15), event_type: "reversal", reversal_of: orig_same, source: prop_same)
       same_year_item = TaxReporting::ScheduleEResult::TaxReviewItem.new(
         id: 17,
         occurred_on: Date.new(2025, 7, 15),

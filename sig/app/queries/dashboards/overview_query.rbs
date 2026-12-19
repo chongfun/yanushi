@@ -30,16 +30,16 @@ module Dashboards
       ) -> void
     end
 
-    @user: User?
+    @entity: Entity?
 
-    def self.call: (user: User?) -> OverviewResult
+    def self.call: (entity: Entity?) -> OverviewResult
     def self.property_rows: (props: Array[Property], balances: Hash[Integer, Integer]) -> Array[PropertyRow]
-    def initialize: (user: User?) -> void
+    def initialize: (entity: Entity?) -> void
     def call: () -> OverviewResult
 
     private
 
-    def user: () -> User?
+    def entity: () -> Entity?
     def ytd_range: () -> Accounting::DateRange
     def empty_result: () -> OverviewResult
   end

@@ -2,9 +2,9 @@ require "rails_helper"
 
 RSpec.describe "Dashboards", type: :system, js: true do
   let!(:user) { create(:user) }
-  let!(:property) { create(:property, user: user, address: "999 Dashboard Ave") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "999 Dashboard Ave") }
   let!(:unit) { create(:rentable_unit, property: property, name: "Unit A") }
-  let!(:party) { create(:party, user: user, display_name: "John Tenant") }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "John Tenant") }
   let!(:tenancy) do
     create(:tenancy,
       property: property,
@@ -24,7 +24,7 @@ RSpec.describe "Dashboards", type: :system, js: true do
   end
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
 
     Charges::CreateService.call(
       tenancy: tenancy,
@@ -107,8 +107,8 @@ RSpec.describe "Dashboards", type: :system, js: true do
     expect(page).to have_no_css("dialog#modal[open]")
 
     # Return to Overview and verify attention item is cleared
-    visit root_path
-    expect(page).to have_current_path(root_path)
+    visit dashboard_path
+    expect(page).to have_current_path(dashboard_path)
     expect(page).to have_text("Nothing needs attention.")
     expect(page).to have_no_text("John Tenant is $1,000.00 overdue")
   end

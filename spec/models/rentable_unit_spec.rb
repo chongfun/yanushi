@@ -90,18 +90,18 @@ RSpec.describe RentableUnit, type: :model do
     end
   end
 
-  describe "#accounting_user" do
-    let(:user) { create(:user) }
-    let(:property) { create(:property, user: user) }
+  describe "#accounting_entity" do
+    let(:user) { create(:entity) }
+    let(:property) { create(:property, entity: user) }
     let(:unit) { create(:rentable_unit, property: property) }
 
     it "returns the property user" do
-      expect(unit.accounting_user).to eq(user)
+      expect(unit.accounting_entity).to eq(user)
     end
 
     it "returns nil if property is absent" do
       orphan = build(:rentable_unit, property: nil)
-      expect(orphan.accounting_user).to be_nil
+      expect(orphan.accounting_entity).to be_nil
     end
   end
 end

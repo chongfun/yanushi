@@ -10,7 +10,7 @@ module Expenses
 
     def call
       return ServiceResult.failure(error: "Expense is required", code: :invalid_input) unless expense
-      return ServiceResult.failure(error: "Expense must have an owner", code: :invalid_input) unless expense.accounting_user
+      return ServiceResult.failure(error: "Expense must have an owner", code: :invalid_input) unless expense.accounting_entity
 
       account_key = Expenses::AccountMap.account_key_for(expense.expense_kind)
 
@@ -32,7 +32,7 @@ module Expenses
       description = "#{expense.expense_kind.titleize} expense"
 
       Accounting::PostEntryService.call(
-        user: expense.accounting_user,
+        entity: expense.accounting_entity,
         source: expense,
         event_type: "expense_posted",
         occurred_on: expense.paid_on,

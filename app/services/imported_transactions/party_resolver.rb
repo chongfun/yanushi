@@ -23,10 +23,10 @@ module ImportedTransactions
       end
     end
 
-    def resolve(user, display_name, username)
+    def resolve(entity, display_name, username)
       return ResolveResult.unmatched if display_name.blank? && username.blank?
 
-      candidates = find_candidates(user, display_name, username)
+      candidates = find_candidates(entity, display_name, username)
 
       case candidates.size
       when 0
@@ -40,14 +40,14 @@ module ImportedTransactions
 
     private
 
-      def find_candidates(user, display_name, username)
+      def find_candidates(entity, display_name, username)
         search_values = [] # : Array[String]
         search_values << username.strip.downcase if username.present?
         search_values << display_name.strip.downcase if display_name.present?
 
         return [] if search_values.empty?
 
-        user.parties
+        entity.parties
             .left_outer_joins(:party_aliases)
             .where(
               "LOWER(parties.display_name) IN (?) OR LOWER(party_aliases.alias_name) IN (?)",

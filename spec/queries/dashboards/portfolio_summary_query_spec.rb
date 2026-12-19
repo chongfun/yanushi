@@ -1,10 +1,10 @@
 require "rails_helper"
 
 RSpec.describe Dashboards::PortfolioSummaryQuery do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
 
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user) }
   let(:unit1) { create(:rentable_unit, property: property, name: "Unit 1") }
   let(:unit2) { create(:rentable_unit, property: property, name: "Unit 2") }
 
@@ -14,7 +14,7 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user, display_name: "Jane Smith") }
+  let(:party) { create(:party, entity: user, display_name: "Jane Smith") }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -24,7 +24,7 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
 
   describe ".call" do
     it "returns zero-summary when user has no properties" do
-      summary = described_class.call(user: other_user)
+      summary = described_class.call(entity: other_user)
 
       expect(summary.properties_count).to eq(0)
       expect(summary.total_units_count).to eq(0)
@@ -59,7 +59,7 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
       expense = create(:expense, property: property, amount_cents: 40_000, paid_on: Date.current)
       Expenses::PostService.call(expense: expense)
 
-      summary = described_class.call(user: user)
+      summary = described_class.call(entity: user)
 
       expect(summary.properties_count).to eq(1)
       expect(summary.total_units_count).to eq(2)
@@ -80,25 +80,25 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
         charge_date: Date.current + 1.month
       )
 
-      summary = described_class.call(user: user)
+      summary = described_class.call(entity: user)
 
       expect(summary.income_cents).to eq(0)
       expect(summary.net_income_cents).to eq(0)
     end
 
     it "isolates portfolio summary strictly to the requested user" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user)
       create(:rentable_unit, property: other_property)
 
-      user_summary = described_class.call(user: user)
-      other_summary = described_class.call(user: other_user)
+      user_summary = described_class.call(entity: user)
+      other_summary = described_class.call(entity: other_user)
 
       expect(user_summary.properties_count).to eq(1)
       expect(other_summary.properties_count).to eq(1)
     end
 
     it "handles nil user cleanly with empty summary" do
-      summary = described_class.call(user: nil)
+      summary = described_class.call(entity: nil)
       expect(summary.properties_count).to eq(0)
       expect(summary.outstanding_balances_cents).to eq(0)
       expect(summary.net_income_cents).to eq(0)
@@ -113,11 +113,11 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
       )
 
       open_range = Accounting::DateRange.new(through: Date.current)
-      summary = described_class.call(user: user, date_range: open_range)
+      summary = described_class.call(entity: user, date_range: open_range)
       expect(summary.income_cents).to eq(200_000)
 
       open_from_range = Accounting::DateRange.new(from: Date.current - 1.month, through: nil)
-      summary_from = described_class.call(user: user, date_range: open_from_range)
+      summary_from = described_class.call(entity: user, date_range: open_from_range)
       expect(summary_from.income_cents).to eq(200_000)
     end
 
@@ -143,7 +143,7 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
       unit2 # active unit 2
       create(:rentable_unit, property: property, name: "Historical Unit", active: false)
 
-      summary = described_class.call(user: user)
+      summary = described_class.call(entity: user)
       expect(summary.total_units_count).to eq(2)
       expect(summary.occupied_units_count).to eq(1)
       expect(summary.vacant_units_count).to eq(1)
@@ -158,7 +158,7 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
       )
       tenancy.update!(termination_date: Date.current - 1.day)
 
-      summary = described_class.call(user: user)
+      summary = described_class.call(entity: user)
       expect(summary.occupied_units_count).to eq(0)
       expect(summary.outstanding_balances_cents).to eq(80_000)
     end

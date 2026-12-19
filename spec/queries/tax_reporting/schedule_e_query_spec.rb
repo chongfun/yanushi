@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe TaxReporting::ScheduleEQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(
@@ -22,7 +22,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       effective_until: nil
     )
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let!(:tax_profile) do
     create(
       :property_tax_profile,
@@ -250,7 +250,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # 4. Reversal of deposit_applied inherits original resolution automatically
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 1, 20),
         event_type: "reversal",
         reversal_of: entry,
@@ -369,7 +369,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 1),
         description: "New roof installation",
         event_type: "expense_posted"
@@ -453,7 +453,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 6, 1),
         description: "Mystery transaction",
         event_type: "unrecognized_event",
@@ -489,7 +489,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 7, 1),
         description: "Complex settlement with repairs and cash",
         event_type: "complex_settlement",
@@ -545,7 +545,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       orig_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 7, 1),
         description: "Complex settlement with repairs and cash",
         event_type: "complex_settlement_reversal_test",
@@ -557,7 +557,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 7, 10),
         description: "Reversal of complex settlement",
         event_type: "reversal",
@@ -602,7 +602,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       orig_2025 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 11, 1),
         description: "2025 Complex settlement with repairs",
         event_type: "complex_settlement_cross_year",
@@ -614,7 +614,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       rev_2026 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 2, 1),
         description: "2026 Reversal of 2025 complex settlement",
         event_type: "reversal",
@@ -658,14 +658,14 @@ RSpec.describe TaxReporting::ScheduleEQuery do
     end
 
     it "correctly reverses mixed-category expense with both mapped and unmapped postings" do
-      unmapped_acct = create(:account, user: user, name: "Consulting", key: "expense_consulting_mixed", account_type: "expense")
+      unmapped_acct = create(:account, entity: user, name: "Consulting", key: "expense_consulting_mixed", account_type: "expense")
       repairs_acct = user.accounts.find_by!(key: "expense_repairs")
       cash_acct = user.accounts.find_by!(key: "cash")
 
       expense = create(:expense, property: property, expense_kind: "repairs", amount_cents: 15_000)
       orig_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 1),
         description: "Mixed repairs and consulting",
         event_type: "expense_posted",
@@ -694,7 +694,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # Reverse the entry
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 15),
         description: "Reversal of mixed expense",
         event_type: "reversal",
@@ -720,15 +720,15 @@ RSpec.describe TaxReporting::ScheduleEQuery do
     end
 
     it "fails closed when an entry contains multiple distinct unmapped expense accounts" do
-      unmapped_acct1 = create(:account, user: user, name: "Landscaping", key: "expense_landscaping_fail_closed", account_type: "expense")
-      unmapped_acct2 = create(:account, user: user, name: "Legal", key: "expense_legal_fail_closed", account_type: "expense")
+      unmapped_acct1 = create(:account, entity: user, name: "Landscaping", key: "expense_landscaping_fail_closed", account_type: "expense")
+      unmapped_acct2 = create(:account, entity: user, name: "Legal", key: "expense_legal_fail_closed", account_type: "expense")
       repairs_acct = user.accounts.find_by!(key: "expense_repairs")
       cash_acct = user.accounts.find_by!(key: "cash")
 
       expense = create(:expense, property: property, expense_kind: "repairs", amount_cents: 35_000)
       multi_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 1),
         description: "Multi unmapped expense",
         event_type: "expense_posted",
@@ -758,7 +758,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # 3. Upon reversal, mapped Repairs still cancels to $0, and both unmapped legs remain $0 and unresolved
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 15),
         description: "Reversal of multi unmapped expense",
         event_type: "reversal",
@@ -777,15 +777,15 @@ RSpec.describe TaxReporting::ScheduleEQuery do
     end
 
     it "handles multi-property journal entries with one unmapped expense per property independently" do
-      prop_b = create(:property, user: user)
+      prop_b = create(:property, entity: user)
       exp = create(:expense, property: property)
-      unmapped_acct_a = create(:account, user: user, name: "Landscaping A", key: "expense_landscaping_prop_a", account_type: "expense")
-      unmapped_acct_b = create(:account, user: user, name: "Legal B", key: "expense_legal_prop_b", account_type: "expense")
+      unmapped_acct_a = create(:account, entity: user, name: "Landscaping A", key: "expense_landscaping_prop_a", account_type: "expense")
+      unmapped_acct_b = create(:account, entity: user, name: "Legal B", key: "expense_legal_prop_b", account_type: "expense")
       cash_acct = user.accounts.find_by!(key: "cash")
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 1),
         description: "Shared vendor invoice across properties",
         event_type: "expense_posted",
@@ -842,7 +842,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # 3. Upon reversal, both properties cancel back to $0 independently
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 15),
         description: "Reversal of shared invoice",
         event_type: "reversal",
@@ -871,7 +871,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 7, 15),
         description: "Split cash settlement",
         event_type: "mystery_cash_inflow",
@@ -902,7 +902,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # Case A: Postings created in order [Expense $100, Cash $900, Equity -$1,000]
       entry_a = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 7, 1),
         description: "3-posting unknown event A",
         event_type: "complex_settlement",
@@ -926,7 +926,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # Case B: Postings created in reverse order [Equity -$1,000, Expense $100, Cash $900]
       entry_b = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 8, 1),
         description: "3-posting unknown event B",
         event_type: "complex_settlement",
@@ -955,7 +955,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 5, 1),
         source: party,
         description: "Payment from party model rather than receipt",
@@ -985,7 +985,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
   describe "Multi-Property & Year Isolation" do
     it "isolates transactions between properties" do
-      prop2 = create(:property, user: user)
+      prop2 = create(:property, entity: user)
       unit2 = create(:rentable_unit, property: prop2)
       tenancy2 = create(:tenancy, rentable_unit: unit2)
       create(:tenancy_party, tenancy: tenancy2, party: party)
@@ -1041,7 +1041,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       orig_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 1),
         description: "Original cash inflow",
         event_type: "mystery_cash",
@@ -1052,7 +1052,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 10),
         description: "Reversal of cash inflow",
         event_type: "reversal",
@@ -1082,7 +1082,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       orig_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 10, 1),
         description: "Original 2025 cash inflow",
         event_type: "mystery_cash",
@@ -1093,7 +1093,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       rev_entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 3, 15),
         description: "2026 reversal of 2025 cash inflow",
         event_type: "reversal",
@@ -1127,12 +1127,12 @@ RSpec.describe TaxReporting::ScheduleEQuery do
     end
 
     it "handles unknown non-cash events for tax review amount calculation" do
-      asset_account = create(:account, user: user, name: "Equipment", key: "asset_equipment", account_type: "asset")
+      asset_account = create(:account, entity: user, name: "Equipment", key: "asset_equipment", account_type: "asset")
       equity_account = user.accounts.find_by!(key: "opening_balance_equity")
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 5, 1),
         description: "Non-cash barter",
         event_type: "barter_deal",
@@ -1150,7 +1150,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       expense = create(:expense, property: property, description: nil, expense_kind: "repairs", amount_cents: 12_000)
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 6, 1),
         description: "Direct journal entry expense",
         event_type: "expense_posted",
@@ -1168,7 +1168,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       exp = create(:expense, property: property, expense_kind: "other", amount_cents: 10_000, description: "Trash hauling")
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 6, 15),
         description: "Trash hauling",
         event_type: "expense_posted",
@@ -1185,11 +1185,11 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
     it "classifies review items as :expense when entry only touches expense accounts without cash or deposit" do
       exp_acc = user.accounts.find_by!(key: "expense_repairs")
-      payable_acc = create(:account, user: user, name: "Contractor Payable", key: "liability_contractor", account_type: "liability")
+      payable_acc = create(:account, entity: user, name: "Contractor Payable", key: "liability_contractor", account_type: "liability")
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 7, 20),
         description: "Contractor accrual",
         event_type: "vendor_invoice",
@@ -1210,7 +1210,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 8, 1),
         description: "Direct tenancy cash receipt",
         event_type: "tenancy_cash_inflow",
@@ -1236,13 +1236,13 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       expense = create(:expense, property: property, expense_kind: "other", amount_cents: 5_000)
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 8, 15),
         description: "Custom hauling expense",
         event_type: "expense_posted",
         source: expense
       )
-      unmapped_acct = create(:account, user: user, name: "Special Hauling", key: "expense_special_hauling", account_type: "expense")
+      unmapped_acct = create(:account, entity: user, name: "Special Hauling", key: "expense_special_hauling", account_type: "expense")
       create(:posting, journal_entry: entry, account: unmapped_acct, property: property, amount_cents: 5_000)
 
       res = described_class.call(property: property, tax_year: 2026)
@@ -1255,7 +1255,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # 2025: Deposit applied for $500
       entry_2025 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 11, 1),
         event_type: "deposit_applied",
         source: property
@@ -1279,7 +1279,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # 2026: Reversal occurs in 2026
       rev_2026 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 2, 1),
         event_type: "reversal",
         reversal_of: entry_2025,
@@ -1299,10 +1299,10 @@ RSpec.describe TaxReporting::ScheduleEQuery do
     end
 
     it "inherits category on cross-year unmapped expense reversal" do
-      unmapped_acct = create(:account, user: user, name: "Consulting", key: "expense_consulting", account_type: "expense")
+      unmapped_acct = create(:account, entity: user, name: "Consulting", key: "expense_consulting", account_type: "expense")
       entry_2025 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 12, 15),
         description: "Year-end consulting",
         event_type: "expense_posted",
@@ -1323,7 +1323,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # 2026: Reversal of 2025 expense
       rev_2026 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 1, 10),
         description: "Reversal of year-end consulting",
         event_type: "reversal",
@@ -1343,10 +1343,10 @@ RSpec.describe TaxReporting::ScheduleEQuery do
     end
 
     it "excludes cross-year unmapped expense reversal when original was resolved as exclude" do
-      unmapped_acct = create(:account, user: user, name: "Consulting", key: "expense_consulting_2", account_type: "expense")
+      unmapped_acct = create(:account, entity: user, name: "Consulting", key: "expense_consulting_2", account_type: "expense")
       entry_2025 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 12, 15),
         description: "Year-end consulting",
         event_type: "expense_posted",
@@ -1366,7 +1366,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # 2026: Reversal of 2025 expense
       rev_2026 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 1, 10),
         description: "Reversal of year-end consulting",
         event_type: "reversal",
@@ -1404,13 +1404,13 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       expense = create(:expense, property: property, expense_kind: "other", amount_cents: 8_000)
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 9, 1),
         description: "Special equipment rental",
         event_type: "expense_posted",
         source: expense
       )
-      unmapped_acct = create(:account, user: user, name: "Equipment Rental", key: "expense_equip_rental", account_type: "expense")
+      unmapped_acct = create(:account, entity: user, name: "Equipment Rental", key: "expense_equip_rental", account_type: "expense")
       create(:posting, journal_entry: entry, account: unmapped_acct, property: property, amount_cents: 8_000)
 
       create(
@@ -1437,14 +1437,14 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       expense = create(:expense, property: property, expense_kind: "other", amount_cents: 12_000)
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 9, 1),
         description: "Multi-unmapped expense",
         event_type: "expense_posted",
         source: expense
       )
-      unmapped1 = create(:account, user: user, name: "Misc A", key: "expense_misc_a", account_type: "expense")
-      unmapped2 = create(:account, user: user, name: "Misc B", key: "expense_misc_b", account_type: "expense")
+      unmapped1 = create(:account, entity: user, name: "Misc A", key: "expense_misc_a", account_type: "expense")
+      unmapped2 = create(:account, entity: user, name: "Misc B", key: "expense_misc_b", account_type: "expense")
       create(:posting, journal_entry: entry, account: unmapped1, property: property, amount_cents: 6_000)
       create(:posting, journal_entry: entry, account: unmapped2, property: property, amount_cents: 6_000)
 
@@ -1456,7 +1456,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
     it "handles receipt_posted with non-Receipt source and cross-year reversal of unresolved event" do
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 4, 1),
         description: "Direct receipt posted",
         event_type: "receipt_posted",
@@ -1471,7 +1471,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       # Cross-year reversal of unresolved 2025 event
       orig_2025 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 11, 1),
         description: "2025 unclassified event",
         event_type: "custom_unclassified_2025",
@@ -1481,7 +1481,7 @@ RSpec.describe TaxReporting::ScheduleEQuery do
 
       rev_2026 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2026, 2, 1),
         description: "Reversal of 2025 event",
         event_type: "reversal",

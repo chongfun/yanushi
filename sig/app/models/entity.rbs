@@ -1,0 +1,12 @@
+class Entity
+  ENTITY_TYPES: Array[String]
+
+  def accounting_entity: () -> Entity
+  def increment_inbox_revision!: () -> Entity
+  def inbox_revision: () -> Integer
+
+  private
+
+  def provision_chart_of_accounts: () -> untyped
+  def timezone_must_be_valid: () -> void
+end

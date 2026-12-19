@@ -1,6 +1,6 @@
 module NavigationHelper
   PRIMARY_ITEMS = [
-    { key: :overview,  label: "Overview",  path_helper: :root_path },
+    { key: :overview,  label: "Overview",  path_helper: :dashboard_path },
     { key: :portfolio, label: "Portfolio", path_helper: :portfolio_path },
     { key: :money,     label: "Money",     path_helper: :money_path },
     { key: :inbox,     label: "Inbox",     path_helper: :inbox_path },
@@ -8,7 +8,8 @@ module NavigationHelper
   ].freeze
 
   def active_primary_navigation_key
-    path = request.path
+    path = request.path.sub(%r{\A/e/\d+}, "")
+    path = "/" if path.empty?
 
     if path == "/"
       :overview
@@ -34,7 +35,7 @@ module NavigationHelper
   def inbox_reviewable_count
     return @inbox_reviewable_count if defined?(@inbox_reviewable_count)
 
-    user = Current.user
-    @inbox_reviewable_count = user ? user.imported_transactions.reviewable.count : 0
+    entity = Current.entity
+    @inbox_reviewable_count = entity ? entity.imported_transactions.reviewable.count : 0
   end
 end

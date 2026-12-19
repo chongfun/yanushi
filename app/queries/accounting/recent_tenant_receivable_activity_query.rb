@@ -16,10 +16,10 @@ module Accounting
       t = tenancy
       return [] unless t
 
-      user = t.accounting_user
-      return [] unless user
+      entity = t.accounting_entity
+      return [] unless entity
 
-      account = user.accounts.find_by(key: "tenant_receivable")
+      account = entity.accounts.find_by(key: "tenant_receivable")
       return [] unless account
 
       base_scope = account.postings

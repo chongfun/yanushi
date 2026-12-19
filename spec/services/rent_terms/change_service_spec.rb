@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe RentTerms::ChangeService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(:tenancy,
@@ -37,7 +37,7 @@ RSpec.describe RentTerms::ChangeService do
       it "atomically closes prior term on effective_from - 1.day and creates new term capped at tenancy termination" do
         result = nil
         expect {
-          result = described_class.call(user: user, tenancy: tenancy, params: params)
+          result = described_class.call(entity: user, tenancy: tenancy, params: params)
         }.to change(RentTerm, :count).by(1)
 
         expect(result).to be_success
@@ -65,7 +65,7 @@ RSpec.describe RentTerms::ChangeService do
       end
 
       it "preserves the prior term gap and does not rewrite prior effective_until to July 31" do
-        result = described_class.call(user: user, tenancy: tenancy, params: params)
+        result = described_class.call(entity: user, tenancy: tenancy, params: params)
 
         expect(result).to be_success
         new_term = result.value!.data[:rent_term]
@@ -96,7 +96,7 @@ RSpec.describe RentTerms::ChangeService do
 
       it "creates new open-ended term with effective_until nil" do
         result = described_class.call(
-          user: user,
+          entity: user,
           tenancy: open_tenancy,
           params: { amount_cents: 195_000, due_day: 1, effective_from: Date.new(2025, 6, 1) }
         )
@@ -119,7 +119,7 @@ RSpec.describe RentTerms::ChangeService do
       end
 
       it "converts dollar amount to amount_cents correctly" do
-        result = described_class.call(user: user, tenancy: tenancy, params: params)
+        result = described_class.call(entity: user, tenancy: tenancy, params: params)
 
         expect(result).to be_success
         new_term = result.value!.data[:rent_term]
@@ -180,7 +180,7 @@ RSpec.describe RentTerms::ChangeService do
       end
 
       it "returns a failure and preserves existing terms" do
-        result = described_class.call(user: user, tenancy: open_tenancy, params: params)
+        result = described_class.call(entity: user, tenancy: open_tenancy, params: params)
 
         expect(result).to be_failure
         expect(result.failure.error).to include("New rent term effective date must be after prior term start date")
@@ -276,7 +276,7 @@ RSpec.describe RentTerms::ChangeService do
       let!(:concurrent_initial_tp) do
         create(:tenancy_party,
           tenancy: concurrent_tenancy,
-          party: create(:party, user: user),
+          party: create(:party, entity: user),
           role: "tenant",
           effective_from: Date.new(2025, 1, 1),
           effective_until: nil

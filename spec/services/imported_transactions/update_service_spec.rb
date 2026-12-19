@@ -1,35 +1,35 @@
 require "rails_helper"
 
 RSpec.describe ImportedTransactions::UpdateService do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let!(:tenancy) do
     t = create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
     create(:tenancy_party, tenancy: t, party: party, role: "tenant")
     t
   end
-  let(:source_document) { create(:source_document, user: user) }
+  let(:source_document) { create(:source_document, entity: user) }
 
   it "rejects when transaction belongs to another user" do
-    foreign_txn = create(:imported_transaction, user: other_user)
-    result = described_class.call(user: user, transaction: foreign_txn, params: {})
+    foreign_txn = create(:imported_transaction, entity: other_user)
+    result = described_class.call(entity: user, transaction: foreign_txn, params: {})
     expect(result).to be_failure
     expect(result.failure.code).to eq(:not_found)
   end
 
   it "rejects updating a confirmed transaction" do
-    confirmed_txn = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
-    result = described_class.call(user: user, transaction: confirmed_txn, params: { amount: "100.00" })
+    confirmed_txn = create(:imported_transaction, :confirmed_receipt, entity: user, source_document: source_document)
+    result = described_class.call(entity: user, transaction: confirmed_txn, params: { amount: "100.00" })
     expect(result).to be_failure
     expect(result.failure.code).to eq(:immutable)
   end
 
   it "returns validation error on invalid input" do
-    txn = create(:imported_transaction, user: user, source_document: source_document, status: "pending")
-    result = described_class.call(user: user, transaction: txn, params: { amount: "-50.00" })
+    txn = create(:imported_transaction, entity: user, source_document: source_document, status: "pending")
+    result = described_class.call(entity: user, transaction: txn, params: { amount: "-50.00" })
     expect(result).to be_failure
     expect(result.failure.code).to eq(:validation_error)
   end
@@ -37,7 +37,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "promotes ambiguous/unmatched transaction to matched when fully resolved" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "ambiguous",
       transaction_kind: "unknown",
@@ -47,7 +47,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: {
         matched_party_id: party.id,
@@ -66,7 +66,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "promotes unmatched transaction to matched even when transaction_kind remains unknown" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "unmatched",
       transaction_kind: "unknown",
@@ -76,7 +76,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: {
         matched_party_id: party.id,
@@ -94,7 +94,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "demotes matched transaction to unmatched when matched_tenancy is cleared" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "matched",
       matched_party: party,
@@ -102,7 +102,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { matched_tenancy_id: nil }
     )
@@ -116,7 +116,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "demotes matched transaction to unmatched when matched_party is cleared" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "matched",
       matched_party: party,
@@ -124,7 +124,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { matched_party_id: nil }
     )
@@ -138,7 +138,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "retains failed status when failed transaction is edited without setting party or tenancy" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "failed",
       matched_party: nil,
@@ -146,7 +146,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { amount: "200.00" }
     )
@@ -160,7 +160,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "transitions failed transaction to unmatched when party is set without tenancy" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "failed",
       matched_party: nil,
@@ -168,7 +168,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { matched_party_id: party.id }
     )
@@ -182,7 +182,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "preserves ambiguous status when editing non-matching fields" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "ambiguous",
       transaction_kind: "unknown",
@@ -194,7 +194,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { amount: "200.00", transaction_kind: "tenant_receipt" }
     )
@@ -209,7 +209,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "transitions ambiguous to matched when both party and tenancy are resolved" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "ambiguous",
       matched_party: nil,
@@ -220,7 +220,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { matched_party_id: party.id, matched_tenancy_id: tenancy.id }
     )
@@ -233,7 +233,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "transitions ambiguous to unmatched when only party is set" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "ambiguous",
       matched_party: nil,
@@ -244,7 +244,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     )
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { matched_party_id: party.id }
     )
@@ -258,7 +258,7 @@ RSpec.describe ImportedTransactions::UpdateService do
   it "rejects update when submitted lock_version is stale" do
     txn = create(
       :imported_transaction,
-      user: user,
+      entity: user,
       source_document: source_document,
       status: "unmatched",
       amount_cents: 100_000
@@ -267,7 +267,7 @@ RSpec.describe ImportedTransactions::UpdateService do
     expect(txn.lock_version).to eq(1)
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { amount: "200.00", lock_version: 0 }
     )
@@ -278,12 +278,12 @@ RSpec.describe ImportedTransactions::UpdateService do
   end
 
   it "returns :gone failure when record is deleted from DB before lock acquisition" do
-    txn = create(:imported_transaction, user: user, source_document: source_document, status: "unmatched")
+    txn = create(:imported_transaction, entity: user, source_document: source_document, status: "unmatched")
     txn_id = txn.id
     ImportedTransaction.where(id: txn_id).delete_all
 
     result = described_class.call(
-      user: user,
+      entity: user,
       transaction: txn,
       params: { amount: "200.00" }
     )

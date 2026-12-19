@@ -2,11 +2,11 @@ require "rails_helper"
 
 RSpec.describe "TenancyParties", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user) }
-  let(:new_party) { create(:party, user: user, display_name: "Guarantor Person") }
-  let(:second_tenant_party) { create(:party, user: user, display_name: "Second Tenant") }
+  let(:party) { create(:party, entity: user.default_entity) }
+  let(:new_party) { create(:party, entity: user.default_entity, display_name: "Guarantor Person") }
+  let(:second_tenant_party) { create(:party, entity: user.default_entity, display_name: "Second Tenant") }
   let(:tenancy) do
     create(:tenancy,
       rentable_unit: unit,
@@ -58,7 +58,7 @@ RSpec.describe "TenancyParties", type: :request do
 
       expect(response).to redirect_to(tenancy_agreement_url(tenancy))
 
-      another_party = create(:party, user: user, display_name: "Another Party")
+      another_party = create(:party, entity: user.default_entity, display_name: "Another Party")
       post tenancy_tenancy_parties_url(tenancy, format: :json), params: {
         tenancy_party: {
           party_id: another_party.id,
@@ -96,7 +96,7 @@ RSpec.describe "TenancyParties", type: :request do
     let!(:second_tenant_party) do
       create(:tenancy_party,
         tenancy: tenancy,
-        party: create(:party, user: user, display_name: "Co-Tenant"),
+        party: create(:party, entity: user.default_entity, display_name: "Co-Tenant"),
         role: "tenant",
         effective_from: Date.current,
         effective_until: Date.current + 1.year
@@ -185,7 +185,7 @@ RSpec.describe "TenancyParties", type: :request do
 
       third_party = create(:tenancy_party,
         tenancy: tenancy,
-        party: create(:party, user: user),
+        party: create(:party, entity: user.default_entity),
         role: "occupant",
         effective_from: Date.current,
         effective_until: Date.current + 1.year

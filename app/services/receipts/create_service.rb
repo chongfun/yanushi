@@ -81,7 +81,7 @@ module Receipts
         Receipt.transaction do
           receipt = Receipt.new(
             tenancy: tenancy,
-            user: tenancy.accounting_user,
+            entity: tenancy.accounting_entity,
             payer_party: payer_party,
             amount_cents: resolved_cents,
             received_on: received_on,

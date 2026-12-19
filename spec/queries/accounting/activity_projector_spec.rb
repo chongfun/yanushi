@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Accounting::ActivityProjector do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -225,7 +225,7 @@ RSpec.describe Accounting::ActivityProjector do
     end
 
     it "handles fallback projection and reversal of custom entry" do
-      custom_entry = create(:journal_entry, user: user, event_type: "custom_event", description: "Custom Event")
+      custom_entry = create(:journal_entry, entity: user, event_type: "custom_event", description: "Custom Event")
       cash_account = user.accounts.find_by(key: "cash")
       create(:posting, journal_entry: custom_entry, account: cash_account, amount_cents: 50_000, property: property)
 
@@ -234,7 +234,7 @@ RSpec.describe Accounting::ActivityProjector do
       expect(custom_row.label).to eq("Custom Event")
       expect(custom_row.amount_cents).to eq(50_000)
 
-      standalone_reversal = create(:journal_entry, user: user, event_type: "reversal", reversal_of: custom_entry, description: "Reversal")
+      standalone_reversal = create(:journal_entry, entity: user, event_type: "reversal", reversal_of: custom_entry, description: "Reversal")
       create(:posting, journal_entry: standalone_reversal, account: cash_account, amount_cents: -50_000, property: property)
       standalone_row = described_class.project(standalone_reversal)
       expect(standalone_row.reversal).to be true
@@ -333,11 +333,11 @@ RSpec.describe Accounting::ActivityProjector do
     end
 
     it "projects reversed journal entry without source as corrected" do
-      custom_entry = create(:journal_entry, user: user, event_type: "custom_entry", description: "Standalone")
+      custom_entry = create(:journal_entry, entity: user, event_type: "custom_entry", description: "Standalone")
       cash_account = user.accounts.find_by(key: "cash")
       create(:posting, journal_entry: custom_entry, account: cash_account, amount_cents: 10_000, property: property)
 
-      rev = create(:journal_entry, user: user, event_type: "reversal", reversal_of: custom_entry, description: "Reversing")
+      rev = create(:journal_entry, entity: user, event_type: "reversal", reversal_of: custom_entry, description: "Reversing")
       create(:posting, journal_entry: rev, account: cash_account, amount_cents: -10_000, property: property)
 
       row = described_class.project(custom_entry)
@@ -346,7 +346,7 @@ RSpec.describe Accounting::ActivityProjector do
     end
 
     it "handles fallback amount cents when no positive posting is present" do
-      entry = create(:journal_entry, user: user, event_type: "adjustment", description: "Credit only")
+      entry = create(:journal_entry, entity: user, event_type: "adjustment", description: "Credit only")
       cash_account = user.accounts.find_by(key: "cash")
       create(:posting, journal_entry: entry, account: cash_account, amount_cents: -25_000, property: property)
 
@@ -355,11 +355,11 @@ RSpec.describe Accounting::ActivityProjector do
     end
 
     it "projects reversal when first posting has dimensions" do
-      entry = create(:journal_entry, user: user, event_type: "custom_event", description: "Custom")
+      entry = create(:journal_entry, entity: user, event_type: "custom_event", description: "Custom")
       cash_account = user.accounts.find_by(key: "cash")
       create(:posting, journal_entry: entry, account: cash_account, amount_cents: 30_000, property: property, rentable_unit: unit, tenancy: tenancy, party: party)
 
-      reversal_entry = create(:journal_entry, user: user, event_type: "reversal", reversal_of: entry, description: "Rev Custom")
+      reversal_entry = create(:journal_entry, entity: user, event_type: "reversal", reversal_of: entry, description: "Rev Custom")
       create(:posting, journal_entry: reversal_entry, account: cash_account, amount_cents: -30_000, property: property, rentable_unit: unit, tenancy: tenancy, party: party)
 
       row = described_class.project(reversal_entry)
@@ -373,45 +373,45 @@ RSpec.describe Accounting::ActivityProjector do
       cash_account = user.accounts.find_by(key: "cash")
 
       # Charge without AR posting
-      charge_entry = create(:journal_entry, user: user, event_type: "charge_posted", description: "No AR")
+      charge_entry = create(:journal_entry, entity: user, event_type: "charge_posted", description: "No AR")
       create(:posting, journal_entry: charge_entry, account: cash_account, amount_cents: 10_000, property: property)
       charge_row = described_class.project(charge_entry)
       expect(charge_row.amount_cents).to eq(10_000)
 
       # Receipt without Cash posting
       ar_account = user.accounts.find_by(key: "tenant_receivable")
-      receipt_entry = create(:journal_entry, user: user, event_type: "receipt_posted", description: "No Cash")
+      receipt_entry = create(:journal_entry, entity: user, event_type: "receipt_posted", description: "No Cash")
       create(:posting, journal_entry: receipt_entry, account: ar_account, amount_cents: -10_000, property: property)
       receipt_row = described_class.project(receipt_entry)
       expect(receipt_row.amount_cents).to eq(10_000)
 
       # Expense without Cash posting
-      exp_entry = create(:journal_entry, user: user, event_type: "expense_posted", description: "No Cash Exp")
+      exp_entry = create(:journal_entry, entity: user, event_type: "expense_posted", description: "No Cash Exp")
       create(:posting, journal_entry: exp_entry, account: ar_account, amount_cents: 15_000, property: property)
       exp_row = described_class.project(exp_entry)
       expect(exp_row.amount_cents).to eq(-15_000)
 
       # Deposit received without Cash posting
-      dep_rec_entry = create(:journal_entry, user: user, event_type: "deposit_received", description: "No Cash Dep")
+      dep_rec_entry = create(:journal_entry, entity: user, event_type: "deposit_received", description: "No Cash Dep")
       create(:posting, journal_entry: dep_rec_entry, account: ar_account, amount_cents: 20_000, property: property)
       dep_rec_row = described_class.project(dep_rec_entry)
       expect(dep_rec_row.amount_cents).to eq(20_000)
 
       # Deposit refunded without Cash posting
-      dep_ref_entry = create(:journal_entry, user: user, event_type: "deposit_refunded", description: "No Cash Ref")
+      dep_ref_entry = create(:journal_entry, entity: user, event_type: "deposit_refunded", description: "No Cash Ref")
       create(:posting, journal_entry: dep_ref_entry, account: ar_account, amount_cents: 20_000, property: property)
       dep_ref_row = described_class.project(dep_ref_entry)
       expect(dep_ref_row.amount_cents).to eq(-20_000)
 
       # Deposit applied without AR posting
-      dep_app_entry = create(:journal_entry, user: user, event_type: "deposit_applied", description: "No AR App")
+      dep_app_entry = create(:journal_entry, entity: user, event_type: "deposit_applied", description: "No AR App")
       create(:posting, journal_entry: dep_app_entry, account: cash_account, amount_cents: 20_000, property: property)
       dep_app_row = described_class.project(dep_app_entry)
       expect(dep_app_row.amount_cents).to eq(-20_000)
     end
 
     it "projects a reversal without reversal_of lineage using fallback" do
-      orphan_rev = build(:journal_entry, user: user, event_type: "reversal", reversal_of: nil, description: "Orphan")
+      orphan_rev = build(:journal_entry, entity: user, event_type: "reversal", reversal_of: nil, description: "Orphan")
       cash_account = user.accounts.find_by(key: "cash")
       posting = build(:posting, journal_entry: orphan_rev, account: cash_account, amount_cents: 10_000, property: property)
       allow(orphan_rev).to receive(:postings).and_return([ posting ])

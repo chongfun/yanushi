@@ -2,13 +2,13 @@ require "rails_helper"
 
 RSpec.describe "Receipts", type: :system do
   let!(:user) { create(:user) }
-  let!(:property) { create(:property, user: user, address: "999 Payment Ave") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "999 Payment Ave") }
   let!(:unit) { create(:rentable_unit, property: property, name: "Unit 1") }
-  let!(:party) { create(:party, user: user, display_name: "Ledger Tester") }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "Ledger Tester") }
   let!(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.today, late_period_days: 5) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant", effective_from: Date.today)
     visit new_session_path
     fill_in "email", with: user.email

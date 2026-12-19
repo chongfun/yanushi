@@ -14,13 +14,13 @@ module ImportedTransactions
       ) -> instance
     end
 
-    @user: User
+    @entity: Entity
 
-    def initialize: (user: User) -> void
+    def initialize: (entity: Entity) -> void
     def call: () -> Result
 
     private
-    attr_reader user: User
+    attr_reader entity: Entity
     def party_tenancies_map: () -> Hash[Integer, Array[Integer]]
     def tenancy_parties_map: () -> Hash[Integer, Array[Integer]]
   end

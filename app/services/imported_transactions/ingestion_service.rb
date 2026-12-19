@@ -8,13 +8,13 @@ module ImportedTransactions
       "venmo" => Parsers::Venmo
     }.freeze
 
-    def self.call(user:, pdf_path_or_io:, source: "pdf_upload")
-      new.call(user: user, pdf_path_or_io: pdf_path_or_io, source: source)
+    def self.call(entity:, pdf_path_or_io:, source: "pdf_upload")
+      new.call(entity: entity, pdf_path_or_io: pdf_path_or_io, source: source)
     end
 
-    def call(user:, pdf_path_or_io:, source: "pdf_upload")
+    def call(entity:, pdf_path_or_io:, source: "pdf_upload")
       if pdf_path_or_io.is_a?(SourceDocument)
-        return ServiceResult.failure(error: "Source document was not found.", code: :not_found) if pdf_path_or_io.user_id != user.id
+        return ServiceResult.failure(error: "Source document was not found.", code: :not_found) if pdf_path_or_io.entity_id != entity.id
 
         source_document = pdf_path_or_io
         source_document.with_lock do
@@ -25,26 +25,26 @@ module ImportedTransactions
             return ServiceResult.success(source_document: source_document, imported_transactions: existing)
           end
 
-          Time.use_zone(user.timezone) do
-            _pdf_bytes, _filename, page_count, raw_text, _ = extract_pdf_data(source_document, user)
-            process_document(user: user, source: source, raw_text: raw_text, page_count: page_count, source_document: source_document)
+          Time.use_zone(entity.timezone) do
+            _pdf_bytes, _filename, page_count, raw_text, _ = extract_pdf_data(source_document, entity)
+            process_document(entity: entity, source: source, raw_text: raw_text, page_count: page_count, source_document: source_document)
           end
         end
       else
-        Time.use_zone(user.timezone) do
-          pdf_bytes, _filename, page_count, raw_text, source_document = extract_pdf_data(pdf_path_or_io, user)
+        Time.use_zone(entity.timezone) do
+          pdf_bytes, _filename, page_count, raw_text, source_document = extract_pdf_data(pdf_path_or_io, entity)
 
           if source_document.new_record?
             begin
-              user.source_documents.transaction do
+              entity.source_documents.transaction do
                 source_document.save!
-                user.increment_inbox_revision!
+                entity.increment_inbox_revision!
               end
             rescue ActiveRecord::RecordNotUnique
-              source_document = user.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(pdf_bytes))
+              source_document = entity.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(pdf_bytes))
             rescue ActiveRecord::RecordInvalid => e
               if e.record.errors[:attachment_sha256].any?
-                source_document = user.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(pdf_bytes))
+                source_document = entity.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(pdf_bytes))
               else
                 raise e
               end
@@ -59,7 +59,7 @@ module ImportedTransactions
               return ServiceResult.success(source_document: source_document, imported_transactions: existing)
             end
 
-            process_document(user: user, source: source, raw_text: raw_text, page_count: page_count, source_document: source_document)
+            process_document(entity: entity, source: source, raw_text: raw_text, page_count: page_count, source_document: source_document)
           end
         end
       end
@@ -67,7 +67,7 @@ module ImportedTransactions
 
     private
 
-      def process_document(user:, source:, raw_text:, page_count:, source_document:)
+      def process_document(entity:, source:, raw_text:, page_count:, source_document:)
         doc_type = detect_type(raw_text)
         source_document.document_type = doc_type
 
@@ -75,7 +75,7 @@ module ImportedTransactions
           source_document.status = "failed"
           source_document.error_message = "Unrecognized document format"
           source_document.save!
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
           return ServiceResult.failure(error: "Unrecognized document format", code: :unrecognized_format)
         end
 
@@ -83,7 +83,7 @@ module ImportedTransactions
           source_document.status = "failed"
           source_document.error_message = "Multi-page statement PDFs are not supported"
           source_document.save!
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
           return ServiceResult.failure(error: "Multi-page statement PDFs are not supported", code: :unsupported_pages)
         end
 
@@ -97,7 +97,7 @@ module ImportedTransactions
         end
 
         transactions = build_transactions(
-          user: user,
+          entity: entity,
           source: source,
           document_type: doc_type,
           parser_results: parser_results,
@@ -109,7 +109,7 @@ module ImportedTransactions
           source_document.status = "failed"
           source_document.error_message = "No matching tenant transactions found"
           source_document.save!
-          user.increment_inbox_revision!
+          entity.increment_inbox_revision!
           return ServiceResult.failure(error: "No matching tenant transactions found", code: :no_transactions_found)
         end
 
@@ -134,12 +134,12 @@ module ImportedTransactions
 
         source_document.status = "success"
         source_document.save!
-        user.increment_inbox_revision!
+        entity.increment_inbox_revision!
 
         ServiceResult.success(source_document: source_document, imported_transactions: persisted_transactions)
       end
 
-      def extract_pdf_data(pdf_path_or_io, user)
+      def extract_pdf_data(pdf_path_or_io, entity)
         if pdf_path_or_io.is_a?(SourceDocument)
           source_document = pdf_path_or_io
           pdf_bytes = source_document.has_attribute?(:attachment_file) ? source_document.attachment_file : SourceDocument.where(id: source_document.id).pluck(:attachment_file).first
@@ -163,8 +163,8 @@ module ImportedTransactions
           filename = "receipt.pdf" if filename.blank? || filename.include?("#<")
 
           sha256 = Digest::SHA256.hexdigest(pdf_bytes)
-          source_document = user.source_documents.find_by(attachment_sha256: sha256) || SourceDocument.new(
-            user: user,
+          source_document = entity.source_documents.find_by(attachment_sha256: sha256) || SourceDocument.new(
+            entity: entity,
             attachment_file: pdf_bytes,
             attachment_filename: filename,
             attachment_content_type: "application/pdf",
@@ -206,7 +206,7 @@ module ImportedTransactions
         end
       end
 
-      def build_transactions(user:, source:, document_type:, parser_results:, raw_text:, source_document:)
+      def build_transactions(entity:, source:, document_type:, parser_results:, raw_text:, source_document:)
         transactions = [] # : Array[ImportedTransaction]
         seen_keys = Set.new
 
@@ -221,7 +221,7 @@ module ImportedTransactions
 
               seen_keys.add(ext_key)
 
-              existing = user.imported_transactions.where(
+              existing = entity.imported_transactions.where(
                 source: source,
                 payment_method: result.payment_method,
                 external_reference: result.external_reference
@@ -229,7 +229,7 @@ module ImportedTransactions
               next if existing
             end
 
-            resolve_result = PartyResolver.new.resolve(user, result.payer_name, result.payer_username)
+            resolve_result = PartyResolver.new.resolve(entity, result.payer_name, result.payer_username)
             party = resolve_result.success? ? resolve_result.value!.party : resolve_result.failure.party
             status = resolve_result.success? ? resolve_result.value!.status : resolve_result.failure.status
             tenancy = nil
@@ -244,7 +244,7 @@ module ImportedTransactions
             end
 
             transactions << ImportedTransaction.new(
-              user: user,
+              entity: entity,
               source: source,
               source_document: source_document,
               transaction_kind: "unknown",
@@ -264,7 +264,7 @@ module ImportedTransactions
 
             unless document_type == "chase_statement"
               transactions << ImportedTransaction.new(
-                user: user,
+                entity: entity,
                 source: source,
                 source_document: source_document,
                 transaction_kind: "unknown",

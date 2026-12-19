@@ -6,7 +6,7 @@ module Tenancies
       late_period_days
     ].freeze
 
-    def self.call(tenancy:, user: nil, attributes: nil, params: nil)
+    def self.call(tenancy:, entity: nil, attributes: nil, params: nil)
       attrs = (attributes || params || {}).to_h.symbolize_keys
       new(tenancy: tenancy, attributes: attrs).call
     end

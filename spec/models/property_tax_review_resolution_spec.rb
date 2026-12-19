@@ -1,10 +1,10 @@
 require "rails_helper"
 
 RSpec.describe PropertyTaxReviewResolution, type: :model do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
-  let(:other_property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
+  let(:other_property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
 
@@ -15,11 +15,11 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
 
   let(:cash_account) { user.accounts.find_by!(key: "cash") }
   let(:revenue_account) { user.accounts.find_by!(key: "rental_income") }
-  let(:expense_account) { create(:account, user: user, key: "custom_unmapped", account_type: "expense") }
-  let(:liability_account) { create(:account, user: user, key: "custom_liability", account_type: "liability") }
+  let(:expense_account) { create(:account, entity: user, key: "custom_unmapped", account_type: "expense") }
+  let(:liability_account) { create(:account, entity: user, key: "custom_liability", account_type: "liability") }
 
   let(:journal_entry) do
-    entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: property)
+    entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: property)
     create(:posting, journal_entry: entry, property: property, amount_cents: 50_000, account: cash_account)
     create(:posting, journal_entry: entry, property: property, amount_cents: -50_000, account: revenue_account)
     entry
@@ -58,24 +58,24 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "validates that tax_year is within 1901..2099 boundary" do
-      entry_old = create(:journal_entry, user: user, occurred_on: Date.new(1900, 1, 1))
+      entry_old = create(:journal_entry, entity: user, occurred_on: Date.new(1900, 1, 1))
       res_old = described_class.new(property: property, journal_entry: entry_old, tax_year: 1900, treatment: "exclude")
       expect(res_old).not_to be_valid
 
-      entry_future = create(:journal_entry, user: user, occurred_on: Date.new(2100, 1, 1))
+      entry_future = create(:journal_entry, entity: user, occurred_on: Date.new(2100, 1, 1))
       res_future = described_class.new(property: property, journal_entry: entry_future, tax_year: 2100, treatment: "exclude")
       expect(res_future).not_to be_valid
     end
 
     it "validates that journal_entry must belong to the same user as property" do
-      entry_other_user = create(:journal_entry, user: other_user, occurred_on: Date.new(2025, 6, 1))
+      entry_other_user = create(:journal_entry, entity: other_user, occurred_on: Date.new(2025, 6, 1))
       subject.journal_entry = entry_other_user
       expect(subject).not_to be_valid
-      expect(subject.errors[:journal_entry]).to include("must belong to the same user as the property")
+      expect(subject.errors[:journal_entry]).to include("must belong to the same entity as the property")
     end
 
     it "validates that journal_entry must have postings for the property" do
-      entry_other_prop = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1))
+      entry_other_prop = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1))
       create(:posting, journal_entry: entry_other_prop, property: other_property, amount_cents: 10_000, account: cash_account)
       create(:posting, journal_entry: entry_other_prop, property: other_property, amount_cents: -10_000, account: revenue_account)
 
@@ -85,7 +85,7 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "rejects include_in_rents treatment for expense-only entries" do
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted")
+      expense_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted")
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 800_000, account: expense_account)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: -800_000, account: liability_account)
 
@@ -100,7 +100,7 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "requires schedule_e_category when treatment is map_to_schedule_e_category" do
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted")
+      expense_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted")
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 800_000, account: expense_account)
 
       resolution = described_class.new(
@@ -142,14 +142,14 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     it "validates property association via rentable_unit or tenancy" do
       unit = create(:rentable_unit, property: property)
       tenancy = create(:tenancy, rentable_unit: unit)
-      entry_unit = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: property)
+      entry_unit = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: property)
       create(:posting, journal_entry: entry_unit, property: nil, rentable_unit: unit, amount_cents: 10_000, account: cash_account)
       create(:posting, journal_entry: entry_unit, property: nil, rentable_unit: unit, amount_cents: -10_000, account: revenue_account)
 
       res_unit = described_class.new(property: property, journal_entry: entry_unit, tax_year: 2025, treatment: "include_in_rents")
       expect(res_unit).to be_valid
 
-      entry_tenancy = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: user)
+      entry_tenancy = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_income", source: user)
       create(:posting, journal_entry: entry_tenancy, property: nil, rentable_unit: nil, tenancy: tenancy, amount_cents: 10_000, account: cash_account)
       create(:posting, journal_entry: entry_tenancy, property: nil, rentable_unit: nil, tenancy: tenancy, amount_cents: -10_000, account: revenue_account)
 
@@ -158,11 +158,11 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "rejects resolutions for reversal entries because tax treatment is derived from original event" do
-      orig_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "deposit_applied", source: property)
+      orig_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "deposit_applied", source: property)
       create(:posting, journal_entry: orig_entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
       create(:posting, journal_entry: orig_entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
 
-      reversal_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 15), event_type: "reversal", reversal_of: orig_entry, source: property)
+      reversal_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 15), event_type: "reversal", reversal_of: orig_entry, source: property)
       create(:posting, journal_entry: reversal_entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
       create(:posting, journal_entry: reversal_entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
 
@@ -172,7 +172,7 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "allows include_in_rents treatment for deposit_applied entries" do
-      dep_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "deposit_applied", source: property)
+      dep_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "deposit_applied", source: property)
       create(:posting, journal_entry: dep_entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
       create(:posting, journal_entry: dep_entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
 
@@ -182,14 +182,14 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
 
     it "rejects include_in_rents treatment for entry with source_type Expense" do
       exp = create(:expense, property: property, expense_kind: "repairs", amount_cents: 10_000)
-      exp_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_event", source: exp)
+      exp_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_event", source: exp)
       create(:posting, journal_entry: exp_entry, property: property, amount_cents: 10_000, account: cash_account)
       res = described_class.new(property: property, journal_entry: exp_entry, tax_year: 2025, treatment: "include_in_rents")
       expect(res).not_to be_valid
     end
 
     it "rejects include_in_rents treatment for entry with cash outflow only" do
-      outflow_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "cash_outflow", source: property)
+      outflow_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "cash_outflow", source: property)
       create(:posting, journal_entry: outflow_entry, property: property, amount_cents: -10_000, account: cash_account)
       create(:posting, journal_entry: outflow_entry, property: property, amount_cents: 10_000, account: liability_account)
       res = described_class.new(property: property, journal_entry: outflow_entry, tax_year: 2025, treatment: "include_in_rents")
@@ -203,7 +203,7 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
 
     it "rejects exclude and map_to_schedule_e_category for ordinary already-mapped expense_posted entries" do
       expense = create(:expense, property: property)
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: expense)
+      expense_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: expense)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 10_000, account: user.accounts.find_by!(key: "expense_repairs"))
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: -10_000, account: cash_account)
 
@@ -230,9 +230,9 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "allows map_to_schedule_e_category and exclude for unmapped expense accounts on expense_posted entries" do
-      unmapped_acct = create(:account, user: user, key: "expense_consulting_custom", account_type: "expense")
+      unmapped_acct = create(:account, entity: user, key: "expense_consulting_custom", account_type: "expense")
       expense = create(:expense, property: property)
-      expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: expense)
+      expense_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: expense)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: 10_000, account: unmapped_acct)
       create(:posting, journal_entry: expense_entry, property: property, amount_cents: -10_000, account: cash_account)
 
@@ -255,10 +255,10 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "rejects resolution when journal entry contains multiple distinct unmapped expense accounts for the same property" do
-      unmapped_acct1 = create(:account, user: user, key: "expense_landscaping_custom", account_type: "expense")
-      unmapped_acct2 = create(:account, user: user, key: "expense_legal_custom", account_type: "expense")
+      unmapped_acct1 = create(:account, entity: user, key: "expense_landscaping_custom", account_type: "expense")
+      unmapped_acct2 = create(:account, entity: user, key: "expense_legal_custom", account_type: "expense")
       expense = create(:expense, property: property)
-      multi_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: expense)
+      multi_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: expense)
       create(:posting, journal_entry: multi_entry, property: property, amount_cents: 10_000, account: unmapped_acct1)
       create(:posting, journal_entry: multi_entry, property: property, amount_cents: 20_000, account: unmapped_acct2)
       create(:posting, journal_entry: multi_entry, property: property, amount_cents: -30_000, account: cash_account)
@@ -275,12 +275,12 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
     end
 
     it "allows independent resolutions when a multi-property journal entry has one unmapped expense per property" do
-      prop_b = create(:property, user: user)
+      prop_b = create(:property, entity: user)
       exp = create(:expense, property: property)
-      unmapped_acct1 = create(:account, user: user, key: "expense_landscaping_a", account_type: "expense")
-      unmapped_acct2 = create(:account, user: user, key: "expense_legal_b", account_type: "expense")
+      unmapped_acct1 = create(:account, entity: user, key: "expense_landscaping_a", account_type: "expense")
+      unmapped_acct2 = create(:account, entity: user, key: "expense_legal_b", account_type: "expense")
 
-      entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: exp)
+      entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: exp)
       create(:posting, journal_entry: entry, property: property, amount_cents: 10_000, account: unmapped_acct1)
       create(:posting, journal_entry: entry, property: property, amount_cents: -10_000, account: cash_account)
       create(:posting, journal_entry: entry, property: prop_b, amount_cents: 20_000, account: unmapped_acct2)
@@ -307,8 +307,8 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
 
     it "resolves property via unit and tenancy postings" do
       exp = create(:expense, property: property)
-      unmapped_acct = create(:account, user: user, key: "expense_unit_res_unmapped", account_type: "expense")
-      entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: exp)
+      unmapped_acct = create(:account, entity: user, key: "expense_unit_res_unmapped", account_type: "expense")
+      entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "expense_posted", source: exp)
       create(:posting, journal_entry: entry, property: nil, rentable_unit: unit, amount_cents: 10_000, account: unmapped_acct)
       create(:posting, journal_entry: entry, property: nil, tenancy: tenancy, amount_cents: -10_000, account: cash_account)
 

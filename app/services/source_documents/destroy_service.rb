@@ -1,16 +1,16 @@
 module SourceDocuments
   class DestroyService
-    def self.call(user:, document:)
-      new(user: user, document: document).call
+    def self.call(entity:, document:)
+      new(entity: entity, document: document).call
     end
 
-    def initialize(user:, document:)
-      @user = user
+    def initialize(entity:, document:)
+      @entity = entity
       @document = document
     end
 
     def call
-      return failure("Document was not found.", :not_found) unless document.user_id == user.id
+      return failure("Document was not found.", :not_found) unless document.entity_id == entity.id
 
       deleted_document_id = document.id
       cascaded_txn_ids = [] # : Array[Integer]
@@ -25,13 +25,13 @@ module SourceDocuments
 
         cascaded_txn_ids = txns.map(&:id)
         document.destroy!
-        user.increment_inbox_revision!
+        entity.increment_inbox_revision!
         success(document)
       end
 
       if res.success?
         ImportedTransactions::InboxBroadcastService.call(
-          user: user,
+          entity: entity,
           deleted_document_id: deleted_document_id,
           deleted_transaction_ids: cascaded_txn_ids
         )
@@ -43,7 +43,7 @@ module SourceDocuments
 
     private
 
-      attr_reader :user, :document
+      attr_reader :entity, :document
 
       def success(data)
         ServiceResult.success(data)

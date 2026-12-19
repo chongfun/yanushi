@@ -3,10 +3,10 @@ require "rails_helper"
 RSpec.describe Dashboards::AttentionQuery do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
 
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property, name: "Unit 2") }
   let(:tenancy) do
     create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
@@ -14,7 +14,7 @@ RSpec.describe Dashboards::AttentionQuery do
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user, display_name: "Jane Smith") }
+  let(:party) { create(:party, entity: user, display_name: "Jane Smith") }
 
   # Both the overdue rule and the Schedule E filing year key off today, so pin
   # the clock; the block form guarantees it is restored for later examples.
@@ -30,14 +30,14 @@ RSpec.describe Dashboards::AttentionQuery do
 
   describe ".call" do
     it "returns empty array when nothing needs attention" do
-      expect(described_class.call(user: user)).to eq([])
+      expect(described_class.call(entity: user)).to eq([])
     end
 
     it "returns an inbox_review item when reviewable imported transactions exist" do
-      source_doc = create(:source_document, user: user, status: "success")
+      source_doc = create(:source_document, entity: user, status: "success")
       create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_doc,
         status: "unmatched",
         amount_cents: 240_000,
@@ -45,34 +45,34 @@ RSpec.describe Dashboards::AttentionQuery do
         occurred_on: Date.new(2026, 8, 21)
       )
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       expect(items.size).to eq(1)
 
       item = items.first
       expect(item.kind).to eq(:inbox_review)
       expect(item.title).to eq("1 imported transaction needs review")
       expect(item.description).to include("$2,400.00", "from Homer Simpson", "Aug 21")
-      expect(item.path).to eq("/inbox")
+      expect(item.path).to eq("/e/#{user.id}/inbox")
       expect(item.severity).to eq(:warn)
     end
 
     it "returns import_failed items for failed source documents" do
       create(
         :source_document,
-        user: user,
+        entity: user,
         status: "failed",
         attachment_filename: "chase_statement_aug.pdf",
         error_message: "Multi-page statement PDFs are not supported"
       )
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       expect(items.size).to eq(1)
 
       item = items.first
       expect(item.kind).to eq(:import_failed)
       expect(item.title).to eq("A statement upload failed to process")
       expect(item.description).to eq("chase_statement_aug.pdf · Multi-page statement PDFs are not supported")
-      expect(item.path).to eq("/inbox?view=processing")
+      expect(item.path).to eq("/e/#{user.id}/inbox?view=processing")
       expect(item.severity).to eq(:danger)
     end
 
@@ -84,14 +84,14 @@ RSpec.describe Dashboards::AttentionQuery do
         charge_date: Date.new(2026, 1, 1)
       )
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       expect(items.size).to eq(1)
 
       item = items.first
       expect(item.kind).to eq(:balance_due)
       expect(item.title).to eq("Jane Smith is $350.00 overdue")
       expect(item.description).to eq("#{property.address} · Unit 2")
-      expect(item.path).to eq("/tenancies/#{tenancy.id}")
+      expect(item.path).to eq("/e/#{user.id}/tenancies/#{tenancy.id}")
       expect(item.severity).to eq(:warn)
     end
 
@@ -105,7 +105,7 @@ RSpec.describe Dashboards::AttentionQuery do
       )
 
       expect(tenancy.current_balance_cents).to eq(200_000)
-      expect(described_class.call(user: user)).to eq([])
+      expect(described_class.call(entity: user)).to eq([])
     end
 
     it "stays silent on the last day of the grace period" do
@@ -116,7 +116,7 @@ RSpec.describe Dashboards::AttentionQuery do
         charge_date: Date.current - 5.days
       )
 
-      expect(described_class.call(user: user)).to eq([])
+      expect(described_class.call(entity: user)).to eq([])
     end
 
     it "names only the overdue part and says how much of the balance is not yet due" do
@@ -133,14 +133,14 @@ RSpec.describe Dashboards::AttentionQuery do
         charge_date: Date.current
       )
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       expect(items.size).to eq(1)
       expect(items.first.title).to eq("Jane Smith is $75.00 overdue")
       expect(items.first.description).to eq("#{property.address} · Unit 2 · $2,000.00 more not yet due")
     end
 
     it "isolates items strictly to the requested user" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit, commencement_date: Date.new(2025, 1, 1))
       create(:rent_term, tenancy: other_tenancy, amount_cents: 100_000, effective_from: Date.new(2025, 1, 1))
@@ -153,26 +153,26 @@ RSpec.describe Dashboards::AttentionQuery do
 
       other_doc = create(
         :source_document,
-        user: other_user,
+        entity: other_user,
         status: "failed",
         attachment_filename: "other_statement.pdf"
       )
-      create(:imported_transaction, user: other_user, source_document: other_doc, status: "unmatched")
+      create(:imported_transaction, entity: other_user, source_document: other_doc, status: "unmatched")
 
-      expect(described_class.call(user: user)).to eq([])
-      expect(described_class.call(user: other_user).size).to eq(3)
+      expect(described_class.call(entity: user)).to eq([])
+      expect(described_class.call(entity: other_user).size).to eq(3)
     end
 
     it "handles nil user, plural transactions, username payer, and empty failed doc message" do
-      expect(described_class.call(user: nil)).to eq([])
+      expect(described_class.call(entity: nil)).to eq([])
 
-      source_doc = create(:source_document, user: user, status: "success")
-      create(:imported_transaction, user: user, source_document: source_doc, status: "unmatched", payer_name: nil, payer_username: "@homers", amount_cents: 100_000)
-      create(:imported_transaction, user: user, source_document: source_doc, status: "unmatched", payer_name: nil, payer_username: nil, amount_cents: 50_000)
+      source_doc = create(:source_document, entity: user, status: "success")
+      create(:imported_transaction, entity: user, source_document: source_doc, status: "unmatched", payer_name: nil, payer_username: "@homers", amount_cents: 100_000)
+      create(:imported_transaction, entity: user, source_document: source_doc, status: "unmatched", payer_name: nil, payer_username: nil, amount_cents: 50_000)
 
-      doc_failed = create(:source_document, user: user, status: "failed", attachment_filename: "statement.pdf", error_message: "")
+      doc_failed = create(:source_document, entity: user, status: "failed", attachment_filename: "statement.pdf", error_message: "")
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       inbox_item = items.find { |i| i.kind == :inbox_review }
       expect(inbox_item.title).to eq("2 imported transactions need review")
 
@@ -181,15 +181,15 @@ RSpec.describe Dashboards::AttentionQuery do
     end
 
     it "handles imported transaction with nil amount_cents and nil occurred_on" do
-      source_doc = create(:source_document, user: user, status: "success")
-      create(:imported_transaction, user: user, source_document: source_doc, status: "unmatched", amount_cents: nil, occurred_on: Date.new(2026, 8, 21), payer_name: "John Doe")
+      source_doc = create(:source_document, entity: user, status: "success")
+      create(:imported_transaction, entity: user, source_document: source_doc, status: "unmatched", amount_cents: nil, occurred_on: Date.new(2026, 8, 21), payer_name: "John Doe")
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       inbox_item = items.find { |i| i.kind == :inbox_review }
       expect(inbox_item.description).to eq("from John Doe, Aug 21")
 
-      create(:imported_transaction, user: user, source_document: source_doc, status: "unmatched", amount_cents: nil, occurred_on: nil, payer_name: nil, payer_username: nil)
-      items_empty = described_class.call(user: user)
+      create(:imported_transaction, entity: user, source_document: source_doc, status: "unmatched", amount_cents: nil, occurred_on: nil, payer_name: nil, payer_username: nil)
+      items_empty = described_class.call(entity: user)
       inbox_empty = items_empty.find { |i| i.kind == :inbox_review }
       expect(inbox_empty).not_to be_nil
     end
@@ -197,14 +197,14 @@ RSpec.describe Dashboards::AttentionQuery do
     it "handles past tenancy with termination_date" do
       unit_p = create(:rentable_unit, property: property, name: "Unit Past")
       past_t = create(:tenancy, rentable_unit: unit_p, agreement_type: "fixed_term", commencement_date: Date.current - 1.year, termination_date: Date.current - 1.month)
-      items = described_class.call(user: user, tenancies: [ past_t ], balances: { past_t.id => 10_000 })
+      items = described_class.call(entity: user, tenancies: [ past_t ], balances: { past_t.id => 10_000 })
       expect(items.first.description).to include("Past tenancy")
     end
 
     it "handles upcoming tenancy with commencement_date" do
       unit_u = create(:rentable_unit, property: property, name: "Unit Up")
       up_t = create(:tenancy, rentable_unit: unit_u, agreement_type: "fixed_term", commencement_date: Date.current + 1.month)
-      items = described_class.call(user: user, tenancies: [ up_t ], balances: { up_t.id => 10_000 })
+      items = described_class.call(entity: user, tenancies: [ up_t ], balances: { up_t.id => 10_000 })
       expect(items.first.description).to include("Upcoming tenancy")
     end
 
@@ -217,7 +217,7 @@ RSpec.describe Dashboards::AttentionQuery do
       )
       tenancy.update!(termination_date: Date.current - 1.day)
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       balance_item = items.find { |i| i.kind == :balance_due }
       expect(balance_item).not_to be_nil
       expect(balance_item.title).to eq("Jane Smith is $800.00 overdue")
@@ -234,7 +234,7 @@ RSpec.describe Dashboards::AttentionQuery do
         charge_date: Date.current - 10.days
       )
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       orphan_item = items.find { |i| i.path.include?(orphan_tenancy.id.to_s) }
       expect(orphan_item).not_to be_nil
       expect(orphan_item.title).to eq("Tenant is $250.00 overdue")
@@ -243,7 +243,7 @@ RSpec.describe Dashboards::AttentionQuery do
     it "surfaces positive balance from an upcoming tenancy with Upcoming tenancy description" do
       unit_up = create(:rentable_unit, property: property, name: "Unit Upcoming")
       upcoming_tenancy = create(:tenancy, :month_to_month, rentable_unit: unit_up, commencement_date: Date.current + 1.month)
-      future_tenant = create(:party, user: user, display_name: "Future Tenant")
+      future_tenant = create(:party, entity: user, display_name: "Future Tenant")
       create(:tenancy_party, tenancy: upcoming_tenancy, party: future_tenant)
 
       Charges::CreateService.call(
@@ -253,7 +253,7 @@ RSpec.describe Dashboards::AttentionQuery do
         charge_date: Date.current - 10.days
       )
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       upcoming_item = items.find { |i| i.path.include?(upcoming_tenancy.id.to_s) }
       expect(upcoming_item).not_to be_nil
       expect(upcoming_item.title).to eq("Future Tenant is $250.00 overdue")
@@ -265,9 +265,9 @@ RSpec.describe Dashboards::AttentionQuery do
       turn_tenancy = create(:tenancy, rentable_unit: unit_turn, agreement_type: "fixed_term", commencement_date: Date.current - 6.months, termination_date: Date.current + 6.months)
       create(:rent_term, tenancy: turn_tenancy, amount_cents: 100_000, effective_from: Date.current - 6.months)
 
-      alice = create(:party, user: user, display_name: "Alice Past")
-      bob = create(:party, user: user, display_name: "Bob Present")
-      gary = create(:party, user: user, display_name: "Gary Guarantor")
+      alice = create(:party, entity: user, display_name: "Alice Past")
+      bob = create(:party, entity: user, display_name: "Bob Present")
+      gary = create(:party, entity: user, display_name: "Gary Guarantor")
 
       # Alice was tenant for first 3 months
       create(:tenancy_party, tenancy: turn_tenancy, party: alice, role: "tenant", effective_from: Date.current - 6.months, effective_until: Date.current - 3.months)
@@ -283,7 +283,7 @@ RSpec.describe Dashboards::AttentionQuery do
         charge_date: Date.current - 10.days
       )
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       turn_item = items.find { |i| i.path.include?(turn_tenancy.id.to_s) }
       expect(turn_item).not_to be_nil
       expect(turn_item.title).to eq("Bob Present is $500.00 overdue")
@@ -308,7 +308,7 @@ RSpec.describe Dashboards::AttentionQuery do
       create(:rent_term, tenancy: target_tenancy, amount_cents: 100_000, effective_from: Date.new(year, 1, 1))
       Receipts::CreateService.call(
         tenancy: target_tenancy,
-        payer_party: create(:party, user: user),
+        payer_party: create(:party, entity: user),
         amount_cents: 100_000,
         received_on: Date.new(year, 6, 1),
         payment_method: "check"
@@ -332,26 +332,26 @@ RSpec.describe Dashboards::AttentionQuery do
         charge_date: Date.current - 10.days
       )
 
-      expect(described_class.call(user: user).map(&:kind)).to eq([ :balance_due ])
+      expect(described_class.call(entity: user).map(&:kind)).to eq([ :balance_due ])
     end
 
     it "raises no item when every property is ready for the filing year" do
       seed_activity(property)
       add_tax_profile(property)
 
-      expect(described_class.call(user: user)).to eq([])
+      expect(described_class.call(entity: user)).to eq([])
     end
 
     it "raises an item when a property has no tax profile for the filing year" do
       seed_activity(property)
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       expect(items.map(&:kind)).to eq([ :schedule_e_review ])
 
       item = items.first
       expect(item.title).to eq("1 property is not ready for Schedule E")
       expect(item.description).to eq("#{filing_year} tax year · 1 property needs a tax profile")
-      expect(item.path).to eq("/reports?year=#{filing_year}")
+      expect(item.path).to eq("/e/#{user.id}/reports?year=#{filing_year}")
       expect(item.severity).to eq(:warn)
     end
 
@@ -359,7 +359,7 @@ RSpec.describe Dashboards::AttentionQuery do
       add_tax_profile(property)
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(filing_year, 9, 12),
         event_type: "deposit_applied",
         source: property
@@ -367,7 +367,7 @@ RSpec.describe Dashboards::AttentionQuery do
       create(:posting, journal_entry: entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
       create(:posting, journal_entry: entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
 
-      items = described_class.call(user: user)
+      items = described_class.call(entity: user)
       expect(items.map(&:kind)).to eq([ :schedule_e_review ])
       expect(items.first.title).to eq("1 property is not ready for Schedule E")
       expect(items.first.description).to eq("#{filing_year} tax year · 1 item needs review")
@@ -375,9 +375,9 @@ RSpec.describe Dashboards::AttentionQuery do
 
     it "aggregates every unready property into one item" do
       seed_activity(property)
-      seed_activity(create(:property, user: user, address: "9 Elm St"))
+      seed_activity(create(:property, entity: user, address: "9 Elm St"))
 
-      items = described_class.call(user: user).select { |i| i.kind == :schedule_e_review }
+      items = described_class.call(entity: user).select { |i| i.kind == :schedule_e_review }
       expect(items.size).to eq(1)
       expect(items.first.title).to eq("2 properties are not ready for Schedule E")
       expect(items.first.description).to eq("#{filing_year} tax year · 2 properties need a tax profile")
@@ -386,16 +386,16 @@ RSpec.describe Dashboards::AttentionQuery do
     it "files against the most recent completed year that has ledger activity" do
       seed_activity(property, year: filing_year - 2)
 
-      item = described_class.call(user: user).find { |i| i.kind == :schedule_e_review }
+      item = described_class.call(entity: user).find { |i| i.kind == :schedule_e_review }
       expect(item).not_to be_nil
-      expect(item.path).to eq("/reports?year=#{filing_year - 2}")
+      expect(item.path).to eq("/e/#{user.id}/reports?year=#{filing_year - 2}")
       expect(item.description).to start_with("#{filing_year - 2} tax year")
     end
 
-    it "ignores another user's unready properties" do
+    it "ignores another entity's unready properties" do
       seed_activity(property)
       add_tax_profile(property)
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user)
       other_unit = create(:rentable_unit, property: other_property)
       other_tenancy = create(
         :tenancy,
@@ -406,14 +406,14 @@ RSpec.describe Dashboards::AttentionQuery do
       create(:rent_term, tenancy: other_tenancy, amount_cents: 100_000, effective_from: Date.new(filing_year, 1, 1))
       Receipts::CreateService.call(
         tenancy: other_tenancy,
-        payer_party: create(:party, user: other_user),
+        payer_party: create(:party, entity: other_user),
         amount_cents: 100_000,
         received_on: Date.new(filing_year, 6, 1),
         payment_method: "check"
       )
 
-      expect(described_class.call(user: user)).to eq([])
-      expect(described_class.call(user: other_user).map(&:kind)).to eq([ :schedule_e_review ])
+      expect(described_class.call(entity: user)).to eq([])
+      expect(described_class.call(entity: other_user).map(&:kind)).to eq([ :schedule_e_review ])
     end
 
     # The counts cost one full Schedule E computation per property, so the
@@ -425,7 +425,7 @@ RSpec.describe Dashboards::AttentionQuery do
         subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
           count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
         end
-        described_class.call(user: user)
+        described_class.call(entity: user)
         ActiveSupport::Notifications.unsubscribe(subscription)
         count
       end
@@ -438,7 +438,7 @@ RSpec.describe Dashboards::AttentionQuery do
       def review_entry(day:, source:)
         entry = create(
           :journal_entry,
-          user: user,
+          entity: user,
           occurred_on: Date.new(filing_year, 9, day),
           event_type: "deposit_applied",
           source: source
@@ -459,13 +459,13 @@ RSpec.describe Dashboards::AttentionQuery do
       end
 
       it "does not scale with the portfolio once the summary is cached" do
-        5.times { seed_activity(create(:property, user: user)) }
+        5.times { seed_activity(create(:property, entity: user)) }
 
         cold = count_schedule_e_queries
         warm = count_schedule_e_queries
 
         # Five more properties must not make the cached read any dearer.
-        5.times { |i| seed_activity(create(:property, user: user)) }
+        5.times { |i| seed_activity(create(:property, entity: user)) }
         Rails.cache.clear
         count_schedule_e_queries
         warm_with_ten = count_schedule_e_queries
@@ -478,7 +478,7 @@ RSpec.describe Dashboards::AttentionQuery do
         add_tax_profile(property)
         entry = create(
           :journal_entry,
-          user: user,
+          entity: user,
           occurred_on: Date.new(filing_year, 9, 12),
           event_type: "deposit_applied",
           source: property
@@ -486,7 +486,7 @@ RSpec.describe Dashboards::AttentionQuery do
         create(:posting, journal_entry: entry, property: property, amount_cents: -50_000, account: user.accounts.find_by!(key: "tenant_receivable"))
         create(:posting, journal_entry: entry, property: property, amount_cents: 50_000, account: user.accounts.find_by!(key: "security_deposits_held"))
 
-        expect(described_class.call(user: user).map(&:kind)).to eq([ :schedule_e_review ])
+        expect(described_class.call(entity: user).map(&:kind)).to eq([ :schedule_e_review ])
 
         # Resolving the review item clears the attention item, cache or not.
         create(
@@ -497,7 +497,7 @@ RSpec.describe Dashboards::AttentionQuery do
           treatment: "exclude"
         )
 
-        expect(described_class.call(user: user)).to eq([])
+        expect(described_class.call(entity: user)).to eq([])
       end
 
       it "recomputes for a resolution recorded in the same second as the one before it" do
@@ -505,7 +505,7 @@ RSpec.describe Dashboards::AttentionQuery do
         first = review_entry(day: 12, source: property)
         second = review_entry(day: 13, source: tenancy)
 
-        expect(described_class.call(user: user).map(&:kind)).to eq([ :schedule_e_review ])
+        expect(described_class.call(entity: user).map(&:kind)).to eq([ :schedule_e_review ])
 
         # Postgres keeps microseconds, and two resolutions inside one second is
         # an ordinary way to clear a short review list. A key carrying whole
@@ -518,11 +518,11 @@ RSpec.describe Dashboards::AttentionQuery do
 
         travel_to(same_second + 0.1.seconds, with_usec: true)
         resolve(first)
-        expect(described_class.call(user: user).size).to eq(1)
+        expect(described_class.call(entity: user).size).to eq(1)
 
         travel_to(same_second + 0.9.seconds, with_usec: true)
         resolve(second)
-        expect(described_class.call(user: user)).to eq([])
+        expect(described_class.call(entity: user)).to eq([])
       end
 
       it "recomputes when the resolution that is undone is not the newest one" do
@@ -534,7 +534,7 @@ RSpec.describe Dashboards::AttentionQuery do
         travel_to(Time.current + 5.minutes)
         resolve(second)
 
-        expect(described_class.call(user: user)).to eq([])
+        expect(described_class.call(entity: user)).to eq([])
 
         # Undo on the older item is what the Schedule E page offers for every
         # resolved row, and it deletes the resolution. The newest one still
@@ -542,8 +542,8 @@ RSpec.describe Dashboards::AttentionQuery do
         # the review item came back.
         older.destroy!
 
-        expect(described_class.call(user: user).map(&:kind)).to eq([ :schedule_e_review ])
-        expect(described_class.call(user: user).first.description).to eq("#{filing_year} tax year · 1 item needs review")
+        expect(described_class.call(entity: user).map(&:kind)).to eq([ :schedule_e_review ])
+        expect(described_class.call(entity: user).first.description).to eq("#{filing_year} tax year · 1 item needs review")
       end
 
       it "recomputes when an entry with an earlier posted_at commits after a later one" do
@@ -554,20 +554,20 @@ RSpec.describe Dashboards::AttentionQuery do
         # Entry B commits first with a later timestamp
         create(
           :journal_entry,
-          user: user,
+          entity: user,
           posted_at: later_time,
           occurred_on: Date.new(filing_year, 9, 1),
           event_type: "rent_payment",
           source: property
         )
 
-        initial_key = described_class.new(user: user).send(:schedule_e_cache_key, user, filing_year)
-        expect(described_class.call(user: user)).to eq([])
+        initial_key = described_class.new(entity: user).send(:schedule_e_cache_key, user, filing_year)
+        expect(described_class.call(entity: user)).to eq([])
 
         # Entry A commits later with an earlier timestamp (out-of-order transaction commit)
         entry_a = create(
           :journal_entry,
-          user: user,
+          entity: user,
           posted_at: earlier_time,
           occurred_on: Date.new(filing_year, 9, 2),
           event_type: "deposit_applied",
@@ -580,30 +580,30 @@ RSpec.describe Dashboards::AttentionQuery do
         expect(user.journal_entries.maximum(:posted_at)).to eq(later_time)
 
         # Cache key must change because entry count changed
-        new_key = described_class.new(user: user).send(:schedule_e_cache_key, user, filing_year)
+        new_key = described_class.new(entity: user).send(:schedule_e_cache_key, user, filing_year)
         expect(new_key).not_to eq(initial_key)
 
         # Cached state is invalidated and review item is returned
-        items = described_class.call(user: user)
+        items = described_class.call(entity: user)
         expect(items.map(&:kind)).to eq([ :schedule_e_review ])
         expect(items.first.description).to eq("#{filing_year} tax year · 1 item needs review")
       end
 
       it "recomputes when a mutable profile or resolution updates with an earlier timestamp than the maximum" do
-        property_b = create(:property, user: user)
+        property_b = create(:property, entity: user)
         profile_a = add_tax_profile(property)
         profile_b = add_tax_profile(property_b)
 
         # Baseline cache
-        expect(described_class.call(user: user)).to eq([])
+        expect(described_class.call(entity: user)).to eq([])
 
         # Profile B updates first with a later timestamp
         later_time = Time.current + 1.minute
         profile_b.update_columns(updated_at: later_time)
 
         # Warm the cache against profile B's new timestamp
-        initial_key = described_class.new(user: user).send(:schedule_e_cache_key, user, filing_year)
-        expect(described_class.call(user: user)).to eq([])
+        initial_key = described_class.new(entity: user).send(:schedule_e_cache_key, user, filing_year)
+        expect(described_class.call(entity: user)).to eq([])
 
         # Profile A updates afterward with an earlier timestamp than profile B
         earlier_time = later_time - 30.seconds
@@ -615,12 +615,12 @@ RSpec.describe Dashboards::AttentionQuery do
         expect(profiles.maximum(:updated_at)).to eq(later_time)
 
         # Cache key must change because the content checksum changes
-        new_key = described_class.new(user: user).send(:schedule_e_cache_key, user, filing_year)
+        new_key = described_class.new(entity: user).send(:schedule_e_cache_key, user, filing_year)
         expect(new_key).not_to eq(initial_key)
       end
 
       it "evaluates append_only_fingerprint in a single statement snapshot" do
-        query = described_class.new(user: user)
+        query = described_class.new(entity: user)
         sql_statements = []
         subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
           sql_statements << payload[:sql] unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)

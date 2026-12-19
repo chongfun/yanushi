@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Tenancies::StatementCsvService, type: :service do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user, address: "123 Main St") }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user, address: "123 Main St") }
   let(:unit) { create(:rentable_unit, property: property, name: "Unit 4B") }
   let(:tenancy) do
     create(:tenancy, :month_to_month, rentable_unit: unit, commencement_date: Date.new(2025, 1, 1))
@@ -10,7 +10,7 @@ RSpec.describe Tenancies::StatementCsvService, type: :service do
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 150_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user, display_name: "Alice Walker") }
+  let(:party) { create(:party, entity: user, display_name: "Alice Walker") }
   let!(:tenancy_party) do
     create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant",
       effective_from: Date.new(2025, 1, 1), effective_until: nil)
@@ -155,8 +155,8 @@ RSpec.describe Tenancies::StatementCsvService, type: :service do
       end
 
       it "makes a payer name and a property address that look like formulas literal text" do
-        formula_party = create(:party, user: user, display_name: "=cmd|' /C calc'!A0")
-        formula_property = create(:property, user: user, address: "@10 Formula Way")
+        formula_party = create(:party, entity: user, display_name: "=cmd|' /C calc'!A0")
+        formula_property = create(:property, entity: user, address: "@10 Formula Way")
         formula_unit = create(:rentable_unit, property: formula_property, name: "=Unit")
         formula_tenancy = create(
           :tenancy,

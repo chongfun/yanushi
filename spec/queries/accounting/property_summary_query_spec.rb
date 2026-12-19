@@ -1,14 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Accounting::PropertySummaryQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
   let!(:rent_term) do
     create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   before do
     Accounting::ChartOfAccounts.ensure_for(user)
@@ -280,9 +280,9 @@ RSpec.describe Accounting::PropertySummaryQuery do
     end
 
     it "handles other asset/liability account keys, missing accounts, and empty summaries safely" do
-      entry = create(:journal_entry, user: user, occurred_on: Date.new(2026, 3, 1), event_type: "manual")
-      other_asset = create(:account, user: user, key: "other_asset", account_type: "asset")
-      other_liability = create(:account, user: user, key: "other_liability", account_type: "liability")
+      entry = create(:journal_entry, entity: user, occurred_on: Date.new(2026, 3, 1), event_type: "manual")
+      other_asset = create(:account, entity: user, key: "other_asset", account_type: "asset")
+      other_liability = create(:account, entity: user, key: "other_liability", account_type: "liability")
       create(:posting, journal_entry: entry, property: property, amount_cents: 10_000, account: other_asset)
       create(:posting, journal_entry: entry, property: property, amount_cents: -10_000, account: other_liability)
 

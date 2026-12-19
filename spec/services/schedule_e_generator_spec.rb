@@ -2,8 +2,8 @@ require "rails_helper"
 require "hexapdf"
 
 RSpec.describe ScheduleEGenerator do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(
@@ -35,7 +35,7 @@ RSpec.describe ScheduleEGenerator do
   RENT_AMOUNT    = 12_000
   UTILITY_AMOUNT = 250
 
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let!(:rent_term) { create(:rent_term, tenancy: tenancy, effective_from: Date.new(2010, 1, 1), effective_until: nil) }
 
   ALL_SUPPORTED_YEARS = (2011..2025).to_a.freeze
@@ -119,7 +119,7 @@ RSpec.describe ScheduleEGenerator do
       )
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 4, 1),
         description: "New roof installation",
         event_type: "expense_posted"
@@ -246,7 +246,7 @@ RSpec.describe ScheduleEGenerator do
     end
 
     it "leaves summary Lines 23a–26 blank across multiple properties to avoid misrepresenting property subtotals as portfolio totals" do
-      prop_b = create(:property, user: user, address: "456 Oak Avenue")
+      prop_b = create(:property, entity: user, address: "456 Oak Avenue")
       unit_b = create(:rentable_unit, property: prop_b)
       tenancy_b = create(:tenancy, rentable_unit: unit_b)
       create(:tenancy_party, tenancy: tenancy_b, party: party)
@@ -454,7 +454,7 @@ RSpec.describe ScheduleEGenerator do
       expense = create(:expense, property: property, expense_kind: "other", amount_cents: 800_000)
       entry = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 4, 1),
         description: "New roof installation",
         event_type: "expense_posted",
@@ -507,7 +507,7 @@ RSpec.describe ScheduleEGenerator do
       exp = create(:expense, property: property, expense_kind: "other", amount_cents: 10_000, description: "Emergency structural chimney and masonry assessment")
       entry_2024 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2024, 12, 15),
         description: "Emergency structural chimney and masonry assessment",
         event_type: "expense_posted",
@@ -518,7 +518,7 @@ RSpec.describe ScheduleEGenerator do
       # 2025: Reversal of 2024 expense in 2025
       rev_2025 = create(
         :journal_entry,
-        user: user,
+        entity: user,
         occurred_on: Date.new(2025, 1, 10),
         description: "Emergency structural chimney and masonry assessment",
         event_type: "reversal",

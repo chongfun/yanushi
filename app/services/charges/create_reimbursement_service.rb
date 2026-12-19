@@ -34,7 +34,7 @@ module Charges
         )
       end
 
-      if expense.accounting_user != tenancy.accounting_user
+      if expense.accounting_entity != tenancy.accounting_entity
         return ServiceResult.failure(
           error: "Expense owner does not match tenancy owner",
           code: :ownership_mismatch

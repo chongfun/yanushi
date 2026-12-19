@@ -6,7 +6,7 @@ class PartyAlias < ApplicationRecord
 
   normalizes :alias_name, with: ->(name) { name.strip }
 
-  def accounting_user
-    party&.user
+  def accounting_entity
+    party&.entity
   end
 end

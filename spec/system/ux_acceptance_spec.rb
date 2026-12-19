@@ -2,9 +2,9 @@ require "rails_helper"
 
 RSpec.describe "UX Acceptance", type: :system do
   let!(:user) { create(:user) }
-  let!(:property) { create(:property, user: user, address: "100 Elm Street") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "100 Elm Street") }
   let!(:unit) { create(:rentable_unit, property: property, name: "Unit A") }
-  let!(:party) { create(:party, user: user, display_name: "Alice Tenant") }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "Alice Tenant") }
   let!(:tenancy) do
     create(:tenancy,
       property: property,
@@ -25,12 +25,12 @@ RSpec.describe "UX Acceptance", type: :system do
 
   describe "End-to-end 5-area navigation journey & accessibility", js: true do
     before do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
       visit new_session_path
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
       expect(page).to have_button("Sign out")
     end
 
@@ -39,7 +39,7 @@ RSpec.describe "UX Acceptance", type: :system do
       expect(page).to have_link("Skip to content", href: "#main", visible: :all)
 
       # 2. Area 1: Overview
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
       within("aside.yn-sidebar") do
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Overview")
       end
@@ -252,7 +252,7 @@ RSpec.describe "UX Acceptance", type: :system do
     end
 
     it "dynamically filters rentable units when changing property on Record Expense form", js: true do
-      property_b = create(:property, user: user, address: "200 Pine Street")
+      property_b = create(:property, entity: user.default_entity, address: "200 Pine Street")
       create(:rentable_unit, property: property_b, name: "Unit B1")
 
       visit new_expense_path
@@ -386,7 +386,7 @@ RSpec.describe "UX Acceptance", type: :system do
       balance_cents = Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: tenancy, as_of: Date.current)
       amount_dollars = sprintf("%.2f", balance_cents / 100.0)
 
-      visit root_path
+      visit dashboard_path
       expect(page).to have_text("Needs attention")
       expect(page).to have_text("Alice Tenant is $#{amount_dollars} overdue")
 
@@ -410,7 +410,7 @@ RSpec.describe "UX Acceptance", type: :system do
 
       # Return to Overview and verify attention item is cleared
       within("aside.yn-sidebar") { click_on "Overview" }
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
       expect(page).to have_text("Nothing needs attention.")
       expect(page).to have_no_text("Alice Tenant is")
     end
@@ -428,13 +428,13 @@ RSpec.describe "UX Acceptance", type: :system do
 
   describe "375px mobile viewport responsiveness", js: true do
     before do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
       resize_window_to(375, 667)
       visit new_session_path
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
     end
 
     after do
@@ -490,7 +490,7 @@ RSpec.describe "UX Acceptance", type: :system do
     # on an overflowing page.
     it "keeps every primary page inside the 375px layout viewport" do
       {
-        "Overview" => root_path,
+        "Overview" => dashboard_path,
         "Portfolio" => portfolio_path,
         "Money" => money_path,
         "Inbox" => inbox_path,
@@ -514,13 +514,13 @@ RSpec.describe "UX Acceptance", type: :system do
 
   describe "Screenshot generation for documentation refresh (P3 acceptance)", js: true do
     before do
-      Accounting::ChartOfAccounts.ensure_for(user)
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
       resize_window_to(1280, 800)
       visit new_session_path
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
 
       # Seed comprehensive financial and tenancy data for clean visual screenshots
       RentCharges::GenerateThroughService.call(tenancy: tenancy, through: Date.current)
@@ -549,7 +549,7 @@ RSpec.describe "UX Acceptance", type: :system do
       FileUtils.mkdir_p(screenshots_dir)
 
       # 1. Overview
-      visit root_path
+      visit dashboard_path
       expect(page).to have_text("Overview")
       page.save_screenshot(screenshots_dir.join("overview.png"))
 
@@ -577,7 +577,7 @@ RSpec.describe "UX Acceptance", type: :system do
 
       # 6. Inbox, Needs review
       create(:imported_transaction,
-        user: user,
+        entity: user.default_entity,
         status: "matched",
         amount_cents: 150_000,
         occurred_on: Date.current,

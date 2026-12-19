@@ -10,9 +10,9 @@ module Accounting
       :property_id
     )
 
-    def self.call(user:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil, page: 1, per_page: 25)
+    def self.call(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil, page: 1, per_page: 25)
       new(
-        user: user,
+        entity: entity,
         date_range: date_range,
         from: from,
         through: through,
@@ -23,8 +23,8 @@ module Accounting
       ).call
     end
 
-    def initialize(user:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil, page: 1, per_page: 25)
-      @user = user
+    def initialize(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil, page: 1, per_page: 25)
+      @entity = entity
       @date_range = date_range || DateRange.parse(from: from, through: through, year: year)
       @property_id = property_id.presence
       @page = [ page.to_i, 1 ].max
@@ -32,9 +32,9 @@ module Accounting
     end
 
     def call
-      return empty_result unless user && date_range.valid?
+      return empty_result unless entity && date_range.valid?
 
-      property_scope = user.properties
+      property_scope = entity.properties
       if property_id
         property_scope = property_scope.where(id: property_id)
       end
@@ -83,7 +83,7 @@ module Accounting
 
     private
 
-      attr_reader :user, :date_range, :property_id, :page, :per_page
+      attr_reader :entity, :date_range, :property_id, :page, :per_page
 
       def empty_result
         PortfolioActivityResult.new(

@@ -1,19 +1,19 @@
 module Accounting
   class SecurityDepositBalanceQuery
-    def self.call(tenancy: nil, property: nil, user: nil, as_of: nil)
-      new(tenancy: tenancy, property: property, user: user).balance_cents_as_of(as_of || Date.current)
+    def self.call(tenancy: nil, property: nil, entity: nil, as_of: nil)
+      new(tenancy: tenancy, property: property, entity: entity).balance_cents_as_of(as_of || Date.current)
     end
 
-    def initialize(tenancy: nil, property: nil, user: nil)
+    def initialize(tenancy: nil, property: nil, entity: nil)
       @tenancy = tenancy
       @property = property || tenancy&.property
-      @user = user || tenancy&.accounting_user || @property&.user
+      @entity = entity || tenancy&.accounting_entity || @property&.entity
     end
 
     def balance_cents_as_of(as_of = Date.current)
-      return 0 unless user
+      return 0 unless entity
 
-      account = user.accounts.find_by(key: "security_deposits_held")
+      account = entity.accounts.find_by(key: "security_deposits_held")
       return 0 unless account
 
       scope = account.postings
@@ -37,6 +37,6 @@ module Accounting
 
     private
 
-      attr_reader :tenancy, :property, :user
+      attr_reader :tenancy, :property, :entity
   end
 end

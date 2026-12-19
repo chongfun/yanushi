@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Accounting::TenancyBalancesQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit1) { create(:rentable_unit, property: property) }
   let(:unit2) { create(:rentable_unit, property: property) }
   let(:tenancy1) do
@@ -17,10 +17,10 @@ RSpec.describe Accounting::TenancyBalancesQuery do
   let!(:rent_term2) do
     create(:rent_term, tenancy: tenancy2, amount_cents: 120_000, effective_from: Date.new(2025, 1, 1), effective_until: nil)
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
-  let(:other_user) { create(:user) }
-  let(:other_property) { create(:property, user: other_user) }
+  let(:other_user) { create(:entity) }
+  let(:other_property) { create(:property, entity: other_user) }
   let(:other_unit) { create(:rentable_unit, property: other_property) }
   let(:other_tenancy) do
     create(:tenancy, rentable_unit: other_unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)

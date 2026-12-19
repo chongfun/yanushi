@@ -19,34 +19,34 @@ module Dashboards
     )
     end
 
-    def self.call(user:)
-      new(user: user).call
+    def self.call(entity:)
+      new(entity: entity).call
     end
 
-    def initialize(user:)
-      @user = user
+    def initialize(entity:)
+      @entity = entity
     end
 
     def call
-      u = user
-      return empty_result unless u
+      e = entity
+      return empty_result unless e
 
-      props = u.properties.order(:address).includes(
+      props = e.properties.order(:address).includes(
         rentable_units: { tenancies: { tenancy_parties: :party } }
       ).to_a
       all_tenancies = props.flat_map { |p| p.rentable_units.flat_map { |u| u.tenancies.to_a } }
       balances = Accounting::TenancyBalancesQuery.call(tenancies: all_tenancies, as_of: Date.current)
 
-      attention_items = Dashboards::AttentionQuery.call(user: user, tenancies: all_tenancies, balances: balances)
+      attention_items = Dashboards::AttentionQuery.call(entity: entity, tenancies: all_tenancies, balances: balances)
       portfolio_summary = Dashboards::PortfolioSummaryQuery.call(
-        user: user,
+        entity: entity,
         date_range: ytd_range,
         properties: props,
         tenancies: all_tenancies,
         balances: balances
       )
       properties = self.class.property_rows(props: props, balances: balances)
-      recent_activity = Dashboards::RecentActivityQuery.call(user: user, through: Date.current, limit: 8)
+      recent_activity = Dashboards::RecentActivityQuery.call(entity: entity, through: Date.current, limit: 8)
 
       OverviewResult.new(
         attention_items: attention_items,
@@ -87,7 +87,7 @@ module Dashboards
 
     private
 
-      attr_reader :user
+      attr_reader :entity
 
       def ytd_range
         Accounting::DateRange.new(
@@ -97,7 +97,7 @@ module Dashboards
       end
 
       def empty_result
-        empty_portfolio = Dashboards::PortfolioSummaryQuery.call(user: nil)
+        empty_portfolio = Dashboards::PortfolioSummaryQuery.call(entity: nil)
         OverviewResult.new(
           attention_items: [],
           portfolio_summary: empty_portfolio,

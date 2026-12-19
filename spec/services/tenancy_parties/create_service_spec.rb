@@ -1,9 +1,9 @@
 require "rails_helper"
 
 RSpec.describe TenancyParties::CreateService do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) do
     create(:tenancy,
@@ -12,13 +12,13 @@ RSpec.describe TenancyParties::CreateService do
       termination_date: Date.new(2025, 12, 31)
     )
   end
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
 
   describe ".call" do
     it "creates a participant with bounded effective_until on terminated tenancy" do
       result = described_class.call(
         tenancy: tenancy,
-        user: user,
+        entity: user,
         params: { party_id: party.id, role: "tenant", effective_from: Date.new(2025, 1, 1) }
       )
 
@@ -61,11 +61,11 @@ RSpec.describe TenancyParties::CreateService do
       expect(result.failure.code).to eq(:not_found)
     end
 
-    it "fails when party does not belong to user" do
-      other_party = create(:party, user: other_user)
+    it "fails when party does not belong to entity" do
+      other_party = create(:party, entity: other_user)
       result = described_class.call(
         tenancy: tenancy,
-        user: user,
+        entity: user,
         params: { party_id: other_party.id, role: "tenant" }
       )
 
@@ -76,7 +76,7 @@ RSpec.describe TenancyParties::CreateService do
     it "handles invalid role with validation error" do
       result = described_class.call(
         tenancy: tenancy,
-        user: user,
+        entity: user,
         params: { party_id: party.id, role: "nonexistent_role" }
       )
 
@@ -88,7 +88,7 @@ RSpec.describe TenancyParties::CreateService do
     it "handles model validation failures" do
       result = described_class.call(
         tenancy: tenancy,
-        user: user,
+        entity: user,
         params: { party_id: party.id, role: "tenant", effective_from: Date.new(2024, 1, 1) }
       )
 
@@ -98,7 +98,7 @@ RSpec.describe TenancyParties::CreateService do
     end
 
     context "concurrency with simultaneous tenancy termination" do
-      let(:other_party) { create(:party, user: user, display_name: "Other Tenant") }
+      let(:other_party) { create(:party, entity: user, display_name: "Other Tenant") }
       let(:open_tenancy) do
         create(:tenancy,
           rentable_unit: create(:rentable_unit, property: property, name: "Open Unit"),
@@ -128,7 +128,7 @@ RSpec.describe TenancyParties::CreateService do
         # Process B creates another participant without passing explicit effective_until
         result = described_class.call(
           tenancy: open_tenancy,
-          user: user,
+          entity: user,
           params: { party_id: other_party.id, role: "occupant", effective_from: Date.new(2025, 1, 1) }
         )
 

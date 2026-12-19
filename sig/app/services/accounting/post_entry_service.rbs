@@ -1,12 +1,12 @@
 module Accounting
   class PostEntryService
-    def self.call: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?user: User?, ?description: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def initialize: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?user: User?, ?description: String?) -> void
+    def self.call: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?entity: Entity?, ?description: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def initialize: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?entity: Entity?, ?description: String?) -> void
     def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
 
     private
 
-    attr_reader user: User?
+    attr_reader entity: Entity?
     attr_reader source: untyped
     attr_reader event_type: String
     attr_reader raw_occurred_on: untyped

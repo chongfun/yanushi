@@ -20,11 +20,11 @@ module ImportedTransactions
       ) -> ProcessingResult
     end
 
-    def initialize: (user: User) -> void
+    def initialize: (entity: Entity) -> void
     def call: () -> ProcessingResult
 
     private
 
-    attr_reader user: User
+    attr_reader entity: Entity
   end
 end

@@ -57,9 +57,9 @@ module Accounting
             return verify_idempotency(existing_reversal, occurred_on, resolved_desc)
           end
 
-          user = journal_entry.user
+          entity = journal_entry.entity
 
-          created_reversal = user.journal_entries.create!(
+          created_reversal = entity.journal_entries.create!(
             source_type: "JournalEntry",
             source_id: journal_entry.id,
             event_type: "reversal",
@@ -72,6 +72,7 @@ module Accounting
 
           journal_entry.postings.find_each do |original_posting|
             created_reversal.postings.create!(
+              entity_id: entity.id,
               account_id: original_posting.account_id,
               amount_cents: -original_posting.amount_cents,
               property_id: original_posting.property_id,

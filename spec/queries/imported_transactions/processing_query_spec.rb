@@ -1,23 +1,23 @@
 require "rails_helper"
 
 RSpec.describe ImportedTransactions::ProcessingQuery do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:query) { described_class.new(user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:query) { described_class.new(entity: user) }
 
   describe "#call" do
     it "returns processing and failed documents with revision and common counts" do
-      proc_doc1 = create(:source_document, user: user, status: "processing", attachment_filename: "doc1.pdf")
-      proc_doc2 = create(:source_document, user: user, status: "processing", attachment_filename: "doc2.pdf")
-      fail_doc = create(:source_document, user: user, status: "failed", error_message: "Format error")
-      success_doc = create(:source_document, user: user, status: "success")
+      proc_doc1 = create(:source_document, entity: user, status: "processing", attachment_filename: "doc1.pdf")
+      proc_doc2 = create(:source_document, entity: user, status: "processing", attachment_filename: "doc2.pdf")
+      fail_doc = create(:source_document, entity: user, status: "failed", error_message: "Format error")
+      success_doc = create(:source_document, entity: user, status: "success")
 
-      create(:imported_transaction, user: user, source_document: success_doc, status: "unmatched")
-      create(:imported_transaction, :confirmed_receipt, user: user, source_document: success_doc)
+      create(:imported_transaction, entity: user, source_document: success_doc, status: "unmatched")
+      create(:imported_transaction, :confirmed_receipt, entity: user, source_document: success_doc)
 
       # Other user records
-      create(:source_document, user: other_user, status: "processing")
-      create(:source_document, user: other_user, status: "failed")
+      create(:source_document, entity: other_user, status: "processing")
+      create(:source_document, entity: other_user, status: "failed")
 
       result = query.call
 

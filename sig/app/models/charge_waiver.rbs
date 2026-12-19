@@ -3,7 +3,7 @@ class ChargeWaiver < ApplicationRecord
   def voided?: () -> bool
   def active?: () -> bool
   def tenancy: () -> Tenancy?
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
   def validate_occurred_on_window: () -> void

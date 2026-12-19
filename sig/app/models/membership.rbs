@@ -1,0 +1,8 @@
+class Membership
+  ROLES: Array[String]
+
+  private
+
+  def prevent_removing_last_owner: () -> void
+  def disconnect_cable_subscriptions: () -> void
+end

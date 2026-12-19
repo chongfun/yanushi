@@ -4,7 +4,7 @@ class PartiesController < ApplicationController
   def index
     page = [ params[:page].to_i, 1 ].max
     @per_page = 25
-    scope = authenticated_user.parties.includes(:party_aliases, :tenancy_parties).order(:display_name)
+    scope = current_entity.parties.includes(:party_aliases, :tenancy_parties).order(:display_name)
     @total_count = scope.count
     @total_pages = @total_count.zero? ? 0 : (@total_count.to_f / @per_page).ceil
     @page = @total_pages > 0 ? [ page, @total_pages ].min : page
@@ -25,7 +25,7 @@ class PartiesController < ApplicationController
   end
 
   def create
-    @party = authenticated_user.parties.new(party_params)
+    @party = current_entity.parties.new(party_params)
 
     respond_to do |format|
       if @party.save
@@ -67,7 +67,7 @@ class PartiesController < ApplicationController
   private
 
     def set_party
-      @party = authenticated_user.parties.find(params.expect(:id))
+      @party = current_entity.parties.find(params.expect(:id))
     end
 
     def party_params

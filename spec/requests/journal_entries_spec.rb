@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "JournalEntries", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
   let!(:rent_term) do
@@ -11,8 +11,8 @@ RSpec.describe "JournalEntries", type: :request do
   end
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
-    Accounting::ChartOfAccounts.ensure_for(other_user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+    Accounting::ChartOfAccounts.ensure_for(other_user.default_entity)
     post session_path, params: { email: user.email, password: "password" }
   end
 
@@ -36,7 +36,7 @@ RSpec.describe "JournalEntries", type: :request do
     end
 
     it "prevents accessing other user's journal entries" do
-      other_property = create(:property, user: other_user)
+      other_property = create(:property, entity: other_user.default_entity)
       other_exp = Expenses::CreateService.call(
         property: other_property,
         expense_kind: "repairs",

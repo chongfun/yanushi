@@ -1,0 +1,159 @@
+class IntroduceEntitiesAndMemberships < ActiveRecord::Migration[8.1]
+  OWNED_TABLES = %i[
+    accounts
+    imported_transactions
+    journal_entries
+    parties
+    properties
+    receipts
+    source_documents
+  ].freeze
+
+  def up
+    create_table :entities do |t|
+      t.string :name, null: false
+      t.string :entity_type, null: false, default: "individual"
+      t.string :timezone, null: false, default: "UTC"
+      t.bigint :inbox_revision, null: false, default: 0
+      t.timestamps
+    end
+
+    add_check_constraint :entities,
+      "entity_type::text = ANY (ARRAY['individual'::character varying::text, 'llc'::character varying::text, 'partnership'::character varying::text, 'trust'::character varying::text, 'corporation'::character varying::text, 'other'::character varying::text])",
+      name: "check_entities_entity_type"
+
+    create_table :memberships do |t|
+      t.references :user, null: false, foreign_key: true, type: :bigint
+      t.references :entity, null: false, foreign_key: true, type: :bigint
+      t.string :role, null: false
+      t.timestamps
+    end
+
+    add_index :memberships, %i[user_id entity_id], unique: true, name: "index_memberships_on_user_id_and_entity_id"
+    add_check_constraint :memberships,
+      "role::text = ANY (ARRAY['owner'::character varying::text])",
+      name: "check_memberships_role"
+
+    add_reference :sessions, :current_entity, type: :bigint, foreign_key: { to_table: :entities, on_delete: :nullify }
+
+    OWNED_TABLES.each do |table|
+      add_column table, :entity_id, :bigint
+    end
+
+    backfill_entities_from_users!
+
+    remove_old_user_columns!
+    remove_column :users, :inbox_revision, :bigint
+    remove_column :users, :timezone, :string
+
+    OWNED_TABLES.each do |table|
+      change_column_null table, :entity_id, false
+      add_foreign_key table, :entities
+      add_index table, :entity_id unless table == :accounts || table == :journal_entries
+    end
+
+    add_index :accounts, :entity_id
+    add_index :accounts, %i[entity_id id], unique: true, name: "index_accounts_on_entity_id_and_id"
+    add_index :accounts, %i[entity_id key], unique: true, name: "index_accounts_on_entity_id_and_key"
+
+    add_index :journal_entries, :entity_id
+    add_index :journal_entries, %i[entity_id id], unique: true, name: "index_journal_entries_on_entity_id_and_id"
+    add_index :journal_entries, %i[entity_id occurred_on id], name: "index_journal_entries_on_entity_id_and_occurred_on_and_id"
+    add_index :journal_entries, %i[entity_id source_type source_id event_type], unique: true, name: "idx_journal_entries_source_event"
+
+    add_column :postings, :entity_id, :bigint
+    execute(<<~SQL.squish)
+      UPDATE postings
+      SET entity_id = journal_entries.entity_id
+      FROM journal_entries
+      WHERE postings.journal_entry_id = journal_entries.id
+    SQL
+    change_column_null :postings, :entity_id, false
+    add_index :postings, :entity_id
+    add_foreign_key :postings, :entities
+    add_foreign_key :postings, :accounts, column: %i[entity_id account_id], primary_key: %i[entity_id id], name: "fk_postings_entity_account"
+    add_foreign_key :postings, :journal_entries, column: %i[entity_id journal_entry_id], primary_key: %i[entity_id id], name: "fk_postings_entity_journal_entry"
+
+    add_index :receipts, %i[entity_id payment_method external_reference],
+              unique: true,
+              where: "((external_reference IS NOT NULL) AND (voided_at IS NULL))",
+              name: "index_receipts_on_entity_method_external_ref_active"
+
+    add_index :source_documents, %i[entity_id attachment_sha256],
+              unique: true,
+              name: "idx_source_documents_entity_id_sha256"
+
+    add_index :imported_transactions, %i[entity_id source payment_method external_reference],
+              unique: true,
+              where: "((payment_method IS NOT NULL) AND (external_reference IS NOT NULL))",
+              name: "idx_imported_txns_entity_src_method_ext_ref"
+  end
+
+  def down
+    raise ActiveRecord::IrreversibleMigration
+  end
+
+  private
+
+    def backfill_entities_from_users!
+      conn = connection
+      users = conn.select_all("SELECT id, timezone, inbox_revision FROM users ORDER BY id")
+
+      users.each do |u|
+        user_id = Integer(u["id"])
+        tz = conn.quote(u["timezone"].presence || "UTC")
+        rev = Integer(u["inbox_revision"] || 0)
+
+        entity_id = conn.select_value(<<~SQL.squish)
+          INSERT INTO entities (name, entity_type, timezone, inbox_revision, created_at, updated_at)
+          VALUES ('Personal', 'individual', #{tz}, #{rev}, NOW(), NOW())
+          RETURNING id
+        SQL
+
+        conn.execute(<<~SQL.squish)
+          INSERT INTO memberships (user_id, entity_id, role, created_at, updated_at)
+          VALUES (#{user_id}, #{Integer(entity_id)}, 'owner', NOW(), NOW())
+        SQL
+
+        conn.execute(<<~SQL.squish)
+          UPDATE sessions
+          SET current_entity_id = #{Integer(entity_id)}
+          WHERE user_id = #{user_id} AND current_entity_id IS NULL
+        SQL
+
+        OWNED_TABLES.each do |table|
+          conn.execute(<<~SQL.squish)
+            UPDATE #{conn.quote_table_name(table)}
+            SET entity_id = #{Integer(entity_id)}
+            WHERE user_id = #{user_id}
+          SQL
+        end
+      end
+    end
+
+    def remove_old_user_columns!
+      remove_index :accounts, name: "index_accounts_on_user_id_and_key"
+      remove_index :accounts, column: :user_id
+
+      remove_index :journal_entries, name: "idx_journal_entries_source_event"
+      remove_index :journal_entries, name: "index_journal_entries_on_user_id_and_occurred_on_and_id"
+      remove_index :journal_entries, column: :user_id
+
+      remove_index :receipts, name: "index_receipts_on_user_method_external_ref_active"
+      remove_index :receipts, column: :user_id
+
+      remove_index :source_documents, name: "idx_source_documents_user_id_sha256"
+      remove_index :source_documents, column: :user_id
+
+      remove_index :imported_transactions, name: "idx_imported_txns_user_src_method_ext_ref"
+      remove_index :imported_transactions, column: :user_id
+
+      remove_index :parties, column: :user_id
+      remove_index :properties, column: :user_id
+
+      OWNED_TABLES.each do |table|
+        remove_foreign_key table, :users
+        remove_column table, :user_id, :bigint
+      end
+    end
+end

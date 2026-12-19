@@ -1,25 +1,25 @@
 require "rails_helper"
 
 RSpec.describe ImportedTransactions::InboxQuery do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:query) { described_class.new(user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:query) { described_class.new(entity: user) }
 
   describe "#call" do
     it "returns reviewable transactions and documents scoped to the user" do
-      processing_doc = create(:source_document, user: user, status: "processing")
-      failed_doc = create(:source_document, user: user, status: "failed", error_message: "Corrupted PDF")
-      success_doc = create(:source_document, user: user, status: "success")
+      processing_doc = create(:source_document, entity: user, status: "processing")
+      failed_doc = create(:source_document, entity: user, status: "failed", error_message: "Corrupted PDF")
+      success_doc = create(:source_document, entity: user, status: "success")
 
-      matched_txn = create(:imported_transaction, user: user, source_document: success_doc, status: "matched")
-      unmatched_txn = create(:imported_transaction, user: user, source_document: success_doc, status: "unmatched")
-      ambiguous_txn = create(:imported_transaction, user: user, source_document: success_doc, status: "ambiguous")
-      failed_txn = create(:imported_transaction, user: user, source_document: success_doc, status: "failed")
-      confirmed_txn = create(:imported_transaction, :confirmed_receipt, user: user, source_document: success_doc)
+      matched_txn = create(:imported_transaction, entity: user, source_document: success_doc, status: "matched")
+      unmatched_txn = create(:imported_transaction, entity: user, source_document: success_doc, status: "unmatched")
+      ambiguous_txn = create(:imported_transaction, entity: user, source_document: success_doc, status: "ambiguous")
+      failed_txn = create(:imported_transaction, entity: user, source_document: success_doc, status: "failed")
+      confirmed_txn = create(:imported_transaction, :confirmed_receipt, entity: user, source_document: success_doc)
 
       # Other user records
-      other_doc = create(:source_document, user: other_user, status: "processing")
-      other_txn = create(:imported_transaction, user: other_user, status: "matched")
+      other_doc = create(:source_document, entity: other_user, status: "processing")
+      other_txn = create(:imported_transaction, entity: other_user, status: "matched")
 
       result = query.call
 
@@ -50,20 +50,20 @@ RSpec.describe ImportedTransactions::InboxQuery do
     end
 
     it "fetches updated_transaction within the snapshot when updated_transaction_id is supplied" do
-      doc = create(:source_document, user: user, status: "success")
-      txn = create(:imported_transaction, user: user, source_document: doc, status: "matched", amount_cents: 150_000)
+      doc = create(:source_document, entity: user, status: "success")
+      txn = create(:imported_transaction, entity: user, source_document: doc, status: "matched", amount_cents: 150_000)
 
-      result = described_class.new(user: user, load_records: false, updated_transaction_id: txn.id).call
+      result = described_class.new(entity: user, load_records: false, updated_transaction_id: txn.id).call
       expect(result.updated_transaction).to eq(txn)
       expect(result.updated_transaction.amount_cents).to eq(150_000)
     end
 
     it "populates next_transaction and updated_transaction_position without loading all reviewable records when load_records is false" do
-      doc = create(:source_document, user: user, status: "success")
-      txn2 = create(:imported_transaction, user: user, source_document: doc, status: "unmatched", created_at: 2.hours.ago)
-      txn1 = create(:imported_transaction, user: user, source_document: doc, status: "matched", created_at: 1.hour.ago)
+      doc = create(:source_document, entity: user, status: "success")
+      txn2 = create(:imported_transaction, entity: user, source_document: doc, status: "unmatched", created_at: 2.hours.ago)
+      txn1 = create(:imported_transaction, entity: user, source_document: doc, status: "matched", created_at: 1.hour.ago)
 
-      result = described_class.new(user: user, load_records: false, updated_transaction_id: txn2.id).call
+      result = described_class.new(entity: user, load_records: false, updated_transaction_id: txn2.id).call
       expect(result.reviewable_transactions).to be_empty
       expect(result.review_count).to eq(2)
       expect(result.next_transaction).to eq(txn1)
@@ -72,18 +72,18 @@ RSpec.describe ImportedTransactions::InboxQuery do
     end
 
     it "retries and maintains revision-consistent position and counts when mutations occur during snapshot" do
-      doc = create(:source_document, user: user, status: "success")
-      txn2 = create(:imported_transaction, user: user, source_document: doc, status: "unmatched", created_at: 2.hours.ago)
-      txn1 = create(:imported_transaction, user: user, source_document: doc, status: "matched", created_at: 1.hour.ago)
+      doc = create(:source_document, entity: user, status: "success")
+      txn2 = create(:imported_transaction, entity: user, source_document: doc, status: "unmatched", created_at: 2.hours.ago)
+      txn1 = create(:imported_transaction, entity: user, source_document: doc, status: "matched", created_at: 1.hour.ago)
 
-      query = described_class.new(user: user, load_records: false, updated_transaction_id: txn2.id)
+      query = described_class.new(entity: user, load_records: false, updated_transaction_id: txn2.id)
 
       mutation_injected = false
       allow(query).to receive(:fetch_updated_transaction_position).and_wrap_original do |original, *args|
         pos = original.call(*args)
         if !mutation_injected
           mutation_injected = true
-          create(:imported_transaction, user: user, source_document: doc, status: "unmatched", created_at: Time.current)
+          create(:imported_transaction, entity: user, source_document: doc, status: "unmatched", created_at: Time.current)
           user.increment_inbox_revision!
         end
         pos

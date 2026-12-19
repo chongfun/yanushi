@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "RentableUnits", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let!(:rentable_unit) { create(:rentable_unit, property: property) }
 
   before do

@@ -12,13 +12,13 @@ class Receipt < ApplicationRecord
   def formatted_amount: () -> String?
   def amount_cents=: (Integer?) -> Integer?
 
-  def accounting_user: () -> User?
+  def accounting_entity: () -> Entity?
 
   private
 
-  def user_matches_tenancy_owner: () -> void
-  def payer_party_matches_user: () -> void
-  def superseded_by_same_user: () -> void
+  def entity_matches_tenancy_owner: () -> void
+  def payer_party_matches_entity: () -> void
+  def superseded_by_same_entity: () -> void
   def validate_amount_format: () -> void
   def prevent_mutation_after_posting: () -> void
   def prevent_destroy: () -> void

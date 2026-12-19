@@ -1,12 +1,12 @@
 require "rails_helper"
 
 RSpec.describe Tenancies::CreateService do
-  let(:user) { create(:user) }
-  let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:other_user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party1) { create(:party, user: user, display_name: "Alice") }
-  let(:party2) { create(:party, user: user, display_name: "Bob") }
+  let(:party1) { create(:party, entity: user, display_name: "Alice") }
+  let(:party2) { create(:party, entity: user, display_name: "Bob") }
 
   describe ".call" do
     context "with valid parameters" do
@@ -27,7 +27,7 @@ RSpec.describe Tenancies::CreateService do
       it "atomically creates tenancy, tenancy_parties, and initial rent_term" do
         result = nil
         expect {
-          result = described_class.call(user: user, params: params)
+          result = described_class.call(entity: user, params: params)
         }.to change(Tenancy, :count).by(1)
          .and change(TenancyParty, :count).by(2)
          .and change(RentTerm, :count).by(1)
@@ -64,7 +64,7 @@ RSpec.describe Tenancies::CreateService do
       end
 
       it "returns not_found failure and prevents creation" do
-        result = described_class.call(user: user, params: params)
+        result = described_class.call(entity: user, params: params)
 
         expect(result).to be_failure
         expect(result.failure.code).to eq(:not_found)
@@ -86,7 +86,7 @@ RSpec.describe Tenancies::CreateService do
       end
 
       it "fails continuous tenant coverage check" do
-        result = described_class.call(user: user, params: params)
+        result = described_class.call(entity: user, params: params)
 
         expect(result).to be_failure
         expect(result.failure.error).to include("continuous tenant coverage")
@@ -112,7 +112,7 @@ RSpec.describe Tenancies::CreateService do
       end
 
       it "creates tenancy with specific roles for participants" do
-        result = described_class.call(user: user, params: params)
+        result = described_class.call(entity: user, params: params)
 
         expect(result).to be_success
         tenancy = result.value!.data[:tenancy]
@@ -135,7 +135,7 @@ RSpec.describe Tenancies::CreateService do
             "effective_from" => Date.new(2025, 1, 1)
           }
         }
-        result = described_class.call(user: user, params: string_params)
+        result = described_class.call(entity: user, params: string_params)
         expect(result).to be_success
         tenancy = result.value!.data[:tenancy]
         expect(tenancy.tenancy_parties.find_by(party: party1).role).to eq("tenant")
@@ -143,11 +143,11 @@ RSpec.describe Tenancies::CreateService do
     end
 
     context "when participant party belongs to another user" do
-      let(:other_party) { create(:party, user: other_user) }
+      let(:other_party) { create(:party, entity: other_user) }
 
       it "returns not_found failure" do
         result = described_class.call(
-          user: user,
+          entity: user,
           tenancy_params: {
             rentable_unit_id: unit.id,
             agreement_type: "month_to_month",
@@ -167,7 +167,7 @@ RSpec.describe Tenancies::CreateService do
     context "when tenancy validation fails directly" do
       it "returns validation_error failure" do
         result = described_class.call(
-          user: user,
+          entity: user,
           tenancy_params: {
             rentable_unit_id: unit.id,
             agreement_type: "fixed_term",
@@ -200,7 +200,7 @@ RSpec.describe Tenancies::CreateService do
       end
 
       it "returns a failure requiring at least one tenant" do
-        result = described_class.call(user: user, params: params)
+        result = described_class.call(entity: user, params: params)
 
         expect(result).to be_failure
         expect(result.failure.error).to include("At least one tenant participant is required")
@@ -219,7 +219,7 @@ RSpec.describe Tenancies::CreateService do
       end
 
       it "returns a failure requiring participants" do
-        result = described_class.call(user: user, params: params)
+        result = described_class.call(entity: user, params: params)
 
         expect(result).to be_failure
         expect(result.failure.error).to include("At least one tenant participant is required")
@@ -240,7 +240,7 @@ RSpec.describe Tenancies::CreateService do
       it "returns a failure result and creates nothing" do
         result = nil
         expect {
-          result = described_class.call(user: user, params: params)
+          result = described_class.call(entity: user, params: params)
         }.not_to change(Tenancy, :count)
 
         expect(result).to be_failure
@@ -275,12 +275,12 @@ RSpec.describe Tenancies::CreateService do
         threads = [
           Thread.new {
             ActiveRecord::Base.connection_pool.with_connection do
-              results << described_class.call(user: user, params: concurrent_params_1)
+              results << described_class.call(entity: user, params: concurrent_params_1)
             end
           },
           Thread.new {
             ActiveRecord::Base.connection_pool.with_connection do
-              results << described_class.call(user: user, params: concurrent_params_2)
+              results << described_class.call(entity: user, params: concurrent_params_2)
             end
           }
         ]

@@ -32,8 +32,8 @@ class SecurityDeposit < ApplicationRecord
     end
   end
 
-  def accounting_user
-    tenancy&.accounting_user
+  def accounting_entity
+    tenancy&.accounting_entity
   end
 
   def property

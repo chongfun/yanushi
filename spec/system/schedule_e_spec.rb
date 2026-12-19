@@ -2,12 +2,12 @@ require "rails_helper"
 
 RSpec.describe "ScheduleE", type: :system do
   let!(:user) { create(:user) }
-  let!(:property) { create(:property, user: user, address: "Test Isolation St", asset_type: "multifamily") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "Test Isolation St", asset_type: "multifamily") }
   let!(:unit) { create(:rentable_unit, property: property) }
-  let!(:party) { create(:party, user: user) }
+  let!(:party) { create(:party, entity: user.default_entity) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     visit new_session_path
     fill_in "email", with: user.email
     fill_in "password", with: "password"
@@ -93,12 +93,12 @@ RSpec.describe "ScheduleE", type: :system do
 
   it "allows resolving a tax review item in the UI to unblock PDF export", :js do
     create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
-    deposit_account = user.accounts.find_by!(key: "security_deposits_held")
-    receivable_account = user.accounts.find_by!(key: "tenant_receivable")
+    deposit_account = user.default_entity.accounts.find_by!(key: "security_deposits_held")
+    receivable_account = user.default_entity.accounts.find_by!(key: "tenant_receivable")
 
     entry = create(
       :journal_entry,
-      user: user,
+      entity: user.default_entity,
       occurred_on: Date.new(2025, 6, 15),
       description: "Security deposit applied to charge",
       event_type: "deposit_applied",
@@ -125,11 +125,11 @@ RSpec.describe "ScheduleE", type: :system do
 
   it "allows mapping an unmapped expense item to a Schedule E category in the UI to unblock PDF export", :js do
     create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
-    unmapped_account = user.accounts.create!(name: "Custom Roof", key: "expense_custom_roof", account_type: "expense")
+    unmapped_account = user.default_entity.accounts.create!(name: "Custom Roof", key: "expense_custom_roof", account_type: "expense")
     expense = create(:expense, property: property, expense_kind: "other", amount_cents: 800_000)
     entry = create(
       :journal_entry,
-      user: user,
+      entity: user.default_entity,
       occurred_on: Date.new(2025, 4, 1),
       description: "New roof installation",
       event_type: "expense_posted",
@@ -154,13 +154,13 @@ RSpec.describe "ScheduleE", type: :system do
 
   it "allows excluding an unknown complex event with mapped expenses in the UI without affecting Schedule E expense lines", :js do
     create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
-    cash_account = user.accounts.find_by!(key: "cash")
-    repairs_account = user.accounts.find_by!(key: "expense_repairs")
-    equity_account = user.accounts.find_by!(key: "opening_balance_equity")
+    cash_account = user.default_entity.accounts.find_by!(key: "cash")
+    repairs_account = user.default_entity.accounts.find_by!(key: "expense_repairs")
+    equity_account = user.default_entity.accounts.find_by!(key: "opening_balance_equity")
 
     entry = create(
       :journal_entry,
-      user: user,
+      entity: user.default_entity,
       occurred_on: Date.new(2025, 7, 1),
       description: "Complex settlement with repairs and cash",
       event_type: "complex_settlement",
@@ -186,11 +186,11 @@ RSpec.describe "ScheduleE", type: :system do
 
   it "displays validation error banner and preserves form selections when mapping category is omitted", :js do
     create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
-    unmapped_account = user.accounts.create!(name: "Custom Roof", key: "expense_custom_roof", account_type: "expense")
+    unmapped_account = user.default_entity.accounts.create!(name: "Custom Roof", key: "expense_custom_roof", account_type: "expense")
     expense = create(:expense, property: property, expense_kind: "other", amount_cents: 800_000)
     entry = create(
       :journal_entry,
-      user: user,
+      entity: user.default_entity,
       occurred_on: Date.new(2025, 4, 1),
       description: "New roof installation",
       event_type: "expense_posted",
@@ -227,12 +227,12 @@ RSpec.describe "ScheduleE", type: :system do
 
   it "manages keyboard focus within the review section after resolve and undo", :js do
     create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
-    deposit_account = user.accounts.find_by!(key: "security_deposits_held")
-    receivable_account = user.accounts.find_by!(key: "tenant_receivable")
+    deposit_account = user.default_entity.accounts.find_by!(key: "security_deposits_held")
+    receivable_account = user.default_entity.accounts.find_by!(key: "tenant_receivable")
 
     entry1 = create(
       :journal_entry,
-      user: user,
+      entity: user.default_entity,
       occurred_on: Date.new(2025, 5, 10),
       description: "First deposit applied",
       event_type: "deposit_applied",
@@ -241,11 +241,11 @@ RSpec.describe "ScheduleE", type: :system do
     create(:posting, journal_entry: entry1, account: deposit_account, property: property, amount_cents: 30_000)
     create(:posting, journal_entry: entry1, account: receivable_account, property: property, amount_cents: -30_000)
 
-    unmapped_account = user.accounts.create!(name: "Custom Tree Work", key: "expense_custom_tree", account_type: "expense")
+    unmapped_account = user.default_entity.accounts.create!(name: "Custom Tree Work", key: "expense_custom_tree", account_type: "expense")
     expense2 = create(:expense, property: property, expense_kind: "other", amount_cents: 40_000)
     entry2 = create(
       :journal_entry,
-      user: user,
+      entity: user.default_entity,
       occurred_on: Date.new(2025, 6, 15),
       description: "Tree trimming",
       event_type: "expense_posted",

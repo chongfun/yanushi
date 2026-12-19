@@ -1,18 +1,18 @@
 module Expenses
   class VoidService
-    def self.call(expense:, user: nil)
-      new(expense: expense, user: user).call
+    def self.call(expense:, entity: nil)
+      new(expense: expense, entity: entity).call
     end
 
-    def initialize(expense:, user: nil)
+    def initialize(expense:, entity: nil)
       @expense = expense
-      @user = user
+      @entity = entity
     end
 
     def call
       return failure("Expense is required", :invalid_input) unless expense
 
-      if user && expense.accounting_user != user
+      if entity && expense.accounting_entity != entity
         return failure("Expense was not found", :not_found)
       end
 
@@ -47,7 +47,7 @@ module Expenses
 
     private
 
-      attr_reader :expense, :user
+      attr_reader :expense, :entity
 
       def success(data)
         ServiceResult.success(data)

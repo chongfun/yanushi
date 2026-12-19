@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Expenses::VoidService do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
 
@@ -89,7 +89,7 @@ RSpec.describe Expenses::VoidService do
   end
 
   it "enforces user ownership when user is provided" do
-    other_user = create(:user)
+    other_user = create(:entity)
     create_res = Expenses::CreateService.call(
       property: property,
       expense_kind: "repairs",
@@ -98,7 +98,7 @@ RSpec.describe Expenses::VoidService do
     )
     expense = create_res.value!.data[:expense]
 
-    result = described_class.call(expense: expense, user: other_user)
+    result = described_class.call(expense: expense, entity: other_user)
     expect(result).to be_failure
     expect(result.failure.code).to eq(:not_found)
   end

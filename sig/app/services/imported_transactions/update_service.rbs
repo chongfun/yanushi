@@ -1,15 +1,15 @@
 module ImportedTransactions
   class UpdateService
-    @user: User
+    @entity: Entity
     @transaction: ImportedTransaction
     @params: untyped
 
-    def self.call: (user: User, transaction: ImportedTransaction, params: untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def initialize: (user: User, transaction: ImportedTransaction, params: untyped) -> void
+    def self.call: (entity: Entity, transaction: ImportedTransaction, params: untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def initialize: (entity: Entity, transaction: ImportedTransaction, params: untyped) -> void
     def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
 
     private
-    attr_reader user: User
+    attr_reader entity: Entity
     attr_reader transaction: ImportedTransaction
     attr_reader params: untyped
 

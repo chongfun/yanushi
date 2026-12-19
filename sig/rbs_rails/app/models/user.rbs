@@ -124,46 +124,6 @@ class ::User < ::ApplicationRecord
 
     def email_for_database: () -> ::String
 
-    def inbox_revision: () -> ::Integer
-
-    def inbox_revision=: (::Integer) -> ::Integer
-
-    def inbox_revision?: () -> bool
-
-    def inbox_revision_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def inbox_revision_change: () -> [ ::Integer?, ::Integer? ]
-
-    def inbox_revision_will_change!: () -> void
-
-    def inbox_revision_was: () -> ::Integer?
-
-    def inbox_revision_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def inbox_revision_previous_change: () -> ::Array[::Integer?]?
-
-    def inbox_revision_previously_was: () -> ::Integer?
-
-    def inbox_revision_before_last_save: () -> ::Integer?
-
-    def inbox_revision_change_to_be_saved: () -> ::Array[::Integer?]?
-
-    def inbox_revision_in_database: () -> ::Integer?
-
-    def saved_change_to_inbox_revision: () -> ::Array[::Integer?]?
-
-    def saved_change_to_inbox_revision?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def will_save_change_to_inbox_revision?: (?from: ::Integer?, ?to: ::Integer?) -> bool
-
-    def restore_inbox_revision!: () -> void
-
-    def clear_inbox_revision_change: () -> void
-
-    def inbox_revision_before_type_cast: () -> ::Integer
-
-    def inbox_revision_for_database: () -> ::Integer
-
     def password_digest: () -> ::String
 
     def password_digest=: (::String) -> ::String
@@ -203,46 +163,6 @@ class ::User < ::ApplicationRecord
     def password_digest_before_type_cast: () -> ::String
 
     def password_digest_for_database: () -> ::String
-
-    def timezone: () -> ::String
-
-    def timezone=: (::String) -> ::String
-
-    def timezone?: () -> bool
-
-    def timezone_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def timezone_change: () -> [ ::String?, ::String? ]
-
-    def timezone_will_change!: () -> void
-
-    def timezone_was: () -> ::String?
-
-    def timezone_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def timezone_previous_change: () -> ::Array[::String?]?
-
-    def timezone_previously_was: () -> ::String?
-
-    def timezone_before_last_save: () -> ::String?
-
-    def timezone_change_to_be_saved: () -> ::Array[::String?]?
-
-    def timezone_in_database: () -> ::String?
-
-    def saved_change_to_timezone: () -> ::Array[::String?]?
-
-    def saved_change_to_timezone?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def will_save_change_to_timezone?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def restore_timezone!: () -> void
-
-    def clear_timezone_change: () -> void
-
-    def timezone_before_type_cast: () -> ::String
-
-    def timezone_for_database: () -> ::String
 
     def updated_at: () -> ::ActiveSupport::TimeWithZone
 
@@ -333,50 +253,14 @@ class ::User < ::ApplicationRecord
   def sessions=: (::Session::ActiveRecord_Associations_CollectionProxy | ::Array[::Session]) -> (::Session::ActiveRecord_Associations_CollectionProxy | ::Array[::Session])
   def session_ids: () -> ::Array[::Integer]
   def session_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def properties: () -> ::Property::ActiveRecord_Associations_CollectionProxy
-  def properties=: (::Property::ActiveRecord_Associations_CollectionProxy | ::Array[::Property]) -> (::Property::ActiveRecord_Associations_CollectionProxy | ::Array[::Property])
-  def property_ids: () -> ::Array[::Integer]
-  def property_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def rentable_units: () -> ::RentableUnit::ActiveRecord_Associations_CollectionProxy
-  def rentable_units=: (::RentableUnit::ActiveRecord_Associations_CollectionProxy | ::Array[::RentableUnit]) -> (::RentableUnit::ActiveRecord_Associations_CollectionProxy | ::Array[::RentableUnit])
-  def rentable_unit_ids: () -> ::Array[::Integer]
-  def rentable_unit_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def tenancies: () -> ::Tenancy::ActiveRecord_Associations_CollectionProxy
-  def tenancies=: (::Tenancy::ActiveRecord_Associations_CollectionProxy | ::Array[::Tenancy]) -> (::Tenancy::ActiveRecord_Associations_CollectionProxy | ::Array[::Tenancy])
-  def tenancy_ids: () -> ::Array[::Integer]
-  def tenancy_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def expenses: () -> ::Expense::ActiveRecord_Associations_CollectionProxy
-  def expenses=: (::Expense::ActiveRecord_Associations_CollectionProxy | ::Array[::Expense]) -> (::Expense::ActiveRecord_Associations_CollectionProxy | ::Array[::Expense])
-  def expense_ids: () -> ::Array[::Integer]
-  def expense_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def charges: () -> ::Charge::ActiveRecord_Associations_CollectionProxy
-  def charges=: (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge]) -> (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge])
-  def charge_ids: () -> ::Array[::Integer]
-  def charge_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def receipts: () -> ::Receipt::ActiveRecord_Associations_CollectionProxy
-  def receipts=: (::Receipt::ActiveRecord_Associations_CollectionProxy | ::Array[::Receipt]) -> (::Receipt::ActiveRecord_Associations_CollectionProxy | ::Array[::Receipt])
-  def receipt_ids: () -> ::Array[::Integer]
-  def receipt_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def parties: () -> ::Party::ActiveRecord_Associations_CollectionProxy
-  def parties=: (::Party::ActiveRecord_Associations_CollectionProxy | ::Array[::Party]) -> (::Party::ActiveRecord_Associations_CollectionProxy | ::Array[::Party])
-  def party_ids: () -> ::Array[::Integer]
-  def party_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def imported_transactions: () -> ::ImportedTransaction::ActiveRecord_Associations_CollectionProxy
-  def imported_transactions=: (::ImportedTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::ImportedTransaction]) -> (::ImportedTransaction::ActiveRecord_Associations_CollectionProxy | ::Array[::ImportedTransaction])
-  def imported_transaction_ids: () -> ::Array[::Integer]
-  def imported_transaction_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def source_documents: () -> ::SourceDocument::ActiveRecord_Associations_CollectionProxy
-  def source_documents=: (::SourceDocument::ActiveRecord_Associations_CollectionProxy | ::Array[::SourceDocument]) -> (::SourceDocument::ActiveRecord_Associations_CollectionProxy | ::Array[::SourceDocument])
-  def source_document_ids: () -> ::Array[::Integer]
-  def source_document_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def accounts: () -> ::Account::ActiveRecord_Associations_CollectionProxy
-  def accounts=: (::Account::ActiveRecord_Associations_CollectionProxy | ::Array[::Account]) -> (::Account::ActiveRecord_Associations_CollectionProxy | ::Array[::Account])
-  def account_ids: () -> ::Array[::Integer]
-  def account_ids=: (::Array[::Integer]) -> ::Array[::Integer]
-  def journal_entries: () -> ::JournalEntry::ActiveRecord_Associations_CollectionProxy
-  def journal_entries=: (::JournalEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::JournalEntry]) -> (::JournalEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::JournalEntry])
-  def journal_entry_ids: () -> ::Array[::Integer]
-  def journal_entry_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def memberships: () -> ::Membership::ActiveRecord_Associations_CollectionProxy
+  def memberships=: (::Membership::ActiveRecord_Associations_CollectionProxy | ::Array[::Membership]) -> (::Membership::ActiveRecord_Associations_CollectionProxy | ::Array[::Membership])
+  def membership_ids: () -> ::Array[::Integer]
+  def membership_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def entities: () -> ::Entity::ActiveRecord_Associations_CollectionProxy
+  def entities=: (::Entity::ActiveRecord_Associations_CollectionProxy | ::Array[::Entity]) -> (::Entity::ActiveRecord_Associations_CollectionProxy | ::Array[::Entity])
+  def entity_ids: () -> ::Array[::Integer]
+  def entity_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   module ::User::GeneratedAssociationMethods
   end
@@ -430,47 +314,11 @@ class ::Session < ::ApplicationRecord
 end
 class ::Session::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
-class ::Property < ::ApplicationRecord
+class ::Membership < ::ApplicationRecord
 end
-class ::Property::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+class ::Membership::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
-class ::RentableUnit < ::ApplicationRecord
+class ::Entity < ::ApplicationRecord
 end
-class ::RentableUnit::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::Tenancy < ::ApplicationRecord
-end
-class ::Tenancy::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::Expense < ::ApplicationRecord
-end
-class ::Expense::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::Charge < ::ApplicationRecord
-end
-class ::Charge::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::Receipt < ::ApplicationRecord
-end
-class ::Receipt::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::Party < ::ApplicationRecord
-end
-class ::Party::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::ImportedTransaction < ::ApplicationRecord
-end
-class ::ImportedTransaction::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::SourceDocument < ::ApplicationRecord
-end
-class ::SourceDocument::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::Account < ::ApplicationRecord
-end
-class ::Account::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
-end
-class ::JournalEntry < ::ApplicationRecord
-end
-class ::JournalEntry::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+class ::Entity::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end

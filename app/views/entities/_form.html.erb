@@ -1,0 +1,38 @@
+<%= form_with(model: entity, class: "space-y-4") do |form| %>
+  <% if entity.errors.any? %>
+    <div class="yn-alert yn-alert-danger" role="alert">
+      <div>
+        <h3 class="font-bold text-sm"><%= pluralize(entity.errors.count, "error") %> prohibited this entity from being saved:</h3>
+        <ul class="list-disc pl-5 mt-1 text-sm">
+          <% entity.errors.each do |error| %>
+            <li><%= error.full_message %></li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  <% end %>
+
+  <div>
+    <%= form.label :name, "Entity name", class: "yn-label" %>
+    <%= form.text_field :name, class: "yn-input", required: true, placeholder: "e.g. Oak Street Holdings LLC" %>
+  </div>
+
+  <div>
+    <%= form.label :entity_type, "Entity type", class: "yn-label" %>
+    <%= form.select :entity_type,
+          Entity::ENTITY_TYPES.map { |t| [t == "llc" ? "LLC" : t.titleize, t] },
+          {},
+          { class: "yn-select" } %>
+  </div>
+
+  <div>
+    <%= form.label :timezone, "Time zone", class: "yn-label" %>
+    <%= form.select :timezone, settings_time_zone_options(entity.timezone), {}, { class: "yn-select" } %>
+    <p class="mt-1 text-xs text-stone-500">Used for scheduled rent charges and statement timestamps in this workspace.</p>
+  </div>
+
+  <div class="flex items-center gap-3 pt-2">
+    <%= form.submit submit_label, class: "yn-btn yn-btn-primary" %>
+    <%= link_to "Cancel", entities_path, class: "yn-btn yn-btn-ghost" %>
+  </div>
+<% end %>

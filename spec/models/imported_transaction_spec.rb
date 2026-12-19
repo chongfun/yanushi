@@ -1,28 +1,28 @@
 require "rails_helper"
 
 RSpec.describe ImportedTransaction, type: :model do
-  let(:user) { create(:user) }
-  let(:source_document) { create(:source_document, user: user) }
-  let(:party) { create(:party, user: user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:source_document) { create(:source_document, entity: user) }
+  let(:party) { create(:party, entity: user) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
 
   describe "validations and scopes" do
     it "is valid with valid attributes" do
-      txn = build(:imported_transaction, user: user, source_document: source_document)
+      txn = build(:imported_transaction, entity: user, source_document: source_document)
       expect(txn).to be_valid
-      expect(txn.accounting_user).to eq(user)
+      expect(txn.accounting_entity).to eq(user)
     end
 
     it "validates positive amount_cents" do
-      expect(build(:imported_transaction, user: user, source_document: source_document, amount_cents: 0)).not_to be_valid
-      expect(build(:imported_transaction, user: user, source_document: source_document, amount_cents: -100)).not_to be_valid
-      expect(build(:imported_transaction, user: user, source_document: source_document, amount_cents: 50_000)).to be_valid
+      expect(build(:imported_transaction, entity: user, source_document: source_document, amount_cents: 0)).not_to be_valid
+      expect(build(:imported_transaction, entity: user, source_document: source_document, amount_cents: -100)).not_to be_valid
+      expect(build(:imported_transaction, entity: user, source_document: source_document, amount_cents: 50_000)).to be_valid
     end
 
     it "parses virtual amount to amount_cents" do
-      txn = build(:imported_transaction, user: user, source_document: source_document)
+      txn = build(:imported_transaction, entity: user, source_document: source_document)
       txn.amount = "1500.50"
       expect(txn.amount_cents).to eq(150_050)
       expect(txn.amount).to eq(BigDecimal("1500.50"))
@@ -49,7 +49,7 @@ RSpec.describe ImportedTransaction, type: :model do
     it "normalizes payment_method and external_reference" do
       txn = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         payment_method: "  ZELLE  ",
         external_reference: "  REF123  "
@@ -59,7 +59,7 @@ RSpec.describe ImportedTransaction, type: :model do
 
       txn2 = create(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         payment_method: nil,
         external_reference: ""
@@ -69,29 +69,29 @@ RSpec.describe ImportedTransaction, type: :model do
     end
 
     it "filters reviewable scope" do
-      t1 = create(:imported_transaction, user: user, source_document: source_document, status: "pending")
-      t2 = create(:imported_transaction, user: user, source_document: source_document, status: "matched")
-      t3 = create(:imported_transaction, user: user, source_document: source_document, status: "unmatched")
-      t4 = create(:imported_transaction, user: user, source_document: source_document, status: "ambiguous")
-      t5 = create(:imported_transaction, user: user, source_document: source_document, status: "failed")
-      t6 = create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+      t1 = create(:imported_transaction, entity: user, source_document: source_document, status: "pending")
+      t2 = create(:imported_transaction, entity: user, source_document: source_document, status: "matched")
+      t3 = create(:imported_transaction, entity: user, source_document: source_document, status: "unmatched")
+      t4 = create(:imported_transaction, entity: user, source_document: source_document, status: "ambiguous")
+      t5 = create(:imported_transaction, entity: user, source_document: source_document, status: "failed")
+      t6 = create(:imported_transaction, :confirmed_receipt, entity: user, source_document: source_document)
 
       expect(described_class.reviewable).to contain_exactly(t2, t3, t4, t5)
       expect(described_class.confirmed).to contain_exactly(t6)
     end
 
     it "validates that source_document belongs to the same user" do
-      other_user = create(:user)
-      other_document = create(:source_document, user: other_user)
+      other_user = create(:entity)
+      other_document = create(:source_document, entity: other_user)
 
       txn = build(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: other_document
       )
 
       expect(txn).not_to be_valid
-      expect(txn.errors[:source_document]).to include("must belong to the same user")
+      expect(txn.errors[:source_document]).to include("must belong to the same entity")
     end
   end
 
@@ -101,7 +101,7 @@ RSpec.describe ImportedTransaction, type: :model do
     it "is false for unknown transaction_kind" do
       txn = build(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "unknown",
         matched_party: party,
@@ -117,7 +117,7 @@ RSpec.describe ImportedTransaction, type: :model do
       txn = build(
         :imported_transaction,
         :tenant_receipt,
-        user: user,
+        entity: user,
         source_document: source_document,
         matched_party: party,
         matched_tenancy: tenancy,
@@ -131,7 +131,7 @@ RSpec.describe ImportedTransaction, type: :model do
       txn = build(
         :imported_transaction,
         :tenant_receipt,
-        user: user,
+        entity: user,
         source_document: source_document,
         matched_party: party,
         matched_tenancy: tenancy,
@@ -147,7 +147,7 @@ RSpec.describe ImportedTransaction, type: :model do
       txn = build(
         :imported_transaction,
         :security_deposit,
-        user: user,
+        entity: user,
         source_document: source_document,
         matched_party: party,
         matched_tenancy: tenancy,
@@ -161,7 +161,7 @@ RSpec.describe ImportedTransaction, type: :model do
       txn = build(
         :imported_transaction,
         :security_deposit,
-        user: user,
+        entity: user,
         source_document: source_document,
         matched_party: party,
         matched_tenancy: tenancy,
@@ -172,20 +172,20 @@ RSpec.describe ImportedTransaction, type: :model do
     end
 
     it "is false when already confirmed" do
-      txn = build(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document)
+      txn = build(:imported_transaction, :confirmed_receipt, entity: user, source_document: source_document)
       expect(txn.confirmable?).to be(false)
     end
 
     it "is false when matched_party or matched_tenancy is blank" do
-      txn1 = build(:imported_transaction, :tenant_receipt, user: user, source_document: source_document, matched_party: nil, matched_tenancy: tenancy)
-      txn2 = build(:imported_transaction, :tenant_receipt, user: user, source_document: source_document, matched_party: party, matched_tenancy: nil)
+      txn1 = build(:imported_transaction, :tenant_receipt, entity: user, source_document: source_document, matched_party: nil, matched_tenancy: tenancy)
+      txn2 = build(:imported_transaction, :tenant_receipt, entity: user, source_document: source_document, matched_party: party, matched_tenancy: nil)
       expect(txn1.confirmable?).to be(false)
       expect(txn2.confirmable?).to be(false)
     end
 
     it "is false when amount_cents or occurred_on is missing" do
-      txn1 = build(:imported_transaction, :tenant_receipt, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: nil, occurred_on: Date.current)
-      txn2 = build(:imported_transaction, :tenant_receipt, user: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, occurred_on: nil)
+      txn1 = build(:imported_transaction, :tenant_receipt, entity: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: nil, occurred_on: Date.current)
+      txn2 = build(:imported_transaction, :tenant_receipt, entity: user, source_document: source_document, matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, occurred_on: nil)
       expect(txn1.confirmable?).to be(false)
       expect(txn2.confirmable?).to be(false)
     end
@@ -200,34 +200,34 @@ RSpec.describe ImportedTransaction, type: :model do
     end
 
     it "accepts numeric values for amount=" do
-      txn = build(:imported_transaction, user: user, source_document: source_document)
+      txn = build(:imported_transaction, entity: user, source_document: source_document)
       txn.amount = 125.50
       expect(txn.amount_cents).to eq(12550)
     end
 
     it "derives proposed alias prioritizing payer_name over payer_username" do
-      party = create(:party, user: user, display_name: "Jane Doe")
-      txn1 = build(:imported_transaction, user: user, matched_party: party, payer_name: "Jane D Doe", payer_username: "@janeddoe")
+      party = create(:party, entity: user, display_name: "Jane Doe")
+      txn1 = build(:imported_transaction, entity: user, matched_party: party, payer_name: "Jane D Doe", payer_username: "@janeddoe")
       expect(txn1.proposed_alias_for).to eq("Jane D Doe")
 
-      txn2 = build(:imported_transaction, user: user, matched_party: party, payer_name: "Jane Doe", payer_username: "@janedoe")
+      txn2 = build(:imported_transaction, entity: user, matched_party: party, payer_name: "Jane Doe", payer_username: "@janedoe")
       expect(txn2.proposed_alias_for).to eq("@janedoe")
 
-      txn3 = build(:imported_transaction, user: user, matched_party: party, payer_name: "Jane Doe", payer_username: nil)
+      txn3 = build(:imported_transaction, entity: user, matched_party: party, payer_name: "Jane Doe", payer_username: nil)
       expect(txn3.proposed_alias_for).to be_nil
     end
   end
 
   describe "confirmed_source consistency validation" do
     it "validates that confirmed status requires confirmed_source" do
-      txn = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", confirmed_source: nil)
+      txn = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", confirmed_source: nil)
       expect(txn).not_to be_valid
       expect(txn.errors[:confirmed_source]).to include("must be present for confirmed transaction")
     end
 
     it "validates that unconfirmed status cannot have confirmed_source" do
-      receipt = create(:receipt, tenancy: tenancy, payer_party: party, user: user)
-      txn = build(:imported_transaction, user: user, source_document: source_document, status: "matched", confirmed_source: receipt)
+      receipt = create(:receipt, tenancy: tenancy, payer_party: party, entity: user)
+      txn = build(:imported_transaction, entity: user, source_document: source_document, status: "matched", confirmed_source: receipt)
       expect(txn).not_to be_valid
       expect(txn.errors[:confirmed_source]).to include("must be blank for unconfirmed transaction")
     end
@@ -238,7 +238,7 @@ RSpec.describe ImportedTransaction, type: :model do
 
       txn = build(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "confirmed",
@@ -249,11 +249,11 @@ RSpec.describe ImportedTransaction, type: :model do
     end
 
     it "validates that security_deposit must reference SecurityDepositTransaction" do
-      receipt = create(:receipt, tenancy: tenancy, payer_party: party, user: user)
+      receipt = create(:receipt, tenancy: tenancy, payer_party: party, entity: user)
 
       txn = build(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "security_deposit",
         status: "confirmed",
@@ -264,10 +264,10 @@ RSpec.describe ImportedTransaction, type: :model do
     end
 
     it "validates that confirmed transaction cannot have unknown transaction_kind" do
-      receipt = create(:receipt, tenancy: tenancy, payer_party: party, user: user)
+      receipt = create(:receipt, tenancy: tenancy, payer_party: party, entity: user)
       txn = build(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "unknown",
         status: "confirmed",
@@ -280,7 +280,7 @@ RSpec.describe ImportedTransaction, type: :model do
     it "rejects confirmed Receipt with nonexistent source ID" do
       txn = build(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "tenant_receipt",
         status: "confirmed",
@@ -298,7 +298,7 @@ RSpec.describe ImportedTransaction, type: :model do
     it "rejects confirmed SecurityDepositTransaction with nonexistent source ID" do
       txn = build(
         :imported_transaction,
-        user: user,
+        entity: user,
         source_document: source_document,
         transaction_kind: "security_deposit",
         status: "confirmed",
@@ -314,50 +314,50 @@ RSpec.describe ImportedTransaction, type: :model do
     end
 
     it "validates that confirmed Receipt must match imported transaction user, tenancy, party, and amount" do
-      other_user = create(:user)
-      other_party_for_other_user = create(:party, user: other_user)
-      other_prop_for_other_user = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_party_for_other_user = create(:party, entity: other_user)
+      other_prop_for_other_user = create(:property, entity: other_user)
       other_unit_for_other_user = create(:rentable_unit, property: other_prop_for_other_user)
       other_tenancy_for_other_user = create(:tenancy, rentable_unit: other_unit_for_other_user)
 
-      other_party = create(:party, user: user)
+      other_party = create(:party, entity: user)
       other_unit = create(:rentable_unit, property: property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
 
       # Mismatched user
-      r_other_user = create(:receipt, tenancy: other_tenancy_for_other_user, payer_party: other_party_for_other_user, user: other_user, amount_cents: 100_000)
-      txn1 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_user)
+      r_other_user = create(:receipt, tenancy: other_tenancy_for_other_user, payer_party: other_party_for_other_user, entity: other_user, amount_cents: 100_000)
+      txn1 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_user)
       expect(txn1).not_to be_valid
-      expect(txn1.errors[:confirmed_source]).to include("accounting user must match imported transaction user")
+      expect(txn1.errors[:confirmed_source]).to include("accounting entity must match imported transaction entity")
 
       # Mismatched tenancy
-      r_other_tenancy = create(:receipt, tenancy: other_tenancy, payer_party: party, user: user, amount_cents: 100_000)
-      txn2 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_tenancy)
+      r_other_tenancy = create(:receipt, tenancy: other_tenancy, payer_party: party, entity: user, amount_cents: 100_000)
+      txn2 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_tenancy)
       expect(txn2).not_to be_valid
       expect(txn2.errors[:confirmed_source]).to include("tenancy must match matched tenancy")
 
       # Mismatched party
-      r_other_party = create(:receipt, tenancy: tenancy, payer_party: other_party, user: user, amount_cents: 100_000)
-      txn3 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_party)
+      r_other_party = create(:receipt, tenancy: tenancy, payer_party: other_party, entity: user, amount_cents: 100_000)
+      txn3 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_party)
       expect(txn3).not_to be_valid
       expect(txn3.errors[:confirmed_source]).to include("payer party must match matched party")
 
       # Mismatched amount
-      r_other_amount = create(:receipt, tenancy: tenancy, payer_party: party, user: user, amount_cents: 50_000)
-      txn4 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_amount)
+      r_other_amount = create(:receipt, tenancy: tenancy, payer_party: party, entity: user, amount_cents: 50_000)
+      txn4 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: r_other_amount)
       expect(txn4).not_to be_valid
       expect(txn4.errors[:confirmed_source]).to include("amount must match imported transaction amount")
     end
 
     it "validates that confirmed SecurityDepositTransaction must match imported transaction user, tenancy, party, amount, and kind" do
-      other_party = create(:party, user: user)
+      other_party = create(:party, entity: user)
       other_unit = create(:rentable_unit, property: property)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
-      other_user = create(:user)
-      other_prop = create(:property, user: other_user)
+      other_user = create(:entity)
+      other_prop = create(:property, entity: other_user)
       other_user_unit = create(:rentable_unit, property: other_prop)
       other_user_tenancy = create(:tenancy, rentable_unit: other_user_unit)
-      other_user_party = create(:party, user: other_user)
+      other_user_party = create(:party, entity: other_user)
 
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
       other_deposit = create(:security_deposit, tenancy: other_tenancy, required_amount_cents: 200_000)
@@ -365,64 +365,64 @@ RSpec.describe ImportedTransaction, type: :model do
 
       # Mismatched user
       d_other_user = create(:security_deposit_transaction, security_deposit: other_user_deposit, party: other_user_party, amount_cents: 100_000, transaction_kind: "received", occurred_on: Date.current)
-      txn1 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_user)
+      txn1 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_user)
       expect(txn1).not_to be_valid
-      expect(txn1.errors[:confirmed_source]).to include("accounting user must match imported transaction user")
+      expect(txn1.errors[:confirmed_source]).to include("accounting entity must match imported transaction entity")
 
       # Mismatched transaction_kind (e.g. refunded)
       d_refunded = create(:security_deposit_transaction, security_deposit: deposit, party: party, amount_cents: 100_000, transaction_kind: "refunded", occurred_on: Date.current)
-      txn2 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_refunded)
+      txn2 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_refunded)
       expect(txn2).not_to be_valid
       expect(txn2.errors[:confirmed_source]).to include("transaction kind must be received")
 
       # Mismatched tenancy
       d_other_tenancy = create(:security_deposit_transaction, security_deposit: other_deposit, party: party, amount_cents: 100_000, transaction_kind: "received", occurred_on: Date.current)
-      txn3 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_tenancy)
+      txn3 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_tenancy)
       expect(txn3).not_to be_valid
       expect(txn3.errors[:confirmed_source]).to include("tenancy must match matched tenancy")
 
       # Mismatched party
       d_other_party = create(:security_deposit_transaction, security_deposit: deposit, party: other_party, amount_cents: 100_000, transaction_kind: "received", occurred_on: Date.current)
-      txn4 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_party)
+      txn4 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_party)
       expect(txn4).not_to be_valid
       expect(txn4.errors[:confirmed_source]).to include("party must match matched party")
 
       # Mismatched amount
       d_other_amount = create(:security_deposit_transaction, security_deposit: deposit, party: party, amount_cents: 50_000, transaction_kind: "received", occurred_on: Date.current)
-      txn5 = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_amount)
+      txn5 = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, confirmed_source: d_other_amount)
       expect(txn5).not_to be_valid
       expect(txn5.errors[:confirmed_source]).to include("amount must match imported transaction amount")
     end
 
     it "enforces DB check constraint: status == confirmed IFF confirmed_source present" do
-      receipt = create(:receipt, tenancy: tenancy, payer_party: party, user: user, amount_cents: 100_000)
+      receipt = create(:receipt, tenancy: tenancy, payer_party: party, entity: user, amount_cents: 100_000)
 
       # 1. status = confirmed without confirmed_source
       expect {
-        build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", confirmed_source: nil).save(validate: false)
+        build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", confirmed_source: nil).save(validate: false)
       }.to raise_error(ActiveRecord::StatementInvalid)
 
       # 2. status != confirmed with confirmed_source present
       expect {
-        build(:imported_transaction, user: user, source_document: source_document, status: "matched", confirmed_source: receipt).save(validate: false)
+        build(:imported_transaction, entity: user, source_document: source_document, status: "matched", confirmed_source: receipt).save(validate: false)
       }.to raise_error(ActiveRecord::StatementInvalid)
     end
 
     it "rejects confirmed Receipt with wrong date, payment_method, or external_reference" do
-      jan_receipt = create(:receipt, tenancy: tenancy, payer_party: party, user: user, amount_cents: 200_000, received_on: Date.new(2026, 1, 1), payment_method: "zelle", external_reference: "JAN123")
+      jan_receipt = create(:receipt, tenancy: tenancy, payer_party: party, entity: user, amount_cents: 200_000, received_on: Date.new(2026, 1, 1), payment_method: "zelle", external_reference: "JAN123")
 
       # Import is for February - same broad dimensions but wrong date
-      txn_wrong_date = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000, occurred_on: Date.new(2026, 2, 1), payment_method: "zelle", external_reference: "JAN123", confirmed_source: jan_receipt)
+      txn_wrong_date = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000, occurred_on: Date.new(2026, 2, 1), payment_method: "zelle", external_reference: "JAN123", confirmed_source: jan_receipt)
       expect(txn_wrong_date).not_to be_valid
       expect(txn_wrong_date.errors[:confirmed_source]).to include("received date must match imported transaction date")
 
       # Wrong payment_method
-      txn_wrong_method = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000, occurred_on: Date.new(2026, 1, 1), payment_method: "venmo", external_reference: "JAN123", confirmed_source: jan_receipt)
+      txn_wrong_method = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000, occurred_on: Date.new(2026, 1, 1), payment_method: "venmo", external_reference: "JAN123", confirmed_source: jan_receipt)
       expect(txn_wrong_method).not_to be_valid
       expect(txn_wrong_method.errors[:confirmed_source]).to include("payment method must match imported transaction payment method")
 
       # Wrong external_reference
-      txn_wrong_ref = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000, occurred_on: Date.new(2026, 1, 1), payment_method: "zelle", external_reference: "FEB456", confirmed_source: jan_receipt)
+      txn_wrong_ref = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, amount_cents: 200_000, occurred_on: Date.new(2026, 1, 1), payment_method: "zelle", external_reference: "FEB456", confirmed_source: jan_receipt)
       expect(txn_wrong_ref).not_to be_valid
       expect(txn_wrong_ref.errors[:confirmed_source]).to include("external reference must match imported transaction external reference")
     end
@@ -435,19 +435,19 @@ RSpec.describe ImportedTransaction, type: :model do
       jan_deposit_txn = create(:security_deposit_transaction, security_deposit: deposit, party: party, amount_cents: 100_000, transaction_kind: "received", occurred_on: Date.new(2026, 1, 15), external_reference: "DEP-JAN")
 
       # Wrong date
-      txn_wrong_date = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, occurred_on: Date.new(2026, 2, 15), external_reference: "DEP-JAN", confirmed_source: jan_deposit_txn)
+      txn_wrong_date = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, occurred_on: Date.new(2026, 2, 15), external_reference: "DEP-JAN", confirmed_source: jan_deposit_txn)
       expect(txn_wrong_date).not_to be_valid
       expect(txn_wrong_date.errors[:confirmed_source]).to include("occurred date must match imported transaction date")
 
       # Wrong external_reference
-      txn_wrong_ref = build(:imported_transaction, user: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, occurred_on: Date.new(2026, 1, 15), external_reference: "DEP-FEB", confirmed_source: jan_deposit_txn)
+      txn_wrong_ref = build(:imported_transaction, entity: user, source_document: source_document, status: "confirmed", transaction_kind: "security_deposit", matched_party: party, matched_tenancy: tenancy, amount_cents: 100_000, occurred_on: Date.new(2026, 1, 15), external_reference: "DEP-FEB", confirmed_source: jan_deposit_txn)
       expect(txn_wrong_ref).not_to be_valid
       expect(txn_wrong_ref.errors[:confirmed_source]).to include("external reference must match imported transaction external reference")
     end
   end
 
   describe "immutability and delete protection when confirmed" do
-    let(:confirmed_txn) { create(:imported_transaction, :confirmed_receipt, user: user, source_document: source_document) }
+    let(:confirmed_txn) { create(:imported_transaction, :confirmed_receipt, entity: user, source_document: source_document) }
 
     it "prevents modification of fields after confirmed" do
       expect(confirmed_txn.update(amount_cents: 200_000)).to be(false)
@@ -462,12 +462,12 @@ RSpec.describe ImportedTransaction, type: :model do
   end
 
   describe "#possible_duplicates" do
-    let(:statement) { create(:source_document, user: user, attachment_filename: "statement.pdf") }
-    let(:statement_again) { create(:source_document, user: user, attachment_filename: "statement (1).pdf") }
+    let(:statement) { create(:source_document, entity: user, attachment_filename: "statement.pdf") }
+    let(:statement_again) { create(:source_document, entity: user, attachment_filename: "statement (1).pdf") }
 
     def p2p(document, **attrs)
       create(:imported_transaction, :unmatched, {
-        user: user,
+        entity: user,
         source_document: document,
         payment_method: "p2p",
         payer_name: "Sam Lopez",
@@ -487,14 +487,14 @@ RSpec.describe ImportedTransaction, type: :model do
     it "matches on the tenant when the payer names differ" do
       original = p2p(statement, matched_party: party, payer_name: "Samuel Lopez")
       again = p2p(statement_again, matched_party: party)
-      unnamed = p2p(create(:source_document, user: user), matched_party: party, payer_name: nil)
+      unnamed = p2p(create(:source_document, entity: user), matched_party: party, payer_name: nil)
 
       expect(again.possible_duplicates).to contain_exactly(original, unnamed)
       expect(unnamed.possible_duplicates).to contain_exactly(original, again)
     end
 
     it "includes payments already recorded" do
-      recorded = create(:imported_transaction, :confirmed_receipt, user: user, source_document: statement,
+      recorded = create(:imported_transaction, :confirmed_receipt, entity: user, source_document: statement,
                         payer_name: "Sam Lopez", amount_cents: 100_000, occurred_on: Date.new(2026, 11, 3))
       again = p2p(statement_again, payment_method: "zelle")
 
@@ -514,8 +514,8 @@ RSpec.describe ImportedTransaction, type: :model do
       p2p(statement, amount_cents: 99_963)
       p2p(statement, payment_method: "zelle")
       p2p(statement, payer_name: "Jane Doe")
-      other_user = create(:user)
-      create(:imported_transaction, :unmatched, user: other_user, payment_method: "p2p", payer_name: "Sam Lopez",
+      other_user = create(:entity)
+      create(:imported_transaction, :unmatched, entity: other_user, payment_method: "p2p", payer_name: "Sam Lopez",
                                                 amount_cents: 100_000, occurred_on: Date.new(2026, 11, 3))
 
       expect(again.possible_duplicates).to be_empty
@@ -542,10 +542,10 @@ RSpec.describe ImportedTransaction, type: :model do
     end
 
     it "does not match transactions assigned to different parties even with the same payer_name" do
-      other_party = create(:party, user: user, display_name: "Sam Lopez")
+      other_party = create(:party, entity: user, display_name: "Sam Lopez")
       for_party = p2p(statement, matched_party: party, payer_name: "Sam Lopez")
       for_other_party = p2p(statement_again, matched_party: other_party, payer_name: "Sam Lopez")
-      unmatched = p2p(create(:source_document, user: user), matched_party: nil, payer_name: "Sam Lopez")
+      unmatched = p2p(create(:source_document, entity: user), matched_party: nil, payer_name: "Sam Lopez")
 
       expect(for_party.possible_duplicates).to contain_exactly(unmatched)
       expect(for_other_party.possible_duplicates).to contain_exactly(unmatched)

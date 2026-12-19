@@ -2,9 +2,9 @@ require "rails_helper"
 
 RSpec.describe "Tenancies", type: :system do
   let!(:user) { create(:user) }
-  let!(:property) { create(:property, user: user, address: "999 Lease Ave") }
+  let!(:property) { create(:property, entity: user.default_entity, address: "999 Lease Ave") }
   let!(:unit) { create(:rentable_unit, property: property, name: "Main Unit") }
-  let!(:party) { create(:party, user: user, display_name: "Lease Tester") }
+  let!(:party) { create(:party, entity: user.default_entity, display_name: "Lease Tester") }
   let!(:tenancy) do
     create(:tenancy,
       rentable_unit: unit,
@@ -31,7 +31,7 @@ RSpec.describe "Tenancies", type: :system do
   end
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
     visit new_session_path
     fill_in "email", with: user.email
     fill_in "password", with: "password"
@@ -246,8 +246,8 @@ RSpec.describe "Tenancies", type: :system do
       termination_date: Date.current - 1.month,
       agreement_type: "fixed_term"
     )
-    former_party = create(:party, user: user, display_name: "Former Tenant")
-    final_party = create(:party, user: user, display_name: "Final Tenant")
+    former_party = create(:party, entity: user.default_entity, display_name: "Former Tenant")
+    final_party = create(:party, entity: user.default_entity, display_name: "Final Tenant")
 
     create(:tenancy_party,
       tenancy: past_tenancy,
@@ -366,7 +366,7 @@ RSpec.describe "Tenancies", type: :system do
       commencement_date: Date.current + 1.month,
       agreement_type: "month_to_month"
     )
-    future_party = create(:party, user: user, display_name: "Future Tenant")
+    future_party = create(:party, entity: user.default_entity, display_name: "Future Tenant")
     create(:tenancy_party,
       tenancy: upcoming_tenancy,
       party: future_party,

@@ -12,13 +12,25 @@
     </div>
 
     <div class="flex-1 overflow-y-auto">
-      <%= render "shared/navigation", badge_id: "drawer_inbox_badge" %>
+      <% if Current.entity %>
+        <div class="px-3 pb-2">
+          <%= link_to entities_path, class: "flex items-center justify-between gap-2 rounded-md border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 no-underline", title: "Switch or manage entities" do %>
+            <span class="truncate"><%= Current.entity.name %></span>
+            <span class="shrink-0 text-[10px] text-stone-500">Switch</span>
+          <% end %>
+        </div>
+        <%= render "shared/navigation", badge_id: "drawer_inbox_badge" %>
+      <% end %>
     </div>
 
     <% if Current.user %>
       <div class="mt-auto border-t border-stone-200 p-3">
         <div class="flex items-center justify-between gap-2 px-1.5">
-          <%= link_to Current.user.email, settings_path, class: "text-sm font-medium text-stone-800 hover:text-stone-950 truncate no-underline", title: "Account settings" %>
+          <% if Current.entity %>
+            <%= link_to Current.user.email, settings_path, class: "text-sm font-medium text-stone-800 hover:text-stone-950 truncate no-underline", title: "Entity settings" %>
+          <% else %>
+            <span class="text-sm font-medium text-stone-800 truncate"><%= Current.user.email %></span>
+          <% end %>
           <%= button_to "Sign out", session_path, method: :delete, class: "yn-btn yn-btn-ghost yn-btn-sm", title: "Sign out" %>
         </div>
       </div>

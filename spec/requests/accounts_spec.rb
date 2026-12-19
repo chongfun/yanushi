@@ -5,14 +5,14 @@ RSpec.describe "Accounts", type: :request do
   let(:other_user) { create(:user) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
-    Accounting::ChartOfAccounts.ensure_for(other_user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+    Accounting::ChartOfAccounts.ensure_for(other_user.default_entity)
     post session_path, params: { email: user.email, password: "password" }
   end
 
   describe "GET /accounts" do
     it "renders the list of user accounts with natural balances as of today, excluding future entries" do
-      prop = create(:property, user: user)
+      prop = create(:property, entity: user.default_entity)
       unit = create(:rentable_unit, property: prop)
       tenancy = create(:tenancy, rentable_unit: unit)
 
@@ -41,10 +41,10 @@ RSpec.describe "Accounts", type: :request do
   end
 
   describe "GET /accounts/:id" do
-    let(:account) { user.accounts.find_by!(key: "cash") }
-    let(:other_account) { other_user.accounts.find_by!(key: "cash") }
-    let(:prop1) { create(:property, user: user, address: "100 Alpha St") }
-    let(:prop2) { create(:property, user: user, address: "200 Beta Ave") }
+    let(:account) { user.default_entity.accounts.find_by!(key: "cash") }
+    let(:other_account) { other_user.default_entity.accounts.find_by!(key: "cash") }
+    let(:prop1) { create(:property, entity: user.default_entity, address: "100 Alpha St") }
+    let(:prop2) { create(:property, entity: user.default_entity, address: "200 Beta Ave") }
 
     it "renders account activity details" do
       get account_path(account)
@@ -62,7 +62,7 @@ RSpec.describe "Accounts", type: :request do
     it "filters by property and tenancy dimensions" do
       unit1 = create(:rentable_unit, property: prop1)
       tenancy1 = create(:tenancy, rentable_unit: unit1)
-      party = create(:party, user: user)
+      party = create(:party, entity: user.default_entity)
 
       # Receipt on prop1
       Receipts::CreateService.call(
@@ -105,7 +105,7 @@ RSpec.describe "Accounts", type: :request do
     end
 
     it "fails closed (404) when filtering by non-existent or other user's property/tenancy" do
-      other_prop = create(:property, user: other_user)
+      other_prop = create(:property, entity: other_user.default_entity)
       other_unit = create(:rentable_unit, property: other_prop)
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
 
@@ -144,7 +144,7 @@ RSpec.describe "Accounts", type: :request do
     it "renders the account ledger with constant query count regardless of row count" do
       unit1 = create(:rentable_unit, property: prop1)
       tenancy1 = create(:tenancy, rentable_unit: unit1, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
-      party1 = create(:party, user: user)
+      party1 = create(:party, entity: user.default_entity)
 
       # Create 15 charges and receipts
       15.times do |i|
@@ -163,8 +163,8 @@ RSpec.describe "Accounts", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Payment received - Check")
-      # Query count remains small and bounded (session/auth, account lookup, active years, property dropdown, ledger aggregates + preloads)
-      expect(queries.size).to be <= 15
+      # Query count remains small and bounded (session/entity auth, account lookup, active years, property dropdown, ledger aggregates + preloads)
+      expect(queries.size).to be <= 17
     end
   end
 end

@@ -1,13 +1,13 @@
 module Properties
   class CreateService
-    def self.call(user:, property_params: nil, unit_params: nil, params: nil)
+    def self.call(entity:, property_params: nil, unit_params: nil, params: nil)
       p_params = (property_params || params || {}).to_h.symbolize_keys
       u_params = (unit_params || p_params.delete(:unit) || {}).to_h.symbolize_keys
-      new(user: user, property_params: p_params, unit_params: u_params).call
+      new(entity: entity, property_params: p_params, unit_params: u_params).call
     end
 
-    def initialize(user:, property_params:, unit_params: nil)
-      @user = user
+    def initialize(entity:, property_params:, unit_params: nil)
+      @entity = entity
       @property_params = property_params
       @unit_params = unit_params
     end
@@ -15,9 +15,9 @@ module Properties
     def call
       property = nil
       begin
-        property = user.properties.new(property_params)
+        property = entity.properties.new(property_params)
       rescue ArgumentError => e
-        property = user.properties.new(property_params.except(:asset_type))
+        property = entity.properties.new(property_params.except(:asset_type))
         property.valid?
         property.errors.add(:asset_type, "is invalid")
         return ServiceResult.failure(data: { property: property }, error: e.message, code: :validation_error)
@@ -41,6 +41,6 @@ module Properties
 
     private
 
-      attr_reader :user, :property_params, :unit_params
+      attr_reader :entity, :property_params, :unit_params
   end
 end

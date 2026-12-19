@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe Accounting::SecurityDepositBalanceQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let(:security_deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000) }
 
   before do
@@ -15,14 +15,14 @@ RSpec.describe Accounting::SecurityDepositBalanceQuery do
   it "returns 0 when no deposit postings exist" do
     expect(described_class.call(tenancy: tenancy)).to eq(0)
     expect(described_class.call(property: property)).to eq(0)
-    expect(described_class.new(user: user).balance_as_of).to eq(0)
+    expect(described_class.new(entity: user).balance_as_of).to eq(0)
   end
 
   it "returns 0 when user or account is missing" do
     expect(described_class.new.balance_cents_as_of).to eq(0)
 
-    user_no_acct = create(:user)
-    expect(described_class.new(user: user_no_acct).balance_cents_as_of).to eq(0)
+    user_no_acct = create(:entity)
+    expect(described_class.new(entity: user_no_acct).balance_cents_as_of).to eq(0)
   end
 
   it "calculates held liability from posted transactions" do
@@ -35,7 +35,7 @@ RSpec.describe Accounting::SecurityDepositBalanceQuery do
 
     expect(described_class.call(tenancy: tenancy)).to eq(100_000)
     expect(described_class.call(property: property)).to eq(100_000)
-    expect(described_class.call(user: user)).to eq(100_000)
+    expect(described_class.call(entity: user)).to eq(100_000)
 
     query = described_class.new(tenancy: tenancy)
     expect(query.balance_as_of).to eq(1000.0)

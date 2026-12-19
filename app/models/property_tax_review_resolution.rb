@@ -82,8 +82,8 @@ class PropertyTaxReviewResolution < ApplicationRecord
     def validate_journal_entry_consistency
       return unless property && journal_entry
 
-      if journal_entry.user_id != property.user_id
-        errors.add(:journal_entry, "must belong to the same user as the property")
+      if journal_entry.entity_id != property.entity_id
+        errors.add(:journal_entry, "must belong to the same entity as the property")
       end
 
       unless property_postings_exist?

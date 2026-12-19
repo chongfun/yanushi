@@ -51,8 +51,8 @@ class RentTerm < ApplicationRecord
     Date.new(year, month, [ due_day, max_days ].min)
   end
 
-  def accounting_user
-    tenancy&.property&.user
+  def accounting_entity
+    tenancy&.property&.entity
   end
 
   private

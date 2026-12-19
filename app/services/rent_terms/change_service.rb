@@ -1,6 +1,6 @@
 module RentTerms
   class ChangeService
-    def self.call(tenancy:, user: nil, amount_cents: nil, effective_from: nil, due_day: nil, frequency: nil, params: nil)
+    def self.call(tenancy:, entity: nil, amount_cents: nil, effective_from: nil, due_day: nil, frequency: nil, params: nil)
       p = (params || {}).to_h.symbolize_keys
       cents = amount_cents || p[:amount_cents]
       if cents.blank? && p[:amount].present?

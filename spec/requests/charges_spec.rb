@@ -2,14 +2,14 @@ require "rails_helper"
 
 RSpec.describe "Charges", type: :request do
   let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }
   let(:tenancy) { create(:tenancy, rentable_unit: unit) }
   let(:other_user) { create(:user) }
-  let(:other_property) { create(:property, user: other_user) }
+  let(:other_property) { create(:property, entity: other_user.default_entity) }
   let(:other_unit) { create(:rentable_unit, property: other_property) }
   let(:other_tenancy) { create(:tenancy, rentable_unit: other_unit) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user.default_entity) }
   let!(:tenancy_party) { create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant", effective_from: tenancy.commencement_date) }
 
   before do
@@ -42,7 +42,7 @@ RSpec.describe "Charges", type: :request do
       baseline_count = queries.size
 
       5.times do |i|
-        p = create(:party, user: user, display_name: "Co-tenant #{i}")
+        p = create(:party, entity: user.default_entity, display_name: "Co-tenant #{i}")
         create(:tenancy_party, tenancy: tenancy, party: p, role: "tenant", effective_from: tenancy.commencement_date)
       end
 

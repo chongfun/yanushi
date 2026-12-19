@@ -1,10 +1,10 @@
 require "rails_helper"
 
 RSpec.describe Tenancies::BalanceQuery do
-  let(:user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:user) { create(:entity) }
+  let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }
-  let(:party) { create(:party, user: user) }
+  let(:party) { create(:party, entity: user) }
   let(:tenancy) do
     create(:tenancy,
       rentable_unit: unit,
@@ -130,7 +130,7 @@ RSpec.describe Tenancies::BalanceQuery do
     end
 
     it "returns 0 if tenant_receivable account is missing" do
-      allow(tenancy).to receive(:accounting_user).and_return(nil)
+      allow(tenancy).to receive(:accounting_entity).and_return(nil)
       query = described_class.new(tenancy: tenancy)
       expect(query.balance_cents_as_of).to eq(0)
     end

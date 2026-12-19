@@ -1,17 +1,17 @@
 module ImportedTransactions
   class DestroyService
-    def self.call(user:, transaction:, lock_version: nil)
-      new(user: user, transaction: transaction, lock_version: lock_version).call
+    def self.call(entity:, transaction:, lock_version: nil)
+      new(entity: entity, transaction: transaction, lock_version: lock_version).call
     end
 
-    def initialize(user:, transaction:, lock_version: nil)
-      @user = user
+    def initialize(entity:, transaction:, lock_version: nil)
+      @entity = entity
       @transaction = transaction
       @lock_version = lock_version
     end
 
     def call
-      return failure("Imported transaction was not found.", :not_found) unless transaction.user_id == user.id
+      return failure("Imported transaction was not found.", :not_found) unless transaction.entity_id == entity.id
 
       res = transaction.with_lock do
         return failure("Cannot delete a confirmed imported transaction", :immutable) if transaction.confirmed?
@@ -21,16 +21,16 @@ module ImportedTransactions
         end
 
         transaction.destroy!
-        user.increment_inbox_revision!
+        entity.increment_inbox_revision!
         success(transaction)
       end
 
       if res.success?
-        Turbo::StreamsChannel.broadcast_remove_to(
-          [ user, :inbox ],
+        EntityInboxChannel.broadcast_remove_to(
+          entity,
           target: "imported_transaction_#{transaction.id}"
         )
-        ImportedTransactions::InboxBroadcastService.call(user: user)
+        ImportedTransactions::InboxBroadcastService.call(entity: entity)
       end
 
       res
@@ -44,7 +44,7 @@ module ImportedTransactions
 
     private
 
-      attr_reader :user, :transaction, :lock_version
+      attr_reader :entity, :transaction, :lock_version
 
       def success(data)
         ServiceResult.success(transaction: data)

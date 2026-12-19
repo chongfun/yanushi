@@ -32,7 +32,7 @@ RSpec.describe TenancyParty, type: :model do
       let(:tenancy) do
         create(:tenancy, commencement_date: Date.new(2025, 1, 1), termination_date: Date.new(2025, 12, 31))
       end
-      let(:party) { create(:party, user: tenancy.rentable_unit.property.user) }
+      let(:party) { create(:party, entity: tenancy.rentable_unit.property.entity) }
 
       it "prevents effective_from before tenancy commencement_date" do
         tp = build(:tenancy_party, tenancy: tenancy, party: party, effective_from: Date.new(2024, 12, 31), effective_until: Date.new(2025, 12, 31))
@@ -65,7 +65,7 @@ RSpec.describe TenancyParty, type: :model do
 
       it "allows open-ended effective_until on an open-ended tenancy" do
         open_tenancy = create(:tenancy, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil)
-        open_party = create(:party, user: open_tenancy.rentable_unit.property.user)
+        open_party = create(:party, entity: open_tenancy.rentable_unit.property.entity)
         tp = build(:tenancy_party, tenancy: open_tenancy, party: open_party, effective_from: Date.new(2025, 1, 1), effective_until: nil)
         expect(tp).to be_valid
       end
@@ -73,7 +73,7 @@ RSpec.describe TenancyParty, type: :model do
 
     describe "same-role overlap prevention for party on same tenancy" do
       let(:tenancy) { create(:tenancy, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
-      let(:party) { create(:party, user: tenancy.rentable_unit.property.user) }
+      let(:party) { create(:party, entity: tenancy.rentable_unit.property.entity) }
 
       before do
         create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant", effective_from: Date.new(2025, 1, 1), effective_until: Date.new(2025, 6, 30))
@@ -92,20 +92,20 @@ RSpec.describe TenancyParty, type: :model do
     end
 
     describe "owner validation" do
-      let(:other_user) { create(:user) }
-      let(:other_party) { create(:party, user: other_user) }
+      let(:other_user) { create(:entity) }
+      let(:other_party) { create(:party, entity: other_user) }
       let(:tenancy) { create(:tenancy) }
 
       it "validates that party belongs to the same user as the tenancy" do
         tp = build(:tenancy_party, tenancy: tenancy, party: other_party)
         expect(tp).not_to be_valid
-        expect(tp.errors[:party]).to include("must belong to the same user as the tenancy")
+        expect(tp.errors[:party]).to include("must belong to the same entity as the tenancy")
       end
     end
 
     describe "#active?" do
       let(:tenancy) { create(:tenancy) }
-      let(:party) { create(:party, user: tenancy.rentable_unit.property.user) }
+      let(:party) { create(:party, entity: tenancy.rentable_unit.property.entity) }
 
       it "returns false when effective_from is nil" do
         tp = build(:tenancy_party, tenancy: tenancy, party: party, effective_from: nil)
@@ -122,21 +122,21 @@ RSpec.describe TenancyParty, type: :model do
     end
   end
 
-  describe "#accounting_user" do
-    let(:user) { create(:user) }
-    let(:property) { create(:property, user: user) }
+  describe "#accounting_entity" do
+    let(:user) { create(:entity) }
+    let(:property) { create(:property, entity: user) }
     let(:unit) { create(:rentable_unit, property: property) }
     let(:tenancy) { create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1), termination_date: nil) }
-    let(:party) { create(:party, user: user) }
+    let(:party) { create(:party, entity: user) }
     let(:tenancy_party) { create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant", effective_from: Date.new(2025, 1, 1)) }
 
     it "returns the user owning the property" do
-      expect(tenancy_party.accounting_user).to eq(user)
+      expect(tenancy_party.accounting_entity).to eq(user)
     end
 
     it "returns nil when tenancy is absent" do
       orphan = build(:tenancy_party, tenancy: nil, party: party)
-      expect(orphan.accounting_user).to be_nil
+      expect(orphan.accounting_entity).to be_nil
     end
   end
 end

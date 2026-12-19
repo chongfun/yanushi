@@ -1,6 +1,6 @@
 module Accounting
   class AccountBalanceQuery
-    def self.call(account:, as_of: nil, property: nil, rentable_unit: nil, tenancy: nil, party: nil, user: nil)
+    def self.call(account:, as_of: nil, property: nil, rentable_unit: nil, tenancy: nil, party: nil, entity: nil)
       new(
         account: account,
         as_of: as_of,
@@ -8,18 +8,18 @@ module Accounting
         rentable_unit: rentable_unit,
         tenancy: tenancy,
         party: party,
-        user: user
+        entity: entity
       ).natural_balance_cents
     end
 
-    def initialize(account:, as_of: nil, property: nil, rentable_unit: nil, tenancy: nil, party: nil, user: nil)
+    def initialize(account:, as_of: nil, property: nil, rentable_unit: nil, tenancy: nil, party: nil, entity: nil)
       @account = account
       @as_of = parse_as_of(as_of)
       @property = property
       @rentable_unit = rentable_unit
       @tenancy = tenancy
       @party = party
-      @user = user || account&.user
+      @entity = entity || account&.entity
     end
 
     def raw_balance_cents
@@ -54,7 +54,7 @@ module Accounting
 
     private
 
-      attr_reader :account, :as_of, :property, :rentable_unit, :tenancy, :party, :user
+      attr_reader :account, :as_of, :property, :rentable_unit, :tenancy, :party, :entity
 
       def parse_as_of(val)
         return nil if val.blank?

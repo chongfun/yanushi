@@ -403,6 +403,46 @@ class ::Posting < ::ApplicationRecord
     def tenancy_id_before_type_cast: () -> ::Integer?
 
     def tenancy_id_for_database: () -> ::Integer?
+
+    def entity_id: () -> ::Integer
+
+    def entity_id=: (::Integer) -> ::Integer
+
+    def entity_id?: () -> bool
+
+    def entity_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def entity_id_will_change!: () -> void
+
+    def entity_id_was: () -> ::Integer?
+
+    def entity_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_previous_change: () -> ::Array[::Integer?]?
+
+    def entity_id_previously_was: () -> ::Integer?
+
+    def entity_id_before_last_save: () -> ::Integer?
+
+    def entity_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def entity_id_in_database: () -> ::Integer?
+
+    def saved_change_to_entity_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_entity_id!: () -> void
+
+    def clear_entity_id_change: () -> void
+
+    def entity_id_before_type_cast: () -> ::Integer
+
+    def entity_id_for_database: () -> ::Integer
   end
   include ::Posting::GeneratedAttributeMethods
   module ::Posting::GeneratedAliasAttributeMethods
@@ -450,6 +490,12 @@ class ::Posting < ::ApplicationRecord
   end
   include ::Posting::GeneratedAliasAttributeMethods
 
+  def entity: () -> ::Entity
+  def entity=: (::Entity?) -> ::Entity?
+  def reload_entity: () -> ::Entity?
+  def build_entity: (?untyped) -> ::Entity
+  def create_entity: (?untyped) -> ::Entity
+  def create_entity!: (?untyped) -> ::Entity
   def journal_entry: () -> ::JournalEntry
   def journal_entry=: (::JournalEntry?) -> ::JournalEntry?
   def reload_journal_entry: () -> ::JournalEntry?
@@ -522,6 +568,8 @@ class ::Posting < ::ApplicationRecord
 end
 
 class ::ApplicationRecord < ::ActiveRecord::Base
+end
+class ::Entity < ::ApplicationRecord
 end
 class ::JournalEntry < ::ApplicationRecord
 end

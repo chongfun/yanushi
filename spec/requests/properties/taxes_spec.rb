@@ -3,11 +3,11 @@ require "rails_helper"
 RSpec.describe "Properties::Taxes", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:property) { create(:property, user: user) }
+  let(:property) { create(:property, entity: user.default_entity) }
 
   before do
-    Accounting::ChartOfAccounts.ensure_for(user)
-    Accounting::ChartOfAccounts.ensure_for(other_user)
+    Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+    Accounting::ChartOfAccounts.ensure_for(other_user.default_entity)
   end
 
   describe "GET /properties/:property_id/tax" do
@@ -60,9 +60,9 @@ RSpec.describe "Properties::Taxes", type: :request do
           tax_year: 2025,
           schedule_e_property_type: "single_family_residence"
         )
-        unmapped_account = user.accounts.create!(name: "Custom Roof", key: "expense_custom_roof_tax_tab", account_type: "expense")
+        unmapped_account = user.default_entity.accounts.create!(name: "Custom Roof", key: "expense_custom_roof_tax_tab", account_type: "expense")
         expense = create(:expense, property: property)
-        expense_entry = create(:journal_entry, user: user, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
+        expense_entry = create(:journal_entry, entity: user.default_entity, occurred_on: Date.new(2025, 5, 1), event_type: "expense_posted", source: expense)
         create(:posting, journal_entry: expense_entry, property: property, amount_cents: 300_000, account: unmapped_account)
 
         get property_tax_path(property, year: 2025)

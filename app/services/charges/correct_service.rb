@@ -12,7 +12,7 @@ module Charges
       rent_term: :not_set,
       service_period_start: :not_set,
       service_period_end: :not_set,
-      user: nil
+      entity: nil
     )
       new(
         charge: charge,
@@ -26,7 +26,7 @@ module Charges
         rent_term: rent_term,
         service_period_start: service_period_start,
         service_period_end: service_period_end,
-        user: user
+        entity: entity
       ).call
     end
 
@@ -42,7 +42,7 @@ module Charges
       rent_term: :not_set,
       service_period_start: :not_set,
       service_period_end: :not_set,
-      user: nil
+      entity: nil
     )
       @charge = charge
       @raw_amount_cents = amount_cents
@@ -55,7 +55,7 @@ module Charges
       @raw_rent_term = rent_term
       @raw_service_period_start = service_period_start
       @raw_service_period_end = service_period_end
-      @user = user
+      @entity = entity
     end
 
     def call
@@ -68,7 +68,7 @@ module Charges
         return failure("Journal entry not found for charge", :not_found)
       end
 
-      if user && charge.tenancy&.accounting_user != user
+      if entity && charge.tenancy&.accounting_entity != entity
         return failure("Charge was not found", :not_found)
       end
 
@@ -76,8 +76,8 @@ module Charges
         return failure("Tenancy is required", :invalid_input)
       end
 
-      if charge.tenancy&.accounting_user != target_tenancy.accounting_user
-        return failure("Cannot transfer charge to another user's tenancy", :ownership_mismatch)
+      if charge.tenancy&.accounting_entity != target_tenancy.accounting_entity
+        return failure("Cannot transfer charge to another entity's tenancy", :ownership_mismatch)
       end
 
       resolved_charge_date = if raw_charge_date.present?
@@ -258,7 +258,7 @@ module Charges
 
       attr_reader :charge, :raw_amount_cents, :raw_amount, :raw_charge_date, :raw_due_on,
                   :raw_description, :target_tenancy, :raw_source_expense, :raw_rent_term,
-                  :raw_service_period_start, :raw_service_period_end, :user
+                  :raw_service_period_start, :raw_service_period_end, :entity
 
       def parse_date(val)
         return nil if val.blank?

@@ -29,12 +29,12 @@ module ImportedTransactions
       ) -> InboxResult
     end
 
-    def initialize: (user: User, ?load_records: bool, ?updated_transaction_id: Integer?) -> void
+    def initialize: (entity: Entity, ?load_records: bool, ?updated_transaction_id: Integer?) -> void
     def call: () -> InboxResult
 
     private
 
-    attr_reader user: User
+    attr_reader entity: Entity
     attr_reader load_records: bool
     attr_reader updated_transaction_id: Integer?
 

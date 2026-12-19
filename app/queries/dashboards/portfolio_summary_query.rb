@@ -27,12 +27,12 @@ module Dashboards
       end
     end
 
-    def self.call(user:, date_range: nil, properties: nil, tenancies: nil, balances: nil)
-      new(user: user, date_range: date_range, properties: properties, tenancies: tenancies, balances: balances).call
+    def self.call(entity:, date_range: nil, properties: nil, tenancies: nil, balances: nil)
+      new(entity: entity, date_range: date_range, properties: properties, tenancies: tenancies, balances: balances).call
     end
 
-    def initialize(user:, date_range: nil, properties: nil, tenancies: nil, balances: nil)
-      @user = user
+    def initialize(entity:, date_range: nil, properties: nil, tenancies: nil, balances: nil)
+      @entity = entity
       @date_range = date_range || default_date_range
       @properties = properties
       @tenancies = tenancies
@@ -40,21 +40,21 @@ module Dashboards
     end
 
     def call
-      u = user
-      return empty_summary unless u
+      e = entity
+      return empty_summary unless e
 
       as_of_date = date_range.through || Date.current
 
       properties_count = if properties
         properties.size
       else
-        u.properties.count
+        e.properties.count
       end
 
       total_units_count = if properties
         properties.flat_map(&:rentable_units).count(&:active?)
       else
-        RentableUnit.joins(:property).where(properties: { user_id: u.id }, active: true).count
+        RentableUnit.joins(:property).where(properties: { entity_id: e.id }, active: true).count
       end
 
       occupied_units_count = if properties
@@ -62,7 +62,7 @@ module Dashboards
         active_units.count { |unit| unit.tenancies.any? { |t| t.active?(as_of_date) } }
       else
         active_tenancies = Tenancy.joins(rentable_unit: :property)
-                                  .where(properties: { user_id: u.id }, rentable_units: { active: true })
+                                  .where(properties: { entity_id: e.id }, rentable_units: { active: true })
                                   .active(as_of_date)
         active_tenancies.distinct.count(:rentable_unit_id)
       end
@@ -72,8 +72,8 @@ module Dashboards
       outstanding_balances_cents = if balances && as_of_date == Date.current
         balances.values.select(&:positive?).sum
       else
-        all_user_tenancies = tenancies || Tenancy.joins(rentable_unit: :property).where(properties: { user_id: u.id })
-        b = Accounting::TenancyBalancesQuery.call(tenancies: all_user_tenancies, as_of: as_of_date)
+        all_entity_tenancies = tenancies || Tenancy.joins(rentable_unit: :property).where(properties: { entity_id: e.id })
+        b = Accounting::TenancyBalancesQuery.call(tenancies: all_entity_tenancies, as_of: as_of_date)
         b.values.select(&:positive?).sum
       end
 
@@ -93,7 +93,7 @@ module Dashboards
 
     private
 
-      attr_reader :user, :date_range, :properties, :tenancies, :balances
+      attr_reader :entity, :date_range, :properties, :tenancies, :balances
 
       def default_date_range
         Accounting::DateRange.new(
@@ -103,11 +103,11 @@ module Dashboards
       end
 
       def compute_financials
-        u = user
-        return { income_cents: 0, expenses_cents: 0, net_income_cents: 0 } unless u
+        e = entity
+        return { income_cents: 0, expenses_cents: 0, net_income_cents: 0 } unless e
 
         period_scope = Posting.joins(:account, :journal_entry)
-                              .where(journal_entries: { user_id: u.id })
+                              .where(journal_entries: { entity_id: e.id })
 
         if date_range.from
           period_scope = period_scope.where("journal_entries.occurred_on BETWEEN ? AND ?", date_range.from, date_range.through)
