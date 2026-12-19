@@ -84,6 +84,10 @@ module Accounting
           project_charge_waiver
         when "transfer_posted"
           project_transfer
+        when "capital_asset_acquired"
+          project_capital_asset_acquired
+        when "depreciation_posted"
+          project_depreciation
         else
           project_fallback
         end
@@ -196,6 +200,28 @@ module Accounting
           label: "Transfer",
           amount_cents: debit_posting ? debit_posting.amount_cents : fallback_amount_cents,
           primary_posting: debit_posting
+        )
+      end
+
+      def project_capital_asset_acquired
+        payment_posting = postings.find { |p| p.account&.expense_payment_source? && p.amount_cents.negative? }
+        amount_cents = payment_posting ? payment_posting.amount_cents : -fallback_amount_cents
+        build_row(
+          kind: "capital_asset",
+          label: "Capital Improvement",
+          amount_cents: amount_cents,
+          primary_posting: payment_posting || postings.first
+        )
+      end
+
+      def project_depreciation
+        dep_posting = find_posting_by_account_key("expense_depreciation")
+        amount_cents = dep_posting ? -dep_posting.amount_cents : -fallback_amount_cents
+        build_row(
+          kind: "depreciation",
+          label: "Depreciation Expense",
+          amount_cents: amount_cents,
+          primary_posting: dep_posting || postings.first
         )
       end
 

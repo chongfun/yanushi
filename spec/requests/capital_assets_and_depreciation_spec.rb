@@ -1,0 +1,122 @@
+require "rails_helper"
+
+RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
+  let(:user) { create(:user) }
+  let(:entity) { user.default_entity }
+  let(:property) { create(:property, entity: entity) }
+
+  before do
+    sign_in_as(user)
+    create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
+  end
+
+  it "supports creating, showing, correcting, voiding capital assets and posting/voiding Line 18 depreciation" do
+    get property_tax_path(property, year: 2025)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Capital Assets &amp; Depreciation (Line 18)")
+
+    get new_property_capital_asset_path(property)
+    expect(response).to have_http_status(:ok)
+
+    # Invalid create returns 422
+    post property_capital_assets_path(property), params: {
+      capital_asset: { description: "", asset_class: "appliance_equipment", cost: "0", placed_in_service_on: "2025-05-01" }
+    }
+    expect(response).to have_http_status(:unprocessable_content)
+
+    # Create Capital Asset
+    unit = create(:rentable_unit, property: property, name: "Unit 1")
+    post property_capital_assets_path(property), params: {
+      capital_asset: {
+        description: "Stainless Fridge",
+        rentable_unit_id: unit.id,
+        asset_class: "appliance_equipment",
+        cost: "2000.00",
+        land_basis: "0.00",
+        placed_in_service_on: "2025-06-01",
+        payment_account_id: entity.default_operating_account.id,
+        vendor_name: "Appliance Direct"
+      }
+    }
+    asset = property.capital_assets.order(:id).last!
+    expect(response).to redirect_to(property_capital_asset_path(property, asset))
+
+    get property_capital_asset_path(property, asset, year: 2025)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Stainless Fridge")
+
+    # Property tax tab now shows inline 2025 depreciation form
+    get property_tax_path(property, year: 2025)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Stainless Fridge")
+
+    # Invalid depreciation post redirects with alert
+    post property_capital_asset_depreciation_entries_path(property, asset), params: {
+      depreciation_entry: { tax_year: 0, amount: "0" }
+    }
+    expect(response).to redirect_to(property_tax_path(property, year: Date.current.year))
+
+    # Post 2025 Line 18 depreciation
+    post property_capital_asset_depreciation_entries_path(property, asset), params: {
+      depreciation_entry: { tax_year: 2025, amount: "216.67", memo: "2025 MACRS" }
+    }
+    expect(response).to redirect_to(property_tax_path(property, year: 2025))
+    entry = asset.depreciation_entries.last!
+
+    get schedule_e_property_path(property, year: 2025)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("$216.67")
+
+    # Void asset while active depreciation exists redirects with alert
+    post void_property_capital_asset_path(property, asset)
+    expect(response).to redirect_to(property_capital_asset_path(property, asset))
+
+    # Void depreciation fails when period is closed, succeeds once reopened
+    entity.update!(books_closed_through: Date.new(2025, 12, 31))
+    post void_depreciation_entry_path(entry)
+    expect(response).to redirect_to(property_tax_path(property, year: 2025))
+    entity.update!(books_closed_through: nil)
+
+    post void_depreciation_entry_path(entry)
+    expect(response).to redirect_to(property_tax_path(property, year: 2025))
+    expect(entry.reload).to be_voided
+
+    # Correct capital asset with unit + explicit fields
+    get correction_property_capital_asset_path(property, asset)
+    expect(response).to have_http_status(:ok)
+
+    post correct_property_capital_asset_path(property, asset), params: {
+      capital_asset: { description: "Invalid", cost: "0" }
+    }
+    expect(response).to have_http_status(:unprocessable_content)
+
+    post correct_property_capital_asset_path(property, asset), params: {
+      capital_asset: {
+        description: "Stainless Fridge + Extended Warranty",
+        rentable_unit_id: unit.id,
+        asset_class: "appliance_equipment",
+        cost: "2200.00",
+        land_basis: "0.00",
+        placed_in_service_on: "2025-06-01",
+        payment_account_id: entity.default_operating_account.id,
+        vendor_name: "Best Buy",
+        external_reference: "INV-1"
+      }
+    }
+    rep = property.capital_assets.order(:id).last!
+    expect(response).to redirect_to(property_capital_asset_path(property, rep))
+    expect(rep.cost_cents).to eq(220_000)
+
+    # Corrected asset cannot be corrected again
+    get correction_property_capital_asset_path(property, asset)
+    expect(response).to redirect_to(property_capital_asset_path(property, asset))
+
+    post correct_property_capital_asset_path(property, asset), params: { capital_asset: { description: "Blocked" } }
+    expect(response).to redirect_to(property_capital_asset_path(property, asset))
+
+    # Void corrected asset
+    post void_property_capital_asset_path(property, rep)
+    expect(response).to redirect_to(property_tax_path(property, year: 2025))
+    expect(rep.reload).to be_voided
+  end
+end

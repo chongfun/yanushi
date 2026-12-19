@@ -164,6 +164,7 @@ class ScheduleEGenerator
     "supplies"                 => :supplies,
     "taxes"                    => :taxes,
     "utilities"                => :utilities,
+    "depreciation_expense"     => :depreciation_expense,
     "other"                    => :other
   }.freeze
 
@@ -230,6 +231,7 @@ class ScheduleEGenerator
     expenses_by_category.each do |category, amount|
       field_key = CATEGORY_TO_FIELD[category]
       next unless field_key
+      next if category == "depreciation_expense" && amount.zero?
 
       set_field(form, field_key, format_amount(amount))
     end

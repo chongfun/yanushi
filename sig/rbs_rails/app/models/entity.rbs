@@ -433,6 +433,14 @@ class ::Entity < ::ApplicationRecord
   def transfers=: (::Transfer::ActiveRecord_Associations_CollectionProxy | ::Array[::Transfer]) -> (::Transfer::ActiveRecord_Associations_CollectionProxy | ::Array[::Transfer])
   def transfer_ids: () -> ::Array[::Integer]
   def transfer_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def capital_assets: () -> ::CapitalAsset::ActiveRecord_Associations_CollectionProxy
+  def capital_assets=: (::CapitalAsset::ActiveRecord_Associations_CollectionProxy | ::Array[::CapitalAsset]) -> (::CapitalAsset::ActiveRecord_Associations_CollectionProxy | ::Array[::CapitalAsset])
+  def capital_asset_ids: () -> ::Array[::Integer]
+  def capital_asset_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def depreciation_entries: () -> ::DepreciationEntry::ActiveRecord_Associations_CollectionProxy
+  def depreciation_entries=: (::DepreciationEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::DepreciationEntry]) -> (::DepreciationEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::DepreciationEntry])
+  def depreciation_entry_ids: () -> ::Array[::Integer]
+  def depreciation_entry_ids=: (::Array[::Integer]) -> ::Array[::Integer]
   def accounting_period_events: () -> ::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy
   def accounting_period_events=: (::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy | ::Array[::AccountingPeriodEvent]) -> (::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy | ::Array[::AccountingPeriodEvent])
   def accounting_period_event_ids: () -> ::Array[::Integer]
@@ -588,6 +596,14 @@ end
 class ::Transfer < ::ApplicationRecord
 end
 class ::Transfer::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::CapitalAsset < ::ApplicationRecord
+end
+class ::CapitalAsset::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::DepreciationEntry < ::ApplicationRecord
+end
+class ::DepreciationEntry::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::AccountingPeriodEvent < ::ApplicationRecord
 end

@@ -6,6 +6,7 @@ module Properties
     @status: Reports::ScheduleEStatusesQuery::ScheduleEStatus
     @active_years: Array[Integer]
     @pdf_available: bool
+    @capital_assets: CapitalAsset::ActiveRecord_Relation
 
     def show: () -> void
 

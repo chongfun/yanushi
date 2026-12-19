@@ -79,6 +79,8 @@ Every `Entity` is automatically provisioned with standard system accounts via `A
 | :--- | :--- | :--- | :--- | :--- |
 | `cash` | Cash | `asset` | Debit | Operating cash and bank accounts |
 | `escrow_asset` | Lender Escrow | `asset` | Debit | Lender-held tax/insurance escrow balance funded by PITI payments and disbursed for property tax/insurance |
+| `fixed_assets` | Fixed Assets | `asset` | Debit | Capitalized improvements and depreciable property basis |
+| `accumulated_depreciation` | Accumulated Depreciation | `asset` | Credit (contra-asset) | Cumulative depreciation recorded on fixed assets |
 | `tenant_receivable` | Tenant Receivable | `asset` | Debit | Outstanding tenant debts and charges |
 | `security_deposits_held` | Security Deposits Held | `liability` | Credit | Custodial tenant security deposit liabilities |
 | `mortgage_payable` | Mortgage Payable | `liability` | Credit | Loan principal reduced by mortgage principal split lines |
@@ -99,6 +101,7 @@ Every `Entity` is automatically provisioned with standard system accounts via `A
 | `expense_supplies` | Supplies | `expense` | Debit | Office and property supplies |
 | `expense_taxes` | Taxes | `expense` | Debit | Property and local real estate taxes |
 | `expense_utilities` | Utilities | `expense` | Debit | Water, gas, electric, trash utilities |
+| `expense_depreciation` | Depreciation Expense | `expense` | Debit | Annual Schedule E Line 18 depreciation expense (excluded from NOI) |
 | `expense_other` | Other Expense | `expense` | Debit | Miscellaneous operating expenses |
 | `opening_balance_equity` | Opening Balance Equity | `equity` | Credit | Initial account setup and historical balances |
 
@@ -139,7 +142,10 @@ Expenses represent vendor payments, PITI mortgage disbursements, escrow disburse
 - **Reimbursement Generation:** When an expense is marked reimbursable, `Charges::CreateReimbursementService` creates an associated `Charge` linked to the source expense, capping reimbursements per property to that property's deductible `ExpenseLine` total.
 - **Voiding & Corrections:** Voiding creates a reversal `JournalEntry`. Correcting an expense atomically reverses the original entry, marks the old expense superseded, and creates the replacement expense, lines, and journal entry in a single database transaction.
 
-### 4.4 Security Deposits (`SecurityDepositTransaction`)
+### 4.4 Capital Expenditures & Depreciation (`CapitalAsset` & `DepreciationEntry`)
+Capital improvements (`capital_asset_acquired`) debit `fixed_assets` and credit the selected payment account on `placed_in_service_on`. Because CapEx hits an asset account rather than an expense account, it appears in cash flow without inflating Schedule E Line 14 repairs. Annual depreciation entries (`depreciation_posted`) debit `expense_depreciation` and credit `accumulated_depreciation`, feeding Schedule E Line 18 (`:depreciation_expense`) and Net Income while remaining excluded from Net Operating Income (NOI).
+
+### 4.5 Security Deposits (`SecurityDepositTransaction`)
 Security deposits are tracked as custodial liabilities, completely separated from rental revenue.
 
 | Event Type | Debits (Dr) | Credits (Cr) | Dimensions |

@@ -13,6 +13,7 @@ module Accounting
       :income_recognized_cents,
       :operating_expenses_cents,
       :interest_expenses_cents,
+      :depreciation_expenses_cents,
       :total_expenses_cents,
       :net_income_cents
     )
@@ -41,6 +42,7 @@ module Accounting
       income_recognized_cents = 0
       operating_expenses_cents = 0
       interest_expenses_cents = 0
+      depreciation_expenses_cents = 0
 
       grouped_amounts.each do |group, amount|
         account_type, account_subtype, account_key = group
@@ -52,6 +54,8 @@ module Accounting
         when "expense"
           if PropertySummaryQuery::NON_OPERATING_EXPENSE_KEYS.include?(account_key)
             interest_expenses_cents += amount_cents
+          elsif account_key == PropertySummaryQuery::DEPRECIATION_EXPENSE_KEY
+            depreciation_expenses_cents += amount_cents
           else
             operating_expenses_cents += amount_cents
           end
@@ -61,7 +65,7 @@ module Accounting
         end
       end
 
-      total_expenses_cents = operating_expenses_cents + interest_expenses_cents
+      total_expenses_cents = operating_expenses_cents + interest_expenses_cents + depreciation_expenses_cents
 
       PortfolioSummaryResult.new(
         date_range: date_range,
@@ -70,6 +74,7 @@ module Accounting
         income_recognized_cents: income_recognized_cents,
         operating_expenses_cents: operating_expenses_cents,
         interest_expenses_cents: interest_expenses_cents,
+        depreciation_expenses_cents: depreciation_expenses_cents,
         total_expenses_cents: total_expenses_cents,
         net_income_cents: income_recognized_cents - total_expenses_cents
       )
@@ -104,6 +109,7 @@ module Accounting
           income_recognized_cents: 0,
           operating_expenses_cents: 0,
           interest_expenses_cents: 0,
+          depreciation_expenses_cents: 0,
           total_expenses_cents: 0,
           net_income_cents: 0
         )

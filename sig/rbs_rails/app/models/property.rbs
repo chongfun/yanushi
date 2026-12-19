@@ -345,6 +345,14 @@ class ::Property < ::ApplicationRecord
   def expense_lines=: (::ExpenseLine::ActiveRecord_Associations_CollectionProxy | ::Array[::ExpenseLine]) -> (::ExpenseLine::ActiveRecord_Associations_CollectionProxy | ::Array[::ExpenseLine])
   def expense_line_ids: () -> ::Array[::Integer]
   def expense_line_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def capital_assets: () -> ::CapitalAsset::ActiveRecord_Associations_CollectionProxy
+  def capital_assets=: (::CapitalAsset::ActiveRecord_Associations_CollectionProxy | ::Array[::CapitalAsset]) -> (::CapitalAsset::ActiveRecord_Associations_CollectionProxy | ::Array[::CapitalAsset])
+  def capital_asset_ids: () -> ::Array[::Integer]
+  def capital_asset_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def depreciation_entries: () -> ::DepreciationEntry::ActiveRecord_Associations_CollectionProxy
+  def depreciation_entries=: (::DepreciationEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::DepreciationEntry]) -> (::DepreciationEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::DepreciationEntry])
+  def depreciation_entry_ids: () -> ::Array[::Integer]
+  def depreciation_entry_ids=: (::Array[::Integer]) -> ::Array[::Integer]
   def charges: () -> ::Charge::ActiveRecord_Associations_CollectionProxy
   def charges=: (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge]) -> (::Charge::ActiveRecord_Associations_CollectionProxy | ::Array[::Charge])
   def charge_ids: () -> ::Array[::Integer]
@@ -479,6 +487,14 @@ end
 class ::ExpenseLine < ::ApplicationRecord
 end
 class ::ExpenseLine::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::CapitalAsset < ::ApplicationRecord
+end
+class ::CapitalAsset::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::DepreciationEntry < ::ApplicationRecord
+end
+class ::DepreciationEntry::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Charge < ::ApplicationRecord
 end

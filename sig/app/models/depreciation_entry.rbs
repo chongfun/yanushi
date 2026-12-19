@@ -1,0 +1,17 @@
+class DepreciationEntry < ApplicationRecord
+  IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
+
+  def accounting_entity: () -> Entity?
+  def posted?: () -> bool
+  def voided?: () -> bool
+  def active?: () -> bool
+
+  private
+
+  def assign_entity_from_asset: () -> void
+  def validate_year_alignment: () -> void
+  def validate_capital_asset_eligibility: () -> void
+  def validate_within_remaining_basis: () -> void
+  def prevent_mutation_after_posting: () -> void
+  def prevent_destroy_if_posted: () -> void
+end

@@ -14,6 +14,7 @@ module TaxReporting
       "expense_supplies" => :supplies,
       "expense_taxes" => :taxes,
       "expense_utilities" => :utilities,
+      "expense_depreciation" => :depreciation_expense,
       "expense_other" => :other
     }.freeze
 
