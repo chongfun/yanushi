@@ -61,6 +61,11 @@ Rails.application.routes.draw do
     end
 
     resources :accounts, only: %i[index show new create edit update]
+    resources :opening_balances, only: %i[index new create] do
+      member do
+        post :void
+      end
+    end
     resources :depreciation_entries, only: [] do
       member do
         post :void

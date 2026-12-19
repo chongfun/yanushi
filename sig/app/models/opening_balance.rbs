@@ -1,0 +1,13 @@
+class OpeningBalance < ApplicationRecord
+  DIRECTIONS: Array[String]
+
+  def posted?: () -> bool
+  def voided?: () -> bool
+  def active?: () -> bool
+  def accounting_entity: () -> Entity?
+
+  private
+
+  def account_belongs_to_entity_and_not_offset: () -> void
+  def optional_dimensions_belong_to_entity: () -> void
+end
