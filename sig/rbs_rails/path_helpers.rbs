@@ -29,6 +29,13 @@ interface ::_RbsRailsPathHelpers
   def property_tax_profile_path: (*untyped) -> ::String
   def property_tax_review_resolutions_path: (*untyped) -> ::String
   def property_tax_review_resolution_path: (*untyped) -> ::String
+  def void_property_capital_asset_path: (*untyped) -> ::String
+  def correction_property_capital_asset_path: (*untyped) -> ::String
+  def correct_property_capital_asset_path: (*untyped) -> ::String
+  def property_capital_asset_depreciation_entries_path: (*untyped) -> ::String
+  def property_capital_assets_path: (*untyped) -> ::String
+  def new_property_capital_asset_path: (*untyped) -> ::String
+  def property_capital_asset_path: (*untyped) -> ::String
   def schedule_e_property_path: (*untyped) -> ::String
   def schedule_e_pdf_property_path: (*untyped) -> ::String
   def properties_path: (*untyped) -> ::String
@@ -65,6 +72,7 @@ interface ::_RbsRailsPathHelpers
   def new_account_path: (*untyped) -> ::String
   def edit_account_path: (*untyped) -> ::String
   def account_path: (*untyped) -> ::String
+  def void_depreciation_entry_path: (*untyped) -> ::String
   def correction_transfer_path: (*untyped) -> ::String
   def correct_transfer_path: (*untyped) -> ::String
   def void_transfer_path: (*untyped) -> ::String
@@ -171,6 +179,13 @@ interface ::_RbsRailsPathHelpers
   def property_tax_profile_url: (*untyped) -> ::String
   def property_tax_review_resolutions_url: (*untyped) -> ::String
   def property_tax_review_resolution_url: (*untyped) -> ::String
+  def void_property_capital_asset_url: (*untyped) -> ::String
+  def correction_property_capital_asset_url: (*untyped) -> ::String
+  def correct_property_capital_asset_url: (*untyped) -> ::String
+  def property_capital_asset_depreciation_entries_url: (*untyped) -> ::String
+  def property_capital_assets_url: (*untyped) -> ::String
+  def new_property_capital_asset_url: (*untyped) -> ::String
+  def property_capital_asset_url: (*untyped) -> ::String
   def schedule_e_property_url: (*untyped) -> ::String
   def schedule_e_pdf_property_url: (*untyped) -> ::String
   def properties_url: (*untyped) -> ::String
@@ -207,6 +222,7 @@ interface ::_RbsRailsPathHelpers
   def new_account_url: (*untyped) -> ::String
   def edit_account_url: (*untyped) -> ::String
   def account_url: (*untyped) -> ::String
+  def void_depreciation_entry_url: (*untyped) -> ::String
   def correction_transfer_url: (*untyped) -> ::String
   def correct_transfer_url: (*untyped) -> ::String
   def void_transfer_url: (*untyped) -> ::String

@@ -1,6 +1,7 @@
 module Accounting
   class PropertySummaryQuery
     NON_OPERATING_EXPENSE_KEYS: Array[String]
+    DEPRECIATION_EXPENSE_KEY: String
 
     class SummaryResult
       attr_reader property: Property?
@@ -9,6 +10,7 @@ module Accounting
       attr_reader income_recognized_cents: Integer
       attr_reader operating_expenses_cents: Integer
       attr_reader interest_expenses_cents: Integer
+      attr_reader depreciation_expenses_cents: Integer
       attr_reader net_operating_income_cents: Integer
       attr_reader total_expenses_cents: Integer
       attr_reader net_income_cents: Integer
@@ -26,6 +28,7 @@ module Accounting
         income_recognized_cents: Integer,
         operating_expenses_cents: Integer,
         interest_expenses_cents: Integer,
+        depreciation_expenses_cents: Integer,
         net_operating_income_cents: Integer,
         total_expenses_cents: Integer,
         net_income_cents: Integer,
