@@ -82,6 +82,7 @@ class ExpensesController < ApplicationController
     result = Expenses::CreateService.call(
       property: property,
       rentable_unit: rentable_unit,
+      payment_account_id: expense_params[:payment_account_id],
       expense_kind: expense_params[:expense_kind],
       amount: expense_params[:amount],
       paid_on: expense_params[:paid_on],
@@ -195,6 +196,7 @@ class ExpensesController < ApplicationController
 
     # Default omitted fields to current values for validation
     @replacement_expense.expense_kind = @expense.expense_kind unless expense_params.key?(:expense_kind)
+    @replacement_expense.payment_account_id = @expense.payment_account_id unless expense_params.key?(:payment_account_id)
     @replacement_expense.amount_cents = @expense.amount_cents unless expense_params.key?(:amount)
     @replacement_expense.paid_on = @expense.paid_on unless expense_params.key?(:paid_on)
 
@@ -222,6 +224,7 @@ class ExpensesController < ApplicationController
       expense: @expense,
       property: property,
       rentable_unit: rentable_unit,
+      payment_account_id: expense_params.key?(:payment_account_id) ? expense_params[:payment_account_id] : :not_set,
       expense_kind: expense_params[:expense_kind] || @expense.expense_kind,
       amount: expense_params[:amount],
       amount_cents: expense_params.key?(:amount) ? nil : @expense.amount_cents,
@@ -321,7 +324,7 @@ class ExpensesController < ApplicationController
 
     def expense_params
       params.require(:expense).permit(
-        :property_id, :rentable_unit_id, :expense_kind, :amount,
+        :property_id, :rentable_unit_id, :payment_account_id, :expense_kind, :amount,
         :paid_on, :vendor_name, :external_reference, :description
       )
     end

@@ -7,6 +7,7 @@ module TaxReporting
       deposit_received
       deposit_refunded
       expense_posted
+      transfer_posted
     ].freeze
 
     def self.classify_income_event(journal_entry)
@@ -31,7 +32,9 @@ module TaxReporting
            # rents, and unpaid rent is not deductible either.
            [ "ChargeWaiver", "charge_waived" ],
            [ "SecurityDepositTransaction", "deposit_received" ],
-           [ "SecurityDepositTransaction", "deposit_refunded" ]
+           [ "SecurityDepositTransaction", "deposit_refunded" ],
+           [ "Transfer", "transfer_posted" ],
+           [ "Transfer", "reversal" ]
         :excluded
       else
         if journal_entry.reversal? || event_type == "reversal"
@@ -56,7 +59,8 @@ module TaxReporting
            [ "Charge", "charge_waiver" ],
            [ "ChargeWaiver", "charge_waived" ],
            [ "SecurityDepositTransaction", "deposit_received" ],
-           [ "SecurityDepositTransaction", "deposit_refunded" ]
+           [ "SecurityDepositTransaction", "deposit_refunded" ],
+           [ "Transfer", "transfer_posted" ]
         :excluded
       else
         :reversal_of_reviewed

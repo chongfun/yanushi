@@ -26,6 +26,7 @@ class Entity < ApplicationRecord
   has_many :accounts, dependent: :restrict_with_error
   has_many :journal_entries, dependent: :restrict_with_error
   has_many :postings, dependent: :restrict_with_error
+  has_many :transfers, dependent: :restrict_with_error
   has_many :accounting_period_events, dependent: :destroy
 
   validates :name, presence: true
@@ -40,6 +41,16 @@ class Entity < ApplicationRecord
 
   def accounting_entity
     self
+  end
+
+  def default_operating_account
+    accounts.active.find_by(key: "cash") ||
+      accounts.active.where(account_subtype: "operating_cash").order(:id).first ||
+      accounts.cash_accounts.active.order(:id).first
+  end
+
+  def default_escrow_account
+    accounts.escrow_accounts.active.order(:id).first || default_operating_account
   end
 
   def period_closed?(date)

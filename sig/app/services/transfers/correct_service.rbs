@@ -1,0 +1,50 @@
+module Transfers
+  class CorrectService
+    def self.call: (
+      transfer: Transfer,
+      ?from_account: Account?,
+      ?from_account_id: (Integer | String)?,
+      ?to_account: Account?,
+      ?to_account_id: (Integer | String)?,
+      ?amount: (Numeric | String)?,
+      ?amount_cents: Integer?,
+      ?occurred_on: untyped,
+      ?memo: untyped,
+      ?external_reference: untyped
+    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (
+      transfer: Transfer,
+      ?from_account: Account?,
+      ?from_account_id: (Integer | String)?,
+      ?to_account: Account?,
+      ?to_account_id: (Integer | String)?,
+      ?amount: (Numeric | String)?,
+      ?amount_cents: Integer?,
+      ?occurred_on: untyped,
+      ?memo: untyped,
+      ?external_reference: untyped
+    ) -> void
+
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader transfer: Transfer
+    attr_reader from_account: Account?
+    attr_reader from_account_id: (Integer | String)?
+    attr_reader to_account: Account?
+    attr_reader to_account_id: (Integer | String)?
+    attr_reader raw_amount: (Numeric | String)?
+    attr_reader raw_amount_cents: Integer?
+    attr_reader raw_occurred_on: untyped
+    attr_reader occurred_on: Date?
+    attr_reader raw_memo: untyped
+    attr_reader raw_external_reference: untyped
+
+    def resolve_target_account: (Entity entity, untyped account_obj, (Integer | String)? account_id_val, Account fallback, String label) -> (Account | Dry::Monads::Result::Failure)
+    def parse_date: (untyped val) -> Date?
+    def resolve_amount_cents: () -> Integer?
+    def identical_replacement?: (Transfer rep, Account f_acc, Account t_acc, Integer cents, Date date, String? memo_val, String? ref_val) -> bool
+  end
+end

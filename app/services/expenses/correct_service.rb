@@ -4,6 +4,8 @@ module Expenses
       expense:,
       property: nil,
       rentable_unit: :not_set,
+      payment_account: :not_set,
+      payment_account_id: :not_set,
       expense_kind: nil,
       amount_cents: nil,
       amount: nil,
@@ -17,6 +19,8 @@ module Expenses
         expense: expense,
         property: property,
         rentable_unit: rentable_unit,
+        payment_account: payment_account,
+        payment_account_id: payment_account_id,
         expense_kind: expense_kind,
         amount_cents: amount_cents,
         amount: amount,
@@ -32,6 +36,8 @@ module Expenses
       expense:,
       property: nil,
       rentable_unit: :not_set,
+      payment_account: :not_set,
+      payment_account_id: :not_set,
       expense_kind: nil,
       amount_cents: nil,
       amount: nil,
@@ -44,6 +50,8 @@ module Expenses
       @expense = expense
       @target_property = property || expense&.property
       @raw_rentable_unit = rentable_unit
+      @raw_payment_account = payment_account
+      @raw_payment_account_id = payment_account_id
       @target_expense_kind = expense_kind.presence || expense&.expense_kind
       @raw_amount_cents = amount_cents
       @raw_amount = amount
@@ -72,7 +80,7 @@ module Expenses
       end
 
       target_owner = target_prop.accounting_entity
-      if target_owner != expense.accounting_entity
+      if target_owner.nil? || target_owner != expense.accounting_entity
         return failure("Cannot transfer expense to another entity's property", :ownership_mismatch)
       end
 
@@ -84,6 +92,22 @@ module Expenses
 
       if resolved_unit.present? && resolved_unit.property_id != target_prop.id
         return failure("Rentable unit must belong to the selected property", :property_mismatch)
+      end
+
+      target_account = if raw_payment_account == :not_set && raw_payment_account_id == :not_set
+        expense.payment_account
+      elsif raw_payment_account.is_a?(Account)
+        raw_payment_account
+      elsif raw_payment_account_id != :not_set && raw_payment_account_id.present?
+        target_owner.accounts.find_by(id: raw_payment_account_id)
+      else
+        expense.payment_account
+      end
+
+      return failure("Payment account was not found", :validation_error) if target_account.nil?
+
+      if target_account.entity_id != target_owner.id
+        return failure("Cannot assign payment account belonging to another entity", :ownership_mismatch)
       end
 
       paid_on_date = parse_date(raw_paid_on)
@@ -118,7 +142,7 @@ module Expenses
         # Superseded check takes precedence over voided check
         if expense.superseded?
           replacement = expense.superseded_by
-          if matches_replacement?(replacement, target_prop, target_kind, resolved_cents, paid_on_date, resolved_unit, vendor, ref, desc)
+          if matches_replacement?(replacement, target_prop, target_kind, resolved_cents, paid_on_date, resolved_unit, target_account, vendor, ref, desc)
             return success({ original: expense, replacement: replacement, expense: replacement })
           else
             return failure("Expense has already been corrected with different attributes", :idempotency_conflict)
@@ -189,6 +213,7 @@ module Expenses
         create_res = Expenses::CreateService.call(
           property: target_prop,
           rentable_unit: resolved_unit,
+          payment_account: target_account,
           expense_kind: target_kind,
           amount_cents: resolved_cents,
           paid_on: paid_on_date,
@@ -261,7 +286,7 @@ module Expenses
 
     private
 
-      attr_reader :expense, :target_property, :raw_rentable_unit, :target_expense_kind,
+      attr_reader :expense, :target_property, :raw_rentable_unit, :raw_payment_account, :raw_payment_account_id, :target_expense_kind,
                   :raw_amount_cents, :raw_amount, :raw_paid_on, :raw_vendor_name,
                   :raw_external_reference, :raw_description, :entity
 
@@ -296,10 +321,11 @@ module Expenses
         end
       end
 
-      def matches_replacement?(replacement, target_prop, target_kind, cents, date, unit, vendor, ref, desc)
+      def matches_replacement?(replacement, target_prop, target_kind, cents, date, unit, account, vendor, ref, desc)
         return false unless replacement
         replacement.property_id == target_prop.id &&
           replacement.rentable_unit_id == unit&.id &&
+          replacement.payment_account_id == account.id &&
           replacement.expense_kind == target_kind.to_s &&
           replacement.amount_cents == cents &&
           replacement.paid_on == date &&

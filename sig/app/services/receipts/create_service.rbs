@@ -5,6 +5,8 @@ module Receipts
       payer_party: Party?,
       received_on: (Date | String | Object)?,
       payment_method: (String | Symbol)?,
+      ?payment_account: Account?,
+      ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
       ?amount: (BigDecimal | Numeric | String)?,
       ?external_reference: String?,
@@ -16,6 +18,8 @@ module Receipts
       payer_party: Party?,
       received_on: (Date | String | Object)?,
       payment_method: (String | Symbol)?,
+      ?payment_account: Account?,
+      ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
       ?amount: (BigDecimal | Numeric | String)?,
       ?external_reference: String?,
@@ -28,6 +32,8 @@ module Receipts
 
     attr_reader tenancy: Tenancy?
     attr_reader payer_party: Party?
+    attr_reader payment_account: Account?
+    attr_reader payment_account_id: (Integer | String)?
     attr_reader amount_cents: Integer?
     attr_reader amount: (BigDecimal | Numeric | String)?
     attr_reader raw_received_on: untyped
@@ -38,5 +44,6 @@ module Receipts
 
     def parse_date: (untyped val) -> Date?
     def resolve_amount_cents: () -> [ Integer, String? ]
+    def resolve_payment_account: (Entity? target_entity) -> Account?
   end
 end

@@ -429,6 +429,10 @@ class ::Entity < ::ApplicationRecord
   def postings=: (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting]) -> (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting])
   def posting_ids: () -> ::Array[::Integer]
   def posting_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def transfers: () -> ::Transfer::ActiveRecord_Associations_CollectionProxy
+  def transfers=: (::Transfer::ActiveRecord_Associations_CollectionProxy | ::Array[::Transfer]) -> (::Transfer::ActiveRecord_Associations_CollectionProxy | ::Array[::Transfer])
+  def transfer_ids: () -> ::Array[::Integer]
+  def transfer_ids=: (::Array[::Integer]) -> ::Array[::Integer]
   def accounting_period_events: () -> ::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy
   def accounting_period_events=: (::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy | ::Array[::AccountingPeriodEvent]) -> (::AccountingPeriodEvent::ActiveRecord_Associations_CollectionProxy | ::Array[::AccountingPeriodEvent])
   def accounting_period_event_ids: () -> ::Array[::Integer]
@@ -580,6 +584,10 @@ end
 class ::Posting < ::ApplicationRecord
 end
 class ::Posting::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::Transfer < ::ApplicationRecord
+end
+class ::Transfer::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::AccountingPeriodEvent < ::ApplicationRecord
 end

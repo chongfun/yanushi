@@ -22,7 +22,7 @@ module Expenses
           rentable_unit: expense.rentable_unit
         ),
         Accounting::PostingSpec.new(
-          account_key: "cash",
+          account: expense.payment_account,
           amount_cents: -expense.amount_cents,
           property: expense.property,
           rentable_unit: expense.rentable_unit

@@ -98,6 +98,27 @@
         <% end %>
       </div>
 
+      <div>
+        <%
+          payment_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_expenses, @expense.payment_account)
+          has_account_error = rep.errors[:payment_account].any? || rep.errors[:payment_account_id].any?
+          account_error = rep.errors[:payment_account].first || rep.errors[:payment_account_id].first
+        %>
+        <label class="yn-label" for="expense_payment_account_id">Payment account</label>
+        <%= select_tag "expense[payment_account_id]",
+              options_from_collection_for_select(payment_accounts, :id, :select_label, rep.payment_account_id || @expense.payment_account_id),
+              class: "yn-select #{'yn-field-invalid' if has_account_error}",
+              id: "expense_payment_account_id",
+              "aria-invalid": (has_account_error ? "true" : nil),
+              "aria-describedby": (has_account_error ? "expense-correct-payment-account-error" : nil) %>
+        <% if has_account_error %>
+          <p id="expense-correct-payment-account-error" class="yn-error-text"><%= account_error %></p>
+        <% end %>
+        <% if @expense.payment_account && !@expense.payment_account.active? %>
+          <p class="mt-1 text-xs text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
+        <% end %>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <% has_amount_error = rep.errors[:amount].any? || rep.errors[:amount_cents].any? %>

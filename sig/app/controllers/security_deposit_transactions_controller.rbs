@@ -2,6 +2,7 @@ class SecurityDepositTransactionsController < ApplicationController
   @transaction: SecurityDepositTransaction
   @journal_entries: JournalEntry::ActiveRecord_Relation
   @parties: Party::ActiveRecord_Relation
+  @cash_accounts: Array[Account]
   @active_charges: Charge::ActiveRecord_Relation
 
   def show: () -> void

@@ -12,6 +12,7 @@ class SecurityDepositTransactionsController < ApplicationController
     end
 
     @parties = current_entity.parties.order(:display_name)
+    @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
     @active_charges = load_active_charges
   end
 
@@ -22,6 +23,7 @@ class SecurityDepositTransactionsController < ApplicationController
       occurred_on: transaction_params[:occurred_on],
       party_id: transaction_params[:party_id],
       charge_id: transaction_params[:charge_id],
+      payment_account_id: transaction_params.key?(:payment_account_id) ? transaction_params[:payment_account_id] : :not_set,
       external_reference: transaction_params[:external_reference],
       memo: transaction_params[:memo]
     )
@@ -31,6 +33,7 @@ class SecurityDepositTransactionsController < ApplicationController
       redirect_to security_deposit_transaction_path(replacement), notice: "Deposit transaction corrected successfully."
     else
       @parties = current_entity.parties.order(:display_name)
+      @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
       @active_charges = load_active_charges
       flash.now[:alert] = result.failure.error
       render :correction, status: :unprocessable_entity
@@ -69,7 +72,7 @@ class SecurityDepositTransactionsController < ApplicationController
 
     def transaction_params
       params.require(:security_deposit_transaction).permit(
-        :amount, :occurred_on, :party_id, :charge_id, :external_reference, :memo
+        :amount, :occurred_on, :party_id, :charge_id, :payment_account_id, :external_reference, :memo
       )
     end
 end

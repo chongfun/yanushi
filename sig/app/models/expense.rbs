@@ -28,4 +28,6 @@ class Expense < ApplicationRecord
   def validate_superseded_by_same_entity: () -> void
   def prevent_mutation_after_posting: () -> void
   def prevent_destroy_if_posted: () -> void
+  def assign_default_payment_account: () -> void
+  def validate_payment_account_for_expense: () -> void
 end

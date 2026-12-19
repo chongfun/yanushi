@@ -67,6 +67,25 @@
         <% end %>
       </div>
 
+      <div>
+        <%
+          payment_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, receipt.payment_account)
+          account_error = error_for.call(:payment_account_id, :payment_account)
+        %>
+        <%= f.label :payment_account_id, "Deposit into account", class: "yn-label", for: "receipt_correction_payment_account_id" %>
+        <%= f.collection_select :payment_account_id, payment_accounts, :id, :select_label,
+              { selected: replacement.payment_account_id || receipt.payment_account_id },
+              { class: "yn-select #{'yn-field-invalid' if account_error}", id: "receipt_correction_payment_account_id",
+                "aria-invalid": (account_error ? "true" : nil),
+                "aria-describedby": (account_error ? "receipt-correct-payment-account-error" : nil) } %>
+        <% if account_error %>
+          <p id="receipt-correct-payment-account-error" class="yn-error-text"><%= account_error %></p>
+        <% end %>
+        <% if receipt.payment_account && !receipt.payment_account.active? %>
+          <p class="mt-1 text-xs text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
+        <% end %>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <% amount_error = error_for.call(:amount, :amount_cents) %>

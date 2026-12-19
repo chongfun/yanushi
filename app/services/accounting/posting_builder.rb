@@ -20,6 +20,7 @@ module Accounting
       total_sum = 0
       normalized_postings = [] # : Array[Hash[Symbol, untyped]]
       entity_accounts = entity.accounts.reload.index_by(&:key)
+      entity_accounts_by_id = entity_accounts.values.index_by(&:id)
 
       postings.each do |p|
         cents = p.amount_cents
@@ -32,17 +33,17 @@ module Accounting
 
         total_sum += cents
 
-        account = entity_accounts[p.account_key]
+        account, account_error = resolve_account(p, entity_accounts, entity_accounts_by_id)
         unless account
           return ServiceResult.failure(
-            error: "Account '#{p.account_key}' not found for entity",
+            error: account_error,
             code: :missing_account
           )
         end
 
         unless account.active?
           return ServiceResult.failure(
-            error: "Account '#{p.account_key}' is inactive",
+            error: "Account '#{account.key}' is inactive",
             code: :inactive_account
           )
         end
@@ -168,5 +169,18 @@ module Accounting
     private
 
       attr_reader :entity, :postings
+
+      def resolve_account(spec, by_key, by_id)
+        if spec.account
+          acc = by_id[spec.account.id]
+          acc ? [ acc, nil ] : [ nil, "Account does not belong to entity" ]
+        elsif spec.account_id
+          acc = by_id[spec.account_id.to_i]
+          acc ? [ acc, nil ] : [ nil, "Account ##{spec.account_id} not found for entity" ]
+        else
+          acc = by_key[spec.account_key]
+          acc ? [ acc, nil ] : [ nil, "Account '#{spec.account_key}' not found for entity" ]
+        end
+      end
   end
 end

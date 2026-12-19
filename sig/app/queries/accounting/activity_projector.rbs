@@ -20,11 +20,13 @@ module Accounting
     def project_deposit_refunded: () -> ActivityRow
     def project_deposit_applied: () -> ActivityRow
     def project_charge_waiver: () -> ActivityRow
+    def project_transfer: () -> ActivityRow
     def charge_kind_label: (String? charge_kind) -> String
     def project_fallback: () -> ActivityRow
     def build_row: (kind: String, label: String, amount_cents: Integer, primary_posting: Posting?) -> ActivityRow
     def determine_lifecycle_status: () -> Symbol
     def find_posting_by_account_key: (String) -> Posting?
+    def find_financial_posting: () -> Posting?
     def fallback_amount_cents: () -> Integer
   end
 end

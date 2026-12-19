@@ -1,0 +1,94 @@
+<%
+  transfer = @transfer
+  status_text, status_tone = if transfer.superseded?
+    [ "Corrected", :neutral ]
+  elsif transfer.voided?
+    [ "Voided", :neutral ]
+  else
+    [ "Posted", :ok ]
+  end
+%>
+<% content_for :title, "Transfer · #{format_money_cents(transfer.amount_cents)}" %>
+
+<div class="max-w-3xl">
+  <%= render "shared/page_header",
+        eyebrow: capture { %>
+          <%= link_to "Chart of Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
+          <span class="mx-1 text-stone-300">/</span>
+          <%= link_to "Transfers", transfers_path, class: "hover:text-stone-700 no-underline text-inherit" %>
+        <% },
+        title: "#{transfer.from_account.display_label} -> #{transfer.to_account.display_label}",
+        meta: capture { %>
+          <span class="tabular-nums <%= 'line-through' if transfer.voided? %>"><%= format_money_cents(transfer.amount_cents) %></span> &middot;
+          <%= transfer.occurred_on.strftime("%b %-d, %Y") %> &middot;
+          <%= render "shared/status", text: status_text, tone: status_tone, size: :sm %>
+        <% },
+        actions: capture { %>
+          <% if transfer.active? %>
+            <details class="relative" data-controller="menu">
+              <summary class="yn-btn yn-btn-secondary list-none cursor-pointer">More</summary>
+              <div class="yn-menu">
+                <%= link_to "Correct transfer", correction_transfer_path(transfer), class: "yn-menu-item" %>
+                <hr class="yn-menu-separator">
+                <%= button_to "Void transfer…", void_transfer_path(transfer), method: :post, class: "yn-menu-item yn-menu-item-danger",
+                      data: { turbo_confirm: "Void this transfer? Its ledger entry will be reversed at the original transfer date." } %>
+              </div>
+            </details>
+          <% end %>
+        <% } %>
+
+  <%= render "shared/closed_period_notice", date: transfer.occurred_on if transfer.active? %>
+
+  <div class="yn-surface p-6 mb-6">
+    <dl class="text-sm divide-y divide-stone-200">
+      <div class="flex justify-between gap-6 py-2.5">
+        <dt class="text-stone-500">From account</dt>
+        <dd class="m-0 font-medium"><%= link_to transfer.from_account.display_label, account_path(transfer.from_account), class: "yn-link" %></dd>
+      </div>
+      <div class="flex justify-between gap-6 py-2.5">
+        <dt class="text-stone-500">To account</dt>
+        <dd class="m-0 font-medium"><%= link_to transfer.to_account.display_label, account_path(transfer.to_account), class: "yn-link" %></dd>
+      </div>
+      <div class="flex justify-between gap-6 py-2.5">
+        <dt class="text-stone-500">Amount</dt>
+        <dd class="m-0 tabular-nums font-medium"><%= format_money_cents(transfer.amount_cents) %></dd>
+      </div>
+      <div class="flex justify-between gap-6 py-2.5">
+        <dt class="text-stone-500">Transfer date</dt>
+        <dd class="m-0"><%= transfer.occurred_on.strftime("%B %-d, %Y") %></dd>
+      </div>
+      <% if transfer.external_reference.present? %>
+        <div class="flex justify-between gap-6 py-2.5">
+          <dt class="text-stone-500">Reference</dt>
+          <dd class="m-0 tabular-nums"><%= transfer.external_reference %></dd>
+        </div>
+      <% end %>
+      <% if transfer.memo.present? %>
+        <div class="py-2.5">
+          <dt class="text-stone-500 mb-1">Memo</dt>
+          <dd class="m-0 text-stone-700"><%= transfer.memo %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+
+  <% if @journal_entries.any? %>
+    <section>
+      <h2 class="text-sm font-semibold mb-3">Journal Entries</h2>
+      <% @journal_entries.each do |entry| %>
+        <div class="yn-surface p-4 mb-3 text-sm">
+          <div class="flex justify-between text-xs text-stone-500 mb-2">
+            <span><%= link_to "Entry ##{entry.id}", journal_entry_path(entry), class: "yn-link" %> &middot; <%= entry.event_type %></span>
+            <span><%= entry.occurred_on.strftime("%b %-d, %Y") %></span>
+          </div>
+          <% entry.postings.each do |p| %>
+            <div class="flex justify-between py-1">
+              <span><%= p.account.display_label %></span>
+              <span class="tabular-nums"><%= format_money_cents(p.amount_cents) %></span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+</div>

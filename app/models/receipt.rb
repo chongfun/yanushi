@@ -2,6 +2,7 @@ class Receipt < ApplicationRecord
   belongs_to :entity
   belongs_to :tenancy
   belongs_to :payer_party, class_name: "Party"
+  belongs_to :payment_account, class_name: "Account"
   belongs_to :superseded_by, class_name: "Receipt", optional: true
 
   has_one :superseded_receipt, class_name: "Receipt", foreign_key: :superseded_by_id, dependent: :nullify
@@ -23,8 +24,11 @@ class Receipt < ApplicationRecord
     allow_nil: true
   }
 
+  before_validation :assign_default_payment_account, on: :create
+
   validate :entity_matches_tenancy_owner
   validate :payer_party_matches_entity
+  validate :payment_account_valid_for_receipt
   validate :superseded_by_same_entity, if: :superseded_by_id?
   validate :validate_amount_format
   validate :prevent_mutation_after_posting, on: :update
@@ -143,7 +147,7 @@ class Receipt < ApplicationRecord
           errors.add(:superseded_by_id, "cannot be modified directly; use Receipts::CorrectService")
         end
 
-        protected_attrs = %w[entity_id tenancy_id payer_party_id amount_cents received_on payment_method external_reference memo]
+        protected_attrs = %w[entity_id tenancy_id payer_party_id payment_account_id amount_cents received_on payment_method external_reference memo]
         if protected_attrs.any? { |attr| will_save_change_to_attribute?(attr) }
           errors.add(:base, "Posted receipts are immutable records")
         end
@@ -154,6 +158,22 @@ class Receipt < ApplicationRecord
       if posted?
         errors.add(:base, "Cannot delete a posted receipt")
         throw(:abort)
+      end
+    end
+
+    def assign_default_payment_account
+      self.payment_account ||= entity&.default_operating_account
+    end
+
+    def payment_account_valid_for_receipt
+      return unless payment_account
+
+      if entity && payment_account.entity_id != entity_id
+        errors.add(:payment_account, "must belong to the receipt entity")
+      elsif !payment_account.cash_account?
+        errors.add(:payment_account, "must be a cash or escrow bank account")
+      elsif new_record? && !payment_account.active?
+        errors.add(:payment_account, "must be active")
       end
     end
 end

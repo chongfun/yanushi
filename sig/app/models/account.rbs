@@ -1,8 +1,19 @@
 class Account < ApplicationRecord
   ACCOUNT_TYPES: Array[String]
+  SUBTYPES: Array[String]
+  FINANCIAL_SUBTYPES: Array[String]
+  CASH_SUBTYPES: Array[String]
+
+  def self.for_correction_select: (ActiveRecord::Relation base_scope, *Account? included_accounts) -> Array[Account]
+
   def accounting_entity: () -> Entity?
+  def financial?: () -> bool
+  def cash_account?: () -> bool
+  def display_label: () -> String
+  def select_label: () -> String
 
   private
 
+  def subtype_matches_account_type: () -> void
   def identity_fields_immutable: () -> void
 end

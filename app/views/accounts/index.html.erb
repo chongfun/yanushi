@@ -4,7 +4,30 @@
   <%= render "shared/page_header",
         eyebrow: "Accounting",
         title: "Chart of Accounts",
-        meta: "System-defined double-entry ledger accounts. Balances are shown in each account's natural direction." %>
+        meta: "System and user-managed double-entry ledger accounts. Balances are shown in each account's natural direction.",
+        actions: capture { %>
+          <%= link_to "Transfers", transfers_path, class: "yn-btn yn-btn-secondary" %>
+          <%= link_to "New financial account", new_account_path, class: "yn-btn yn-btn-primary" %>
+        <% } %>
+
+  <% if @escrow_custody.has_escrow_accounts? || @escrow_custody.security_deposits_held_cents.positive? %>
+    <% custody_tone = @escrow_custody.funded? ? "yn-alert" : "yn-alert yn-alert-warn" %>
+    <div class="<%= custody_tone %> mb-6" role="status">
+      <div class="flex flex-wrap items-center justify-between gap-4 w-full">
+        <div>
+          <strong class="font-medium">Escrow Custody Check:</strong>
+          Escrow bank balance <span class="tabular-nums font-medium"><%= format_money_cents(@escrow_custody.escrow_balance_cents) %></span>
+          vs. security deposits held liability <span class="tabular-nums font-medium"><%= format_money_cents(@escrow_custody.security_deposits_held_cents) %></span>
+          <% if @escrow_custody.funded? %>
+            (<span class="text-emerald-700 font-medium">Funded</span>)
+          <% else %>
+            (<span class="font-medium">Shortfall of <%= format_money_cents(@escrow_custody.difference_cents.abs) %></span>)
+          <% end %>
+        </div>
+        <%= link_to "Transfer to escrow", new_transfer_path, class: "yn-btn yn-btn-secondary yn-btn-sm shrink-0" %>
+      </div>
+    </div>
+  <% end %>
 
   <%= render layout: "shared/table_scroll", locals: { label: "Chart of accounts" } do %>
     <table class="yn-table">
@@ -13,6 +36,7 @@
           <th scope="col">Account</th>
           <th scope="col">Type</th>
           <th scope="col" class="text-right tabular-nums">Natural balance</th>
+          <th scope="col" class="text-right">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -20,16 +44,29 @@
           <% balance_cents = @balances[account.id] || 0 %>
           <tr>
             <td>
-              <%= link_to account.name, account_path(account), class: "yn-row-link" %>
-              <span class="block text-[13px] text-stone-500"><%= account.key %></span>
+              <%= link_to account.display_label, account_path(account), class: "yn-row-link" %>
+              <span class="block text-[13px] text-stone-500">
+                <%= account.key %>
+                <% if account.institution_name.present? %>
+                  &middot; <%= account.institution_name %>
+                <% end %>
+                <% unless account.active? %>
+                  &middot; Inactive
+                <% end %>
+              </span>
             </td>
             <td>
               <%= render "shared/status",
-                    text: account.account_type.titleize,
+                    text: account.financial? ? account.account_subtype.humanize : account.account_type.titleize,
                     tone: (%w[asset income].include?(account.account_type) ? :ok : (%w[liability expense].include?(account.account_type) ? :warn : :neutral)),
                     size: :sm %>
             </td>
             <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(balance_cents) %></td>
+            <td class="text-right whitespace-nowrap">
+              <% if account.financial? %>
+                <%= link_to "Edit", edit_account_path(account), class: "yn-btn yn-btn-ghost yn-btn-sm" %>
+              <% end %>
+            </td>
           </tr>
         <% end %>
       </tbody>

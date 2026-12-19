@@ -57,6 +57,7 @@ class SecurityDepositsController < ApplicationController
     result = SecurityDepositTransactions::ReceiveService.call(
       security_deposit: @security_deposit,
       party: party,
+      payment_account_id: params[:payment_account_id],
       amount: params[:amount],
       occurred_on: params[:occurred_on],
       external_reference: params[:external_reference],
@@ -75,6 +76,7 @@ class SecurityDepositsController < ApplicationController
     result = SecurityDepositTransactions::RefundService.call(
       security_deposit: @security_deposit,
       party: party,
+      payment_account_id: params[:payment_account_id],
       amount: params[:amount],
       occurred_on: params[:occurred_on],
       external_reference: params[:external_reference],
@@ -112,6 +114,7 @@ class SecurityDepositsController < ApplicationController
                                        .includes(:party, :charge, :superseded_by, :superseded_transaction)
                                        .order(occurred_on: :desc, id: :desc)
       @parties = current_entity.parties.order(:display_name)
+      @cash_accounts = current_entity.accounts.payment_sources_for_cash
       @active_charges = @tenancy.charges.posted.active.includes(:security_deposit_applications, :waivers).order(charge_date: :desc)
 
       # The ledger balance is one SUM; derive everything the page shows from it

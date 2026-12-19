@@ -19,6 +19,7 @@ class Expense < ApplicationRecord
   IMMUTABLE_POSTED_ATTRIBUTES = %w[
     property_id
     rentable_unit_id
+    payment_account_id
     expense_kind
     amount_cents
     paid_on
@@ -29,6 +30,7 @@ class Expense < ApplicationRecord
 
   belongs_to :property
   belongs_to :rentable_unit, optional: true
+  belongs_to :payment_account, class_name: "Account"
   belongs_to :superseded_by, class_name: "Expense", optional: true
 
   has_one :superseded_expense, class_name: "Expense", foreign_key: :superseded_by_id
@@ -43,7 +45,10 @@ class Expense < ApplicationRecord
   validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :paid_on, presence: true
 
+  before_validation :assign_default_payment_account, on: :create
+
   validate :validate_rentable_unit_property_consistency
+  validate :validate_payment_account_for_expense
   validate :validate_superseded_by_same_entity
   validate :prevent_mutation_after_posting, on: :update
   before_destroy :prevent_destroy_if_posted
@@ -177,6 +182,23 @@ class Expense < ApplicationRecord
       if posted? || journal_entries.exists?
         errors.add(:base, "Cannot delete a posted expense. Void the expense instead.")
         throw(:abort)
+      end
+    end
+
+    def assign_default_payment_account
+      self.payment_account ||= accounting_entity&.default_operating_account
+    end
+
+    def validate_payment_account_for_expense
+      return unless payment_account
+
+      entity = accounting_entity
+      if entity && payment_account.entity_id != entity.id
+        errors.add(:payment_account, "must belong to the expense entity")
+      elsif !payment_account.financial?
+        errors.add(:payment_account, "must be an operating cash, escrow, or credit card account")
+      elsif new_record? && !payment_account.active?
+        errors.add(:payment_account, "must be active")
       end
     end
 end

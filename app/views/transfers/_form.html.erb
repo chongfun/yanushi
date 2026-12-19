@@ -1,0 +1,53 @@
+<%= form_with(model: transfer, url: url, method: :post, class: "space-y-4") do |form| %>
+  <% if transfer.errors.any? %>
+    <div class="yn-alert yn-alert-danger" role="alert">
+      <ul class="list-disc pl-5 text-sm">
+        <% transfer.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <%= form.label :from_account_id, "From account", class: "yn-label" %>
+      <%= form.collection_select :from_account_id, @financial_accounts, :id, :select_label,
+            { prompt: "Select source account" },
+            { class: "yn-select", required: true } %>
+    </div>
+    <div>
+      <%= form.label :to_account_id, "To account", class: "yn-label" %>
+      <%= form.collection_select :to_account_id, @financial_accounts, :id, :select_label,
+            { prompt: "Select destination account" },
+            { class: "yn-select", required: true } %>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <%= form.label :amount, "Amount", class: "yn-label" %>
+      <%= form.text_field :amount, value: (transfer.amount ? sprintf("%.2f", transfer.amount) : nil), inputmode: "decimal", placeholder: "0.00", class: "yn-input tabular-nums", required: true %>
+    </div>
+    <div>
+      <%= form.label :occurred_on, "Date", class: "yn-label" %>
+      <%= form.date_field :occurred_on, value: transfer.occurred_on, class: "yn-input", required: true %>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <%= form.label :external_reference, "Reference (optional)", class: "yn-label" %>
+      <%= form.text_field :external_reference, class: "yn-input" %>
+    </div>
+    <div>
+      <%= form.label :memo, "Memo (optional)", class: "yn-label" %>
+      <%= form.text_field :memo, class: "yn-input" %>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-2 pt-2">
+    <%= link_to "Cancel", cancel_path, class: "yn-btn yn-btn-ghost" %>
+    <%= form.submit submit_label, class: "yn-btn yn-btn-primary" %>
+  </div>
+<% end %>
