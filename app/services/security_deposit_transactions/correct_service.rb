@@ -9,6 +9,8 @@ module SecurityDepositTransactions
       party_id: :not_set,
       charge: :not_set,
       charge_id: :not_set,
+      payment_account: :not_set,
+      payment_account_id: :not_set,
       external_reference: :not_set,
       memo: :not_set
     )
@@ -21,6 +23,8 @@ module SecurityDepositTransactions
         party_id: party_id,
         charge: charge,
         charge_id: charge_id,
+        payment_account: payment_account,
+        payment_account_id: payment_account_id,
         external_reference: external_reference,
         memo: memo
       ).call
@@ -35,6 +39,8 @@ module SecurityDepositTransactions
       party_id: :not_set,
       charge: :not_set,
       charge_id: :not_set,
+      payment_account: :not_set,
+      payment_account_id: :not_set,
       external_reference: :not_set,
       memo: :not_set
     )
@@ -46,6 +52,8 @@ module SecurityDepositTransactions
       @party_id = party_id
       @charge = charge
       @charge_id = charge_id
+      @payment_account = payment_account
+      @payment_account_id = payment_account_id
       @external_reference = external_reference
       @memo = memo
     end
@@ -102,6 +110,24 @@ module SecurityDepositTransactions
 
         if res_party && res_party.entity_id != deposit.accounting_entity&.id
           return ServiceResult.failure(error: "Party must belong to your entity", code: :party_entity_mismatch)
+        end
+      end
+
+      res_account = nil # : Account?
+      if transaction.received? || transaction.refunded?
+        if payment_account == :not_set && payment_account_id == :not_set
+          res_account = transaction.payment_account
+        elsif payment_account.is_a?(Account)
+          res_account = payment_account
+        elsif payment_account_id != :not_set && payment_account_id.present?
+          res_account = Account.find_by(id: payment_account_id)
+          return ServiceResult.failure(error: "Payment account not found", code: :invalid_input) unless res_account
+        else
+          res_account = transaction.payment_account
+        end
+
+        if res_account && res_account.entity_id != deposit.accounting_entity&.id
+          return ServiceResult.failure(error: "Payment account must belong to your entity", code: :ownership_mismatch)
         end
       end
 
@@ -165,6 +191,7 @@ module SecurityDepositTransactions
              replacement.occurred_on == occ_date &&
              replacement.party_id == res_party&.id &&
              replacement.charge_id == res_charge&.id &&
+             replacement.payment_account_id == res_account&.id &&
              replacement.memo.to_s.strip == res_memo.to_s.strip &&
              replacement.external_reference.to_s.strip == res_ext.to_s.strip
             success_result = ServiceResult.success(original: transaction, replacement: replacement, reversal: reversal)
@@ -271,6 +298,7 @@ module SecurityDepositTransactions
           occurred_on: occ_date,
           party: (transaction.applied? ? nil : res_party),
           charge: (transaction.applied? ? res_charge : nil),
+          payment_account: (transaction.applied? ? nil : res_account),
           external_reference: res_ext,
           memo: res_memo
         )
@@ -306,13 +334,13 @@ module SecurityDepositTransactions
 
     private
 
-      attr_reader :transaction, :raw_amount, :raw_cents, :raw_occurred_on, :party, :party_id, :charge, :charge_id, :external_reference, :memo
+      attr_reader :transaction, :raw_amount, :raw_cents, :raw_occurred_on, :party, :party_id, :charge, :charge_id, :payment_account, :payment_account_id, :external_reference, :memo
 
       def post_replacement(rep)
         case rep.transaction_kind
         when "received"
           postings = [
-            Accounting::PostingSpec.new(account_key: "cash", amount_cents: rep.amount_cents, tenancy: rep.tenancy, party: rep.party),
+            Accounting::PostingSpec.new(account: rep.payment_account, amount_cents: rep.amount_cents, tenancy: rep.tenancy, party: rep.party),
             Accounting::PostingSpec.new(account_key: "security_deposits_held", amount_cents: -rep.amount_cents, tenancy: rep.tenancy, party: rep.party)
           ]
           Accounting::PostEntryService.call(
@@ -325,7 +353,7 @@ module SecurityDepositTransactions
         when "refunded"
           postings = [
             Accounting::PostingSpec.new(account_key: "security_deposits_held", amount_cents: rep.amount_cents, tenancy: rep.tenancy, party: rep.party),
-            Accounting::PostingSpec.new(account_key: "cash", amount_cents: -rep.amount_cents, tenancy: rep.tenancy, party: rep.party)
+            Accounting::PostingSpec.new(account: rep.payment_account, amount_cents: -rep.amount_cents, tenancy: rep.tenancy, party: rep.party)
           ]
           Accounting::PostEntryService.call(
             source: rep,

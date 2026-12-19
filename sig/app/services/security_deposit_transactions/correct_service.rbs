@@ -9,6 +9,8 @@ module SecurityDepositTransactions
       ?party_id: untyped,
       ?charge: untyped,
       ?charge_id: untyped,
+      ?payment_account: untyped,
+      ?payment_account_id: untyped,
       ?external_reference: untyped,
       ?memo: untyped
     ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
@@ -22,6 +24,8 @@ module SecurityDepositTransactions
       ?party_id: untyped,
       ?charge: untyped,
       ?charge_id: untyped,
+      ?payment_account: untyped,
+      ?payment_account_id: untyped,
       ?external_reference: untyped,
       ?memo: untyped
     ) -> void
@@ -37,6 +41,8 @@ module SecurityDepositTransactions
     attr_reader party_id: untyped
     attr_reader charge: untyped
     attr_reader charge_id: untyped
+    attr_reader payment_account: untyped
+    attr_reader payment_account_id: untyped
     attr_reader external_reference: untyped
     attr_reader memo: untyped
     def post_replacement: (SecurityDepositTransaction) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)

@@ -81,6 +81,8 @@ module Accounting
           project_deposit_applied
         when "charge_waived"
           project_charge_waiver
+        when "transfer_posted"
+          project_transfer
         else
           project_fallback
         end
@@ -102,7 +104,7 @@ module Accounting
       end
 
       def project_receipt
-        cash_posting = find_posting_by_account_key("cash")
+        cash_posting = find_financial_posting
         amount_cents = cash_posting ? cash_posting.amount_cents : fallback_amount_cents
 
         build_row(
@@ -114,7 +116,7 @@ module Accounting
       end
 
       def project_expense
-        cash_posting = find_posting_by_account_key("cash")
+        cash_posting = find_financial_posting
         # Expense displays as negative cash outflow
         amount_cents = cash_posting ? cash_posting.amount_cents : -fallback_amount_cents
 
@@ -127,7 +129,7 @@ module Accounting
       end
 
       def project_deposit_received
-        cash_posting = find_posting_by_account_key("cash")
+        cash_posting = find_financial_posting
         amount_cents = cash_posting ? cash_posting.amount_cents : fallback_amount_cents
 
         build_row(
@@ -139,7 +141,7 @@ module Accounting
       end
 
       def project_deposit_refunded
-        cash_posting = find_posting_by_account_key("cash")
+        cash_posting = find_financial_posting
         # Refund displays as negative cash outflow
         amount_cents = cash_posting ? cash_posting.amount_cents : -fallback_amount_cents
 
@@ -175,6 +177,16 @@ module Accounting
           label: "#{charge_kind_label(charge&.charge_kind)} Forgiven",
           amount_cents: amount_cents,
           primary_posting: ar_posting
+        )
+      end
+
+      def project_transfer
+        debit_posting = postings.find { |p| p.amount_cents.positive? }
+        build_row(
+          kind: "transfer",
+          label: "Transfer",
+          amount_cents: debit_posting ? debit_posting.amount_cents : fallback_amount_cents,
+          primary_posting: debit_posting
         )
       end
 
@@ -255,6 +267,10 @@ module Accounting
 
       def find_posting_by_account_key(key)
         postings.find { |p| p.account&.key == key }
+      end
+
+      def find_financial_posting
+        postings.find { |p| p.account&.financial? }
       end
 
       def fallback_amount_cents

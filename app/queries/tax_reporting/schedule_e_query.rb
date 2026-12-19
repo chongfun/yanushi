@@ -79,7 +79,7 @@ module TaxReporting
         rents_cents = 0
         drilldown = [] # : Array[ScheduleEResult::IncomeDrilldownItem]
 
-        cash_postings = postings.select { |p| p.account&.key == "cash" }
+        cash_postings = postings.select { |p| p.account&.cash_account? }
 
         cash_postings.each do |posting|
           entry = posting.journal_entry
@@ -188,7 +188,7 @@ module TaxReporting
           dep_posting = entry_postings.find { |p| p.account&.key == "tenant_receivable" || p.account&.key == "security_deposits_held" }
           dep_posting&.amount_cents&.to_i&.abs || 0
         else
-          c_postings = entry_postings.select { |p| p.account&.key == "cash" }
+          c_postings = entry_postings.select { |p| p.account&.cash_account? }
           if entry.reversal? || entry.event_type == "reversal"
             c_postings.select { |p| p.amount_cents.to_i.negative? }.sum { |p| p.amount_cents.to_i.abs }
           else
@@ -417,7 +417,7 @@ module TaxReporting
               dep_posting = entry_postings.find { |p| p.account&.key == "tenant_receivable" || p.account&.key == "security_deposits_held" }
               dep_posting&.amount_cents&.to_i&.abs || posting.amount_cents.to_i.abs
             else
-              cash_p = entry_postings.select { |p| p.account&.key == "cash" && p.amount_cents.positive? }
+              cash_p = entry_postings.select { |p| p.account&.cash_account? && p.amount_cents.positive? }
               if cash_p.any?
                 cash_p.sum(&:amount_cents)
               else
@@ -426,7 +426,7 @@ module TaxReporting
             end
 
             has_expense = entry_postings.any? { |p| p.account&.account_type == "expense" }
-            has_cash_inflow = entry_postings.any? { |p| p.account&.key == "cash" && p.amount_cents.positive? }
+            has_cash_inflow = entry_postings.any? { |p| p.account&.cash_account? && p.amount_cents.positive? }
             is_deposit = entry.event_type == "deposit_applied"
 
             r_kind = if has_expense && !has_cash_inflow && !is_deposit

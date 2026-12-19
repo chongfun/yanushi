@@ -102,6 +102,14 @@
     <% end %>
   </div>
 
+  <div>
+    <%= form.label :payment_account_id, "Payment account", class: "yn-label", for: "expense-payment-account" %>
+    <% payment_accounts_list = local_assigns[:payment_accounts] || @payment_accounts || current_entity.accounts.payment_sources_for_expenses %>
+    <%= form.collection_select :payment_account_id, payment_accounts_list, :id, :display_label,
+          { selected: expense.payment_account_id || current_entity.default_operating_account&.id },
+          { class: "yn-select", id: "expense-payment-account" } %>
+  </div>
+
   <div class="grid grid-cols-2 gap-4">
     <div>
       <% has_amount_error = expense.errors[:amount].any? || expense.errors[:amount_cents].any? %>

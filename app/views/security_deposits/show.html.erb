@@ -68,6 +68,11 @@
         </div>
 
         <div>
+          <label class="yn-label text-xs font-semibold" for="receive_payment_account_id">Deposit Account</label>
+          <%= select_tag :payment_account_id, options_from_collection_for_select(@cash_accounts, :id, :display_label, (failed == :receive ? params[:payment_account_id] : current_entity.default_escrow_account&.id)), class: "yn-select py-1.5", id: "receive_payment_account_id" %>
+        </div>
+
+        <div>
           <label class="yn-label text-xs font-semibold" for="receive_external_reference">Reference (Optional)</label>
           <%= text_field_tag :external_reference, (failed == :receive ? params[:external_reference] : nil), placeholder: "Check #, wire ref", class: "yn-input py-1.5", id: "receive_external_reference" %>
         </div>
@@ -106,6 +111,11 @@
           <div>
             <label class="yn-label text-xs font-semibold" for="refund_occurred_on">Refunded On</label>
             <%= date_field_tag :occurred_on, (failed == :refund ? params[:occurred_on] : Date.current), class: "yn-input py-1.5", id: "refund_occurred_on", required: true %>
+          </div>
+
+          <div>
+            <label class="yn-label text-xs font-semibold" for="refund_payment_account_id">Pay From Account</label>
+            <%= select_tag :payment_account_id, options_from_collection_for_select(@cash_accounts, :id, :display_label, (failed == :refund ? params[:payment_account_id] : current_entity.default_escrow_account&.id)), class: "yn-select py-1.5", id: "refund_payment_account_id" %>
           </div>
 
           <div>

@@ -1,0 +1,49 @@
+module Transfers
+  class CreateService
+    def self.call: (
+      entity: Entity,
+      occurred_on: untyped,
+      ?from_account: Account?,
+      ?from_account_id: (Integer | String)?,
+      ?to_account: Account?,
+      ?to_account_id: (Integer | String)?,
+      ?amount_cents: Integer?,
+      ?amount: (Numeric | String)?,
+      ?memo: String?,
+      ?external_reference: String?
+    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (
+      entity: Entity,
+      occurred_on: untyped,
+      ?from_account: Account?,
+      ?from_account_id: (Integer | String)?,
+      ?to_account: Account?,
+      ?to_account_id: (Integer | String)?,
+      ?amount_cents: Integer?,
+      ?amount: (Numeric | String)?,
+      ?memo: String?,
+      ?external_reference: String?
+    ) -> void
+
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader entity: Entity
+    attr_reader from_account: Account?
+    attr_reader from_account_id: (Integer | String)?
+    attr_reader to_account: Account?
+    attr_reader to_account_id: (Integer | String)?
+    attr_reader raw_occurred_on: untyped
+    attr_reader occurred_on: Date?
+    attr_reader raw_amount_cents: Integer?
+    attr_reader raw_amount: (Numeric | String)?
+    attr_reader memo: String?
+    attr_reader external_reference: String?
+
+    def resolve_account: (Account? account_obj, (Integer | String)? account_id_val) -> Account?
+    def parse_date: (untyped val) -> Date?
+    def resolve_amount_cents: () -> Integer?
+  end
+end

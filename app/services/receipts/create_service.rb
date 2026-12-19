@@ -5,6 +5,8 @@ module Receipts
       payer_party:,
       received_on:,
       payment_method:,
+      payment_account: nil,
+      payment_account_id: nil,
       amount_cents: nil,
       amount: nil,
       external_reference: nil,
@@ -15,6 +17,8 @@ module Receipts
         payer_party: payer_party,
         received_on: received_on,
         payment_method: payment_method,
+        payment_account: payment_account,
+        payment_account_id: payment_account_id,
         amount_cents: amount_cents,
         amount: amount,
         external_reference: external_reference,
@@ -27,6 +31,8 @@ module Receipts
       payer_party:,
       received_on:,
       payment_method:,
+      payment_account: nil,
+      payment_account_id: nil,
       amount_cents: nil,
       amount: nil,
       external_reference: nil,
@@ -34,6 +40,8 @@ module Receipts
     )
       @tenancy = tenancy
       @payer_party = payer_party
+      @payment_account = payment_account
+      @payment_account_id = payment_account_id
       @amount_cents = amount_cents
       @amount = amount
       @raw_received_on = received_on
@@ -73,6 +81,11 @@ module Receipts
         return ServiceResult.failure(error: "Amount must be greater than 0", code: :invalid_amount)
       end
 
+      resolved_account = resolve_payment_account(tenancy.accounting_entity)
+      if (@payment_account || @payment_account_id.present?) && resolved_account.nil?
+        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error)
+      end
+
       created_receipt = nil # : Receipt?
       created_entry = nil # : JournalEntry?
       failure_result = nil # : Dry::Monads::Result::Failure?
@@ -83,6 +96,7 @@ module Receipts
             tenancy: tenancy,
             entity: tenancy.accounting_entity,
             payer_party: payer_party,
+            payment_account: resolved_account,
             amount_cents: resolved_cents,
             received_on: received_on,
             payment_method: payment_method,
@@ -133,8 +147,15 @@ module Receipts
 
     private
 
-      attr_reader :tenancy, :payer_party, :amount_cents, :amount, :raw_received_on,
-                  :received_on, :payment_method, :external_reference, :memo
+      attr_reader :tenancy, :payer_party, :payment_account, :payment_account_id, :amount_cents, :amount,
+                  :raw_received_on, :received_on, :payment_method, :external_reference, :memo
+
+      def resolve_payment_account(target_entity)
+        return payment_account if payment_account.is_a?(Account)
+        return target_entity&.accounts&.find_by(id: payment_account_id) if payment_account_id.present?
+
+        nil
+      end
 
       def parse_date(val)
         return nil if val.blank?

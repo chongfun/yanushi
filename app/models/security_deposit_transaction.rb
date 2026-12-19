@@ -10,12 +10,15 @@ class SecurityDepositTransaction < ApplicationRecord
   belongs_to :security_deposit
   belongs_to :party, optional: true
   belongs_to :charge, optional: true
+  belongs_to :payment_account, class_name: "Account", optional: true
   belongs_to :superseded_by, class_name: "SecurityDepositTransaction", optional: true
   has_one :superseded_transaction, class_name: "SecurityDepositTransaction", foreign_key: :superseded_by_id, dependent: :nullify
   has_one :imported_transaction, as: :confirmed_source
 
   has_many :journal_entries, as: :source, dependent: :restrict_with_error
   has_many :postings, through: :journal_entries
+
+  before_validation :assign_default_payment_account, on: :create
 
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
   validates :occurred_on, presence: true
@@ -97,13 +100,17 @@ class SecurityDepositTransaction < ApplicationRecord
       when "received"
         errors.add(:party, "is required for received deposit") if party_id.blank?
         errors.add(:charge, "must be blank for received deposit") if charge_id.present?
+        errors.add(:payment_account, "is required for received deposit") if payment_account.nil?
       when "refunded"
         errors.add(:party, "is required for deposit refund") if party_id.blank?
         errors.add(:charge, "must be blank for deposit refund") if charge_id.present?
+        errors.add(:payment_account, "is required for deposit refund") if payment_account.nil?
       when "applied"
         errors.add(:charge, "is required for deposit application") if charge_id.blank?
         errors.add(:party, "must be blank for deposit application") if party_id.present?
+        errors.add(:payment_account, "must be blank for deposit application") if payment_account_id.present?
       end
+      validate_payment_account_for_kind
     end
 
     def validate_ownership_and_tenancy
@@ -157,7 +164,7 @@ class SecurityDepositTransaction < ApplicationRecord
 
       immutable_fields = %w[
         security_deposit_id transaction_kind amount_cents occurred_on
-        party_id charge_id external_reference memo
+        party_id charge_id payment_account_id external_reference memo
       ]
 
       immutable_fields.each do |field|
@@ -171,6 +178,27 @@ class SecurityDepositTransaction < ApplicationRecord
       if posted?
         errors.add(:base, "Posted transactions cannot be deleted")
         throw :abort
+      end
+    end
+
+    def assign_default_payment_account
+      return if applied?
+      return unless received? || refunded?
+
+      self.payment_account ||= accounting_entity&.default_escrow_account
+    end
+
+    def validate_payment_account_for_kind
+      account = payment_account
+      return unless account
+
+      entity = accounting_entity
+      if entity && account.entity_id != entity.id
+        errors.add(:payment_account, "must belong to this entity")
+      elsif !account.cash_account?
+        errors.add(:payment_account, "must be a cash or escrow bank account")
+      elsif new_record? && !account.active?
+        errors.add(:payment_account, "must be active")
       end
     end
 end

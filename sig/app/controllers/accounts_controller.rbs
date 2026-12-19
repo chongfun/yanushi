@@ -1,6 +1,7 @@
 class AccountsController < ApplicationController
   @accounts: untyped
   @balances: Hash[Integer, Integer]
+  @escrow_custody: Accounting::EscrowCustodyQuery::EscrowCustodyResult
   @account: Account
   @date_range: Accounting::DateRange
   @properties: untyped
@@ -11,8 +12,15 @@ class AccountsController < ApplicationController
 
   def index: () -> void
   def show: () -> void
+  def new: () -> void
+  def create: () -> untyped
+  def edit: () -> void
+  def update: () -> untyped
 
   private
 
   def set_account: () -> void
+  def create_account_params: () -> ActionController::Parameters
+  def update_account_params: () -> ActionController::Parameters
+  def generate_unique_account_key: (String subtype, String? name) -> String
 end

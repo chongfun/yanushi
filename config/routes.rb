@@ -50,7 +50,14 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :accounts, only: %i[index show]
+    resources :accounts, only: %i[index show new create edit update]
+    resources :transfers, only: %i[index show new create] do
+      member do
+        get :correction
+        post :correct
+        post :void
+      end
+    end
     resources :journal_entries, only: %i[show]
 
     resources :security_deposit_transactions, only: %i[show] do
