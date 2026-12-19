@@ -22,61 +22,92 @@ module RentCharges
       month_end = service_month.end_of_month
 
       tenancy.with_lock do
-        target_date = [ month_start, tenancy.commencement_date ].compact.max
-        term = tenancy.rent_terms.active(target_date).first
-        return ServiceResult.success(nil) unless term
+        effective_start = tenancy.effective_billing_start_date
+        overlapping_terms = tenancy.rent_terms
+          .where("effective_from <= ?", month_end)
+          .where("effective_until IS NULL OR effective_until >= ?", month_start)
+          .order(:effective_from, :id)
+          .to_a
+        return ServiceResult.success(nil) if overlapping_terms.empty?
 
-        service_period_start = [ month_start, tenancy.commencement_date, term.effective_from ].compact.max
-        service_period_end = [ month_end, tenancy.termination_date || month_end, term.effective_until || month_end ].compact.min
+        generated_charges = [] # : Array[Charge]
+        last_entry = nil # : JournalEntry?
 
-        return ServiceResult.success(nil) if service_period_end < service_period_start
+        overlapping_terms.each do |term|
+          service_period_start = [ month_start, effective_start, term.effective_from ].compact.max
+          service_period_end = [ month_end, tenancy.termination_date || month_end, term.effective_until || month_end ].compact.min
+          next if service_period_end < service_period_start
 
-        term_due = term.due_date_for(service_month.year, service_month.month)
-        due_on = [ term_due, service_period_start ].max
-        charge_date = due_on
-        amount_cents = term.amount_cents
-        description = "Rent - #{service_month.strftime('%B %Y')}"
-
-        existing_charge = tenancy.charges.where(
-          charge_kind: "rent",
-          service_period_start: service_period_start
-        ).active.first
-
-        if existing_charge
-          if existing_charge.amount_cents == amount_cents &&
-             existing_charge.due_on == due_on &&
-             existing_charge.rent_term_id == term.id
-            entry = existing_charge.journal_entries.find_by(event_type: "charge_posted")
-            return ServiceResult.success(charge: existing_charge, journal_entry: entry)
+          term_due = term.due_date_for(service_month.year, service_month.month)
+          due_on = [ term_due, service_period_start ].max
+          charge_date = due_on
+          amount_cents = term.prorated_amount_cents(
+            service_period_start,
+            service_period_end,
+            month_start: month_start,
+            month_end: month_end
+          )
+          description = if !term.proration_none? && (service_period_start > month_start || service_period_end < month_end) && amount_cents != term.amount_cents
+            "Prorated Rent - #{service_period_start.strftime('%b %-d')} to #{service_period_end.strftime('%b %-d, %Y')}"
           else
-            return ServiceResult.failure(
-              error: "Conflicting rent charge already exists for #{service_month.strftime('%B %Y')}",
-              code: :conflict
-            )
+            "Rent - #{service_month.strftime('%B %Y')}"
           end
+
+          existing_charge = tenancy.charges.where(
+            charge_kind: "rent",
+            service_period_start: service_period_start
+          ).active.first
+
+          if existing_charge
+            if existing_charge.amount_cents == amount_cents &&
+               existing_charge.due_on == due_on &&
+               existing_charge.rent_term_id == term.id
+              entry = existing_charge.journal_entries.find_by(event_type: "charge_posted")
+              generated_charges << existing_charge
+              last_entry = entry if entry
+              next
+            else
+              return ServiceResult.failure(
+                error: "Conflicting rent charge already exists for #{service_month.strftime('%B %Y')}",
+                code: :conflict
+              )
+            end
+          end
+
+          res = Charges::CreateService.call(
+            tenancy: tenancy,
+            charge_kind: "rent",
+            amount_cents: amount_cents,
+            charge_date: charge_date,
+            due_on: due_on,
+            description: description,
+            rent_term: term,
+            service_period_start: service_period_start,
+            service_period_end: service_period_end
+          )
+          return res unless res.success?
+
+          generated_charges << res.value!.data[:charge]
+          last_entry = res.value!.data[:journal_entry]
         end
 
-        Charges::CreateService.call(
-          tenancy: tenancy,
-          charge_kind: "rent",
-          amount_cents: amount_cents,
-          charge_date: charge_date,
-          due_on: due_on,
-          description: description,
-          rent_term: term,
-          service_period_start: service_period_start,
-          service_period_end: service_period_end
+        return ServiceResult.success(nil) if generated_charges.empty?
+
+        ServiceResult.success(
+          charge: generated_charges.last,
+          charges: generated_charges,
+          journal_entry: last_entry
         )
       end
     rescue ActiveRecord::RecordNotUnique
       existing_charge = tenancy.charges.where(
         charge_kind: "rent",
-        service_period_start: [ month_start, tenancy.commencement_date ].compact.max
+        service_period_start: [ month_start, tenancy.effective_billing_start_date ].compact.max
       ).active.first
 
       if existing_charge
         entry = existing_charge.journal_entries.find_by(event_type: "charge_posted")
-        ServiceResult.success(charge: existing_charge, journal_entry: entry)
+        ServiceResult.success(charge: existing_charge, charges: [ existing_charge ], journal_entry: entry)
       else
         ServiceResult.failure(error: "Rent charge generation race occurred", code: :conflict)
       end

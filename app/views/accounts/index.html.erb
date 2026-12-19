@@ -6,6 +6,7 @@
         title: "Chart of Accounts",
         meta: "System and user-managed double-entry ledger accounts. Balances are shown in each account's natural direction.",
         actions: capture { %>
+          <%= link_to "Opening balances", opening_balances_path, class: "yn-btn yn-btn-secondary" %>
           <%= link_to "Transfers", transfers_path, class: "yn-btn yn-btn-secondary" %>
           <%= link_to "New financial account", new_account_path, class: "yn-btn yn-btn-primary" %>
         <% } %>

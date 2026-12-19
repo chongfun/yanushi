@@ -79,6 +79,12 @@
           <%= form.label :commencement_date, "Commencement date", class: "yn-label" %>
           <%= form.date_field :commencement_date, class: "yn-input", required: true %>
         </div>
+
+        <div>
+          <%= form.label :billing_start_date, "Start billing from (optional cutover)", class: "yn-label" %>
+          <%= form.date_field :billing_start_date, class: "yn-input" %>
+          <p class="yn-hint">Leave blank to generate rent charges from commencement date.</p>
+        </div>
       <% end %>
 
       <div>
@@ -108,6 +114,15 @@
           <label class="yn-label" for="tenancy_frequency">Frequency</label>
           <select name="tenancy[frequency]" id="tenancy_frequency" class="yn-select">
             <option value="monthly" selected>Monthly</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="yn-label" for="tenancy_proration_method">Proration</label>
+          <select name="tenancy[proration_method]" id="tenancy_proration_method" class="yn-select">
+            <% RentTerm::PRORATION_METHOD_LABELS.each do |val, label| %>
+              <option value="<%= val %>"><%= label %></option>
+            <% end %>
           </select>
         </div>
       </div>
