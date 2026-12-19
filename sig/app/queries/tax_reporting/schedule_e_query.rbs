@@ -1,13 +1,28 @@
 module TaxReporting
   class ScheduleEQuery
-    def self.call: (property: Property?, ?tax_year: Integer | String | nil) -> ScheduleEResult
-    def initialize: (property: Property?, ?tax_year: Integer | String | nil) -> void
+    def self.call: (
+      property: Property?,
+      ?tax_year: Integer | String | nil,
+      ?preloaded_tax_profile: PropertyTaxProfile | Symbol | nil,
+      ?preloaded_resolutions: Hash[Integer, PropertyTaxReviewResolution]?,
+      ?preloaded_postings: untyped
+    ) -> ScheduleEResult
+    def initialize: (
+      property: Property?,
+      ?tax_year: Integer | String | nil,
+      ?preloaded_tax_profile: PropertyTaxProfile | Symbol | nil,
+      ?preloaded_resolutions: Hash[Integer, PropertyTaxReviewResolution]?,
+      ?preloaded_postings: untyped
+    ) -> void
     def call: () -> ScheduleEResult
 
     private
 
     attr_reader property: Property?
     attr_reader tax_year: Integer
+    attr_reader preloaded_tax_profile: PropertyTaxProfile | Symbol | nil
+    attr_reader preloaded_resolutions: Hash[Integer, PropertyTaxReviewResolution]?
+    attr_reader preloaded_postings: untyped
 
     def load_resolutions: () -> Hash[Integer, PropertyTaxReviewResolution]
     def start_date: () -> Date

@@ -61,12 +61,52 @@ module Reports
     end
 
     def call
-      return [] unless entity
+      ent = entity
+      return [] unless ent
 
-      properties = entity.properties.includes(:tax_profiles).order(:address)
+      properties = ent.properties.order(:address).to_a
+      return [] if properties.empty?
+
+      property_ids = properties.map(&:id)
+      profiles_by_property_id = PropertyTaxProfile
+        .where(property_id: property_ids, tax_year: tax_year)
+        .index_by(&:property_id)
+
+      configured_property_ids = profiles_by_property_id.keys
+      if configured_property_ids.any?
+        resolutions_by_property_id = PropertyTaxReviewResolution
+          .where(property_id: configured_property_ids)
+          .group_by(&:property_id)
+          .transform_values { |rows| rows.index_by(&:journal_entry_id) }
+
+        postings_by_property_id = load_batch_postings(configured_property_ids)
+      else
+        resolutions_by_property_id = {} # : Hash[Integer, Hash[Integer, PropertyTaxReviewResolution]]
+        postings_by_property_id = {} # : Hash[Integer, Array[Posting]]
+      end
+
+      empty_resolutions = {} # : Hash[Integer, PropertyTaxReviewResolution]
+      empty_postings = [] # : Array[Posting]
+
       statuses = properties.map do |property|
-        schedule_e_result = TaxReporting::ScheduleEQuery.call(property: property, tax_year: tax_year)
-        self.class.build_status(property: property, schedule_e_result: schedule_e_result)
+        profile = profiles_by_property_id[property.id]
+        if profile
+          schedule_e_result = TaxReporting::ScheduleEQuery.call(
+            property: property,
+            tax_year: tax_year,
+            preloaded_tax_profile: profile,
+            preloaded_resolutions: resolutions_by_property_id.fetch(property.id, empty_resolutions),
+            preloaded_postings: postings_by_property_id.fetch(property.id, empty_postings)
+          )
+          self.class.build_status(property: property, schedule_e_result: schedule_e_result)
+        else
+          ScheduleEStatus.new(
+            property: property,
+            state: :needs_profile,
+            unresolved_review_count: 0,
+            net_income_cents: 0
+          )
+        end
       end
 
       # Work first, then ready; address is the tiebreak inside each group.
@@ -78,5 +118,30 @@ module Reports
     private
 
       attr_reader :entity, :tax_year
+
+      def load_batch_postings(property_ids)
+        start_date = Date.new(tax_year, 1, 1)
+        end_date = Date.new(tax_year, 12, 31)
+
+        Posting
+          .where(property_id: property_ids)
+          .joins(:journal_entry)
+          .where(journal_entries: { occurred_on: start_date..end_date })
+          .includes(
+            :account,
+            :party,
+            :property,
+            :rentable_unit,
+            { tenancy: :parties },
+            journal_entry: [
+              :source,
+              :reversal,
+              { postings: [ :account, :rentable_unit, { tenancy: :rentable_unit } ] },
+              reversal_of: [ :source, :reversal, { postings: [ :account, :rentable_unit, { tenancy: :rentable_unit } ] } ]
+            ]
+          )
+          .order("journal_entries.occurred_on ASC, journal_entries.id ASC, postings.id ASC")
+          .group_by(&:property_id)
+      end
   end
 end

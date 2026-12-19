@@ -188,5 +188,68 @@ RSpec.describe Reports::ScheduleEStatusesQuery do
         expect(single_status.net_income_cents).to eq(100_000)
       end
     end
+
+    describe "batch loading and O(1) query scaling" do
+      def seed_configured_property(target_entity, address:, tax_year:)
+        prop = create(:property, entity: target_entity, address: address)
+        create(:property_tax_profile, property: prop, tax_year: tax_year, schedule_e_property_type: "single_family_residence")
+        u = create(:rentable_unit, property: prop)
+        t = create(:tenancy, rentable_unit: u, commencement_date: Date.new(tax_year, 1, 1))
+        create(:rent_term, tenancy: t, amount_cents: 120_000, effective_from: Date.new(tax_year, 1, 1))
+        p = create(:party, entity: target_entity)
+        Receipts::CreateService.call(tenancy: t, payer_party: p, amount_cents: 120_000, received_on: Date.new(tax_year, 5, 1), payment_method: "check")
+        Expenses::CreateService.call(property: prop, expense_kind: "repairs", paid_on: Date.new(tax_year, 6, 1), amount_cents: 25_000)
+
+        dep_entry = create(:journal_entry, entity: target_entity, occurred_on: Date.new(tax_year, 7, 1), event_type: "deposit_applied", source: prop)
+        create(:posting, journal_entry: dep_entry, property: prop, amount_cents: -10_000, account: target_entity.accounts.find_by!(key: "tenant_receivable"))
+        create(:posting, journal_entry: dep_entry, property: prop, amount_cents: 10_000, account: target_entity.accounts.find_by!(key: "security_deposits_held"))
+        create(:property_tax_review_resolution, property: prop, journal_entry: dep_entry, tax_year: tax_year, treatment: "include_in_rents")
+        prop
+      end
+
+      def count_queries
+        count = 0
+        sub = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+          count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
+        end
+        result = yield
+        ActiveSupport::Notifications.unsubscribe(sub)
+        [ count, result ]
+      end
+
+      it "handles nil entity, empty portfolio, and unconfigured-only portfolio without extra queries" do
+        expect(described_class.call(entity: nil, tax_year: 2025)).to eq([])
+
+        empty_entity = create(:entity)
+        expect(described_class.call(entity: empty_entity, tax_year: 2025)).to eq([])
+
+        unconf = create(:property, entity: empty_entity, address: "100 Unconfigured Ave")
+        statuses = described_class.call(entity: empty_entity, tax_year: 2025)
+        expect(statuses.map { |s| [ s.property.id, s.state ] }).to eq([ [ unconf.id, :needs_profile ] ])
+      end
+
+      it "matches single-property status_for exactly and runs in O(1) SQL queries regardless of property count" do
+        isolated_entity = create(:entity)
+        Accounting::ChartOfAccounts.ensure_for(isolated_entity)
+
+        seed_configured_property(isolated_entity, address: "100 Alpha St", tax_year: 2025)
+        one_count, one_statuses = count_queries { described_class.call(entity: isolated_entity, tax_year: 2025) }
+
+        4.times { |i| seed_configured_property(isolated_entity, address: "20#{i} Beta St", tax_year: 2025) }
+        create(:property, entity: isolated_entity, address: "900 No Profile Ln")
+
+        five_count, five_statuses = count_queries { described_class.call(entity: isolated_entity, tax_year: 2025) }
+
+        expect(one_statuses.size).to eq(1)
+        expect(five_statuses.size).to eq(6)
+        expect(five_count).to eq(one_count)
+
+        expected = isolated_entity.properties.order(:address).map do |prop|
+          described_class.status_for(property: prop, tax_year: 2025)
+        end.sort_by { |s| [ described_class::STATE_ORDER.fetch(s.state), s.property.address ] }
+
+        expect(five_statuses).to eq(expected)
+      end
+    end
   end
 end

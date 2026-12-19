@@ -1,10 +1,16 @@
 module TaxReporting
   class ScheduleEQuery
-    def self.call(property:, tax_year: nil)
-      new(property: property, tax_year: tax_year).call
+    def self.call(property:, tax_year: nil, preloaded_tax_profile: :not_loaded, preloaded_resolutions: nil, preloaded_postings: nil)
+      new(
+        property: property,
+        tax_year: tax_year,
+        preloaded_tax_profile: preloaded_tax_profile,
+        preloaded_resolutions: preloaded_resolutions,
+        preloaded_postings: preloaded_postings
+      ).call
     end
 
-    def initialize(property:, tax_year: nil)
+    def initialize(property:, tax_year: nil, preloaded_tax_profile: :not_loaded, preloaded_resolutions: nil, preloaded_postings: nil)
       @property = property
       @tax_year_obj = if tax_year.nil?
         TaxYear.new(Date.current.year)
@@ -12,16 +18,25 @@ module TaxReporting
         TaxYear.parse(tax_year) || raise(ArgumentError, "Invalid tax year #{tax_year.inspect}; must be between #{TaxYear::MIN_YEAR} and #{TaxYear::MAX_YEAR}")
       end
       @tax_year = @tax_year_obj.to_i
+      @preloaded_tax_profile = preloaded_tax_profile
+      @preloaded_resolutions = preloaded_resolutions
+      @preloaded_postings = preloaded_postings
     end
 
     def call
-      return empty_result unless property
+      prop = property
+      return empty_result unless prop
 
-      tax_profile = property.tax_profile_for(tax_year)
+      raw_profile = preloaded_tax_profile
+      tax_profile = if raw_profile.is_a?(Symbol)
+        prop.tax_profile_for(tax_year)
+      else
+        raw_profile
+      end
       status = tax_profile ? :ok : :tax_profile_required
 
-      resolutions = load_resolutions
-      period_postings = load_period_postings
+      resolutions = preloaded_resolutions || load_resolutions
+      period_postings = preloaded_postings || load_period_postings
 
       rents_received_cents, rents_drilldown = calculate_rents_received(period_postings, resolutions)
       expenses_by_category, total_expenses_cents, other_details, expense_drilldown, unmapped_reviews = calculate_expenses(period_postings, resolutions)
@@ -47,7 +62,7 @@ module TaxReporting
 
     private
 
-      attr_reader :property, :tax_year
+      attr_reader :property, :tax_year, :preloaded_tax_profile, :preloaded_resolutions, :preloaded_postings
 
       def load_resolutions
         prop = property

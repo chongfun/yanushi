@@ -300,5 +300,58 @@ RSpec.describe Accounting::PropertySummaryQuery do
       summary_invalid = described_class.call(property: property, date_range: invalid_range)
       expect(summary_invalid.net_cash_movement_cents).to eq(0)
     end
+
+    it "aggregates in at most 2 SQL queries without instantiating Posting records and tracks depreciation" do
+      Charges::CreateService.call(
+        tenancy: tenancy,
+        charge_kind: "rent",
+        amount_cents: 200_000,
+        charge_date: Date.new(2026, 1, 1)
+      )
+      Receipts::CreateService.call(
+        tenancy: tenancy,
+        payer_party: party,
+        amount_cents: 200_000,
+        received_on: Date.new(2026, 1, 5),
+        payment_method: "check"
+      )
+      Expenses::CreateService.call(
+        property: property,
+        expense_kind: "repairs",
+        paid_on: Date.new(2026, 1, 10),
+        amount_cents: 30_000
+      )
+      asset_res = CapitalAssets::CreateService.call(
+        property: property,
+        description: "Appliances",
+        asset_class: "appliance_equipment",
+        placed_in_service_on: Date.new(2026, 1, 1),
+        cost_cents: 100_000,
+        recovery_years: 5
+      )
+      DepreciationEntries::CreateService.call(
+        capital_asset: asset_res.value!.data[:capital_asset],
+        tax_year: 2026,
+        amount_cents: 20_000,
+        occurred_on: Date.new(2026, 1, 15)
+      )
+
+      sql_count = 0
+      subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        sql_count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
+      end
+
+      allow(Posting).to receive(:instantiate).and_call_original
+      summary = described_class.call(property: property, year: 2026)
+      ActiveSupport::Notifications.unsubscribe(subscription)
+
+      expect(Posting).not_to have_received(:instantiate)
+      expect(sql_count).to be <= 2
+      expect(summary.depreciation_expenses_cents).to eq(20_000)
+      expect(summary.operating_expenses_cents).to eq(30_000)
+      expect(summary.total_expenses_cents).to eq(50_000)
+      expect(summary.net_operating_income_cents).to eq(170_000)
+      expect(summary.net_income_cents).to eq(150_000)
+    end
   end
 end
