@@ -3,6 +3,7 @@ class Property < ApplicationRecord
   has_many :rentable_units, dependent: :destroy
   has_many :tenancies, through: :rentable_units
   has_many :expenses, dependent: :restrict_with_error
+  has_many :expense_lines, dependent: :restrict_with_error
   has_many :charges, through: :tenancies
   has_many :receipts, through: :tenancies
   has_many :security_deposit_transactions, through: :tenancies

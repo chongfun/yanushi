@@ -6,8 +6,10 @@ RSpec.describe Expense, type: :model do
   let(:unit) { create(:rentable_unit, property: property) }
 
   describe "associations" do
-    it { is_expected.to belong_to(:property) }
+    it { is_expected.to belong_to(:entity) }
+    it { is_expected.to belong_to(:property).without_validating_presence }
     it { is_expected.to belong_to(:rentable_unit).optional }
+    it { is_expected.to have_many(:expense_lines).dependent(:destroy) }
     it { is_expected.to belong_to(:superseded_by).class_name("Expense").optional }
     it { is_expected.to have_one(:superseded_expense).class_name("Expense").with_foreign_key(:superseded_by_id) }
     it { is_expected.to have_many(:journal_entries).dependent(:restrict_with_error) }

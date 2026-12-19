@@ -13,7 +13,8 @@ module Expenses
       ?vendor_name: untyped,
       ?external_reference: untyped,
       ?description: untyped,
-      ?entity: Entity?
+      ?entity: Entity?,
+      ?lines: untyped
     ) -> untyped
 
     def initialize: (
@@ -29,7 +30,8 @@ module Expenses
       ?vendor_name: untyped,
       ?external_reference: untyped,
       ?description: untyped,
-      ?entity: Entity?
+      ?entity: Entity?,
+      ?lines: untyped
     ) -> void
 
     def call: () -> untyped
@@ -37,6 +39,8 @@ module Expenses
     private
 
     attr_reader expense: Expense
+    attr_reader raw_property_arg: Property?
+    attr_reader raw_expense_kind_arg: (String | Symbol)?
     attr_reader target_property: Property?
     attr_reader raw_rentable_unit: untyped
     attr_reader raw_payment_account: untyped
@@ -49,10 +53,15 @@ module Expenses
     attr_reader raw_external_reference: untyped
     attr_reader raw_description: untyped
     attr_reader entity: Entity?
+    attr_reader raw_lines: untyped
 
+    def resolve_lines_payload: (Entity owner_entity) -> (Array[Hash[Symbol, untyped]] | Dry::Monads::Result::Failure | nil)
+    def normalize_lines: (Array[untyped] raw_items, Entity owner_entity) -> (Array[Hash[Symbol, untyped]] | Dry::Monads::Result::Failure)
+    def validate_reimbursements_for_correction: (active_reimbursements: Array[Charge], target_prop: Property?, resolved_unit: RentableUnit?, resolved_split_lines: Array[Hash[Symbol, untyped]]?) -> Dry::Monads::Result::Failure?
+    def parse_line_cents: (untyped raw_c, untyped raw_a) -> Integer?
     def parse_date: (untyped val) -> Date?
     def parse_cents: () -> Integer?
-    def matches_replacement?: (Expense? replacement, Property target_prop, untyped target_kind, Integer cents, Date date, RentableUnit? unit, Account account, String? vendor, String? ref, String? desc) -> bool
+    def matches_replacement?: (Expense? replacement, Property? target_prop, untyped target_kind, Integer cents, Date date, RentableUnit? unit, Account account, String? vendor, String? ref, String? desc, Array[Hash[Symbol, untyped]]? split_lines) -> bool
     def format_money: (Integer cents) -> String
     def success: (untyped data) -> Dry::Monads::Result::Success
     def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
