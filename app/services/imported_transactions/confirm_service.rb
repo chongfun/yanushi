@@ -94,7 +94,7 @@ module ImportedTransactions
 
       return failure_result if failure_result
 
-      Turbo::StreamsChannel.broadcast_remove_to(
+      EntityInboxChannel.broadcast_remove_to(
         [ entity, :inbox ],
         target: "imported_transaction_#{transaction.id}"
       )

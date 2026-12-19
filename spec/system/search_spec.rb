@@ -80,7 +80,7 @@ RSpec.describe "Search", type: :system do
   end
 
   it "reaches the search page from the mobile top bar" do
-    visit root_path
+    visit dashboard_path
 
     within("header.lg\\:hidden") do
       click_on "Search"

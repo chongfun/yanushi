@@ -3,16 +3,16 @@
 <div class="max-w-xl">
   <%= render "shared/page_header",
         title: "Settings",
-        meta: "Configure your account preferences and time zone." %>
+        meta: "Configure preferences and time zone for #{@entity.name}." %>
 
   <div class="yn-surface p-6">
-    <%= form_with(model: @user, url: settings_path, method: :patch, class: "space-y-4") do |form| %>
-      <% if @user.errors.any? %>
+    <%= form_with(model: @entity, url: settings_path, method: :patch, class: "space-y-4") do |form| %>
+      <% if @entity.errors.any? %>
         <div class="yn-alert yn-alert-danger" role="alert">
           <div>
-            <h3 class="font-bold text-sm"><%= pluralize(@user.errors.count, "error") %> prohibited settings from being saved:</h3>
+            <h3 class="font-bold text-sm"><%= pluralize(@entity.errors.count, "error") %> prohibited settings from being saved:</h3>
             <ul class="list-disc pl-5 mt-1 text-sm">
-              <% @user.errors.each do |error| %>
+              <% @entity.errors.each do |error| %>
                 <li><%= error.full_message %></li>
               <% end %>
             </ul>
@@ -22,8 +22,8 @@
 
       <div>
         <%= form.label :timezone, "Time zone", class: "yn-label" %>
-        <%= form.select :timezone, settings_time_zone_options(@user.timezone), {}, { class: "yn-select" } %>
-        <p class="mt-1 text-xs text-stone-500">Used for dashboard dates, rent charge generation, and imported statement timestamps.</p>
+        <%= form.select :timezone, settings_time_zone_options(@entity.timezone), {}, { class: "yn-select" } %>
+        <p class="mt-1 text-xs text-stone-500">Used for dashboard dates, rent charge generation, and imported statement timestamps for this entity.</p>
       </div>
 
       <div class="pt-2">

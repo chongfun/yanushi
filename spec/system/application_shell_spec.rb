@@ -15,7 +15,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
     it "renders the 5 primary destinations, secondary accounting, and handles navigation" do
       # On Overview (root_path)
       within("aside.yn-sidebar") do
-        expect(page).to have_link("Overview", href: root_path)
+        expect(page).to have_link("Overview", href: dashboard_path)
         expect(page).to have_link("Portfolio", href: portfolio_path)
         expect(page).to have_link("Money", href: money_path)
         expect(page).to have_link("Inbox", href: inbox_path)
@@ -135,7 +135,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
     end
 
     after { resize_window_to(1400, 1400) }
@@ -239,7 +239,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
     end
 
     after do
@@ -252,7 +252,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
       # Check if dialog opened with links
       expect(page).to have_css("#navigation-drawer[open]")
       within("#navigation-drawer") do
-        expect(page).to have_link("Overview", href: root_path)
+        expect(page).to have_link("Overview", href: dashboard_path)
         expect(page).to have_link("Portfolio", href: portfolio_path)
         expect(page).to have_link("Money", href: money_path)
         expect(page).to have_link("Inbox", href: inbox_path)

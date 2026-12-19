@@ -1,7 +1,8 @@
 class Membership
   ROLES: Array[String]
 
-  def can_write?: () -> bool
-  def read_only?: () -> bool
-  def can_manage_entity?: () -> bool
+  private
+
+  def prevent_removing_last_owner: () -> void
+  def disconnect_cable_subscriptions: () -> void
 end

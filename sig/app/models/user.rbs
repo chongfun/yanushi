@@ -5,5 +5,5 @@ class User
   private
 
   def provision_default_entity: () -> untyped
-  def timezone_must_be_valid: () -> void
+  def prevent_orphaning_entities: () -> void
 end

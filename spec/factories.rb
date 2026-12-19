@@ -261,6 +261,7 @@ FactoryBot.define do
 
   factory :posting do
     association :journal_entry
+    entity { journal_entry&.entity || account&.entity }
     account { association :account, entity: journal_entry.entity }
     amount_cents { 10_000 }
   end

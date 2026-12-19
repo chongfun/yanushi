@@ -11,32 +11,54 @@ RSpec.describe Membership, type: :model do
       entity = create(:entity)
       create(:membership, user: user, entity: entity, role: "owner")
 
-      dup = build(:membership, user: user, entity: entity, role: "manager")
+      dup = build(:membership, user: user, entity: entity, role: "owner")
       expect(dup).not_to be_valid
       expect(dup.errors[:user_id]).to include("has already been taken")
     end
+
+    it "only allows owner role" do
+      membership = build(:membership, role: "manager")
+      expect(membership).not_to be_valid
+      expect(membership.errors[:role]).to be_present
+    end
   end
 
-  describe "role capability helpers" do
-    it "grants write and management capabilities to owner" do
-      membership = build(:membership, role: "owner")
-      expect(membership.can_write?).to be(true)
-      expect(membership.read_only?).to be(false)
-      expect(membership.can_manage_entity?).to be(true)
+  describe "last owner protection and ActionCable disconnect" do
+    it "prevents destroying the last owner membership of an entity" do
+      user = create(:user)
+      membership = user.memberships.first!
+
+      expect {
+        expect(membership.destroy).to be(false)
+      }.not_to change(Membership, :count)
+      expect(membership.errors[:base]).to include("Cannot remove the last owner of an entity")
     end
 
-    it "grants write but not management capabilities to manager" do
-      membership = build(:membership, role: "manager")
-      expect(membership.can_write?).to be(true)
-      expect(membership.read_only?).to be(false)
-      expect(membership.can_manage_entity?).to be(false)
+    it "allows removing one owner when another owner remains and disconnects ActionCable subscriptions" do
+      user1 = create(:user)
+      user2 = create(:user)
+      entity = user1.default_entity
+      m2 = create(:membership, user: user2, entity: entity, role: "owner")
+
+      remote_connections = double("remote_connections")
+      allow(ActionCable.server).to receive(:remote_connections).and_return(remote_connections)
+      scoped = double("scoped_connections")
+      expect(remote_connections).to receive(:where).with(current_user: user2).and_return(scoped)
+      expect(scoped).to receive(:disconnect)
+
+      expect {
+        expect(m2.destroy).to be_truthy
+      }.to change(Membership, :count).by(-1)
     end
 
-    it "restricts accountant_read_only to read-only access" do
-      membership = build(:membership, role: "accountant_read_only")
-      expect(membership.can_write?).to be(false)
-      expect(membership.read_only?).to be(true)
-      expect(membership.can_manage_entity?).to be(false)
+    it "allows cascading membership destruction when destroying the entity itself" do
+      entity = create(:entity)
+      user = create(:user)
+      create(:membership, user: user, entity: entity, role: "owner")
+      Account.where(entity_id: entity.id).delete_all
+      entity.accounts.reload
+
+      expect { entity.destroy! }.to change(Membership, :count).by(-1)
     end
   end
 end

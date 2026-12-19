@@ -8,8 +8,23 @@ class Session < ApplicationRecord
 
   before_validation :set_default_expiration, on: :create
 
-  def accounting_entity
-    current_entity || user&.default_entity
+  def resolve_default_membership!
+    membership = if current_entity_id.present?
+      user.memberships.includes(:entity).find_by(entity_id: current_entity_id)
+    end
+
+    unless membership
+      membership = user.memberships.includes(:entity)
+                       .order(Arel.sql("CASE role WHEN 'owner' THEN 0 ELSE 1 END, memberships.created_at ASC, memberships.id ASC"))
+                       .first
+      if membership
+        update_column(:current_entity_id, membership.entity_id) if current_entity_id != membership.entity_id
+      elsif current_entity_id.present?
+        update_column(:current_entity_id, nil)
+      end
+    end
+
+    membership
   end
 
   def expired?(now = Time.current)

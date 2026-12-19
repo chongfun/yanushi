@@ -58,7 +58,7 @@ module Dashboards
             kind: :inbox_review,
             title: title,
             description: description,
-            path: Rails.application.routes.url_helpers.inbox_path,
+            path: Rails.application.routes.url_helpers.inbox_path(entity_id: u.id),
             severity: :warn
           )
         ]
@@ -75,7 +75,7 @@ module Dashboards
             kind: :import_failed,
             title: "A statement upload failed to process",
             description: "#{doc.attachment_filename} · #{msg}",
-            path: Rails.application.routes.url_helpers.inbox_path(view: "processing"),
+            path: Rails.application.routes.url_helpers.inbox_path(view: "processing", entity_id: u.id),
             severity: :danger
           )
         end
@@ -136,7 +136,7 @@ module Dashboards
             kind: :balance_due,
             title: "#{tenant_label} is #{FormattingHelper.format_money_cents(overdue_cents)} overdue",
             description: parts.join(" · "),
-            path: Rails.application.routes.url_helpers.tenancy_path(tenancy),
+            path: Rails.application.routes.url_helpers.tenancy_path(tenancy, entity_id: u.id),
             severity: :warn
           )
         end
@@ -177,7 +177,7 @@ module Dashboards
             kind: :schedule_e_review,
             title: title,
             description: parts.join(" · "),
-            path: Rails.application.routes.url_helpers.reports_path(year: year),
+            path: Rails.application.routes.url_helpers.reports_path(year: year, entity_id: u.id),
             severity: :warn
           )
         ]

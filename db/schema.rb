@@ -22,6 +22,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
     t.string "name", null: false
     t.datetime "updated_at", null: false
     t.bigint "entity_id", null: false
+    t.index ["entity_id", "id"], name: "index_accounts_on_entity_id_and_id", unique: true
     t.index ["entity_id", "key"], name: "index_accounts_on_entity_id_and_key", unique: true
     t.index ["entity_id"], name: "index_accounts_on_entity_id"
     t.check_constraint "account_type::text = ANY (ARRAY['asset'::character varying::text, 'liability'::character varying::text, 'equity'::character varying::text, 'income'::character varying::text, 'expense'::character varying::text])", name: "check_accounts_account_type"
@@ -151,6 +152,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
     t.bigint "source_id", null: false
     t.string "source_type", null: false
     t.bigint "entity_id", null: false
+    t.index ["entity_id", "id"], name: "index_journal_entries_on_entity_id_and_id", unique: true
     t.index ["entity_id", "occurred_on", "id"], name: "index_journal_entries_on_entity_id_and_occurred_on_and_id"
     t.index ["entity_id", "source_type", "source_id", "event_type"], name: "idx_journal_entries_source_event", unique: true
     t.index ["entity_id"], name: "index_journal_entries_on_entity_id"
@@ -162,13 +164,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
   create_table "memberships", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "entity_id", null: false
-    t.string "role", default: "owner", null: false
+    t.string "role", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["entity_id"], name: "index_memberships_on_entity_id"
     t.index ["user_id", "entity_id"], name: "index_memberships_on_user_id_and_entity_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
-    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying::text, 'manager'::character varying::text, 'accountant_read_only'::character varying::text])", name: "check_memberships_role"
+    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying::text])", name: "check_memberships_role"
   end
 
   create_table "parties", force: :cascade do |t|
@@ -202,10 +204,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
     t.bigint "property_id"
     t.bigint "rentable_unit_id"
     t.bigint "tenancy_id"
+    t.bigint "entity_id", null: false
     t.index ["account_id", "journal_entry_id"], name: "index_postings_on_account_id_and_journal_entry_id"
     t.index ["account_id", "property_id"], name: "index_postings_on_account_id_and_property_id"
     t.index ["account_id", "tenancy_id"], name: "index_postings_on_account_id_and_tenancy_id"
     t.index ["account_id"], name: "index_postings_on_account_id"
+    t.index ["entity_id"], name: "index_postings_on_entity_id"
     t.index ["journal_entry_id"], name: "index_postings_on_journal_entry_id"
     t.index ["party_id"], name: "index_postings_on_party_id"
     t.index ["property_id", "journal_entry_id"], name: "index_postings_on_property_id_and_journal_entry_id"
@@ -395,7 +399,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
     t.datetime "created_at", null: false
     t.string "email", null: false
     t.string "password_digest", null: false
-    t.string "timezone", default: "UTC", null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
@@ -420,7 +423,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
   add_foreign_key "parties", "entities"
   add_foreign_key "party_aliases", "parties"
   add_foreign_key "postings", "accounts"
+  add_foreign_key "postings", "accounts", column: ["entity_id", "account_id"], primary_key: ["entity_id", "id"], name: "fk_postings_entity_account"
+  add_foreign_key "postings", "entities"
   add_foreign_key "postings", "journal_entries"
+  add_foreign_key "postings", "journal_entries", column: ["entity_id", "journal_entry_id"], primary_key: ["entity_id", "id"], name: "fk_postings_entity_journal_entry"
   add_foreign_key "postings", "parties"
   add_foreign_key "postings", "properties"
   add_foreign_key "postings", "rentable_units"

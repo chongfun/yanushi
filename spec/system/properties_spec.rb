@@ -182,7 +182,7 @@ RSpec.describe "Properties", type: :system do
     expect(page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).to be true
 
     # 5. Dashboard Overview
-    visit root_path
+    visit dashboard_path
     expect(page).to have_text("Overview")
     expect(page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).to be true
   end

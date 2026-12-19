@@ -309,17 +309,9 @@ class ::Membership < ::ApplicationRecord
 
   def owner!: () -> bool
   def owner?: () -> bool
-  def manager!: () -> bool
-  def manager?: () -> bool
-  def accountant_read_only!: () -> bool
-  def accountant_read_only?: () -> bool
   def self.roles: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
   def self.owner: () -> ::Membership::ActiveRecord_Relation
   def self.not_owner: () -> ::Membership::ActiveRecord_Relation
-  def self.manager: () -> ::Membership::ActiveRecord_Relation
-  def self.not_manager: () -> ::Membership::ActiveRecord_Relation
-  def self.accountant_read_only: () -> ::Membership::ActiveRecord_Relation
-  def self.not_accountant_read_only: () -> ::Membership::ActiveRecord_Relation
 
   module ::Membership::GeneratedRelationMethods
     def roles: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
@@ -327,14 +319,6 @@ class ::Membership < ::ApplicationRecord
     def owner: () -> ::Membership::ActiveRecord_Relation
 
     def not_owner: () -> ::Membership::ActiveRecord_Relation
-
-    def manager: () -> ::Membership::ActiveRecord_Relation
-
-    def not_manager: () -> ::Membership::ActiveRecord_Relation
-
-    def accountant_read_only: () -> ::Membership::ActiveRecord_Relation
-
-    def not_accountant_read_only: () -> ::Membership::ActiveRecord_Relation
   end
 
   class ::Membership::ActiveRecord_Relation < ::ActiveRecord::Relation

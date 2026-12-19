@@ -385,6 +385,10 @@ class ::Entity < ::ApplicationRecord
   def journal_entries=: (::JournalEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::JournalEntry]) -> (::JournalEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::JournalEntry])
   def journal_entry_ids: () -> ::Array[::Integer]
   def journal_entry_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def postings: () -> ::Posting::ActiveRecord_Associations_CollectionProxy
+  def postings=: (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting]) -> (::Posting::ActiveRecord_Associations_CollectionProxy | ::Array[::Posting])
+  def posting_ids: () -> ::Array[::Integer]
+  def posting_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   module ::Entity::GeneratedAssociationMethods
   end
@@ -528,4 +532,8 @@ end
 class ::JournalEntry < ::ApplicationRecord
 end
 class ::JournalEntry::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::Posting < ::ApplicationRecord
+end
+class ::Posting::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end

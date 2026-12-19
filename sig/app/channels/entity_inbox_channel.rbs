@@ -1,0 +1,9 @@
+class EntityInboxChannel < ActionCable::Channel::Base
+  extend Turbo::Streams::Broadcasts
+  extend Turbo::Streams::StreamName
+  include Turbo::Streams::StreamName::ClassMethods
+
+  def self.inbox_stream_name: (Entity entity) -> String
+
+  def subscribed: () -> void
+end

@@ -52,7 +52,7 @@ RSpec.describe Dashboards::AttentionQuery do
       expect(item.kind).to eq(:inbox_review)
       expect(item.title).to eq("1 imported transaction needs review")
       expect(item.description).to include("$2,400.00", "from Homer Simpson", "Aug 21")
-      expect(item.path).to eq("/inbox")
+      expect(item.path).to eq("/e/#{user.id}/inbox")
       expect(item.severity).to eq(:warn)
     end
 
@@ -72,7 +72,7 @@ RSpec.describe Dashboards::AttentionQuery do
       expect(item.kind).to eq(:import_failed)
       expect(item.title).to eq("A statement upload failed to process")
       expect(item.description).to eq("chase_statement_aug.pdf · Multi-page statement PDFs are not supported")
-      expect(item.path).to eq("/inbox?view=processing")
+      expect(item.path).to eq("/e/#{user.id}/inbox?view=processing")
       expect(item.severity).to eq(:danger)
     end
 
@@ -91,7 +91,7 @@ RSpec.describe Dashboards::AttentionQuery do
       expect(item.kind).to eq(:balance_due)
       expect(item.title).to eq("Jane Smith is $350.00 overdue")
       expect(item.description).to eq("#{property.address} · Unit 2")
-      expect(item.path).to eq("/tenancies/#{tenancy.id}")
+      expect(item.path).to eq("/e/#{user.id}/tenancies/#{tenancy.id}")
       expect(item.severity).to eq(:warn)
     end
 
@@ -351,7 +351,7 @@ RSpec.describe Dashboards::AttentionQuery do
       item = items.first
       expect(item.title).to eq("1 property is not ready for Schedule E")
       expect(item.description).to eq("#{filing_year} tax year · 1 property needs a tax profile")
-      expect(item.path).to eq("/reports?year=#{filing_year}")
+      expect(item.path).to eq("/e/#{user.id}/reports?year=#{filing_year}")
       expect(item.severity).to eq(:warn)
     end
 
@@ -388,7 +388,7 @@ RSpec.describe Dashboards::AttentionQuery do
 
       item = described_class.call(entity: user).find { |i| i.kind == :schedule_e_review }
       expect(item).not_to be_nil
-      expect(item.path).to eq("/reports?year=#{filing_year - 2}")
+      expect(item.path).to eq("/e/#{user.id}/reports?year=#{filing_year - 2}")
       expect(item.description).to start_with("#{filing_year - 2} tax year")
     end
 

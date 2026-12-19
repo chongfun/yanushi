@@ -31,26 +31,28 @@ module ImportedTransactions
       processing_docs = document && document.status != "success" ? entity.source_documents.processing.order(created_at: :desc).to_a : empty_docs
       failed_docs = document && document.status != "success" ? entity.source_documents.failed.order(created_at: :desc).to_a : empty_docs
 
-      Turbo::StreamsChannel.broadcast_render_to(
-        [ entity, :inbox ],
-        partial: "imported_transactions/inbox_broadcast",
-        locals: {
-          entity: entity,
-          document: document,
-          deleted_document_id: deleted_document_id,
-          deleted_transaction_ids: deleted_transaction_ids,
-          updated_transaction: inbox_result.updated_transaction,
-          review_count: inbox_result.review_count,
-          processing_count: inbox_result.processing_count,
-          failed_count: inbox_result.failed_count,
-          inbox_revision: inbox_result.inbox_revision,
-          history_count: history_count,
-          reviewable_transactions: inbox_result.reviewable_transactions,
-          form_data: form_data,
-          processing_documents: processing_docs,
-          failed_documents: failed_docs
-        }
-      )
+      Current.set(entity: entity) do
+        EntityInboxChannel.broadcast_render_to(
+          [ entity, :inbox ],
+          partial: "imported_transactions/inbox_broadcast",
+          locals: {
+            entity: entity,
+            document: document,
+            deleted_document_id: deleted_document_id,
+            deleted_transaction_ids: deleted_transaction_ids,
+            updated_transaction: inbox_result.updated_transaction,
+            review_count: inbox_result.review_count,
+            processing_count: inbox_result.processing_count,
+            failed_count: inbox_result.failed_count,
+            inbox_revision: inbox_result.inbox_revision,
+            history_count: history_count,
+            reviewable_transactions: inbox_result.reviewable_transactions,
+            form_data: form_data,
+            processing_documents: processing_docs,
+            failed_documents: failed_docs
+          }
+        )
+      end
     end
 
     private

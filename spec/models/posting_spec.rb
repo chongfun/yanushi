@@ -10,6 +10,7 @@ RSpec.describe Posting, type: :model do
   let(:party) { create(:party, entity: user) }
 
   describe "associations" do
+    it { is_expected.to belong_to(:entity) }
     it { is_expected.to belong_to(:journal_entry) }
     it { is_expected.to belong_to(:account) }
     it { is_expected.to belong_to(:property).optional }
@@ -40,6 +41,13 @@ RSpec.describe Posting, type: :model do
 
       nil_posting = build(:posting, journal_entry: journal_entry, account: account, amount_cents: nil)
       expect(nil_posting).not_to be_valid
+    end
+
+    it "validates that entity matches journal_entry entity" do
+      other_entity = create(:entity)
+      posting = build(:posting, journal_entry: journal_entry, account: account, entity: other_entity)
+      expect(posting).not_to be_valid
+      expect(posting.errors[:entity]).to include("must match the journal entry entity")
     end
 
     it "validates that account belongs to journal_entry user" do

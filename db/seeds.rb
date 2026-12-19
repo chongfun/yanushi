@@ -10,7 +10,7 @@ puts "== Seeding Yanushi demonstration data =="
 user = User.find_by(email: "me@kylechong.com")
 user ||= User.create!(email: "me@kylechong.com", password: "password123")
 entity = user.default_entity || begin
-  created_entity = Entity.create!(name: "Personal", entity_type: "individual", timezone: user.timezone)
+  created_entity = Entity.create!(name: "Personal", entity_type: "individual", timezone: "UTC")
   user.memberships.create!(entity: created_entity, role: "owner")
   created_entity
 end

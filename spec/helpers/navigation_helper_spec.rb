@@ -18,9 +18,18 @@ RSpec.describe NavigationHelper, type: :helper do
       allow(helper).to receive(:request).and_return(double(path: path))
     end
 
-    it "maps / to :overview" do
-      set_path("/")
-      expect(helper.active_primary_navigation_key).to eq(:overview)
+    it "maps / and /e/:entity_id to :overview" do
+      [ "/", "/e/42" ].each do |path|
+        set_path(path)
+        expect(helper.active_primary_navigation_key).to eq(:overview)
+      end
+    end
+
+    it "strips /e/:entity_id prefix when mapping scoped navigation keys" do
+      set_path("/e/42/portfolio")
+      expect(helper.active_primary_navigation_key).to eq(:portfolio)
+      set_path("/e/42/reports/2026")
+      expect(helper.active_primary_navigation_key).to eq(:reports)
     end
 
     it "maps portfolio and related resources to :portfolio" do

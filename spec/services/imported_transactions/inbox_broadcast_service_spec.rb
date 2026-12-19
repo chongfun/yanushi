@@ -8,7 +8,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       doc = create(:source_document, entity: user, status: "success")
       create(:imported_transaction, entity: user, source_document: doc, status: "unmatched")
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -23,7 +23,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
     end
 
     it "broadcasts removal of deleted document row and cascaded transactions when deleted_document_id is provided" do
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -43,7 +43,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
     it "broadcasts replacement of inbox_review_empty with caught-up when successful document yields 0 reviewable items (duplicate import)" do
       doc = create(:source_document, entity: user, status: "success")
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -60,7 +60,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
     it "broadcasts replacement of inbox_processing_view when a document fails" do
       doc = create(:source_document, entity: user, status: "failed", error_message: "Corrupted PDF")
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -77,7 +77,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
     it "broadcasts replacement of inbox_processing_view when a document is retried" do
       doc = create(:source_document, entity: user, status: "processing")
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -91,7 +91,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
     end
 
     it "broadcasts badge and tab counts without document target when document is nil" do
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -109,7 +109,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       doc = create(:source_document, entity: user, status: "success")
       _remaining_doc = create(:source_document, entity: user, status: "processing")
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -126,7 +126,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       doc = create(:source_document, entity: user, status: "success")
       _failed_doc = create(:source_document, entity: user, status: "failed", error_message: "Parse error")
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -143,7 +143,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
       doc = create(:source_document, entity: user, status: "success")
       txn = create(:imported_transaction, entity: user, source_document: doc, status: "matched", amount_cents: 100_000)
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_render_to).with(
+      expect(EntityInboxChannel).to receive(:broadcast_render_to).with(
         [ user, :inbox ],
         partial: "imported_transactions/inbox_broadcast",
         locals: hash_including(
@@ -169,7 +169,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
 
       # When Save A's broadcast runs, it fetches the transaction inside the snapshot at current revision
       captured_locals = nil
-      allow(Turbo::StreamsChannel).to receive(:broadcast_render_to) do |_target, options|
+      allow(EntityInboxChannel).to receive(:broadcast_render_to) do |_target, options|
         captured_locals = options[:locals]
       end
 
@@ -182,25 +182,27 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
     it "renders the inbox_broadcast template containing atomic streams for badges, sync target, and views" do
       doc = create(:source_document, entity: user, status: "failed", error_message: "Bad format")
       txn = create(:imported_transaction, entity: user, source_document: doc, status: "unmatched")
-      html = ApplicationController.render(
-        partial: "imported_transactions/inbox_broadcast",
-        locals: {
-          entity: user,
-          document: doc,
-          deleted_document_id: nil,
-          deleted_transaction_ids: [],
-          updated_transaction: txn,
-          review_count: 0,
-          processing_count: 0,
-          failed_count: 1,
-          inbox_revision: 5,
-          history_count: 2,
-          reviewable_transactions: [],
-          form_data: nil,
-          processing_documents: [],
-          failed_documents: [ doc ]
-        }
-      )
+      html = Current.set(entity: user) do
+        ApplicationController.render(
+          partial: "imported_transactions/inbox_broadcast",
+          locals: {
+            entity: user,
+            document: doc,
+            deleted_document_id: nil,
+            deleted_transaction_ids: [],
+            updated_transaction: txn,
+            review_count: 0,
+            processing_count: 0,
+            failed_count: 1,
+            inbox_revision: 5,
+            history_count: 2,
+            reviewable_transactions: [],
+            form_data: nil,
+            processing_documents: [],
+            failed_documents: [ doc ]
+          }
+        )
+      end
 
       expect(html).to include('target="inbox_processing_view"')
       expect(html).to include('target="inbox_review_workspace"')

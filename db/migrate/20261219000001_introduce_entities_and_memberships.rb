@@ -25,13 +25,13 @@ class IntroduceEntitiesAndMemberships < ActiveRecord::Migration[8.1]
     create_table :memberships do |t|
       t.references :user, null: false, foreign_key: true, type: :bigint
       t.references :entity, null: false, foreign_key: true, type: :bigint
-      t.string :role, null: false, default: "owner"
+      t.string :role, null: false
       t.timestamps
     end
 
     add_index :memberships, %i[user_id entity_id], unique: true, name: "index_memberships_on_user_id_and_entity_id"
     add_check_constraint :memberships,
-      "role::text = ANY (ARRAY['owner'::character varying::text, 'manager'::character varying::text, 'accountant_read_only'::character varying::text])",
+      "role::text = ANY (ARRAY['owner'::character varying::text])",
       name: "check_memberships_role"
 
     add_reference :sessions, :current_entity, type: :bigint, foreign_key: { to_table: :entities, on_delete: :nullify }
@@ -44,6 +44,7 @@ class IntroduceEntitiesAndMemberships < ActiveRecord::Migration[8.1]
 
     remove_old_user_columns!
     remove_column :users, :inbox_revision, :bigint
+    remove_column :users, :timezone, :string
 
     OWNED_TABLES.each do |table|
       change_column_null table, :entity_id, false
@@ -52,11 +53,26 @@ class IntroduceEntitiesAndMemberships < ActiveRecord::Migration[8.1]
     end
 
     add_index :accounts, :entity_id
+    add_index :accounts, %i[entity_id id], unique: true, name: "index_accounts_on_entity_id_and_id"
     add_index :accounts, %i[entity_id key], unique: true, name: "index_accounts_on_entity_id_and_key"
 
     add_index :journal_entries, :entity_id
+    add_index :journal_entries, %i[entity_id id], unique: true, name: "index_journal_entries_on_entity_id_and_id"
     add_index :journal_entries, %i[entity_id occurred_on id], name: "index_journal_entries_on_entity_id_and_occurred_on_and_id"
     add_index :journal_entries, %i[entity_id source_type source_id event_type], unique: true, name: "idx_journal_entries_source_event"
+
+    add_column :postings, :entity_id, :bigint
+    execute(<<~SQL.squish)
+      UPDATE postings
+      SET entity_id = journal_entries.entity_id
+      FROM journal_entries
+      WHERE postings.journal_entry_id = journal_entries.id
+    SQL
+    change_column_null :postings, :entity_id, false
+    add_index :postings, :entity_id
+    add_foreign_key :postings, :entities
+    add_foreign_key :postings, :accounts, column: %i[entity_id account_id], primary_key: %i[entity_id id], name: "fk_postings_entity_account"
+    add_foreign_key :postings, :journal_entries, column: %i[entity_id journal_entry_id], primary_key: %i[entity_id id], name: "fk_postings_entity_journal_entry"
 
     add_index :receipts, %i[entity_id payment_method external_reference],
               unique: true,
@@ -74,60 +90,7 @@ class IntroduceEntitiesAndMemberships < ActiveRecord::Migration[8.1]
   end
 
   def down
-    add_column :users, :inbox_revision, :bigint, default: 0, null: false
-
-    OWNED_TABLES.each do |table|
-      add_column table, :user_id, :bigint
-    end
-
-    backfill_users_from_entities!
-
-    remove_index :accounts, name: "index_accounts_on_entity_id_and_key"
-    remove_index :accounts, column: :entity_id
-    remove_index :journal_entries, name: "idx_journal_entries_source_event"
-    remove_index :journal_entries, name: "index_journal_entries_on_entity_id_and_occurred_on_and_id"
-    remove_index :journal_entries, column: :entity_id
-    remove_index :receipts, name: "index_receipts_on_entity_method_external_ref_active"
-    remove_index :receipts, column: :entity_id
-    remove_index :source_documents, name: "idx_source_documents_entity_id_sha256"
-    remove_index :source_documents, column: :entity_id
-    remove_index :imported_transactions, name: "idx_imported_txns_entity_src_method_ext_ref"
-    remove_index :imported_transactions, column: :entity_id
-    remove_index :parties, column: :entity_id
-    remove_index :properties, column: :entity_id
-
-    OWNED_TABLES.each do |table|
-      change_column_null table, :user_id, false
-      add_foreign_key table, :users
-      remove_foreign_key table, :entities
-      remove_column table, :entity_id, :bigint
-    end
-
-    add_index :accounts, :user_id
-    add_index :accounts, %i[user_id key], unique: true, name: "index_accounts_on_user_id_and_key"
-    add_index :journal_entries, :user_id
-    add_index :journal_entries, %i[user_id occurred_on id], name: "index_journal_entries_on_user_id_and_occurred_on_and_id"
-    add_index :journal_entries, %i[user_id source_type source_id event_type], unique: true, name: "idx_journal_entries_source_event"
-    add_index :receipts, :user_id
-    add_index :receipts, %i[user_id payment_method external_reference],
-              unique: true,
-              where: "((external_reference IS NOT NULL) AND (voided_at IS NULL))",
-              name: "index_receipts_on_user_method_external_ref_active"
-    add_index :source_documents, :user_id
-    add_index :source_documents, %i[user_id attachment_sha256],
-              unique: true,
-              name: "idx_source_documents_user_id_sha256"
-    add_index :imported_transactions, :user_id
-    add_index :imported_transactions, %i[user_id source payment_method external_reference],
-              unique: true,
-              where: "((payment_method IS NOT NULL) AND (external_reference IS NOT NULL))",
-              name: "idx_imported_txns_user_src_method_ext_ref"
-    add_index :parties, :user_id
-    add_index :properties, :user_id
-
-    remove_reference :sessions, :current_entity, foreign_key: { to_table: :entities }
-    drop_table :memberships
-    drop_table :entities
+    raise ActiveRecord::IrreversibleMigration
   end
 
   private
@@ -165,38 +128,6 @@ class IntroduceEntitiesAndMemberships < ActiveRecord::Migration[8.1]
             WHERE user_id = #{user_id}
           SQL
         end
-      end
-    end
-
-    def backfill_users_from_entities!
-      conn = connection
-      conn.execute(<<~SQL.squish)
-        UPDATE users
-        SET inbox_revision = COALESCE(
-          (
-            SELECT e.inbox_revision
-            FROM memberships m
-            JOIN entities e ON e.id = m.entity_id
-            WHERE m.user_id = users.id
-            ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END, m.id ASC
-            LIMIT 1
-          ),
-          0
-        )
-      SQL
-
-      OWNED_TABLES.each do |table|
-        qtable = conn.quote_table_name(table)
-        conn.execute(<<~SQL.squish)
-          UPDATE #{qtable}
-          SET user_id = (
-            SELECT m.user_id
-            FROM memberships m
-            WHERE m.entity_id = #{qtable}.entity_id
-            ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END, m.id ASC
-            LIMIT 1
-          )
-        SQL
       end
     end
 

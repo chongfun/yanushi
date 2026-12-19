@@ -1,14 +1,12 @@
 class SettingsController < ApplicationController
-  allow_read_only_access
-
   def show
-    @user = authenticated_user
+    @entity = current_entity
   end
 
   def update
-    @user = authenticated_user
+    @entity = current_entity
 
-    if @user.update(settings_params)
+    if @entity.update(settings_params)
       redirect_to settings_path, notice: "Settings saved.", status: :see_other
     else
       render :show, status: :unprocessable_content
@@ -18,6 +16,6 @@ class SettingsController < ApplicationController
   private
 
     def settings_params
-      params.expect(user: [ :timezone ])
+      params.expect(entity: [ :timezone ])
     end
 end

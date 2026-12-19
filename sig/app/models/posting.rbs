@@ -7,6 +7,8 @@ class Posting < ApplicationRecord
 
   private
 
+  def assign_entity_from_journal_entry: () -> void
+  def entity_matches_journal_entry: () -> void
   def prevent_mutation: () -> void
   def account_belongs_to_journal_entry_entity: () -> void
   def dimensions_belong_to_journal_entry_entity: () -> void

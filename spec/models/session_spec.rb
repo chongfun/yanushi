@@ -56,4 +56,52 @@ RSpec.describe Session, type: :model do
       expect(session.reload.last_active_at).to eq(now)
     end
   end
+
+  describe "#resolve_default_membership!" do
+    it "returns the membership for current_entity_id when the user belongs to it" do
+      user = create(:user)
+      session = user.sessions.create!(user_agent: "RSpec", ip_address: "127.0.0.1")
+
+      resolved = session.resolve_default_membership!
+
+      expect(resolved).to eq(user.memberships.find_by!(entity: user.default_entity))
+    end
+
+    it "resolves and persists the fallback membership when current_entity_id is nil" do
+      user = create(:user)
+      session = user.sessions.create!(user_agent: "RSpec", ip_address: "127.0.0.1")
+      session.update_column(:current_entity_id, nil)
+
+      resolved = session.resolve_default_membership!
+
+      expect(resolved.entity).to eq(user.default_entity)
+      expect(session.reload.current_entity_id).to eq(user.default_entity.id)
+    end
+
+    it "falls back when current_entity_id references a non-member entity" do
+      user = create(:user)
+      other_entity = create(:entity)
+      session = user.sessions.create!(user_agent: "RSpec", ip_address: "127.0.0.1", current_entity: other_entity)
+
+      resolved = session.resolve_default_membership!
+
+      expect(resolved.entity).to eq(user.default_entity)
+      expect(session.reload.current_entity_id).to eq(user.default_entity.id)
+    end
+
+    it "clears current_entity_id and returns nil when user has no memberships" do
+      user = create(:user)
+      other_entity = create(:entity)
+      Membership.where(user: user).delete_all
+      session = user.sessions.create!(user_agent: "RSpec", ip_address: "127.0.0.1")
+      expect(session.current_entity_id).to be_nil
+
+      expect(session.resolve_default_membership!).to be_nil
+      expect(session.reload.current_entity_id).to be_nil
+
+      session.update_column(:current_entity_id, other_entity.id)
+      expect(session.resolve_default_membership!).to be_nil
+      expect(session.reload.current_entity_id).to be_nil
+    end
+  end
 end

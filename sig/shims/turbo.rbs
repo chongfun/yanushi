@@ -1,8 +1,24 @@
 module Turbo
+  module Streams
+    module Broadcasts
+      def broadcast_replace_to: (*untyped streamables, ?target: String, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void
+      def broadcast_prepend_to: (*untyped streamables, ?target: String, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void
+      def broadcast_remove_to: (*untyped streamables, target: String) -> void
+      def broadcast_render_to: (*untyped streamables, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void
+    end
+
+    module StreamName
+      def stream_name_from: (untyped streamables) -> String
+      def verified_stream_name: (untyped signed_stream_name) -> String?
+      def signed_stream_name: (untyped streamables) -> String
+
+      module ClassMethods
+        def verified_stream_name_from_params: () -> String?
+      end
+    end
+  end
+
   module StreamsChannel
-    def self.broadcast_replace_to: (*untyped streamables, ?target: String, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void
-    def self.broadcast_prepend_to: (*untyped streamables, ?target: String, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void
-    def self.broadcast_remove_to: (*untyped streamables, target: String) -> void
-    def self.broadcast_render_to: (*untyped streamables, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void
+    extend Streams::Broadcasts
   end
 end

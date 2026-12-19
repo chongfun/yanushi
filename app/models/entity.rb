@@ -25,6 +25,7 @@ class Entity < ApplicationRecord
   has_many :source_documents, dependent: :destroy
   has_many :accounts, dependent: :restrict_with_error
   has_many :journal_entries, dependent: :restrict_with_error
+  has_many :postings, dependent: :restrict_with_error
 
   validates :name, presence: true
   validates :entity_type, presence: true

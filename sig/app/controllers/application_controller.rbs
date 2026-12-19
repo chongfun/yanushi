@@ -2,12 +2,12 @@ class ApplicationController < ActionController::Base
   include Authentication
 
   def self.allow_unauthenticated_access: (**untyped options) -> untyped
-  def self.allow_read_only_access: (**untyped options) -> untyped
 
   def self.rate_limit: (**untyped options) -> untyped
 
   private
 
+  def default_url_options: () -> Hash[Symbol, untyped]
   def set_time_zone: () { () -> untyped } -> untyped
 
   def authenticated_user: () -> User

@@ -30,7 +30,7 @@ RSpec.describe "UX Acceptance", type: :system do
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
       expect(page).to have_button("Sign out")
     end
 
@@ -39,7 +39,7 @@ RSpec.describe "UX Acceptance", type: :system do
       expect(page).to have_link("Skip to content", href: "#main", visible: :all)
 
       # 2. Area 1: Overview
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
       within("aside.yn-sidebar") do
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Overview")
       end
@@ -386,7 +386,7 @@ RSpec.describe "UX Acceptance", type: :system do
       balance_cents = Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: tenancy, as_of: Date.current)
       amount_dollars = sprintf("%.2f", balance_cents / 100.0)
 
-      visit root_path
+      visit dashboard_path
       expect(page).to have_text("Needs attention")
       expect(page).to have_text("Alice Tenant is $#{amount_dollars} overdue")
 
@@ -410,7 +410,7 @@ RSpec.describe "UX Acceptance", type: :system do
 
       # Return to Overview and verify attention item is cleared
       within("aside.yn-sidebar") { click_on "Overview" }
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
       expect(page).to have_text("Nothing needs attention.")
       expect(page).to have_no_text("Alice Tenant is")
     end
@@ -434,7 +434,7 @@ RSpec.describe "UX Acceptance", type: :system do
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
     end
 
     after do
@@ -490,7 +490,7 @@ RSpec.describe "UX Acceptance", type: :system do
     # on an overflowing page.
     it "keeps every primary page inside the 375px layout viewport" do
       {
-        "Overview" => root_path,
+        "Overview" => dashboard_path,
         "Portfolio" => portfolio_path,
         "Money" => money_path,
         "Inbox" => inbox_path,
@@ -520,7 +520,7 @@ RSpec.describe "UX Acceptance", type: :system do
       fill_in "email", with: user.email
       fill_in "password", with: "password"
       click_on "Sign in"
-      expect(page).to have_current_path(root_path)
+      expect(page).to have_current_path(dashboard_path)
 
       # Seed comprehensive financial and tenancy data for clean visual screenshots
       RentCharges::GenerateThroughService.call(tenancy: tenancy, through: Date.current)
@@ -549,7 +549,7 @@ RSpec.describe "UX Acceptance", type: :system do
       FileUtils.mkdir_p(screenshots_dir)
 
       # 1. Overview
-      visit root_path
+      visit dashboard_path
       expect(page).to have_text("Overview")
       page.save_screenshot(screenshots_dir.join("overview.png"))
 

@@ -1,4 +1,5 @@
 class Posting < ApplicationRecord
+  belongs_to :entity
   belongs_to :journal_entry
   belongs_to :account
   belongs_to :property, optional: true
@@ -7,6 +8,8 @@ class Posting < ApplicationRecord
   belongs_to :party, optional: true
 
   validates :amount_cents, presence: true, numericality: { only_integer: true, other_than: 0 }
+  before_validation :assign_entity_from_journal_entry, on: :create
+  validate :entity_matches_journal_entry
   validate :account_belongs_to_journal_entry_entity
   validate :dimensions_belong_to_journal_entry_entity
   validate :dimension_hierarchy_coherent
@@ -31,10 +34,22 @@ class Posting < ApplicationRecord
   end
 
   def accounting_entity
-    journal_entry&.entity || account&.entity
+    entity || journal_entry&.entity || account&.entity
   end
 
   private
+
+    def assign_entity_from_journal_entry
+      self.entity_id ||= journal_entry.entity_id if journal_entry
+    end
+
+    def entity_matches_journal_entry
+      return unless entity_id && journal_entry&.entity_id
+
+      if entity_id != journal_entry.entity_id
+        errors.add(:entity, "must match the journal entry entity")
+      end
+    end
 
     def prevent_mutation
       errors.add(:base, "Posted journal postings are immutable")

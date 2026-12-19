@@ -34,10 +34,43 @@ RSpec.describe "Accounting Database Constraints", type: :model do
     it "enforces amount_cents <> 0 at PostgreSQL level" do
       expect {
         ActiveRecord::Base.connection.execute(
-          "INSERT INTO postings (journal_entry_id, account_id, amount_cents, created_at) " \
-          "VALUES (#{journal_entry.id}, #{cash_account.id}, 0, NOW())"
+          "INSERT INTO postings (entity_id, journal_entry_id, account_id, amount_cents, created_at) " \
+          "VALUES (#{entity.id}, #{journal_entry.id}, #{cash_account.id}, 0, NOW())"
         )
       }.to raise_error(ActiveRecord::StatementInvalid, /check_postings_amount_cents_nonzero/)
+    end
+  end
+
+  describe "postings composite foreign keys" do
+    let(:other_entity) { create(:entity) }
+    let(:other_account) { other_entity.accounts.find_by!(key: "cash") }
+    let(:other_entry) do
+      create(:journal_entry,
+        entity: other_entity,
+        source_type: "Expense",
+        source_id: 998,
+        event_type: "expense_posted",
+        occurred_on: Date.current,
+        posted_at: Time.current
+      )
+    end
+
+    it "enforces fk_postings_entity_account against cross-entity account references" do
+      expect {
+        ActiveRecord::Base.connection.execute(
+          "INSERT INTO postings (entity_id, journal_entry_id, account_id, amount_cents, created_at) " \
+          "VALUES (#{entity.id}, #{journal_entry.id}, #{other_account.id}, 1000, NOW())"
+        )
+      }.to raise_error(ActiveRecord::InvalidForeignKey, /fk_postings_entity_account/)
+    end
+
+    it "enforces fk_postings_entity_journal_entry against cross-entity journal entry references" do
+      expect {
+        ActiveRecord::Base.connection.execute(
+          "INSERT INTO postings (entity_id, journal_entry_id, account_id, amount_cents, created_at) " \
+          "VALUES (#{entity.id}, #{other_entry.id}, #{cash_account.id}, 1000, NOW())"
+        )
+      }.to raise_error(ActiveRecord::InvalidForeignKey, /fk_postings_entity_journal_entry/)
     end
   end
 

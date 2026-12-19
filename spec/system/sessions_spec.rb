@@ -21,6 +21,6 @@ RSpec.describe "Sessions", type: :system do
     fill_in "password", with: "password"
     click_on "Sign in"
 
-    expect(page).to have_current_path(root_path)
+    expect(page).to have_current_path(dashboard_path(entity_id: user.default_entity.id))
   end
 end

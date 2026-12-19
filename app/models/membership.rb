@@ -1,8 +1,6 @@
 class Membership < ApplicationRecord
   ROLES = %w[
     owner
-    manager
-    accountant_read_only
   ].freeze
 
   enum :role, ROLES.index_by(&:itself), prefix: false, validate: true
@@ -13,15 +11,25 @@ class Membership < ApplicationRecord
   validates :role, presence: true
   validates :user_id, uniqueness: { scope: :entity_id }
 
-  def can_write?
-    owner? || manager?
-  end
+  before_destroy :prevent_removing_last_owner
+  after_destroy_commit :disconnect_cable_subscriptions
 
-  def read_only?
-    accountant_read_only?
-  end
+  private
 
-  def can_manage_entity?
-    owner?
-  end
+    def prevent_removing_last_owner
+      return if destroyed_by_association&.active_record == Entity
+      return unless owner?
+
+      locked_entity = Entity.where(id: entity_id).lock.first
+      return unless locked_entity
+
+      unless locked_entity.memberships.where(role: "owner").where.not(id: id).exists?
+        errors.add(:base, "Cannot remove the last owner of an entity")
+        throw :abort
+      end
+    end
+
+    def disconnect_cable_subscriptions
+      ActionCable.server.remote_connections.where(current_user: user).disconnect
+    end
 end

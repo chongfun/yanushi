@@ -3,6 +3,7 @@ class EntitiesController < ApplicationController
   @membership: Membership
   @entity: Entity
 
+  def home: () -> void
   def index: () -> void
   def new: () -> void
   def create: () -> void
@@ -13,6 +14,5 @@ class EntitiesController < ApplicationController
   private
 
   def set_membership_and_entity: () -> void
-  def require_entity_manager: () -> untyped
   def entity_params: () -> ActionController::Parameters
 end

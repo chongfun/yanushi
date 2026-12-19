@@ -164,46 +164,6 @@ class ::User < ::ApplicationRecord
 
     def password_digest_for_database: () -> ::String
 
-    def timezone: () -> ::String
-
-    def timezone=: (::String) -> ::String
-
-    def timezone?: () -> bool
-
-    def timezone_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def timezone_change: () -> [ ::String?, ::String? ]
-
-    def timezone_will_change!: () -> void
-
-    def timezone_was: () -> ::String?
-
-    def timezone_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def timezone_previous_change: () -> ::Array[::String?]?
-
-    def timezone_previously_was: () -> ::String?
-
-    def timezone_before_last_save: () -> ::String?
-
-    def timezone_change_to_be_saved: () -> ::Array[::String?]?
-
-    def timezone_in_database: () -> ::String?
-
-    def saved_change_to_timezone: () -> ::Array[::String?]?
-
-    def saved_change_to_timezone?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def will_save_change_to_timezone?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def restore_timezone!: () -> void
-
-    def clear_timezone_change: () -> void
-
-    def timezone_before_type_cast: () -> ::String
-
-    def timezone_for_database: () -> ::String
-
     def updated_at: () -> ::ActiveSupport::TimeWithZone
 
     def updated_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone

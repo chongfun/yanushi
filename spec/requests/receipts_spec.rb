@@ -503,7 +503,7 @@ RSpec.describe "Receipts", type: :request do
 
     it "returns 404 and creates no receipt when nested route tenancy does not exist" do
       expect {
-        post "/tenancies/999999/receipts", params: {
+        post "/e/#{user.default_entity.id}/tenancies/999999/receipts", params: {
           receipt: {
             tenancy_id: tenancy.id,
             payer_party_id: party.id,

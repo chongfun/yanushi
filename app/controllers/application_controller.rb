@@ -5,8 +5,12 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   private
+    def default_url_options
+      (entity = Current.entity) ? { entity_id: entity.id } : {}
+    end
+
     def set_time_zone(&block)
-      tz = Current.entity&.timezone.presence || Current.user&.timezone.presence
+      tz = Current.entity&.timezone.presence
       if tz && ActiveSupport::TimeZone[tz]
         Time.use_zone(tz, &block)
       else

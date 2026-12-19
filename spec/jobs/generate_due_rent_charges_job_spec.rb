@@ -47,8 +47,9 @@ RSpec.describe GenerateDueRentChargesJob, type: :job do
       }.to raise_error(GenerateDueRentChargesJob::GenerationError, /Account not found/)
     end
 
-    it "evaluates Date.current in each user's timezone when as_of is nil" do
-      pacific_user = create(:user, timezone: "America/Los_Angeles")
+    it "evaluates Date.current in each entity's timezone when as_of is nil and skips orphaned entities" do
+      pacific_user = create(:user)
+      pacific_user.default_entity.update!(timezone: "America/Los_Angeles")
       pacific_property = create(:property, entity: pacific_user.default_entity)
       pacific_unit = create(:rentable_unit, property: pacific_property)
       pacific_tenancy = create(:tenancy,
@@ -59,6 +60,23 @@ RSpec.describe GenerateDueRentChargesJob, type: :job do
       create(:rent_term,
         tenancy: pacific_tenancy,
         amount_cents: 150_000,
+        due_day: 1,
+        frequency: "monthly",
+        effective_from: Date.new(2026, 1, 1),
+        effective_until: Date.new(2026, 12, 31)
+      )
+
+      orphaned_entity = create(:entity, name: "Orphaned Co")
+      orphaned_prop = create(:property, entity: orphaned_entity)
+      orphaned_unit = create(:rentable_unit, property: orphaned_prop)
+      orphaned_tenancy = create(:tenancy,
+        rentable_unit: orphaned_unit,
+        commencement_date: Date.new(2026, 1, 1),
+        termination_date: Date.new(2026, 12, 31)
+      )
+      create(:rent_term,
+        tenancy: orphaned_tenancy,
+        amount_cents: 100_000,
         due_day: 1,
         frequency: "monthly",
         effective_from: Date.new(2026, 1, 1),
@@ -77,6 +95,7 @@ RSpec.describe GenerateDueRentChargesJob, type: :job do
       expect(pacific_tenancy.charges.where(charge_kind: "rent").pluck(:service_period_start)).to contain_exactly(
         Date.new(2026, 1, 1)
       )
+      expect(orphaned_tenancy.charges).to be_empty
     end
   end
 end

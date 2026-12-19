@@ -4,7 +4,6 @@ module Authentication : ActionController::Base
   # Since this is mixed into controllers, declare class methods on the singleton class
   module ClassMethods
     def allow_unauthenticated_access: (**untyped options) -> untyped
-    def allow_read_only_access: (**untyped options) -> untyped
   end
 
   def authenticated?: () -> Session?
@@ -14,12 +13,6 @@ module Authentication : ActionController::Base
   def resume_session: () -> Session?
 
   def resolve_current_entity: () -> untyped
-
-  def read_only_safe_request?: () -> bool
-
-  def can_write_entity?: () -> bool
-
-  def require_write_access: () -> untyped
 
   def find_session_by_cookie: () -> Session?
 

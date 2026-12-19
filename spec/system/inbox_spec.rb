@@ -1241,13 +1241,13 @@ RSpec.describe "Inbox", type: :system do
       user.default_entity.increment_inbox_revision!
       newer_revision = user.default_entity.reload.inbox_revision
 
-      Turbo::StreamsChannel.broadcast_replace_to(
+      EntityInboxChannel.broadcast_replace_to(
         [ user.default_entity, :inbox ],
         target: "inbox_sync",
         partial: "imported_transactions/sync_target",
         locals: { revision: newer_revision, review_count: 2 }
       )
-      Turbo::StreamsChannel.broadcast_replace_to(
+      EntityInboxChannel.broadcast_replace_to(
         [ user.default_entity, :inbox ],
         target: "sidebar_inbox_badge",
         partial: "shared/inbox_badge",
@@ -1328,7 +1328,7 @@ RSpec.describe "Inbox", type: :system do
       newer_revision = user.default_entity.reload.inbox_revision
 
       # Broadcast newer revision sync
-      Turbo::StreamsChannel.broadcast_replace_to(
+      EntityInboxChannel.broadcast_replace_to(
         [ user.default_entity, :inbox ],
         target: "inbox_sync",
         partial: "imported_transactions/sync_target",

@@ -5,8 +5,7 @@ module Authentication
     # @type self: singleton(ActionController::Base)
     before_action :require_authentication
     before_action :resolve_current_entity
-    before_action :require_write_access, unless: :read_only_safe_request?
-    helper_method :authenticated?, :current_entity, :current_membership, :can_write_entity?
+    helper_method :authenticated?, :current_entity, :current_membership
   end
 
   class_methods do
@@ -15,13 +14,6 @@ module Authentication
       # @type self: singleton(ActionController::Base)
       skip_before_action :require_authentication, **options
       skip_before_action :resolve_current_entity, **options
-      skip_before_action :require_write_access, **options
-    end
-
-    # @type method allow_read_only_access: (**untyped options) -> untyped
-    def allow_read_only_access(**options)
-      # @type self: singleton(ActionController::Base)
-      skip_before_action :require_write_access, **options
     end
   end
 
@@ -42,46 +34,15 @@ module Authentication
       session = Current.session
       return unless session
 
-      user = session.user
-      membership = if session.current_entity_id
-        user.memberships.includes(:entity).find_by(entity_id: session.current_entity_id)
-      end
-
-      unless membership
-        default_entity = user.default_entity
-        membership = if default_entity
-          user.memberships.includes(:entity).find_by(entity_id: default_entity.id)
-        end
-        membership ||= user.memberships.includes(:entity).order(:created_at, :id).first
-        if membership
-          session.update_column(:current_entity_id, membership.entity_id) if session.current_entity_id != membership.entity_id
-        elsif session.current_entity_id.present?
-          session.update_column(:current_entity_id, nil)
-        end
+      scoped_entity_id = request.path_parameters[:entity_id]
+      membership = if scoped_entity_id.present?
+        session.user.memberships.includes(:entity).find_by!(entity_id: scoped_entity_id)
+      else
+        session.resolve_default_membership!
       end
 
       Current.membership = membership
       Current.entity = membership&.entity
-    end
-
-    def read_only_safe_request?
-      request.get? || request.head?
-    end
-
-    def can_write_entity?
-      Current.membership&.can_write? || false
-    end
-
-    def require_write_access
-      return unless Current.session
-      return if can_write_entity?
-
-      respond_to do |format|
-        format.html { render plain: "You have read-only access to this entity.", status: :forbidden }
-        format.turbo_stream { head :forbidden }
-        format.json { render json: { error: "You have read-only access to this entity." }, status: :forbidden }
-        format.any { head :forbidden }
-      end
     end
 
     def find_session_by_cookie
@@ -107,12 +68,16 @@ module Authentication
     end
 
     def after_authentication_url
-      session.delete(:return_to_after_authenticating) || root_url
+      session.delete(:return_to_after_authenticating) || (
+        (entity_id = Current.session&.current_entity_id) ? dashboard_url(entity_id: entity_id) : root_url
+      )
     end
 
     def start_new_session_for(user)
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
+        Current.entity = session.current_entity
+        Current.membership = user.memberships.find_by(entity_id: session.current_entity_id) if session.current_entity_id
         cookies.signed[:session_id] = {
           value: session.id,
           expires: session.expires_at,

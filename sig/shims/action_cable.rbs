@@ -1,5 +1,4 @@
-# Action Cable connection base class methods not covered by rbs_collection.
-# Covers identified_by DSL and reject_unauthorized_connection.
+# Action Cable connection and channel helpers not covered by rbs_collection.
 module ActionCable
   module Connection
     class Base
@@ -10,6 +9,13 @@ module ActionCable
       def current_user=: (User?) -> User?
 
       def reject_unauthorized_connection: () -> untyped
+    end
+  end
+
+  module Channel
+    class Base
+      def current_user: () -> User?
+      def stream_from: (String stream, ?untyped callback, ?coder: untyped) -> void
     end
   end
 end

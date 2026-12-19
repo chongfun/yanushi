@@ -84,6 +84,7 @@ module Accounting
 
           normalized_postings.each do |p_attrs|
             entry.postings.create!(
+              entity_id: target_entity.id,
               account_id: p_attrs[:account_id],
               amount_cents: p_attrs[:amount_cents],
               property_id: p_attrs[:property_id],

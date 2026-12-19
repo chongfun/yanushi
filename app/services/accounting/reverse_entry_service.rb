@@ -72,6 +72,7 @@ module Accounting
 
           journal_entry.postings.find_each do |original_posting|
             created_reversal.postings.create!(
+              entity_id: entity.id,
               account_id: original_posting.account_id,
               amount_cents: -original_posting.amount_cents,
               property_id: original_posting.property_id,

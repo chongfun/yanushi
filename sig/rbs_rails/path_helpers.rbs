@@ -8,6 +8,7 @@ interface ::_RbsRailsPathHelpers
   def rails_info_path: (*untyped) -> ::String
   def root_path: (*untyped) -> ::String
   def dashboards_index_path: (*untyped) -> ::String
+  def dashboard_path: (*untyped) -> ::String
   def portfolio_path: (*untyped) -> ::String
   def money_path: (*untyped) -> ::String
   def inbox_path: (*untyped) -> ::String
@@ -93,9 +94,9 @@ interface ::_RbsRailsPathHelpers
   def confirm_imported_transaction_path: (*untyped) -> ::String
   def imported_transactions_path: (*untyped) -> ::String
   def imported_transaction_path: (*untyped) -> ::String
+  def settings_path: (*untyped) -> ::String
   def new_session_path: (*untyped) -> ::String
   def session_path: (*untyped) -> ::String
-  def settings_path: (*untyped) -> ::String
   def switch_entity_path: (*untyped) -> ::String
   def entities_path: (*untyped) -> ::String
   def new_entity_path: (*untyped) -> ::String
@@ -140,6 +141,7 @@ interface ::_RbsRailsPathHelpers
   def rails_info_url: (*untyped) -> ::String
   def root_url: (*untyped) -> ::String
   def dashboards_index_url: (*untyped) -> ::String
+  def dashboard_url: (*untyped) -> ::String
   def portfolio_url: (*untyped) -> ::String
   def money_url: (*untyped) -> ::String
   def inbox_url: (*untyped) -> ::String
@@ -225,9 +227,9 @@ interface ::_RbsRailsPathHelpers
   def confirm_imported_transaction_url: (*untyped) -> ::String
   def imported_transactions_url: (*untyped) -> ::String
   def imported_transaction_url: (*untyped) -> ::String
+  def settings_url: (*untyped) -> ::String
   def new_session_url: (*untyped) -> ::String
   def session_url: (*untyped) -> ::String
-  def settings_url: (*untyped) -> ::String
   def switch_entity_url: (*untyped) -> ::String
   def entities_url: (*untyped) -> ::String
   def new_entity_url: (*untyped) -> ::String

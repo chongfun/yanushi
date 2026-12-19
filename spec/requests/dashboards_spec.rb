@@ -7,14 +7,14 @@ RSpec.describe "Dashboards", type: :request do
     Accounting::ChartOfAccounts.ensure_for(user.default_entity)
   end
 
-  describe "GET /" do
+  describe "GET /e/:entity_id" do
     context "when authenticated" do
       before do
         sign_in_as(user)
       end
 
       it "renders the overview page successfully with all sections" do
-        get root_url
+        get dashboard_url
         expect(response).to be_successful
         expect(response.body).to include("Overview")
         expect(response.body).to include("Needs attention")
@@ -39,7 +39,7 @@ RSpec.describe "Dashboards", type: :request do
           charge_date: Date.current - 10.days
         )
 
-        get root_url
+        get dashboard_url
         expect(response).to be_successful
         expect(response.body).to include("Jane Smith is $350.00 overdue")
         expect(response.body).to include(tenancy_path(tenancy))
@@ -64,7 +64,7 @@ RSpec.describe "Dashboards", type: :request do
           payment_method: "check"
         )
 
-        get root_url
+        get dashboard_url
         expect(response).to be_successful
         expect(response.body).to include("1 property is not ready for Schedule E")
         expect(response.body).to include("#{filing_year} tax year · 1 property needs a tax profile")
@@ -74,8 +74,13 @@ RSpec.describe "Dashboards", type: :request do
     end
 
     context "when unauthenticated" do
-      it "redirects to the login page" do
+      it "redirects / to the login page" do
         get root_url
+        expect(response).to redirect_to(new_session_path)
+      end
+
+      it "redirects /e/:entity_id to the login page" do
+        get dashboard_url(entity_id: user.default_entity.id)
         expect(response).to redirect_to(new_session_path)
       end
     end
@@ -86,7 +91,7 @@ RSpec.describe "Dashboards", type: :request do
       before { sign_in_as(user) }
 
       it "returns true" do
-        get root_url
+        get dashboard_url
         expect(controller.send(:authenticated?)).to be_truthy
       end
     end

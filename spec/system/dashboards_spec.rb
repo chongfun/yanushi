@@ -107,8 +107,8 @@ RSpec.describe "Dashboards", type: :system, js: true do
     expect(page).to have_no_css("dialog#modal[open]")
 
     # Return to Overview and verify attention item is cleared
-    visit root_path
-    expect(page).to have_current_path(root_path)
+    visit dashboard_path
+    expect(page).to have_current_path(dashboard_path)
     expect(page).to have_text("Nothing needs attention.")
     expect(page).to have_no_text("John Tenant is $1,000.00 overdue")
   end

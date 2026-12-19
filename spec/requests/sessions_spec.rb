@@ -12,9 +12,9 @@ RSpec.describe "Sessions", type: :request do
 
   describe "POST /create" do
     context "with valid credentials" do
-      it "redirects to root and sets session cookie" do
+      it "redirects to default entity dashboard and sets session cookie" do
         post session_path, params: { email: user.email, password: "password" }
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(dashboard_path(entity_id: user.default_entity.id))
         expect(cookies[:session_id]).to be_present
       end
 
@@ -62,7 +62,7 @@ RSpec.describe "Sessions", type: :request do
       session = sign_in_as(user)
       session.update_columns(expires_at: 1.minute.ago)
 
-      get root_path
+      get dashboard_path(entity_id: user.default_entity.id)
       expect(response).to redirect_to(new_session_path)
       expect(cookies[:session_id]).to be_blank
       expect(Session.exists?(session.id)).to be(false)
@@ -72,7 +72,7 @@ RSpec.describe "Sessions", type: :request do
       session = sign_in_as(user)
       session.update_columns(last_active_at: (Session::IDLE_TTL + 1.minute).ago)
 
-      get root_path
+      get dashboard_path(entity_id: user.default_entity.id)
       expect(response).to redirect_to(new_session_path)
       expect(cookies[:session_id]).to be_blank
       expect(Session.exists?(session.id)).to be(false)
@@ -83,7 +83,7 @@ RSpec.describe "Sessions", type: :request do
       stale_time = 2.hours.ago
       session.update_columns(last_active_at: stale_time)
 
-      get root_path
+      get dashboard_path(entity_id: user.default_entity.id)
       expect(response).to have_http_status(:ok)
       expect(session.reload.last_active_at).to be > stale_time
     end

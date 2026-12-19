@@ -22,37 +22,48 @@ RSpec.describe User, type: :model do
     end
   end
 
-  describe "timezone validation" do
-    it "accepts valid UTC, Rails, and IANA time zones" do
-      %w[UTC America/Los_Angeles].each do |tz|
-        expect(build(:user, timezone: tz)).to be_valid
-      end
-      expect(build(:user, timezone: "Pacific Time (US & Canada)")).to be_valid
-    end
-
-    it "normalizes blank timezone to UTC" do
-      user = build(:user, timezone: "   ")
-      expect(user.timezone).to eq("UTC")
-      expect(user).to be_valid
-    end
-
-    it "rejects unrecognized time zones" do
-      user = build(:user, timezone: "Mars/Olympus_Mons")
-      expect(user).not_to be_valid
-      expect(user.errors[:timezone]).to include("is not a recognized time zone")
-    end
-  end
-
-  describe "default entity provisioning" do
-    it "creates a Personal individual entity and owner membership on user creation" do
-      user = create(:user, timezone: "America/Los_Angeles")
+  describe "default entity provisioning and ordering" do
+    it "creates a Personal individual entity in UTC with an owner membership on user creation" do
+      user = create(:user)
       entity = user.default_entity
 
       expect(entity).to be_present
       expect(entity.name).to eq("Personal")
       expect(entity.entity_type).to eq("individual")
-      expect(entity.timezone).to eq("America/Los_Angeles")
+      expect(entity.timezone).to eq("UTC")
       expect(user.memberships.find_by!(entity: entity).role).to eq("owner")
+    end
+
+    it "orders default_entity deterministically by membership creation order" do
+      user = create(:user)
+      personal = user.default_entity
+      second_entity = create(:entity, name: "Second LLC", entity_type: "llc")
+      create(:membership, user: user, entity: second_entity, role: "owner")
+
+      expect(user.default_entity).to eq(personal)
+    end
+  end
+
+  describe "ledger orphan protection on destroy" do
+    it "prevents deleting a user who is the sole owner of an entity" do
+      user = create(:user)
+
+      expect {
+        expect(user.destroy).to be(false)
+      }.not_to change(User, :count)
+      expect(user.errors[:base]).to include("Cannot delete user who is the sole owner of an entity")
+    end
+
+    it "allows deleting a user when all owned entities have another owner" do
+      user = create(:user)
+      entity = user.default_entity
+      co_owner = create(:user)
+      create(:membership, user: co_owner, entity: entity, role: "owner")
+
+      expect {
+        expect(user.destroy).to be_truthy
+      }.to change(User, :count).by(-1)
+      expect(entity.memberships.where(user: co_owner, role: "owner")).to exist
     end
   end
 end

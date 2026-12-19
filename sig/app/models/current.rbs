@@ -6,4 +6,5 @@ class Current < ActiveSupport::CurrentAttributes
   def self.membership: () -> Membership?
   def self.membership=: (Membership? membership) -> Membership?
   def self.user: () -> User?
+  def self.set: (**untyped) { () -> untyped } -> untyped
 end

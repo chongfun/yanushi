@@ -117,7 +117,7 @@ RSpec.describe "Search", type: :request do
         expect(response.body).to include("7 matches")
         expect(response.body).to include("Showing the first")
         expect(response.body).to include("See all properties")
-        expect(response.body.scan(%r{href="/properties/\d+"}).size).to eq(5)
+        expect(response.body.scan(%r{href="/e/#{user.default_entity.id}/properties/\d+"}).size).to eq(5)
       end
 
       it "keeps the query in the URL so the result page survives a refresh and can be shared" do
@@ -174,17 +174,17 @@ RSpec.describe "Search", type: :request do
     before { sign_in_as(user) }
 
     it "offers a labelled search field in the sidebar and a search link in the mobile top bar" do
-      get root_url
+      get dashboard_url
 
       expect(response).to be_successful
       expect(response.body).to include("for=\"sidebar-search-q\"")
       expect(response.body).to include("id=\"sidebar-search-q\"")
-      expect(response.body).to include("action=\"/search\"")
-      expect(response.body).to include("href=\"/search\"")
+      expect(response.body).to include("action=\"#{search_path}\"")
+      expect(response.body).to include("href=\"#{search_path}\"")
     end
 
     it "does not add search to the five primary navigation items" do
-      get root_url
+      get dashboard_url
 
       primary_nav = Nokogiri::HTML(response.body).css("nav[aria-label='Primary']")
 
