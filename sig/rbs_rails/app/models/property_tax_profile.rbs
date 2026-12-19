@@ -283,6 +283,126 @@ class ::PropertyTaxProfile < ::ApplicationRecord
     def updated_at_before_type_cast: () -> ::Time
 
     def updated_at_for_database: () -> ::Time
+
+    def fair_rental_days: () -> ::Integer?
+
+    def fair_rental_days=: (::Integer?) -> ::Integer?
+
+    def fair_rental_days?: () -> bool
+
+    def fair_rental_days_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def fair_rental_days_change: () -> [ ::Integer?, ::Integer? ]
+
+    def fair_rental_days_will_change!: () -> void
+
+    def fair_rental_days_was: () -> ::Integer?
+
+    def fair_rental_days_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def fair_rental_days_previous_change: () -> ::Array[::Integer?]?
+
+    def fair_rental_days_previously_was: () -> ::Integer?
+
+    def fair_rental_days_before_last_save: () -> ::Integer?
+
+    def fair_rental_days_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def fair_rental_days_in_database: () -> ::Integer?
+
+    def saved_change_to_fair_rental_days: () -> ::Array[::Integer?]?
+
+    def saved_change_to_fair_rental_days?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_fair_rental_days?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_fair_rental_days!: () -> void
+
+    def clear_fair_rental_days_change: () -> void
+
+    def fair_rental_days_before_type_cast: () -> ::Integer?
+
+    def fair_rental_days_for_database: () -> ::Integer?
+
+    def personal_use_days: () -> ::Integer?
+
+    def personal_use_days=: (::Integer?) -> ::Integer?
+
+    def personal_use_days?: () -> bool
+
+    def personal_use_days_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def personal_use_days_change: () -> [ ::Integer?, ::Integer? ]
+
+    def personal_use_days_will_change!: () -> void
+
+    def personal_use_days_was: () -> ::Integer?
+
+    def personal_use_days_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def personal_use_days_previous_change: () -> ::Array[::Integer?]?
+
+    def personal_use_days_previously_was: () -> ::Integer?
+
+    def personal_use_days_before_last_save: () -> ::Integer?
+
+    def personal_use_days_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def personal_use_days_in_database: () -> ::Integer?
+
+    def saved_change_to_personal_use_days: () -> ::Array[::Integer?]?
+
+    def saved_change_to_personal_use_days?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_personal_use_days?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_personal_use_days!: () -> void
+
+    def clear_personal_use_days_change: () -> void
+
+    def personal_use_days_before_type_cast: () -> ::Integer?
+
+    def personal_use_days_for_database: () -> ::Integer?
+
+    def qjv: () -> bool
+
+    def qjv=: (bool) -> bool
+
+    def qjv?: () -> bool
+
+    def qjv_changed?: (?from: bool?, ?to: bool?) -> bool
+
+    def qjv_change: () -> [ bool?, bool? ]
+
+    def qjv_will_change!: () -> void
+
+    def qjv_was: () -> bool?
+
+    def qjv_previously_changed?: (?from: bool?, ?to: bool?) -> bool
+
+    def qjv_previous_change: () -> ::Array[bool?]?
+
+    def qjv_previously_was: () -> bool?
+
+    def qjv_before_last_save: () -> bool?
+
+    def qjv_change_to_be_saved: () -> ::Array[bool?]?
+
+    def qjv_in_database: () -> bool?
+
+    def saved_change_to_qjv: () -> ::Array[bool?]?
+
+    def saved_change_to_qjv?: (?from: bool?, ?to: bool?) -> bool
+
+    def will_save_change_to_qjv?: (?from: bool?, ?to: bool?) -> bool
+
+    def restore_qjv!: () -> void
+
+    def clear_qjv_change: () -> void
+
+    def qjv_before_type_cast: () -> bool
+
+    def qjv_for_database: () -> bool
   end
   include ::PropertyTaxProfile::GeneratedAttributeMethods
   module ::PropertyTaxProfile::GeneratedAliasAttributeMethods

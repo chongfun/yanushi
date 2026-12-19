@@ -936,7 +936,12 @@ CREATE TABLE public.property_tax_profiles (
     schedule_e_property_type character varying NOT NULL,
     tax_year integer NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
-    CONSTRAINT check_property_tax_profiles_tax_year_range CHECK (((tax_year >= 1901) AND (tax_year <= 2099)))
+    fair_rental_days integer,
+    personal_use_days integer,
+    qjv boolean DEFAULT false NOT NULL,
+    CONSTRAINT check_property_tax_profiles_tax_year_range CHECK (((tax_year >= 1901) AND (tax_year <= 2099))),
+    CONSTRAINT chk_property_tax_profiles_fair_rental_days_range CHECK (((fair_rental_days IS NULL) OR ((fair_rental_days >= 0) AND (fair_rental_days <= 366)))),
+    CONSTRAINT chk_property_tax_profiles_personal_use_days_range CHECK (((personal_use_days IS NULL) OR ((personal_use_days >= 0) AND (personal_use_days <= 366))))
 );
 
 
@@ -3718,6 +3723,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000011'),
 ('20261219000010'),
 ('20261219000009'),
 ('20261219000008'),

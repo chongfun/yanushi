@@ -105,4 +105,45 @@ RSpec.describe "Reports", type: :request do
       end
     end
   end
+
+  describe "GET /reports/schedule_e_pdf" do
+    before { sign_in_as(user) }
+
+    it "downloads portfolio Schedule E PDF when all properties are ready and rejects when unready, empty, or invalid" do
+      get reports_schedule_e_pdf_url(year: 2025)
+      expect(response).to redirect_to(reports_path(year: 2025))
+      follow_redirect!
+      expect(response.body).to include("Add at least one property")
+
+      prop_a = create(:property, entity: user.default_entity, address: "100 Alpha St")
+      prop_b = create(:property, entity: user.default_entity, address: "200 Beta Ave")
+      create(:property_tax_profile, property: prop_a, tax_year: 2025, schedule_e_property_type: "single_family_residence", fair_rental_days: 365)
+
+      # Needs work when prop_b lacks tax profile
+      get reports_schedule_e_pdf_url(year: 2025)
+      expect(response).to redirect_to(reports_path(year: 2025))
+      follow_redirect!
+      expect(response.body).to include("All properties must be ready for 2025")
+
+      # Invalid year redirects safely
+      get reports_schedule_e_pdf_url(year: "bad")
+      expect(response).to redirect_to(reports_path(year: Date.current.year - 1))
+
+      # Missing template year (2090) rescues TemplateMissingError cleanly once configured
+      create(:property_tax_profile, property: prop_a, tax_year: 2090, schedule_e_property_type: "single_family_residence")
+      create(:property_tax_profile, property: prop_b, tax_year: 2090, schedule_e_property_type: "commercial")
+      get reports_schedule_e_pdf_url(year: 2090)
+      expect(response).to redirect_to(reports_path(year: 2090))
+
+      # Configure prop_b for 2025 -> both ready -> button rendered and PDF downloads cleanly
+      create(:property_tax_profile, property: prop_b, tax_year: 2025, schedule_e_property_type: "commercial", fair_rental_days: 300, personal_use_days: 10)
+      get reports_url(year: 2025)
+      expect(response.body).to include("Download Portfolio Schedule E PDF")
+
+      get reports_schedule_e_pdf_url(year: 2025)
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("application/pdf")
+      expect(response.body).to start_with("%PDF")
+    end
+  end
 end

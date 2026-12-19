@@ -1,0 +1,32 @@
+module TaxReporting
+  class ScheduleEPdfFieldMap
+    PAGE_PREFIX: String
+    ROWS: Array[String]
+    LOWER_COLS: Array[String]
+    EXPENSE_LINE_BASES_2019_PLUS: Hash[Symbol, [ Integer, Integer ]]
+    EXPENSE_LINE_BASES_2016_2018: Hash[Symbol, [ Integer, Integer ]]
+    EXPENSE_COLS_2011_2015: Hash[Symbol, [ Integer, Array[String] ]]
+
+    def self.for: (Integer | String year, ?column: Integer) -> Hash[Symbol, String]
+    def self.summary_for: (Integer | String year) -> Hash[Symbol, String]
+    def self.column_label: (Integer index) -> String
+
+    def initialize: (Integer | String year) -> void
+    def fields_for_column: (Integer column) -> Hash[Symbol, String]
+    def summary_fields: () -> Hash[Symbol, String]
+
+    private
+
+    def property_fields: (Integer col) -> Hash[Symbol, String]
+    def modern_summary_fields: (zero_pad: bool) -> Hash[Symbol, String]
+    def summary_2016_2018: () -> Hash[Symbol, String]
+    def summary_2012_2015: () -> Hash[Symbol, String]
+    def summary_2011: () -> Hash[Symbol, String]
+    def modern_property_fields: (Integer col, zero_pad: bool, legacy_tables: bool) -> Hash[Symbol, String]
+    def property_fields_2016_2018: (Integer col) -> Hash[Symbol, String]
+    def property_fields_2011_2015: (Integer col) -> Hash[Symbol, String]
+    def f_field: (Integer | String num, zero_pad: bool) -> String
+    def f_token: (Integer num, bool zero_pad) -> String
+    def f_name: (String suffix) -> String
+  end
+end

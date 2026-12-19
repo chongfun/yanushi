@@ -55,6 +55,48 @@
     <p class="yn-hint">Required when '8 — Other' is selected.</p>
   </div>
 
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-stone-200">
+    <div>
+      <%= f.label :fair_rental_days, "Fair rental days (Line 2)", class: "yn-label" %>
+      <%= f.number_field :fair_rental_days,
+                         min: 0,
+                         max: 366,
+                         step: 1,
+                         placeholder: "e.g. 365",
+                         class: "yn-input tabular-nums",
+                         data: { tax_profile_form_target: "fairRentalInput", action: "input->tax-profile-form#daysChanged" } %>
+      <p class="yn-hint">Days rented at fair rental price during the tax year.</p>
+    </div>
+
+    <div>
+      <%= f.label :personal_use_days, "Personal use days (Line 2)", class: "yn-label" %>
+      <%= f.number_field :personal_use_days,
+                         min: 0,
+                         max: 366,
+                         step: 1,
+                         placeholder: "0",
+                         class: "yn-input tabular-nums",
+                         data: { tax_profile_form_target: "personalUseInput", action: "input->tax-profile-form#daysChanged" } %>
+      <p class="yn-hint">Days used personally (including family or below-market use).</p>
+    </div>
+  </div>
+
+  <div class="yn-alert yn-alert-warn <%= 'hidden' unless tax_profile.mixed_use_warning? %>"
+       role="status"
+       data-tax-profile-form-target="mixedUseWarning">
+    <p class="text-sm m-0">
+      <strong>Mixed-use IRC §280A notice:</strong> Personal use exceeds 14 days or 10% of fair rental days. Consult your tax advisor regarding dwelling-unit expense allocation and loss limitations.
+    </p>
+  </div>
+
+  <div class="flex items-start gap-2.5 pt-1">
+    <%= f.check_box :qjv, class: "mt-1 h-4 w-4 rounded border-stone-300 text-stone-900 focus:ring-stone-900" %>
+    <div>
+      <%= f.label :qjv, "Qualified Joint Venture (Line 2 QJV checkbox)", class: "text-sm font-medium text-stone-900" %>
+      <p class="yn-hint mt-0">Check if this property is owned by spouses filing jointly as a Qualified Joint Venture.</p>
+    </div>
+  </div>
+
   <div class="flex items-center gap-3 pt-2">
     <%= f.submit (tax_profile.persisted? ? "Save tax profile" : "Create tax profile"), class: "yn-btn yn-btn-primary" %>
     <%= link_to "Cancel", schedule_e_property_path(@property, year: tax_profile.tax_year), class: "yn-btn yn-btn-secondary" %>

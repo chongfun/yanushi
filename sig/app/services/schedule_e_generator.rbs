@@ -1,13 +1,5 @@
 class ScheduleEGenerator
   MAP_2023_PRESENT: Hash[Symbol, String]
-  MAP_2022: Hash[Symbol, String]
-  MAP_2019_2021: Hash[Symbol, String]
-  MAP_2016_2018: Hash[Symbol, String]
-  BASE_2012_2015: Hash[Symbol, String]
-  MAP_2014_2015: Hash[Symbol, String]
-  MAP_2013: Hash[Symbol, String]
-  MAP_2012: Hash[Symbol, String]
-  MAP_2011: Hash[Symbol, String]
   CATEGORY_TO_FIELD: Hash[String, Symbol]
 
   class TemplateMissingError < StandardError
@@ -20,40 +12,32 @@ class ScheduleEGenerator
   end
 
   def self.template_available?: (Integer | String year) -> bool
+  def self.for_portfolio: (Entity entity, ?Integer | String year) -> ScheduleEGenerator
 
-  def initialize: (Property property, ?Integer | String year) -> void
+  def initialize: (Property | Array[Property] properties_or_property, ?Integer | String year) -> void
 
   def call: () -> String
 
   private
 
-  def fill_property_info: (untyped form) -> void
-
-  def fill_income: (untyped form) -> void
-
-  def fill_expenses: (untyped form) -> void
-
-  def line_19_other_description: () -> String?
-
-  def append_other_expenses_statement: (untyped doc) -> void
-
-  def fill_totals: (untyped form) -> void
-
+  def validate_readiness!: () -> void
+  def fill_page_chunk: (untyped form, Array[Property] chunk, Integer chunk_idx, include_portfolio_totals: bool, statement_entries: Array[Hash[Symbol, untyped]]) -> void
+  def fill_property_column_info: (untyped form, Hash[Symbol, String] col_map, Property prop, PropertyTaxProfile? profile, String label, Array[String] other_type_descriptions) -> void
+  def fill_property_column_income: (untyped form, Hash[Symbol, String] col_map, TaxReporting::ScheduleEResult result) -> Integer
+  def fill_property_column_expenses: (untyped form, Hash[Symbol, String] col_map, Property prop, TaxReporting::ScheduleEResult _result) -> Integer
+  def fill_property_column_net: (untyped form, Hash[Symbol, String] col_map, Integer rounded_rents, Integer rounded_expenses_total) -> void
+  def handle_page_line_19: (untyped form, Hash[Symbol, String] summary_map, Array[Hash[Symbol, untyped]] page_line19_items, Array[Hash[Symbol, untyped]] statement_entries) -> void
+  def fill_portfolio_summary_totals: (untyped form, Hash[Symbol, String] summary_map) -> void
+  def append_other_expenses_statement: (untyped doc, Array[Hash[Symbol, untyped]] statement_entries) -> void
+  def set_field_on: (untyped form, Hash[Symbol, String] map, Symbol key, String | BigDecimal | Numeric | nil value) -> void
   def set_field: (untyped form, Symbol key, String | BigDecimal | Numeric | nil value) -> void
-
+  def set_field_by_name: (untyped form, String? field_name, String | BigDecimal | Numeric | nil value) -> void
+  def set_checkbox_on: (untyped form, Hash[Symbol, String] map, Symbol key) -> void
   def field_map: () -> Hash[Symbol, String]
-
   def template_path: () -> Pathname
-
-  def format_amount: (BigDecimal | Integer | Float amount) -> String
-
+  def round_dollars: (BigDecimal | Integer | Float amount) -> Integer
+  def result_for: (Property prop) -> TaxReporting::ScheduleEResult
   def schedule_e_result: () -> TaxReporting::ScheduleEResult
-
-  def rents_received: () -> BigDecimal
-
+  def expenses_by_category_for: (Property prop) -> Hash[String, BigDecimal]
   def expenses_by_category: () -> Hash[String, BigDecimal]
-
-  def total_expenses: () -> BigDecimal
-
-  def net_income: () -> BigDecimal
 end
