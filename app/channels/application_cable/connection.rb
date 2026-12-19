@@ -8,9 +8,19 @@ module ApplicationCable
 
     private
       def set_current_user
-        if session = Session.find_by(id: cookies.signed[:session_id])
-          self.current_user = session.user
+        session_id = cookies.signed[:session_id]
+        return nil unless session_id
+
+        session = Session.find_by(id: session_id)
+        return nil unless session
+
+        if session.expired?
+          session.destroy
+          return nil
         end
+
+        session.touch_activity!
+        self.current_user = session.user
       end
   end
 end

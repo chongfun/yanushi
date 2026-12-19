@@ -30,6 +30,11 @@ RSpec.describe Session, type: :model do
       session = create(:session, expires_at: 1.day.from_now, last_active_at: (Session::IDLE_TTL - 1.minute).ago)
       expect(session.expired?).to be(false)
     end
+
+    it "fails closed when expires_at or last_active_at is nil" do
+      expect(Session.new(expires_at: nil, last_active_at: Time.current).expired?).to be(true)
+      expect(Session.new(expires_at: 1.day.from_now, last_active_at: nil).expired?).to be(true)
+    end
   end
 
   describe "#touch_activity!" do

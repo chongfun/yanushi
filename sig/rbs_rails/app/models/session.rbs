@@ -244,9 +244,9 @@ class ::Session < ::ApplicationRecord
 
     def user_id_for_database: () -> ::Integer
 
-    def expires_at: () -> ::ActiveSupport::TimeWithZone?
+    def expires_at: () -> ::ActiveSupport::TimeWithZone
 
-    def expires_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+    def expires_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
 
     def expires_at?: () -> bool
 
@@ -280,13 +280,13 @@ class ::Session < ::ApplicationRecord
 
     def clear_expires_at_change: () -> void
 
-    def expires_at_before_type_cast: () -> ::Time?
+    def expires_at_before_type_cast: () -> ::Time
 
-    def expires_at_for_database: () -> ::Time?
+    def expires_at_for_database: () -> ::Time
 
-    def last_active_at: () -> ::ActiveSupport::TimeWithZone?
+    def last_active_at: () -> ::ActiveSupport::TimeWithZone
 
-    def last_active_at=: (::ActiveSupport::TimeWithZone?) -> ::ActiveSupport::TimeWithZone?
+    def last_active_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
 
     def last_active_at?: () -> bool
 
@@ -320,9 +320,9 @@ class ::Session < ::ApplicationRecord
 
     def clear_last_active_at_change: () -> void
 
-    def last_active_at_before_type_cast: () -> ::Time?
+    def last_active_at_before_type_cast: () -> ::Time
 
-    def last_active_at_for_database: () -> ::Time?
+    def last_active_at_for_database: () -> ::Time
   end
   include ::Session::GeneratedAttributeMethods
   module ::Session::GeneratedAliasAttributeMethods

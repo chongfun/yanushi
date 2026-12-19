@@ -5,7 +5,7 @@ class Session < ApplicationRecord
 
   belongs_to :user
 
-  before_create :set_default_expiration
+  before_validation :set_default_expiration, on: :create
 
   def accounting_user
     user
@@ -15,7 +15,7 @@ class Session < ApplicationRecord
     exp = expires_at
     active_at = last_active_at
 
-    (!exp.nil? && exp <= now) || (!active_at.nil? && active_at <= now - IDLE_TTL)
+    exp.nil? || exp <= now || active_at.nil? || active_at <= now - IDLE_TTL
   end
 
   def touch_activity!(now = Time.current)

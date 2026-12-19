@@ -322,8 +322,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.datetime "updated_at", null: false
     t.string "user_agent"
     t.bigint "user_id", null: false
-    t.datetime "expires_at"
-    t.datetime "last_active_at"
+    t.datetime "expires_at", null: false
+    t.datetime "last_active_at", null: false
     t.index ["expires_at"], name: "index_sessions_on_expires_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
