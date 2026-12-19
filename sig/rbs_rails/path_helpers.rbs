@@ -1,6 +1,11 @@
 # resolve-type-names: false
 
 interface ::_RbsRailsPathHelpers
+  def rails_mailers_path: (*untyped) -> ::String
+  def rails_info_properties_path: (*untyped) -> ::String
+  def rails_info_routes_path: (*untyped) -> ::String
+  def rails_info_notes_path: (*untyped) -> ::String
+  def rails_info_path: (*untyped) -> ::String
   def root_path: (*untyped) -> ::String
   def dashboards_index_path: (*untyped) -> ::String
   def portfolio_path: (*untyped) -> ::String
@@ -90,6 +95,7 @@ interface ::_RbsRailsPathHelpers
   def imported_transaction_path: (*untyped) -> ::String
   def new_session_path: (*untyped) -> ::String
   def session_path: (*untyped) -> ::String
+  def settings_path: (*untyped) -> ::String
   def passwords_path: (*untyped) -> ::String
   def new_password_path: (*untyped) -> ::String
   def edit_password_path: (*untyped) -> ::String
@@ -122,6 +128,11 @@ interface ::_RbsRailsPathHelpers
   def rails_blob_path: (*untyped) -> ::String
   def rails_storage_proxy_path: (*untyped) -> ::String
   def rails_storage_redirect_path: (*untyped) -> ::String
+  def rails_mailers_url: (*untyped) -> ::String
+  def rails_info_properties_url: (*untyped) -> ::String
+  def rails_info_routes_url: (*untyped) -> ::String
+  def rails_info_notes_url: (*untyped) -> ::String
+  def rails_info_url: (*untyped) -> ::String
   def root_url: (*untyped) -> ::String
   def dashboards_index_url: (*untyped) -> ::String
   def portfolio_url: (*untyped) -> ::String
@@ -211,6 +222,7 @@ interface ::_RbsRailsPathHelpers
   def imported_transaction_url: (*untyped) -> ::String
   def new_session_url: (*untyped) -> ::String
   def session_url: (*untyped) -> ::String
+  def settings_url: (*untyped) -> ::String
   def passwords_url: (*untyped) -> ::String
   def new_password_url: (*untyped) -> ::String
   def edit_password_url: (*untyped) -> ::String

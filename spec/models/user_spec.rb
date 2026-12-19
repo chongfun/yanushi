@@ -29,6 +29,27 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "timezone validation" do
+    it "accepts valid UTC, Rails, and IANA time zones" do
+      %w[UTC America/Los_Angeles].each do |tz|
+        expect(build(:user, timezone: tz)).to be_valid
+      end
+      expect(build(:user, timezone: "Pacific Time (US & Canada)")).to be_valid
+    end
+
+    it "normalizes blank timezone to UTC" do
+      user = build(:user, timezone: "   ")
+      expect(user.timezone).to eq("UTC")
+      expect(user).to be_valid
+    end
+
+    it "rejects unrecognized time zones" do
+      user = build(:user, timezone: "Mars/Olympus_Mons")
+      expect(user).not_to be_valid
+      expect(user.errors[:timezone]).to include("is not a recognized time zone")
+    end
+  end
+
   describe "#accounting_user" do
     it "returns self" do
       user = create(:user)

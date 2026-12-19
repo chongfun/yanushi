@@ -1,0 +1,10 @@
+class SettingsController < ApplicationController
+  @user: User
+
+  def show: () -> void
+  def update: () -> void
+
+  private
+
+  def settings_params: () -> ActionController::Parameters
+end

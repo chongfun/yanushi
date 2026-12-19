@@ -1,0 +1,5 @@
+module SettingsHelper
+  def options_for_select: (untyped container, ?untyped selected) -> String
+
+  def settings_time_zone_options: (String? selected_timezone) -> String
+end

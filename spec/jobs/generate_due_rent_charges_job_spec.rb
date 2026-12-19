@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe GenerateDueRentChargesJob, type: :job do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:user) }
   let(:property) { create(:property, user: user) }
   let(:unit) { create(:rentable_unit, property: property) }
@@ -43,6 +45,38 @@ RSpec.describe GenerateDueRentChargesJob, type: :job do
       expect {
         described_class.new.perform(Date.new(2026, 2, 15))
       }.to raise_error(GenerateDueRentChargesJob::GenerationError, /Account not found/)
+    end
+
+    it "evaluates Date.current in each user's timezone when as_of is nil" do
+      pacific_user = create(:user, timezone: "America/Los_Angeles")
+      pacific_property = create(:property, user: pacific_user)
+      pacific_unit = create(:rentable_unit, property: pacific_property)
+      pacific_tenancy = create(:tenancy,
+        rentable_unit: pacific_unit,
+        commencement_date: Date.new(2026, 1, 1),
+        termination_date: Date.new(2026, 12, 31)
+      )
+      create(:rent_term,
+        tenancy: pacific_tenancy,
+        amount_cents: 150_000,
+        due_day: 1,
+        frequency: "monthly",
+        effective_from: Date.new(2026, 1, 1),
+        effective_until: Date.new(2026, 12, 31)
+      )
+
+      # 2026-02-01 01:00 UTC is already Feb 1 in UTC, but still Jan 31 17:00 in America/Los_Angeles.
+      travel_to Time.utc(2026, 2, 1, 1, 0, 0) do
+        described_class.new.perform
+      end
+
+      expect(tenancy.charges.where(charge_kind: "rent").pluck(:service_period_start)).to contain_exactly(
+        Date.new(2026, 1, 1),
+        Date.new(2026, 2, 1)
+      )
+      expect(pacific_tenancy.charges.where(charge_kind: "rent").pluck(:service_period_start)).to contain_exactly(
+        Date.new(2026, 1, 1)
+      )
     end
   end
 end
