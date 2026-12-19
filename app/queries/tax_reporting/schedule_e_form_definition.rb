@@ -16,6 +16,7 @@ module TaxReporting
       LineDefinition.new(line_number: 15, category: :supplies, label: "Supplies", type: :expense),
       LineDefinition.new(line_number: 16, category: :taxes, label: "Taxes", type: :expense),
       LineDefinition.new(line_number: 17, category: :utilities, label: "Utilities", type: :expense),
+      LineDefinition.new(line_number: 18, category: :depreciation_expense, label: "Depreciation expense or depletion", type: :expense),
       LineDefinition.new(line_number: 19, category: :other, label: "Other", type: :expense)
     ].freeze
 

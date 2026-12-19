@@ -1,6 +1,7 @@
 module Accounting
   class PropertySummaryQuery
     NON_OPERATING_EXPENSE_KEYS = %w[expense_mortgage_interest expense_other_interest].freeze
+    DEPRECIATION_EXPENSE_KEY = "expense_depreciation".freeze
 
     class SummaryResult < Data.define(
       :property,
@@ -9,6 +10,7 @@ module Accounting
       :income_recognized_cents,
       :operating_expenses_cents,
       :interest_expenses_cents,
+      :depreciation_expenses_cents,
       :net_operating_income_cents,
       :total_expenses_cents,
       :net_income_cents,
@@ -80,6 +82,7 @@ module Accounting
       income_recognized_cents = 0
       operating_expenses_cents = 0
       interest_expenses_cents = 0
+      depreciation_expenses_cents = 0
       tenant_receivable_change_cents = 0
       security_deposit_liability_change_cents = 0
 
@@ -109,6 +112,8 @@ module Accounting
 
           if NON_OPERATING_EXPENSE_KEYS.include?(acc_key)
             interest_expenses_cents += amt
+          elsif acc_key == DEPRECIATION_EXPENSE_KEY
+            depreciation_expenses_cents += amt
           else
             operating_expenses_cents += amt
           end
@@ -121,7 +126,7 @@ module Accounting
       end
 
       net_operating_income_cents = income_recognized_cents - operating_expenses_cents
-      total_expenses_cents = operating_expenses_cents + interest_expenses_cents
+      total_expenses_cents = operating_expenses_cents + interest_expenses_cents + depreciation_expenses_cents
       net_income_cents = income_recognized_cents - total_expenses_cents
 
       as_of_date = date_range.as_of
@@ -148,6 +153,7 @@ module Accounting
         income_recognized_cents: income_recognized_cents,
         operating_expenses_cents: operating_expenses_cents,
         interest_expenses_cents: interest_expenses_cents,
+        depreciation_expenses_cents: depreciation_expenses_cents,
         net_operating_income_cents: net_operating_income_cents,
         total_expenses_cents: total_expenses_cents,
         net_income_cents: net_income_cents,
@@ -184,6 +190,7 @@ module Accounting
           income_recognized_cents: 0,
           operating_expenses_cents: 0,
           interest_expenses_cents: 0,
+          depreciation_expenses_cents: 0,
           net_operating_income_cents: 0,
           total_expenses_cents: 0,
           net_income_cents: 0,

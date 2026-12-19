@@ -23,6 +23,14 @@ Rails.application.routes.draw do
       resources :expenses, only: %i[new create]
       resources :tax_profiles, controller: "property_tax_profiles", only: %i[new create edit update]
       resources :tax_review_resolutions, controller: "property_tax_review_resolutions", only: %i[create destroy]
+      resources :capital_assets, only: %i[new create show] do
+        member do
+          post :void
+          get :correction
+          post :correct
+        end
+        resources :depreciation_entries, only: %i[create]
+      end
 
       member do
         get :schedule_e
@@ -51,6 +59,11 @@ Rails.application.routes.draw do
     end
 
     resources :accounts, only: %i[index show new create edit update]
+    resources :depreciation_entries, only: [] do
+      member do
+        post :void
+      end
+    end
     resources :transfers, only: %i[index show new create] do
       member do
         get :correction

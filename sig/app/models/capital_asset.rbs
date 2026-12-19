@@ -1,0 +1,29 @@
+class CapitalAsset < ApplicationRecord
+  DEFAULT_RECOVERY_TENTHS: Hash[String, Integer]
+  ASSET_CLASSES: Array[String]
+  ASSET_CLASS_LABELS: Hash[String, String]
+  IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
+
+  def accounting_entity: () -> Entity?
+  def posted?: () -> bool
+  def voided?: () -> bool
+  def active?: () -> bool
+  def superseded?: () -> bool
+  def asset_class_label: () -> String
+  def recovery_years_display: () -> String
+  def accumulated_depreciation_cents: () -> Integer
+  def remaining_basis_cents: () -> Integer
+  def estimated_annual_depreciation_cents: (Integer tax_year) -> Integer
+
+  private
+
+  def assign_defaults: () -> void
+  def assign_default_payment_account: () -> void
+  def validate_basis_math: () -> void
+  def validate_disposal_order: () -> void
+  def validate_property_and_unit_ownership: () -> void
+  def validate_payment_account_for_asset: () -> void
+  def validate_superseded_by_same_entity: () -> void
+  def prevent_mutation_after_posting: () -> void
+  def prevent_destroy_if_posted: () -> void
+end

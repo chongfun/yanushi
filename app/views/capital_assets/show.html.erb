@@ -1,0 +1,70 @@
+<% content_for :title, @capital_asset.description %>
+
+<div class="max-w-3xl">
+  <%= render "shared/page_header",
+        eyebrow: capture { %>
+          <%= link_to @property.address, property_path(@property), class: "hover:text-stone-700 no-underline text-inherit" %>
+          <span class="mx-1 text-stone-300">/</span>
+          <%= link_to "Tax & Schedule E", property_tax_path(@property, year: @capital_asset.placed_in_service_on.year), class: "hover:text-stone-700 no-underline text-inherit" %>
+        <% },
+        title: @capital_asset.description,
+        meta: "#{@capital_asset.asset_class_label} · Placed in service #{@capital_asset.placed_in_service_on.strftime('%b %-d, %Y')}",
+        actions: capture { %>
+          <% if @capital_asset.active? && !@capital_asset.superseded? %>
+            <%= link_to "Correct", correction_property_capital_asset_path(@property, @capital_asset), class: "yn-btn yn-btn-secondary" %>
+            <% unless @capital_asset.depreciation_entries.active.exists? %>
+              <%= button_to "Void", void_property_capital_asset_path(@property, @capital_asset), method: :post, class: "yn-btn yn-btn-danger",
+                    data: { turbo_confirm: "Void this capital asset and reverse its acquisition journal entry?" } %>
+            <% end %>
+          <% end %>
+        <% } %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 yn-surface p-4">
+    <div>
+      <p class="text-xs uppercase tracking-wider text-stone-500 m-0">Depreciable basis</p>
+      <p class="text-lg font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@capital_asset.depreciable_basis_cents) %></p>
+    </div>
+    <div>
+      <p class="text-xs uppercase tracking-wider text-stone-500 m-0">Accumulated depreciation</p>
+      <p class="text-lg font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@capital_asset.accumulated_depreciation_cents) %></p>
+    </div>
+    <div>
+      <p class="text-xs uppercase tracking-wider text-stone-500 m-0">Remaining basis</p>
+      <p class="text-lg font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@capital_asset.remaining_basis_cents) %></p>
+    </div>
+  </div>
+
+  <section class="mb-8">
+    <h2 class="text-sm font-semibold mb-3">Depreciation Schedule</h2>
+    <% if @depreciation_entries.any? %>
+      <table class="yn-table">
+        <thead>
+          <tr>
+            <th scope="col">Tax Year</th>
+            <th scope="col">Date</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-right tabular-nums">Amount</th>
+            <th scope="col" class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @depreciation_entries.each do |entry| %>
+            <tr>
+              <td><%= entry.tax_year %></td>
+              <td><%= entry.occurred_on.strftime("%b %-d, %Y") %></td>
+              <td><%= render "shared/status", text: (entry.voided? ? "Voided" : "Posted"), tone: (entry.voided? ? :neutral : :ok), size: :sm %></td>
+              <td class="text-right tabular-nums"><%= format_money_cents(entry.amount_cents) %></td>
+              <td class="text-right">
+                <% if entry.active? %>
+                  <%= button_to "Void", void_depreciation_entry_path(entry), method: :post, class: "yn-link text-red-700 text-sm", form: { class: "inline" } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="text-sm text-stone-500">No depreciation entries posted yet for this asset.</p>
+    <% end %>
+  </section>
+</div>

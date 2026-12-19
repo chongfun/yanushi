@@ -167,6 +167,58 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: capital_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.capital_assets (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    property_id bigint NOT NULL,
+    rentable_unit_id bigint,
+    payment_account_id bigint NOT NULL,
+    description character varying NOT NULL,
+    asset_class character varying NOT NULL,
+    placed_in_service_on date NOT NULL,
+    disposed_on date,
+    cost_cents bigint NOT NULL,
+    land_basis_cents bigint DEFAULT 0 NOT NULL,
+    depreciable_basis_cents bigint NOT NULL,
+    recovery_years_tenths integer NOT NULL,
+    vendor_name character varying,
+    external_reference character varying,
+    posted_at timestamp(6) with time zone,
+    voided_at timestamp(6) with time zone,
+    superseded_by_id bigint,
+    created_at timestamp(6) with time zone NOT NULL,
+    updated_at timestamp(6) with time zone NOT NULL,
+    CONSTRAINT capital_assets_asset_class_valid CHECK (((asset_class)::text = ANY ((ARRAY['residential_building'::character varying, 'commercial_building'::character varying, 'land_improvement'::character varying, 'appliance_equipment'::character varying, 'furniture_fixtures'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT capital_assets_cost_cents_positive CHECK ((cost_cents > 0)),
+    CONSTRAINT capital_assets_depreciable_basis_valid CHECK (((depreciable_basis_cents >= 0) AND (depreciable_basis_cents <= cost_cents))),
+    CONSTRAINT capital_assets_land_basis_nonnegative CHECK ((land_basis_cents >= 0)),
+    CONSTRAINT capital_assets_recovery_years_positive CHECK ((recovery_years_tenths > 0))
+);
+
+
+--
+-- Name: capital_assets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.capital_assets_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: capital_assets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.capital_assets_id_seq OWNED BY public.capital_assets.id;
+
+
+--
 -- Name: charge_waivers; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -247,6 +299,47 @@ CREATE SEQUENCE public.charges_id_seq
 --
 
 ALTER SEQUENCE public.charges_id_seq OWNED BY public.charges.id;
+
+
+--
+-- Name: depreciation_entries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.depreciation_entries (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    capital_asset_id bigint NOT NULL,
+    tax_year integer NOT NULL,
+    amount_cents bigint NOT NULL,
+    occurred_on date NOT NULL,
+    memo character varying,
+    posted_at timestamp(6) with time zone,
+    voided_at timestamp(6) with time zone,
+    superseded_by_id bigint,
+    created_at timestamp(6) with time zone NOT NULL,
+    updated_at timestamp(6) with time zone NOT NULL,
+    CONSTRAINT depreciation_entries_amount_cents_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT depreciation_entries_tax_year_valid CHECK (((tax_year >= 1900) AND (tax_year <= 2200)))
+);
+
+
+--
+-- Name: depreciation_entries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.depreciation_entries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: depreciation_entries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.depreciation_entries_id_seq OWNED BY public.depreciation_entries.id;
 
 
 --
@@ -1141,6 +1234,13 @@ ALTER TABLE ONLY public.accounts ALTER COLUMN id SET DEFAULT nextval('public.acc
 
 
 --
+-- Name: capital_assets id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.capital_assets ALTER COLUMN id SET DEFAULT nextval('public.capital_assets_id_seq'::regclass);
+
+
+--
 -- Name: charge_waivers id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1152,6 +1252,13 @@ ALTER TABLE ONLY public.charge_waivers ALTER COLUMN id SET DEFAULT nextval('publ
 --
 
 ALTER TABLE ONLY public.charges ALTER COLUMN id SET DEFAULT nextval('public.charges_id_seq'::regclass);
+
+
+--
+-- Name: depreciation_entries id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.depreciation_entries ALTER COLUMN id SET DEFAULT nextval('public.depreciation_entries_id_seq'::regclass);
 
 
 --
@@ -1340,6 +1447,14 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 
 --
+-- Name: capital_assets capital_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.capital_assets
+    ADD CONSTRAINT capital_assets_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: charge_waivers charge_waivers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1353,6 +1468,14 @@ ALTER TABLE ONLY public.charge_waivers
 
 ALTER TABLE ONLY public.charges
     ADD CONSTRAINT charges_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: depreciation_entries depreciation_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.depreciation_entries
+    ADD CONSTRAINT depreciation_entries_pkey PRIMARY KEY (id);
 
 
 --
@@ -1662,6 +1785,55 @@ CREATE UNIQUE INDEX index_accounts_on_entity_id_and_key ON public.accounts USING
 
 
 --
+-- Name: index_capital_assets_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_capital_assets_on_entity_id ON public.capital_assets USING btree (entity_id);
+
+
+--
+-- Name: index_capital_assets_on_entity_id_and_placed_in_service_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_capital_assets_on_entity_id_and_placed_in_service_on ON public.capital_assets USING btree (entity_id, placed_in_service_on);
+
+
+--
+-- Name: index_capital_assets_on_payment_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_capital_assets_on_payment_account_id ON public.capital_assets USING btree (payment_account_id);
+
+
+--
+-- Name: index_capital_assets_on_property_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_capital_assets_on_property_id ON public.capital_assets USING btree (property_id);
+
+
+--
+-- Name: index_capital_assets_on_property_id_and_voided_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_capital_assets_on_property_id_and_voided_at ON public.capital_assets USING btree (property_id, voided_at);
+
+
+--
+-- Name: index_capital_assets_on_rentable_unit_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_capital_assets_on_rentable_unit_id ON public.capital_assets USING btree (rentable_unit_id);
+
+
+--
+-- Name: index_capital_assets_on_superseded_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_capital_assets_on_superseded_by_id ON public.capital_assets USING btree (superseded_by_id);
+
+
+--
 -- Name: index_charge_waivers_on_charge_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1743,6 +1915,34 @@ CREATE INDEX index_charges_on_tenancy_id ON public.charges USING btree (tenancy_
 --
 
 CREATE INDEX index_charges_on_voided_at ON public.charges USING btree (voided_at);
+
+
+--
+-- Name: index_depreciation_entries_on_capital_asset_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_depreciation_entries_on_capital_asset_id ON public.depreciation_entries USING btree (capital_asset_id);
+
+
+--
+-- Name: index_depreciation_entries_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_depreciation_entries_on_entity_id ON public.depreciation_entries USING btree (entity_id);
+
+
+--
+-- Name: index_depreciation_entries_on_superseded_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_depreciation_entries_on_superseded_by_id ON public.depreciation_entries USING btree (superseded_by_id);
+
+
+--
+-- Name: index_depreciation_entries_unique_active_per_year; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_depreciation_entries_unique_active_per_year ON public.depreciation_entries USING btree (capital_asset_id, tax_year) WHERE (voided_at IS NULL);
 
 
 --
@@ -2398,6 +2598,14 @@ ALTER TABLE ONLY public.receipts
 
 
 --
+-- Name: depreciation_entries fk_rails_19968c58ee; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.depreciation_entries
+    ADD CONSTRAINT fk_rails_19968c58ee FOREIGN KEY (capital_asset_id) REFERENCES public.capital_assets(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: security_deposit_transactions fk_rails_1c9feecc46; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2451,6 +2659,22 @@ ALTER TABLE ONLY public.postings
 
 ALTER TABLE ONLY public.accounts
     ADD CONSTRAINT fk_rails_34ab65bee2 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
+
+
+--
+-- Name: capital_assets fk_rails_381f5f0126; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.capital_assets
+    ADD CONSTRAINT fk_rails_381f5f0126 FOREIGN KEY (payment_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: capital_assets fk_rails_39de9f0e76; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.capital_assets
+    ADD CONSTRAINT fk_rails_39de9f0e76 FOREIGN KEY (property_id) REFERENCES public.properties(id) ON DELETE RESTRICT;
 
 
 --
@@ -2566,6 +2790,22 @@ ALTER TABLE ONLY public.postings
 
 
 --
+-- Name: capital_assets fk_rails_8952c13c9e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.capital_assets
+    ADD CONSTRAINT fk_rails_8952c13c9e FOREIGN KEY (superseded_by_id) REFERENCES public.capital_assets(id);
+
+
+--
+-- Name: depreciation_entries fk_rails_8d75ba4c24; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.depreciation_entries
+    ADD CONSTRAINT fk_rails_8d75ba4c24 FOREIGN KEY (superseded_by_id) REFERENCES public.depreciation_entries(id);
+
+
+--
 -- Name: charge_waivers fk_rails_9232694c86; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2590,11 +2830,27 @@ ALTER TABLE ONLY public.source_documents
 
 
 --
+-- Name: capital_assets fk_rails_988c0ce449; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.capital_assets
+    ADD CONSTRAINT fk_rails_988c0ce449 FOREIGN KEY (entity_id) REFERENCES public.entities(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: memberships fk_rails_99326fb65d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.memberships
     ADD CONSTRAINT fk_rails_99326fb65d FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: depreciation_entries fk_rails_9db613890b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.depreciation_entries
+    ADD CONSTRAINT fk_rails_9db613890b FOREIGN KEY (entity_id) REFERENCES public.entities(id) ON DELETE RESTRICT;
 
 
 --
@@ -2611,6 +2867,14 @@ ALTER TABLE ONLY public.postings
 
 ALTER TABLE ONLY public.memberships
     ADD CONSTRAINT fk_rails_9e5ce428b3 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
+
+
+--
+-- Name: capital_assets fk_rails_a02b077797; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.capital_assets
+    ADD CONSTRAINT fk_rails_a02b077797 FOREIGN KEY (rentable_unit_id) REFERENCES public.rentable_units(id) ON DELETE RESTRICT;
 
 
 --
@@ -2836,6 +3100,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000007'),
 ('20261219000006'),
 ('20261219000005'),
 ('20261219000004'),

@@ -5,6 +5,8 @@ module Accounting
     SYSTEM_ACCOUNTS = [
       { key: "cash", name: "Cash", account_type: "asset", account_subtype: "operating_cash" }.freeze,
       { key: "escrow_asset", name: "Lender Escrow", account_type: "asset", account_subtype: "system" }.freeze,
+      { key: "fixed_assets", name: "Fixed Assets", account_type: "asset", account_subtype: "system" }.freeze,
+      { key: "accumulated_depreciation", name: "Accumulated Depreciation", account_type: "asset", account_subtype: "system" }.freeze,
       { key: "tenant_receivable", name: "Tenant Receivable", account_type: "asset", account_subtype: "system" }.freeze,
       { key: "security_deposits_held", name: "Security Deposits Held", account_type: "liability", account_subtype: "system" }.freeze,
       { key: "mortgage_payable", name: "Mortgage Payable", account_type: "liability", account_subtype: "system" }.freeze,
@@ -25,6 +27,7 @@ module Accounting
       { key: "expense_supplies", name: "Supplies", account_type: "expense", account_subtype: "system" }.freeze,
       { key: "expense_taxes", name: "Taxes", account_type: "expense", account_subtype: "system" }.freeze,
       { key: "expense_utilities", name: "Utilities", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_depreciation", name: "Depreciation Expense", account_type: "expense", account_subtype: "system" }.freeze,
       { key: "expense_other", name: "Other Expense", account_type: "expense", account_subtype: "system" }.freeze,
       { key: "opening_balance_equity", name: "Opening Balance Equity", account_type: "equity", account_subtype: "system" }.freeze
     ].freeze

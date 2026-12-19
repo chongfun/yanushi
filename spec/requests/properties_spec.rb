@@ -273,7 +273,7 @@ RSpec.describe "Properties", type: :request do
       expect(response.body).to include("Multi family residence")
       expect(response.body).to include("Projected Schedule E")
       expect(response.body).to include("Rents received")
-      expect(response.body).to include("Not tracked or computed by Yanushi")
+      expect(response.body).to include("Not computed automatically by Yanushi")
     end
 
     it "shows prompt to configure tax profile when not configured for requested year" do

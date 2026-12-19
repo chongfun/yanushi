@@ -1,0 +1,69 @@
+module CapitalAssets
+  class CreateService
+    def self.call: (
+      property: Property?,
+      description: untyped,
+      asset_class: untyped,
+      placed_in_service_on: untyped,
+      ?cost: untyped,
+      ?cost_cents: untyped,
+      ?land_basis: untyped,
+      ?land_basis_cents: untyped,
+      ?recovery_years: untyped,
+      ?recovery_years_tenths: untyped,
+      ?payment_account: untyped,
+      ?payment_account_id: untyped,
+      ?rentable_unit: RentableUnit?,
+      ?vendor_name: untyped,
+      ?external_reference: untyped,
+      ?disposed_on: untyped,
+      ?entity: Entity?
+    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (
+      property: Property?,
+      description: untyped,
+      asset_class: untyped,
+      placed_in_service_on: untyped,
+      ?cost: untyped,
+      ?cost_cents: untyped,
+      ?land_basis: untyped,
+      ?land_basis_cents: untyped,
+      ?recovery_years: untyped,
+      ?recovery_years_tenths: untyped,
+      ?payment_account: untyped,
+      ?payment_account_id: untyped,
+      ?rentable_unit: RentableUnit?,
+      ?vendor_name: untyped,
+      ?external_reference: untyped,
+      ?disposed_on: untyped,
+      ?entity: Entity?
+    ) -> void
+
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader property: Property?
+    attr_reader description: String
+    attr_reader asset_class: String
+    attr_reader raw_placed_on: untyped
+    attr_reader raw_cost: untyped
+    attr_reader raw_cost_cents: untyped
+    attr_reader raw_land_basis: untyped
+    attr_reader raw_land_basis_cents: untyped
+    attr_reader raw_recovery_years: untyped
+    attr_reader raw_recovery_tenths: untyped
+    attr_reader payment_account: untyped
+    attr_reader payment_account_id: untyped
+    attr_reader rentable_unit: RentableUnit?
+    attr_reader vendor_name: String?
+    attr_reader external_reference: String?
+    attr_reader raw_disposed_on: untyped
+    attr_reader entity: Entity?
+
+    def parse_recovery_tenths: () -> Integer?
+    def parse_date: (untyped val) -> Date?
+    def parse_cents: (untyped raw_c, untyped raw_a, ?allow_zero: bool) -> Integer?
+  end
+end
