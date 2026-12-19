@@ -37,7 +37,7 @@ module Authentication
       scoped_entity_id = request.path_parameters[:entity_id]
       membership = if scoped_entity_id.present?
         session.user.memberships.includes(:entity).find_by!(entity_id: scoped_entity_id).tap do |resolved|
-          if request.get? && session.current_entity_id != resolved.entity_id
+          if request.get? && !prefetch_request? && session.current_entity_id != resolved.entity_id
             session.update_column(:current_entity_id, resolved.entity_id)
           end
         end
@@ -97,5 +97,11 @@ module Authentication
       Current.entity = nil
       Current.membership = nil
       cookies.delete(:session_id)
+    end
+
+    def prefetch_request?
+      [ request.headers["Sec-Purpose"], request.headers["X-Sec-Purpose"] ].any? do |value|
+        value.to_s.include?("prefetch")
+      end
     end
 end

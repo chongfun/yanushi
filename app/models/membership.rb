@@ -35,5 +35,7 @@ class Membership < ApplicationRecord
       user.sessions.find_each do |session|
         ActionCable.server.remote_connections.where(current_user: user, current_session: session).disconnect
       end
+    rescue StandardError => e
+      Rails.logger.error("Failed to disconnect ActionCable subscriptions for membership #{id}: #{e.class}: #{e.message}")
     end
 end

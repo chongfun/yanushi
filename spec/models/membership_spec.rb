@@ -52,6 +52,21 @@ RSpec.describe Membership, type: :model do
       }.to change(Membership, :count).by(-1)
     end
 
+    it "logs and still destroys membership when ActionCable disconnect fails" do
+      user1 = create(:user)
+      user2 = create(:user)
+      entity = user1.default_entity
+      m2 = create(:membership, user: user2, entity: entity, role: "owner")
+      create(:session, user: user2)
+
+      allow(ActionCable.server).to receive(:remote_connections).and_raise(StandardError, "cable down")
+      expect(Rails.logger).to receive(:error).with(/Failed to disconnect ActionCable subscriptions for membership #{m2.id}/)
+
+      expect {
+        expect(m2.destroy).to be_truthy
+      }.to change(Membership, :count).by(-1)
+    end
+
     it "allows cascading membership destruction when destroying the entity itself" do
       entity = create(:entity)
       user = create(:user)

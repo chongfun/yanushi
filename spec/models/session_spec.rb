@@ -116,5 +116,18 @@ RSpec.describe Session, type: :model do
 
       expect { session.destroy! }.to change(Session, :count).by(-1)
     end
+
+    it "logs and finishes destroying all sessions when ActionCable disconnect fails" do
+      user = create(:user)
+      create(:session, user: user)
+      create(:session, user: user)
+
+      allow(ActionCable.server).to receive(:remote_connections).and_raise(StandardError, "cable down")
+      expect(Rails.logger).to receive(:error).with(/Failed to disconnect ActionCable subscriptions for session/).twice
+
+      expect {
+        user.sessions.destroy_all
+      }.to change { user.sessions.count }.from(2).to(0)
+    end
   end
 end

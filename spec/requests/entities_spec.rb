@@ -43,6 +43,7 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       expect(response.body).to include("Current")
       expect(response.body).to include("Oak Holdings LLC")
       expect(response.body).to include("Owner")
+      expect(response.body).to include('data-turbo-prefetch="false"')
     end
   end
 
@@ -101,6 +102,21 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       get portfolio_path(entity_id: llc.id)
       expect(response.body).to include(llc_prop.address)
       expect(response.body).not_to include(personal_prop.address)
+    end
+
+    it "does not update last-used entity on Turbo prefetch requests" do
+      llc = create(:entity, name: "Prefetch LLC", entity_type: "llc")
+      create(:membership, user: user, entity: llc, role: "owner")
+      active_session = user.sessions.last
+      expect(active_session.current_entity).to eq(personal_entity)
+
+      get dashboard_path(entity_id: llc.id), headers: { "X-Sec-Purpose" => "prefetch" }
+      expect(response).to have_http_status(:ok)
+      expect(active_session.reload.current_entity).to eq(personal_entity)
+
+      get dashboard_path(entity_id: llc.id), headers: { "Sec-Purpose" => "prefetch" }
+      expect(response).to have_http_status(:ok)
+      expect(active_session.reload.current_entity).to eq(personal_entity)
     end
 
     it "preserves tab isolation so switching session in another tab does not redirect writes or bookmarks" do

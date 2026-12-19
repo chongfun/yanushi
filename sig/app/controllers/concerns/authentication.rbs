@@ -23,4 +23,8 @@ module Authentication : ActionController::Base
   def start_new_session_for: (User user) -> Session
 
   def terminate_session: () -> untyped
+
+  private
+
+  def prefetch_request?: () -> bool
 end
