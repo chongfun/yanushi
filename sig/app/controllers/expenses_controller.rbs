@@ -2,9 +2,11 @@ class ExpensesController < ApplicationController
   include IndexFilters
   @expense: Expense
   @expenses: Expense::ActiveRecord_Relation
+  @expense_lines: Array[ExpenseLine]
   @reimbursements: Charge::ActiveRecord_Relation
   @nested_property: Property?
   @properties: Property::ActiveRecord_Relation
+  @payment_accounts: Account::ActiveRecord_Relation
   @active_years: Array[Integer]
   @filter_range: Accounting::DateRange?
   @filters: Hash[Symbol, untyped]
@@ -31,11 +33,23 @@ class ExpensesController < ApplicationController
 
   private
 
+  def create_single_expense: () -> untyped
+  def create_split_expense: () -> untyped
+  def handle_create_result: (untyped result, ?split_lines: Array[Hash[Symbol, untyped]]?) -> untyped
+  def correct_single_expense: () -> untyped
+  def correct_split_expense: () -> untyped
+  def handle_correct_result: (untyped result, ?split_lines: Array[Hash[Symbol, untyped]]?) -> untyped
+  def assign_expense_error: (Expense record, String error_msg) -> void
+  def build_failed_split_expense: (Array[Hash[Symbol, untyped]] lines) -> Expense
   def filter_expense_kind: () -> String?
   def filtered_expenses: () -> untyped
   def set_expense: () -> untyped
   def set_nested_property: () -> untyped
   def set_form_data: () -> untyped
   def expense_params: () -> untyped
+  def single_expense_attributes: () -> untyped
+  def split_submission?: () -> bool
+  def split_correction_submission?: () -> bool
+  def submitted_lines_from_params: () -> Array[Hash[Symbol, untyped]]
   def render_create_failure: () -> untyped
 end

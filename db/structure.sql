@@ -286,6 +286,45 @@ ALTER SEQUENCE public.entities_id_seq OWNED BY public.entities.id;
 
 
 --
+-- Name: expense_lines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.expense_lines (
+    id bigint NOT NULL,
+    expense_id bigint NOT NULL,
+    property_id bigint NOT NULL,
+    rentable_unit_id bigint,
+    line_kind character varying NOT NULL,
+    amount_cents bigint NOT NULL,
+    memo character varying,
+    "position" integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) with time zone NOT NULL,
+    updated_at timestamp(6) with time zone NOT NULL,
+    CONSTRAINT expense_lines_amount_cents_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT expense_lines_line_kind_valid CHECK (((line_kind)::text = ANY ((ARRAY['advertising'::character varying, 'auto_and_travel'::character varying, 'cleaning_and_maintenance'::character varying, 'commissions'::character varying, 'insurance'::character varying, 'legal_and_professional'::character varying, 'management'::character varying, 'mortgage_interest'::character varying, 'other_interest'::character varying, 'repairs'::character varying, 'supplies'::character varying, 'taxes'::character varying, 'utilities'::character varying, 'other'::character varying, 'mortgage_principal'::character varying, 'escrow_funding'::character varying])::text[])))
+);
+
+
+--
+-- Name: expense_lines_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.expense_lines_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: expense_lines_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.expense_lines_id_seq OWNED BY public.expense_lines.id;
+
+
+--
 -- Name: expenses; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -294,17 +333,18 @@ CREATE TABLE public.expenses (
     amount_cents bigint NOT NULL,
     created_at timestamp(6) with time zone NOT NULL,
     description character varying,
-    expense_kind character varying NOT NULL,
+    expense_kind character varying,
     external_reference character varying,
     paid_on date NOT NULL,
     posted_at timestamp(6) with time zone,
-    property_id bigint NOT NULL,
+    property_id bigint,
     rentable_unit_id bigint,
     superseded_by_id bigint,
     updated_at timestamp(6) with time zone NOT NULL,
     vendor_name character varying,
     voided_at timestamp(6) with time zone,
     payment_account_id bigint NOT NULL,
+    entity_id bigint NOT NULL,
     CONSTRAINT expenses_amount_cents_positive CHECK ((amount_cents > 0)),
     CONSTRAINT expenses_expense_kind_valid CHECK (((expense_kind)::text = ANY (ARRAY[('advertising'::character varying)::text, ('auto_and_travel'::character varying)::text, ('cleaning_and_maintenance'::character varying)::text, ('commissions'::character varying)::text, ('insurance'::character varying)::text, ('legal_and_professional'::character varying)::text, ('management'::character varying)::text, ('mortgage_interest'::character varying)::text, ('other_interest'::character varying)::text, ('repairs'::character varying)::text, ('supplies'::character varying)::text, ('taxes'::character varying)::text, ('utilities'::character varying)::text, ('other'::character varying)::text])))
 );
@@ -1122,6 +1162,13 @@ ALTER TABLE ONLY public.entities ALTER COLUMN id SET DEFAULT nextval('public.ent
 
 
 --
+-- Name: expense_lines id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expense_lines ALTER COLUMN id SET DEFAULT nextval('public.expense_lines_id_seq'::regclass);
+
+
+--
 -- Name: expenses id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1330,6 +1377,14 @@ ALTER TABLE ONLY public.rent_terms
 
 ALTER TABLE ONLY public.tenancies
     ADD CONSTRAINT excl_tenancies_non_overlapping_dates EXCLUDE USING gist (rentable_unit_id WITH =, daterange(commencement_date, termination_date, '[]'::text) WITH &&);
+
+
+--
+-- Name: expense_lines expense_lines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expense_lines
+    ADD CONSTRAINT expense_lines_pkey PRIMARY KEY (id);
 
 
 --
@@ -1688,6 +1743,41 @@ CREATE INDEX index_charges_on_tenancy_id ON public.charges USING btree (tenancy_
 --
 
 CREATE INDEX index_charges_on_voided_at ON public.charges USING btree (voided_at);
+
+
+--
+-- Name: index_expense_lines_on_expense_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expense_lines_on_expense_id ON public.expense_lines USING btree (expense_id);
+
+
+--
+-- Name: index_expense_lines_on_expense_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expense_lines_on_expense_id_and_position ON public.expense_lines USING btree (expense_id, "position");
+
+
+--
+-- Name: index_expense_lines_on_property_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expense_lines_on_property_id ON public.expense_lines USING btree (property_id);
+
+
+--
+-- Name: index_expense_lines_on_rentable_unit_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expense_lines_on_rentable_unit_id ON public.expense_lines USING btree (rentable_unit_id);
+
+
+--
+-- Name: index_expenses_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expenses_on_entity_id ON public.expenses USING btree (entity_id);
 
 
 --
@@ -2436,6 +2526,14 @@ ALTER TABLE ONLY public.journal_entries
 
 
 --
+-- Name: expense_lines fk_rails_744c0bedb5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expense_lines
+    ADD CONSTRAINT fk_rails_744c0bedb5 FOREIGN KEY (expense_id) REFERENCES public.expenses(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sessions fk_rails_758836b4f0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2572,6 +2670,14 @@ ALTER TABLE ONLY public.imported_transactions
 
 
 --
+-- Name: expense_lines fk_rails_c18d7c463d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expense_lines
+    ADD CONSTRAINT fk_rails_c18d7c463d FOREIGN KEY (rentable_unit_id) REFERENCES public.rentable_units(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: postings fk_rails_c878410345; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2617,6 +2723,14 @@ ALTER TABLE ONLY public.charges
 
 ALTER TABLE ONLY public.security_deposit_transactions
     ADD CONSTRAINT fk_rails_d3b9efd0f2 FOREIGN KEY (party_id) REFERENCES public.parties(id);
+
+
+--
+-- Name: expenses fk_rails_d481d0dab6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expenses
+    ADD CONSTRAINT fk_rails_d481d0dab6 FOREIGN KEY (entity_id) REFERENCES public.entities(id) ON DELETE RESTRICT;
 
 
 --
@@ -2668,6 +2782,14 @@ ALTER TABLE ONLY public.receipts
 
 
 --
+-- Name: expense_lines fk_rails_e27bec3cab; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expense_lines
+    ADD CONSTRAINT fk_rails_e27bec3cab FOREIGN KEY (property_id) REFERENCES public.properties(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: imported_transactions fk_rails_e823483c6c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2714,6 +2836,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000006'),
 ('20261219000005'),
 ('20261219000004'),
 ('20261219000003'),

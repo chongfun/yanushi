@@ -1,0 +1,124 @@
+<%
+  split_enabled = local_assigns.fetch(:split_enabled, expense.force_split_mode || expense.split?)
+  prop_list = local_assigns[:properties] || @properties || []
+  nested_prop = local_assigns[:nested_property]
+  line_kind_options = Expenses::AccountMap::LINE_KINDS.map { |k| [ Expenses::AccountMap.line_kind_label(k), k ] }
+  existing_lines = expense.expense_lines.reject(&:marked_for_destruction?)
+%>
+
+<div class="rounded-lg border border-stone-200 bg-stone-50/60 p-3.5 space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <label class="inline-flex items-center gap-2 text-sm font-medium text-stone-800 cursor-pointer">
+      <%= check_box_tag "split_toggle", "1", split_enabled,
+            class: "rounded border-stone-300",
+            data: { expense_split_target: "toggle", action: "change->expense-split#toggleSplit" } %>
+      <span>Split transaction (PITI mortgage or multiple properties)</span>
+    </label>
+    <%= hidden_field_tag "expense[split_mode]", (split_enabled ? "1" : "0"), data: { expense_split_target: "splitModeInput" } %>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm" data-action="click->expense-split#applyPitiTemplate">PITI template</button>
+      <% if nested_prop.nil? && prop_list.size > 1 %>
+        <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm" data-action="click->expense-split#splitEqually">Split equally across properties</button>
+      <% end %>
+    </div>
+  </div>
+
+  <div data-expense-split-target="splitPanel" class="<%= 'hidden' unless split_enabled %> space-y-3">
+    <div data-expense-split-target="linesContainer" class="space-y-2.5">
+      <% if split_enabled %>
+        <% existing_lines.each_with_index do |line, idx| %>
+          <div data-split-line-row class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start rounded-md border border-stone-200 bg-white p-2.5">
+            <%= hidden_field_tag "expense[expense_lines_attributes][#{idx}][_destroy]", "0" %>
+            <div class="sm:col-span-4">
+              <label class="text-xs font-medium text-stone-600 block mb-1">Property</label>
+              <% if nested_prop %>
+                <%= hidden_field_tag "expense[expense_lines_attributes][#{idx}][property_id]", nested_prop.id, data: { split_role: "property" } %>
+                <div class="yn-input text-sm bg-stone-100 text-stone-700 py-1.5"><%= nested_prop.address %></div>
+              <% else %>
+                <%= select_tag "expense[expense_lines_attributes][#{idx}][property_id]",
+                      options_from_collection_for_select(prop_list, :id, :address, line.property_id),
+                      prompt: "Select property",
+                      class: "yn-select text-sm",
+                      data: { split_role: "property" } %>
+              <% end %>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="text-xs font-medium text-stone-600 block mb-1">Category</label>
+              <%= select_tag "expense[expense_lines_attributes][#{idx}][line_kind]",
+                    options_for_select(line_kind_options, line.line_kind),
+                    prompt: "Category",
+                    class: "yn-select text-sm",
+                    data: { split_role: "lineKind" } %>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-xs font-medium text-stone-600 block mb-1">Amount</label>
+              <%= text_field_tag "expense[expense_lines_attributes][#{idx}][amount]",
+                    line.formatted_amount,
+                    inputmode: "decimal",
+                    placeholder: "0.00",
+                    class: "yn-input tabular-nums text-sm",
+                    data: { split_role: "amount", action: "input->expense-split#recalculate" } %>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-xs font-medium text-stone-600 block mb-1">Memo</label>
+              <%= text_field_tag "expense[expense_lines_attributes][#{idx}][memo]",
+                    line.memo,
+                    placeholder: "Optional",
+                    class: "yn-input text-sm",
+                    data: { split_role: "memo" } %>
+            </div>
+            <div class="sm:col-span-1 pt-5 text-right">
+              <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm text-red-700" data-action="click->expense-split#removeLine" aria-label="Remove split line">&times;</button>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+
+    <template data-expense-split-target="template">
+      <div data-split-line-row class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start rounded-md border border-stone-200 bg-white p-2.5">
+        <input type="hidden" name="expense[expense_lines_attributes][NEW_RECORD][_destroy]" value="0">
+        <div class="sm:col-span-4">
+          <label class="text-xs font-medium text-stone-600 block mb-1">Property</label>
+          <% if nested_prop %>
+            <input type="hidden" name="expense[expense_lines_attributes][NEW_RECORD][property_id]" value="<%= nested_prop.id %>" data-split-role="property">
+            <div class="yn-input text-sm bg-stone-100 text-stone-700 py-1.5"><%= nested_prop.address %></div>
+          <% else %>
+            <%= select_tag "expense[expense_lines_attributes][NEW_RECORD][property_id]",
+                  options_from_collection_for_select(prop_list, :id, :address),
+                  prompt: "Select property",
+                  class: "yn-select text-sm",
+                  data: { split_role: "property" } %>
+          <% end %>
+        </div>
+        <div class="sm:col-span-3">
+          <label class="text-xs font-medium text-stone-600 block mb-1">Category</label>
+          <%= select_tag "expense[expense_lines_attributes][NEW_RECORD][line_kind]",
+                options_for_select(line_kind_options),
+                prompt: "Category",
+                class: "yn-select text-sm",
+                data: { split_role: "lineKind" } %>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs font-medium text-stone-600 block mb-1">Amount</label>
+          <input type="text" name="expense[expense_lines_attributes][NEW_RECORD][amount]" inputmode="decimal" placeholder="0.00" class="yn-input tabular-nums text-sm" data-split-role="amount" data-action="input->expense-split#recalculate">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs font-medium text-stone-600 block mb-1">Memo</label>
+          <input type="text" name="expense[expense_lines_attributes][NEW_RECORD][memo]" placeholder="Optional" class="yn-input text-sm" data-split-role="memo">
+        </div>
+        <div class="sm:col-span-1 pt-5 text-right">
+          <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm text-red-700" data-action="click->expense-split#removeLine" aria-label="Remove split line">&times;</button>
+        </div>
+      </div>
+    </template>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-stone-600">
+      <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-action="click->expense-split#addLine">Add split line</button>
+      <div class="flex items-center gap-4 tabular-nums">
+        <span>Allocated: <strong data-expense-split-target="allocatedDisplay">$0.00</strong></span>
+        <span>Remaining: <strong data-expense-split-target="remainingDisplay">$0.00</strong></span>
+      </div>
+    </div>
+  </div>
+</div>

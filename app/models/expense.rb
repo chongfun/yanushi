@@ -17,6 +17,7 @@ class Expense < ApplicationRecord
   ].freeze
 
   IMMUTABLE_POSTED_ATTRIBUTES = %w[
+    entity_id
     property_id
     rentable_unit_id
     payment_account_id
@@ -28,36 +29,42 @@ class Expense < ApplicationRecord
     description
   ].freeze
 
-  belongs_to :property
+  belongs_to :entity
+  belongs_to :property, optional: true
   belongs_to :rentable_unit, optional: true
   belongs_to :payment_account, class_name: "Account"
   belongs_to :superseded_by, class_name: "Expense", optional: true
 
   has_one :superseded_expense, class_name: "Expense", foreign_key: :superseded_by_id
+  has_many :expense_lines, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :expense
   has_many :journal_entries, as: :source, dependent: :restrict_with_error
   has_many :charges, foreign_key: :source_expense_id, dependent: :restrict_with_error
   has_many :reimbursement_charges, -> { where(charge_kind: "reimbursement") }, class_name: "Charge", foreign_key: :source_expense_id, dependent: :restrict_with_error
 
-  enum :expense_kind, EXPENSE_KINDS.index_by(&:itself), prefix: false, validate: true
+  accepts_nested_attributes_for :expense_lines, allow_destroy: true
 
-  validates :property, presence: true
-  validates :expense_kind, presence: true
+  enum :expense_kind, EXPENSE_KINDS.index_by(&:itself), prefix: false, validate: { allow_nil: true }
+
+  validates :entity, presence: true
   validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :paid_on, presence: true
 
+  before_validation :sync_from_lines_and_defaults
   before_validation :assign_default_payment_account, on: :create
 
+  validate :validate_property_belongs_to_entity
   validate :validate_rentable_unit_property_consistency
+  validate :validate_lines_present_and_match_total
   validate :validate_payment_account_for_expense
   validate :validate_superseded_by_same_entity
   validate :prevent_mutation_after_posting, on: :update
-  before_destroy :prevent_destroy_if_posted
+  before_destroy :prevent_destroy_if_posted, prepend: true
 
   scope :active, -> { where(voided_at: nil) }
   scope :voided, -> { where.not(voided_at: nil) }
   scope :posted, -> { where.not(posted_at: nil) }
 
-  attr_accessor :raw_amount
+  attr_accessor :raw_amount, :force_split_mode
 
   def amount
     return nil if amount_cents.nil? || amount_cents.zero?
@@ -134,10 +141,165 @@ class Expense < ApplicationRecord
   end
 
   def accounting_entity
-    property&.entity
+    entity || property&.entity
+  end
+
+  def split?
+    lines = expense_lines.reject(&:marked_for_destruction?)
+    lines.size > 1 || (lines.first.present? && !EXPENSE_KINDS.include?(lines.first.line_kind))
+  end
+
+  def property_ids
+    lines = expense_lines.reject(&:marked_for_destruction?)
+    if lines.any?
+      lines.filter_map(&:property_id).uniq
+    elsif (pid = property_id)
+      [ pid ]
+    else
+      []
+    end
+  end
+
+  def multi_property?
+    property_ids.size > 1
+  end
+
+  def covers_property?(target_property_id)
+    return false if target_property_id.blank?
+
+    property_ids.include?(target_property_id.to_i)
+  end
+
+  def display_category
+    if (kind = expense_kind.presence)
+      return kind.titleize
+    end
+
+    lines = expense_lines.reject(&:marked_for_destruction?)
+    if lines.any?
+      "Split (#{lines.size} lines)"
+    else
+      "Expense"
+    end
+  end
+
+  def property_label
+    if (prop = property)
+      prop.address
+    else
+      "Multiple properties (#{property_ids.size})"
+    end
+  end
+
+  def reimbursable_cents_for_property(target_property_id, target_unit_id = nil)
+    return 0 if target_property_id.blank?
+
+    lines = expense_lines.reject(&:marked_for_destruction?)
+    if lines.empty?
+      return 0 unless property_id == target_property_id.to_i
+      return 0 if target_unit_id.present? && rentable_unit_id.present? && rentable_unit_id != target_unit_id.to_i
+
+      return amount_cents.to_i
+    end
+
+    lines.select do |line|
+      line.property_id == target_property_id.to_i &&
+        line.deductible_expense? &&
+        (target_unit_id.blank? || line.rentable_unit_id.nil? || line.rentable_unit_id == target_unit_id.to_i)
+    end.sum { |line| line.amount_cents.to_i }
+  end
+
+  def eligible_tenancies
+    base = Tenancy.joins(:rentable_unit)
+                  .includes({ rentable_unit: :property }, { tenancy_parties: :party })
+
+    lines = expense_lines.reject(&:marked_for_destruction?)
+    if lines.any?
+      unit_ids = lines.select { |l| l.rentable_unit_id.present? }.map(&:rentable_unit_id).compact.uniq
+      whole_prop_ids = lines.select { |l| l.rentable_unit_id.nil? }.map(&:property_id).compact.uniq
+      if whole_prop_ids.any? && unit_ids.any?
+        base.where(
+          "rentable_units.property_id IN (:props) OR rentable_units.id IN (:units)",
+          props: whole_prop_ids,
+          units: unit_ids
+        )
+      elsif whole_prop_ids.any?
+        base.where(rentable_units: { property_id: whole_prop_ids })
+      elsif unit_ids.any?
+        base.where(rentable_unit_id: unit_ids)
+      else
+        Tenancy.none
+      end
+    elsif (unit = rentable_unit)
+      base.where(rentable_unit_id: unit.id)
+    elsif (prop = property)
+      base.where(rentable_units: { property_id: prop.id })
+    else
+      Tenancy.none
+    end
   end
 
   private
+
+    def sync_from_lines_and_defaults
+      return if posted_at_was.present?
+
+      active_lines = expense_lines.reject(&:marked_for_destruction?)
+      self.entity ||= property&.entity || active_lines.first&.property&.entity
+
+      if new_record? && active_lines.empty? && property.present? && expense_kind.present? &&
+         EXPENSE_KINDS.include?(expense_kind) && amount_cents.to_i.positive?
+        expense_lines.build(
+          property: property,
+          rentable_unit: rentable_unit,
+          line_kind: expense_kind,
+          amount_cents: amount_cents,
+          memo: description,
+          position: 0
+        )
+        return
+      end
+
+      return if active_lines.empty?
+
+      unique_props = active_lines.map(&:property_id).compact.uniq
+      if unique_props.size == 1
+        self.property_id = unique_props.first
+        unique_units = active_lines.map(&:rentable_unit_id).uniq
+        self.rentable_unit_id = unique_units.size == 1 ? unique_units.first : nil
+      else
+        self.property_id = nil
+        self.rentable_unit_id = nil
+      end
+
+      unique_kinds = active_lines.map(&:line_kind).compact.uniq
+      self.expense_kind = if unique_kinds.size == 1 && EXPENSE_KINDS.include?(unique_kinds.first)
+        unique_kinds.first
+      else
+        nil
+      end
+    end
+
+    def validate_property_belongs_to_entity
+      return unless (prop = property) && (owner = accounting_entity)
+
+      if prop.entity_id != owner.id
+        errors.add(:property, "must belong to the expense entity")
+      end
+    end
+
+    def validate_lines_present_and_match_total
+      active_lines = expense_lines.reject(&:marked_for_destruction?)
+      if active_lines.empty?
+        errors.add(:property, "can't be blank") if property.nil?
+        errors.add(:expense_kind, "can't be blank") if expense_kind.nil?
+      elsif amount_cents.to_i.positive?
+        line_sum = active_lines.sum { |l| l.amount_cents.to_i }
+        if line_sum != amount_cents.to_i
+          errors.add(:base, "Split lines total must equal the expense amount")
+        end
+      end
+    end
 
     def validate_rentable_unit_property_consistency
       return unless property_id.present?
@@ -195,7 +357,7 @@ class Expense < ApplicationRecord
       entity = accounting_entity
       if entity && payment_account.entity_id != entity.id
         errors.add(:payment_account, "must belong to the expense entity")
-      elsif !payment_account.financial?
+      elsif !payment_account.expense_payment_source?
         errors.add(:payment_account, "must be an operating cash, escrow, or credit card account")
       elsif new_record? && !payment_account.active?
         errors.add(:payment_account, "must be active")
