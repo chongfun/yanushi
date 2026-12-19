@@ -7,7 +7,7 @@ module Accounting
     def initialize(journal_entry, as_of: nil, property_id: nil)
       @journal_entry = journal_entry
       @as_of = as_of
-      @property_id = property_id
+      @property_id = property_id.present? ? property_id.to_i : nil
       @postings = journal_entry.postings.to_a
       @source = journal_entry.source
     end
@@ -45,7 +45,8 @@ module Accounting
 
         amount_cents = orig_row ? -orig_row.amount_cents : fallback_amount_cents
 
-        first_posting = postings.first
+        scoped_postings = property_id ? postings.select { |p| p.property_id == property_id } : postings
+        first_posting = scoped_postings.first || postings.first
 
         ActivityRow.new(
           id: journal_entry.id,
@@ -209,7 +210,8 @@ module Accounting
       end
 
       def project_fallback
-        first_posting = postings.first
+        scoped_postings = property_id ? postings.select { |p| p.property_id == property_id } : postings
+        first_posting = scoped_postings.first || postings.first
         build_row(
           kind: journal_entry.event_type,
           label: journal_entry.event_type.titleize,

@@ -1,7 +1,7 @@
 module Accounting
   class ActivityProjector
-    def self.project: (JournalEntry, ?as_of: Date?, ?property_id: Integer?) -> ActivityRow
-    def initialize: (JournalEntry, ?as_of: Date?, ?property_id: Integer?) -> void
+    def self.project: (JournalEntry, ?as_of: Date?, ?property_id: Integer | String | nil) -> ActivityRow
+    def initialize: (JournalEntry, ?as_of: Date?, ?property_id: Integer | String | nil) -> void
     def project: () -> ActivityRow
 
     private

@@ -35,6 +35,7 @@ export default class extends Controller {
       if (propId) {
         const propSelect = row.querySelector("[data-split-role='property']")
         if (propSelect) propSelect.value = propId
+        this.syncUnitOptions(row, propId)
       }
       if (this.hasSingleKindTarget && this.singleKindTarget.value) {
         const kindSelect = row.querySelector("[data-split-role='lineKind']")
@@ -88,6 +89,7 @@ export default class extends Controller {
       if (defaultPropId) {
         const propSelect = row.querySelector("[data-split-role='property']")
         if (propSelect) propSelect.value = defaultPropId
+        this.syncUnitOptions(row, defaultPropId)
       }
       const kindSelect = row.querySelector("[data-split-role='lineKind']")
       if (kindSelect) kindSelect.value = lineKind
@@ -118,6 +120,7 @@ export default class extends Controller {
       const row = this.appendRow()
       const propSelect = row.querySelector("[data-split-role='property']")
       if (propSelect) propSelect.value = String(prop.id)
+      this.syncUnitOptions(row, String(prop.id))
 
       const kindSelect = row.querySelector("[data-split-role='lineKind']")
       if (kindSelect) kindSelect.value = selectedKind
@@ -199,6 +202,38 @@ export default class extends Controller {
     return Array.from(this.linesContainerTarget.querySelectorAll("[data-split-line-row]")).filter(
       (row) => row.style.display !== "none"
     )
+  }
+
+  propertyChanged(event) {
+    const row = event.target.closest("[data-split-line-row]")
+    if (!row) return
+
+    this.syncUnitOptions(row, event.target.value)
+  }
+
+  syncUnitOptions(row, propertyId, selectedUnitId = "") {
+    const unitSelect = row.querySelector("[data-split-role='unit']")
+    if (!unitSelect) return
+
+    const props = this.propertiesValue || []
+    const prop = props.find((p) => String(p.id) === String(propertyId))
+    const units = prop && Array.isArray(prop.units) ? prop.units : []
+
+    unitSelect.innerHTML = ""
+    const blankOpt = document.createElement("option")
+    blankOpt.value = ""
+    blankOpt.textContent = "Entire property"
+    unitSelect.appendChild(blankOpt)
+
+    units.forEach((unit) => {
+      const opt = document.createElement("option")
+      opt.value = String(unit.id)
+      opt.textContent = unit.name
+      if (selectedUnitId && String(unit.id) === String(selectedUnitId)) {
+        opt.selected = true
+      }
+      unitSelect.appendChild(opt)
+    })
   }
 
   defaultPropertyId() {

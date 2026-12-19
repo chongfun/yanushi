@@ -29,6 +29,7 @@ class Expense < ApplicationRecord
   def display_category: () -> String
   def property_label: () -> String
   def reimbursable_cents_for_property: (untyped target_property_id, ?untyped target_unit_id) -> Integer
+  def remaining_reimbursable_cents_for_property: (untyped target_property_id, ?untyped target_unit_id) -> Integer
   def eligible_tenancies: () -> Tenancy::ActiveRecord_Relation
 
   private

@@ -13,7 +13,7 @@ class ExpenseLine < ApplicationRecord
 
   validate :validate_unit_belongs_to_property
   validate :validate_property_belongs_to_expense_entity
-  validate :prevent_mutation_after_parent_posted, on: :update
+  validate :prevent_mutation_after_parent_posted
   before_destroy :prevent_destroy_if_parent_posted
 
   attr_accessor :raw_amount
@@ -73,7 +73,8 @@ class ExpenseLine < ApplicationRecord
     end
 
     def prevent_mutation_after_parent_posted
-      return unless expense&.posted?
+      parent = expense
+      return unless parent&.persisted? && parent.posted?
 
       errors.add(:base, "Expense lines cannot be modified after the expense is posted")
     end

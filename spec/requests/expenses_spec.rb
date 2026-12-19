@@ -862,6 +862,44 @@ RSpec.describe "Expenses", type: :request do
       expect(Tenancies::BalanceQuery.call(tenancy: tenancy, as_of: Date.new(2026, 7, 1))).to eq(200.0)
       expect(Tenancies::BalanceQuery.call(tenancy: tenancy, as_of: Date.new(2026, 8, 16))).to eq(200.0)
     end
+
+    it "renders and preserves unit assignments when correcting a split expense" do
+      unit_a = create(:rentable_unit, property: property, name: "Unit A")
+      second_property = create(:property, entity: user.default_entity)
+      split_exp = Expenses::CreateService.call(
+        entity: user.default_entity,
+        payment_account: user.default_entity.default_operating_account,
+        paid_on: Date.new(2026, 4, 1),
+        amount: "300.00",
+        vendor_name: "Original Vendor",
+        lines: [
+          { property: property, rentable_unit: unit_a, line_kind: "repairs", amount: "100.00", memo: "Unit repair" },
+          { property: second_property, line_kind: "repairs", amount: "200.00", memo: "Shared repair" }
+        ]
+      ).value!.data[:expense]
+
+      get correction_expense_url(split_exp)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("expense[expense_lines_attributes][0][rentable_unit_id]")
+      expect(response.body).to match(/<option selected="selected" value="#{unit_a.id}">/)
+
+      post correct_expense_url(split_exp), params: {
+        expense: {
+          split_mode: "1",
+          amount: "300.00",
+          paid_on: "2026-04-01",
+          vendor_name: "Updated Vendor",
+          expense_lines_attributes: {
+            "0" => { property_id: property.id, rentable_unit_id: unit_a.id, line_kind: "repairs", amount: "100.00", memo: "Unit repair" },
+            "1" => { property_id: second_property.id, rentable_unit_id: "", line_kind: "repairs", amount: "200.00", memo: "Shared repair" }
+          }
+        }
+      }
+      replacement = Expense.last
+      expect(response).to redirect_to(expense_url(replacement))
+      expect(replacement.vendor_name).to eq("Updated Vendor")
+      expect(replacement.expense_lines.map(&:rentable_unit_id)).to eq([ unit_a.id, nil ])
+    end
   end
 
   describe "POST /expenses/:id/void" do

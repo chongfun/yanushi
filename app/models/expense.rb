@@ -209,6 +209,54 @@ class Expense < ApplicationRecord
     end.sum { |line| line.amount_cents.to_i }
   end
 
+  def remaining_reimbursable_cents_for_property(target_property_id, target_unit_id = nil)
+    return 0 if target_property_id.blank?
+
+    prop_id = target_property_id.to_i
+    shared_cap = 0
+    unit_caps = Hash.new(0) # : Hash[Integer, Integer]
+
+    lines = expense_lines.reject(&:marked_for_destruction?)
+    if lines.empty?
+      return 0 unless property_id == prop_id
+
+      if (uid = rentable_unit_id)
+        unit_caps[uid] = amount_cents.to_i
+      else
+        shared_cap = amount_cents.to_i
+      end
+    else
+      lines.each do |line|
+        next unless line.property_id == prop_id && line.deductible_expense?
+
+        if (line_unit_id = line.rentable_unit_id)
+          unit_caps[line_unit_id] = (unit_caps[line_unit_id] || 0) + line.amount_cents.to_i
+        else
+          shared_cap += line.amount_cents.to_i
+        end
+      end
+    end
+
+    reimbs_by_unit = reimbursement_charges.active
+      .joins(tenancy: :rentable_unit)
+      .where(rentable_units: { property_id: prop_id })
+      .group("tenancies.rentable_unit_id")
+      .sum(:amount_cents)
+
+    if target_unit_id.present?
+      uid = target_unit_id.to_i
+      own_cap = unit_caps.fetch(uid, 0).to_i
+      own_reimb = reimbs_by_unit[uid].to_i
+      other_shared_used = reimbs_by_unit.sum do |other_uid, cents|
+        other_uid == uid ? 0 : [ cents.to_i - unit_caps.fetch(other_uid, 0).to_i, 0 ].max
+      end.to_i
+      available_shared = [ shared_cap - other_shared_used, 0 ].max.to_i
+      [ own_cap + available_shared - own_reimb, 0 ].max.to_i
+    else
+      [ shared_cap + unit_caps.values.sum.to_i - reimbs_by_unit.values.sum.to_i, 0 ].max.to_i
+    end
+  end
+
   def eligible_tenancies
     base = Tenancy.joins(:rentable_unit)
                   .includes({ rentable_unit: :property }, { tenancy_parties: :party })

@@ -28,7 +28,7 @@
   <%
     rep = @replacement_expense || @expense
     split_enabled = rep.force_split_mode || rep.split?
-    props_payload = @properties.map { |p| { id: p.id, address: p.address } }.to_json
+    props_payload = @properties.map { |p| { id: p.id, address: p.address, units: p.rentable_units.map { |u| { id: u.id, name: u.display_name } } } }.to_json
   %>
 
   <div class="yn-surface p-6">

@@ -65,11 +65,7 @@ module Charges
           )
         end
 
-        already_reimbursed_cents = expense.reimbursement_charges.active
-          .joins(tenancy: :rentable_unit)
-          .where(rentable_units: { property_id: tenancy.property&.id })
-          .sum(:amount_cents)
-        remaining_cents = prop_cap_cents - already_reimbursed_cents
+        remaining_cents = expense.remaining_reimbursable_cents_for_property(tenancy.property&.id, tenancy.rentable_unit_id)
 
         if resolved_cents > remaining_cents
           remaining_dollars = sprintf("%.2f", [ remaining_cents, 0 ].max / 100.0)

@@ -9,7 +9,7 @@
     is_dialog ? expenses_path : expenses_path(format: :html)
   end
   split_enabled = expense.force_split_mode || expense.split?
-  props_payload = prop_list.map { |p| { id: p.id, address: p.address } }.to_json
+  props_payload = prop_list.map { |p| { id: p.id, address: p.address, units: p.rentable_units.map { |u| { id: u.id, name: u.display_name } } } }.to_json
 %>
 
 <%= form_with(model: expense,

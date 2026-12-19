@@ -387,9 +387,35 @@ module Expenses
               end
             end
 
-            total_for_prop = prop_reimbs.sum(&:amount_cents)
-            deductible_cap = matching_lines.sum { |l| l[:amount_cents] }
-            if total_for_prop > deductible_cap
+            shared_cap = 0
+            unit_caps = Hash.new(0) # : Hash[Integer, Integer]
+            matching_lines.each do |l|
+              line_cents = l[:amount_cents].to_i
+              if (line_unit = l[:rentable_unit])
+                unit_caps[line_unit.id] = (unit_caps.fetch(line_unit.id, 0) + line_cents).to_i
+              else
+                shared_cap += line_cents
+              end
+            end
+
+            reimbs_by_unit = prop_reimbs.group_by { |r| r.tenancy&.rentable_unit_id }.transform_values { |rs| rs.sum(&:amount_cents) }
+            reimbs_by_unit.each do |reimb_unit_id, unit_reimb_cents|
+              eligible_cap = (reimb_unit_id ? (unit_caps[reimb_unit_id] || 0) : 0) + shared_cap
+              if unit_reimb_cents > eligible_cap
+                return failure(
+                  "Corrected allocation (#{format_money(eligible_cap)}) is less than active reimbursements (#{format_money(unit_reimb_cents)})",
+                  :exceeds_expense_amount
+                )
+              end
+            end
+
+            shared_overflow = reimbs_by_unit.sum do |reimb_unit_id, unit_reimb_cents|
+              own_cap = reimb_unit_id ? (unit_caps[reimb_unit_id] || 0) : 0
+              [ unit_reimb_cents - own_cap, 0 ].max
+            end
+            if shared_overflow > shared_cap
+              total_for_prop = prop_reimbs.sum(&:amount_cents)
+              deductible_cap = matching_lines.sum { |l| l[:amount_cents] }
               return failure(
                 "Corrected allocation (#{format_money(deductible_cap)}) is less than active reimbursements (#{format_money(total_for_prop)})",
                 :exceeds_expense_amount

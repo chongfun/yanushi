@@ -361,5 +361,88 @@ RSpec.describe "Split Expenses (PITI, Escrow Disbursements, Multi-Property)", ty
       projected = Accounting::ActivityProjector.project(manual_res.value!.data[:journal_entry], property_id: prop_a.id)
       expect(projected.amount_cents).to eq(-2500)
     end
+
+    it "tracks reimbursement caps per unit and shared pool across creation, correction, and portfolio filtering" do
+      t_a2 = create(:tenancy, rentable_unit: unit_a2)
+
+      # Two distinct unit allocations ($100 each) + $50 shared on prop_a
+      exp = Expenses::CreateService.call(
+        entity: entity,
+        payment_account: operating,
+        paid_on: Date.new(2026, 4, 1),
+        amount: "250.00",
+        lines: [
+          { property: prop_a, rentable_unit: unit_a1, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, rentable_unit: unit_a2, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, line_kind: "repairs", amount: "50.00" }
+        ]
+      ).value!.data[:expense]
+
+      expect(exp.remaining_reimbursable_cents_for_property(prop_a.id)).to eq(25_000)
+      expect(exp.remaining_reimbursable_cents_for_property(nil)).to eq(0)
+
+      # Reimbursing Unit A1 for $100 leaves Unit A2 with its own $100 + $50 shared pool
+      expect(Charges::CreateReimbursementService.call(expense: exp, tenancy: tenancy_a, amount: "100.00")).to be_success
+      expect(exp.remaining_reimbursable_cents_for_property(prop_a.id, unit_a2.id)).to eq(15_000)
+      expect(exp.remaining_reimbursable_cents_for_property(prop_a.id)).to eq(15_000)
+
+      # Unit A2 takes its $100 + $30 of the $50 shared pool; Unit A1 only has $20 of shared left
+      expect(Charges::CreateReimbursementService.call(expense: exp, tenancy: t_a2, amount: "130.00")).to be_success
+      expect(exp.remaining_reimbursable_cents_for_property(prop_a.id, unit_a1.id)).to eq(2_000)
+      expect(Charges::CreateReimbursementService.call(expense: exp, tenancy: tenancy_a, amount: "30.00").failure.code).to eq(:exceeds_expense_amount)
+      expect(Charges::CreateReimbursementService.call(expense: exp, tenancy: tenancy_a, amount: "20.00")).to be_success
+
+      # Split correction rejecting underfunded unit allocation
+      underfunded_unit = Expenses::CorrectService.call(
+        expense: exp,
+        entity: entity,
+        lines: [
+          { property: prop_a, rentable_unit: unit_a1, line_kind: "repairs", amount: "50.00" },
+          { property: prop_a, rentable_unit: unit_a2, line_kind: "repairs", amount: "200.00" }
+        ]
+      )
+      expect(underfunded_unit).to be_failure
+      expect(underfunded_unit.failure.code).to eq(:exceeds_expense_amount)
+
+      # Split correction rejecting shared-pool overflow across two reimbursed units
+      # (A1 has $120 reimbursed, A2 has $130 reimbursed; each fits 100+40=140 individually,
+      #  but combined overflow is 20+30=50 > 40 shared_cap)
+      shared_overflow = Expenses::CorrectService.call(
+        expense: exp,
+        entity: entity,
+        lines: [
+          { property: prop_a, rentable_unit: unit_a1, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, rentable_unit: unit_a2, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, line_kind: "repairs", amount: "40.00" }
+        ]
+      )
+      expect(shared_overflow).to be_failure
+      expect(shared_overflow.failure.code).to eq(:exceeds_expense_amount)
+
+      # PortfolioActivityQuery forwards string property_id into ActivityProjector (standard + reversal)
+      shared = Expenses::CreateService.call(
+        entity: entity,
+        payment_account: operating,
+        paid_on: Date.new(2026, 7, 1),
+        amount: "1000.00",
+        vendor_name: "Shared Filter Co",
+        lines: [
+          { property: prop_a, line_kind: "insurance", amount: "600.00" },
+          { property: prop_b, line_kind: "insurance", amount: "400.00" }
+        ]
+      ).value!.data[:expense]
+      Expenses::VoidService.call(expense: shared, entity: entity)
+
+      filtered_rows = Accounting::PortfolioActivityQuery.call(entity: entity, year: 2026, property_id: prop_a.id.to_s).rows
+      shared_rows = filtered_rows.select { |r| r.source == shared || r.journal_entry.reversal_of&.source == shared }
+      expect(shared_rows.find { |r| !r.reversal }.amount_cents).to eq(-60_000)
+      expect(shared_rows.find { |r| !r.reversal }.property).to eq(prop_a)
+      expect(shared_rows.find(&:reversal).amount_cents).to eq(60_000)
+      expect(shared_rows.find(&:reversal).property).to eq(prop_a)
+
+      unfiltered_rows = Accounting::PortfolioActivityQuery.call(entity: entity, year: 2026).rows
+      unfiltered_std = unfiltered_rows.find { |r| r.source == shared && !r.reversal }
+      expect(unfiltered_std.amount_cents).to eq(-100_000)
+    end
   end
 end
