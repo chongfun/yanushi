@@ -341,4 +341,49 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
       expect(res_ex.exclude?).to be true
     end
   end
+
+  describe "accounting period lock enforcement" do
+    it "blocks creating, updating, and destroying resolutions when the tax year is closed" do
+      resolution = described_class.create!(
+        property: property,
+        journal_entry: journal_entry,
+        tax_year: 2025,
+        treatment: "exclude"
+      )
+
+      user.update!(books_closed_through: Date.new(2025, 12, 31))
+
+      expect(resolution.update(treatment: "include_in_rents")).to be(false)
+      expect(resolution.errors[:base].join).to include("Tax year 2025 is closed")
+
+      expect {
+        expect(resolution.destroy).to be(false)
+      }.not_to change(described_class, :count)
+      expect(resolution.errors[:base].join).to include("Tax year 2025 is closed")
+
+      other_entry = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 8, 1), event_type: "custom_income", source: user)
+      create(:posting, journal_entry: other_entry, property: property, amount_cents: 10_000, account: cash_account)
+      create(:posting, journal_entry: other_entry, property: property, amount_cents: -10_000, account: revenue_account)
+
+      blocked_new = described_class.new(
+        property: property,
+        journal_entry: other_entry,
+        tax_year: 2025,
+        treatment: "exclude"
+      )
+      expect(blocked_new).not_to be_valid
+      expect(blocked_new.errors[:base].join).to include("Tax year 2025 is closed")
+
+      # Even when Dec 31 is still open, an entry on or before a mid-year closed_through date is locked
+      user.update!(books_closed_through: Date.new(2025, 8, 1))
+      mid_year_blocked = described_class.new(
+        property: property,
+        journal_entry: journal_entry,
+        tax_year: 2025,
+        treatment: "exclude"
+      )
+      expect(mid_year_blocked).not_to be_valid
+      expect(mid_year_blocked.errors[:base].join).to include("Tax year 2025 is closed")
+    end
+  end
 end

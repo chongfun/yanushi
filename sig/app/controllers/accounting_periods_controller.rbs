@@ -1,0 +1,9 @@
+class AccountingPeriodsController < ApplicationController
+  def close: () -> void
+  def reopen: () -> void
+
+  private
+
+  def period_params: () -> ActionController::Parameters
+  def after_period_path: () -> String
+end

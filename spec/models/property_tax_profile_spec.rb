@@ -108,4 +108,32 @@ RSpec.describe PropertyTaxProfile, type: :model do
       expect(property.reload.asset_type).to eq(orig_asset_type)
     end
   end
+
+  describe "accounting period lock enforcement" do
+    it "blocks creating, updating, and destroying tax profiles for a closed tax year" do
+      profile = create(:property_tax_profile, property: property, tax_year: 2025, schedule_e_property_type: "single_family_residence")
+      property.entity.update!(books_closed_through: Date.new(2025, 12, 31))
+
+      new_profile = build(:property_tax_profile, property: create(:property, entity: property.entity), tax_year: 2025)
+      expect(new_profile).not_to be_valid
+      expect(new_profile.errors[:base].join).to include("Tax year 2025 is closed")
+
+      expect(profile.update(schedule_e_property_type: "commercial")).to be(false)
+      expect(profile.errors[:base].join).to include("Tax year 2025 is closed")
+
+      expect {
+        expect(profile.destroy).to be(false)
+      }.not_to change(described_class, :count)
+      expect(profile.errors[:base].join).to include("Tax year 2025 is closed")
+
+      open_profile = create(:property_tax_profile, property: property, tax_year: 2026)
+      expect(open_profile.update(schedule_e_property_type: "commercial")).to be(true)
+      expect {
+        expect(open_profile.destroy).to be_truthy
+      }.to change(described_class, :count).by(-1)
+
+      orphan = described_class.new(tax_year: 2025, schedule_e_property_type: "commercial")
+      expect(orphan).not_to be_valid
+    end
+  end
 end

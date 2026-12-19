@@ -78,6 +78,42 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: accounting_period_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.accounting_period_events (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    performed_by_id bigint,
+    action character varying NOT NULL,
+    previous_closed_through date,
+    closed_through date,
+    reason text,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT check_accounting_period_events_action CHECK (((action)::text = ANY ((ARRAY['close'::character varying, 'reopen'::character varying])::text[])))
+);
+
+
+--
+-- Name: accounting_period_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.accounting_period_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: accounting_period_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.accounting_period_events_id_seq OWNED BY public.accounting_period_events.id;
+
+
+--
 -- Name: accounts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -220,6 +256,7 @@ CREATE TABLE public.entities (
     inbox_revision bigint DEFAULT 0 NOT NULL,
     created_at timestamp(6) with time zone NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
+    books_closed_through date,
     CONSTRAINT check_entities_entity_type CHECK (((entity_type)::text = ANY (ARRAY[('individual'::character varying)::text, ('llc'::character varying)::text, ('partnership'::character varying)::text, ('trust'::character varying)::text, ('corporation'::character varying)::text, ('other'::character varying)::text])))
 );
 
@@ -1000,6 +1037,13 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: accounting_period_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.accounting_period_events ALTER COLUMN id SET DEFAULT nextval('public.accounting_period_events_id_seq'::regclass);
+
+
+--
 -- Name: accounts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1165,6 +1209,14 @@ ALTER TABLE ONLY public.tenancy_parties ALTER COLUMN id SET DEFAULT nextval('pub
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: accounting_period_events accounting_period_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.accounting_period_events
+    ADD CONSTRAINT accounting_period_events_pkey PRIMARY KEY (id);
 
 
 --
@@ -1392,6 +1444,13 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: idx_accounting_period_events_entity_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_accounting_period_events_entity_created_at ON public.accounting_period_events USING btree (entity_id, created_at);
+
+
+--
 -- Name: idx_imported_txns_confirmed_source; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1438,6 +1497,20 @@ CREATE UNIQUE INDEX idx_tax_review_resolutions_on_prop_year_entry ON public.prop
 --
 
 CREATE UNIQUE INDEX idx_tenancy_parties_exact_dup ON public.tenancy_parties USING btree (tenancy_id, party_id, role, effective_from);
+
+
+--
+-- Name: index_accounting_period_events_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_accounting_period_events_on_entity_id ON public.accounting_period_events USING btree (entity_id);
+
+
+--
+-- Name: index_accounting_period_events_on_performed_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_accounting_period_events_on_performed_by_id ON public.accounting_period_events USING btree (performed_by_id);
 
 
 --
@@ -2122,6 +2195,14 @@ ALTER TABLE ONLY public.rent_terms
 
 
 --
+-- Name: accounting_period_events fk_rails_2f1c8fc276; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.accounting_period_events
+    ADD CONSTRAINT fk_rails_2f1c8fc276 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
+
+
+--
 -- Name: postings fk_rails_317b87bc60; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2434,6 +2515,14 @@ ALTER TABLE ONLY public.charges
 
 
 --
+-- Name: accounting_period_events fk_rails_f507688317; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.accounting_period_events
+    ADD CONSTRAINT fk_rails_f507688317 FOREIGN KEY (performed_by_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: security_deposit_transactions fk_rails_fb93d7ec49; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2448,6 +2537,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000004'),
 ('20261219000003'),
 ('20261219000002'),
 ('20261219000001'),

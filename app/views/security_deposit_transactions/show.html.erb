@@ -53,6 +53,7 @@
       <span>This transaction replaces <%= link_to "Transaction ##{txn.superseded_transaction.id}", security_deposit_transaction_path(txn.superseded_transaction), class: "yn-link" %>.</span>
     </div>
   <% end %>
+  <%= render "shared/closed_period_notice", date: txn.occurred_on if txn.active? %>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
     <section aria-labelledby="deposit-txn-heading">

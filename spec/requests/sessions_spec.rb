@@ -25,6 +25,13 @@ RSpec.describe "Sessions", type: :request do
         post session_path, params: { email: user.email, password: "password" }
         expect(response).to redirect_to(properties_url)
       end
+
+      it "redirects to root_url when user has no memberships" do
+        Membership.where(user: user).delete_all
+
+        post session_path, params: { email: user.email, password: "password" }
+        expect(response).to redirect_to(root_url)
+      end
     end
 
     context "with invalid credentials" do
