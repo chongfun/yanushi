@@ -1,0 +1,476 @@
+# resolve-type-names: false
+
+class ::VendorRule < ::ApplicationRecord
+  extend ::ActiveRecord::Base::ClassMethods[::VendorRule, ::VendorRule::ActiveRecord_Relation, ::Integer]
+
+  module ::VendorRule::GeneratedAttributeMethods
+    def id: () -> ::Integer
+
+    def id=: (::Integer) -> ::Integer
+
+    def id?: () -> bool
+
+    def id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def id_will_change!: () -> void
+
+    def id_was: () -> ::Integer?
+
+    def id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def id_previous_change: () -> ::Array[::Integer?]?
+
+    def id_previously_was: () -> ::Integer?
+
+    def id_before_last_save: () -> ::Integer?
+
+    def id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def id_in_database: () -> ::Integer?
+
+    def saved_change_to_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_id!: () -> void
+
+    def clear_id_change: () -> void
+
+    def id_before_type_cast: () -> ::Integer
+
+    def id_for_database: () -> ::Integer
+
+    def entity_id: () -> ::Integer
+
+    def entity_id=: (::Integer) -> ::Integer
+
+    def entity_id?: () -> bool
+
+    def entity_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def entity_id_will_change!: () -> void
+
+    def entity_id_was: () -> ::Integer?
+
+    def entity_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_previous_change: () -> ::Array[::Integer?]?
+
+    def entity_id_previously_was: () -> ::Integer?
+
+    def entity_id_before_last_save: () -> ::Integer?
+
+    def entity_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def entity_id_in_database: () -> ::Integer?
+
+    def saved_change_to_entity_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_entity_id!: () -> void
+
+    def clear_entity_id_change: () -> void
+
+    def entity_id_before_type_cast: () -> ::Integer
+
+    def entity_id_for_database: () -> ::Integer
+
+    def match_pattern: () -> ::String
+
+    def match_pattern=: (::String) -> ::String
+
+    def match_pattern?: () -> bool
+
+    def match_pattern_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def match_pattern_change: () -> [ ::String?, ::String? ]
+
+    def match_pattern_will_change!: () -> void
+
+    def match_pattern_was: () -> ::String?
+
+    def match_pattern_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def match_pattern_previous_change: () -> ::Array[::String?]?
+
+    def match_pattern_previously_was: () -> ::String?
+
+    def match_pattern_before_last_save: () -> ::String?
+
+    def match_pattern_change_to_be_saved: () -> ::Array[::String?]?
+
+    def match_pattern_in_database: () -> ::String?
+
+    def saved_change_to_match_pattern: () -> ::Array[::String?]?
+
+    def saved_change_to_match_pattern?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_match_pattern?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_match_pattern!: () -> void
+
+    def clear_match_pattern_change: () -> void
+
+    def match_pattern_before_type_cast: () -> ::String
+
+    def match_pattern_for_database: () -> ::String
+
+    def vendor_name: () -> ::String?
+
+    def vendor_name=: (::String?) -> ::String?
+
+    def vendor_name?: () -> bool
+
+    def vendor_name_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def vendor_name_change: () -> [ ::String?, ::String? ]
+
+    def vendor_name_will_change!: () -> void
+
+    def vendor_name_was: () -> ::String?
+
+    def vendor_name_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def vendor_name_previous_change: () -> ::Array[::String?]?
+
+    def vendor_name_previously_was: () -> ::String?
+
+    def vendor_name_before_last_save: () -> ::String?
+
+    def vendor_name_change_to_be_saved: () -> ::Array[::String?]?
+
+    def vendor_name_in_database: () -> ::String?
+
+    def saved_change_to_vendor_name: () -> ::Array[::String?]?
+
+    def saved_change_to_vendor_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_vendor_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_vendor_name!: () -> void
+
+    def clear_vendor_name_change: () -> void
+
+    def vendor_name_before_type_cast: () -> ::String?
+
+    def vendor_name_for_database: () -> ::String?
+
+    def property_id: () -> ::Integer?
+
+    def property_id=: (::Integer?) -> ::Integer?
+
+    def property_id?: () -> bool
+
+    def property_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def property_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def property_id_will_change!: () -> void
+
+    def property_id_was: () -> ::Integer?
+
+    def property_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def property_id_previous_change: () -> ::Array[::Integer?]?
+
+    def property_id_previously_was: () -> ::Integer?
+
+    def property_id_before_last_save: () -> ::Integer?
+
+    def property_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def property_id_in_database: () -> ::Integer?
+
+    def saved_change_to_property_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_property_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_property_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_property_id!: () -> void
+
+    def clear_property_id_change: () -> void
+
+    def property_id_before_type_cast: () -> ::Integer?
+
+    def property_id_for_database: () -> ::Integer?
+
+    def rentable_unit_id: () -> ::Integer?
+
+    def rentable_unit_id=: (::Integer?) -> ::Integer?
+
+    def rentable_unit_id?: () -> bool
+
+    def rentable_unit_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def rentable_unit_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def rentable_unit_id_will_change!: () -> void
+
+    def rentable_unit_id_was: () -> ::Integer?
+
+    def rentable_unit_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def rentable_unit_id_previous_change: () -> ::Array[::Integer?]?
+
+    def rentable_unit_id_previously_was: () -> ::Integer?
+
+    def rentable_unit_id_before_last_save: () -> ::Integer?
+
+    def rentable_unit_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def rentable_unit_id_in_database: () -> ::Integer?
+
+    def saved_change_to_rentable_unit_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_rentable_unit_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_rentable_unit_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_rentable_unit_id!: () -> void
+
+    def clear_rentable_unit_id_change: () -> void
+
+    def rentable_unit_id_before_type_cast: () -> ::Integer?
+
+    def rentable_unit_id_for_database: () -> ::Integer?
+
+    def expense_kind: () -> ::String
+
+    def expense_kind=: (::String) -> ::String
+
+    def expense_kind?: () -> bool
+
+    def expense_kind_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def expense_kind_change: () -> [ ::String?, ::String? ]
+
+    def expense_kind_will_change!: () -> void
+
+    def expense_kind_was: () -> ::String?
+
+    def expense_kind_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def expense_kind_previous_change: () -> ::Array[::String?]?
+
+    def expense_kind_previously_was: () -> ::String?
+
+    def expense_kind_before_last_save: () -> ::String?
+
+    def expense_kind_change_to_be_saved: () -> ::Array[::String?]?
+
+    def expense_kind_in_database: () -> ::String?
+
+    def saved_change_to_expense_kind: () -> ::Array[::String?]?
+
+    def saved_change_to_expense_kind?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_expense_kind?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_expense_kind!: () -> void
+
+    def clear_expense_kind_change: () -> void
+
+    def expense_kind_before_type_cast: () -> ::String
+
+    def expense_kind_for_database: () -> ::String
+
+    def created_at: () -> ::ActiveSupport::TimeWithZone
+
+    def created_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+    def created_at?: () -> bool
+
+    def created_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def created_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+    def created_at_will_change!: () -> void
+
+    def created_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+    def created_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def created_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+    def created_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+    def created_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+    def created_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+    def created_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+    def saved_change_to_created_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+    def saved_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def will_save_change_to_created_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def restore_created_at!: () -> void
+
+    def clear_created_at_change: () -> void
+
+    def created_at_before_type_cast: () -> ::Time
+
+    def created_at_for_database: () -> ::Time
+
+    def updated_at: () -> ::ActiveSupport::TimeWithZone
+
+    def updated_at=: (::ActiveSupport::TimeWithZone) -> ::ActiveSupport::TimeWithZone
+
+    def updated_at?: () -> bool
+
+    def updated_at_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def updated_at_change: () -> [ ::ActiveSupport::TimeWithZone?, ::ActiveSupport::TimeWithZone? ]
+
+    def updated_at_will_change!: () -> void
+
+    def updated_at_was: () -> ::ActiveSupport::TimeWithZone?
+
+    def updated_at_previously_changed?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def updated_at_previous_change: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+    def updated_at_previously_was: () -> ::ActiveSupport::TimeWithZone?
+
+    def updated_at_before_last_save: () -> ::ActiveSupport::TimeWithZone?
+
+    def updated_at_change_to_be_saved: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+    def updated_at_in_database: () -> ::ActiveSupport::TimeWithZone?
+
+    def saved_change_to_updated_at: () -> ::Array[::ActiveSupport::TimeWithZone?]?
+
+    def saved_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def will_save_change_to_updated_at?: (?from: ::ActiveSupport::TimeWithZone?, ?to: ::ActiveSupport::TimeWithZone?) -> bool
+
+    def restore_updated_at!: () -> void
+
+    def clear_updated_at_change: () -> void
+
+    def updated_at_before_type_cast: () -> ::Time
+
+    def updated_at_for_database: () -> ::Time
+  end
+  include ::VendorRule::GeneratedAttributeMethods
+  module ::VendorRule::GeneratedAliasAttributeMethods
+    include ::VendorRule::GeneratedAttributeMethods
+
+    alias id_value id
+
+    alias id_value= id=
+
+    alias id_value? id?
+
+    alias id_value_changed? id_changed?
+
+    alias id_value_change id_change
+
+    alias id_value_will_change! id_will_change!
+
+    alias id_value_was id_was
+
+    alias id_value_previously_changed? id_previously_changed?
+
+    alias id_value_previous_change id_previous_change
+
+    alias id_value_previously_was id_previously_was
+
+    alias id_value_before_last_save id_before_last_save
+
+    alias id_value_change_to_be_saved id_change_to_be_saved
+
+    alias id_value_in_database id_in_database
+
+    alias saved_change_to_id_value saved_change_to_id
+
+    alias saved_change_to_id_value? saved_change_to_id?
+
+    alias will_save_change_to_id_value? will_save_change_to_id?
+
+    alias restore_id_value! restore_id!
+
+    alias clear_id_value_change clear_id_change
+
+    alias id_value_before_type_cast id_before_type_cast
+
+    alias id_value_for_database id_for_database
+  end
+  include ::VendorRule::GeneratedAliasAttributeMethods
+
+  def entity: () -> ::Entity
+  def entity=: (::Entity?) -> ::Entity?
+  def reload_entity: () -> ::Entity?
+  def build_entity: (?untyped) -> ::Entity
+  def create_entity: (?untyped) -> ::Entity
+  def create_entity!: (?untyped) -> ::Entity
+  def property: () -> ::Property?
+  def property=: (::Property?) -> ::Property?
+  def reload_property: () -> ::Property?
+  def build_property: (?untyped) -> ::Property
+  def create_property: (?untyped) -> ::Property
+  def create_property!: (?untyped) -> ::Property
+  def rentable_unit: () -> ::RentableUnit?
+  def rentable_unit=: (::RentableUnit?) -> ::RentableUnit?
+  def reload_rentable_unit: () -> ::RentableUnit?
+  def build_rentable_unit: (?untyped) -> ::RentableUnit
+  def create_rentable_unit: (?untyped) -> ::RentableUnit
+  def create_rentable_unit!: (?untyped) -> ::RentableUnit
+
+  module ::VendorRule::GeneratedAssociationMethods
+  end
+  include ::VendorRule::GeneratedAssociationMethods
+
+  def self.ordered_for_matching: () -> ::VendorRule::ActiveRecord_Relation
+
+  module ::VendorRule::GeneratedRelationMethods
+    def ordered_for_matching: () -> ::VendorRule::ActiveRecord_Relation
+  end
+
+  class ::VendorRule::ActiveRecord_Relation < ::ActiveRecord::Relation
+    include ::Enumerable[::VendorRule]
+    include ::VendorRule::GeneratedRelationMethods
+    include ::ActiveRecord::Relation::Methods[::VendorRule, ::Integer]
+  end
+
+  class ::VendorRule::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+    include ::Enumerable[::VendorRule]
+    include ::VendorRule::GeneratedRelationMethods
+    include ::ActiveRecord::Relation::Methods[::VendorRule, ::Integer]
+
+    def build: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::VendorRule
+             | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::VendorRule]
+    def create: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::VendorRule
+              | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::VendorRule]
+    def create!: (?::ActiveRecord::Associations::CollectionProxy::_EachPair attributes) ?{ () -> untyped } -> ::VendorRule
+               | (::Array[::ActiveRecord::Associations::CollectionProxy::_EachPair] attributes) ?{ () -> untyped } -> ::Array[::VendorRule]
+    def reload: () -> ::Array[::VendorRule]
+
+    def replace: (::Array[::VendorRule]) -> void
+    def delete: (*::VendorRule | ::Integer) -> ::Array[::VendorRule]
+    def destroy: (*::VendorRule | ::Integer) -> ::Array[::VendorRule]
+    def <<: (*::VendorRule | ::Array[::VendorRule]) -> self
+    def prepend: (*::VendorRule | ::Array[::VendorRule]) -> self
+  end
+end
+
+class ::ApplicationRecord < ::ActiveRecord::Base
+end
+class ::Entity < ::ApplicationRecord
+end
+class ::Property < ::ApplicationRecord
+end
+class ::RentableUnit < ::ApplicationRecord
+end

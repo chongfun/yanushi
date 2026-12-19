@@ -3,12 +3,18 @@ module ImportedTransactions
     class Result
       attr_accessor parties: untyped
       attr_accessor tenancies: untyped
+      attr_accessor properties: untyped
+      attr_accessor rentable_units: untyped
+      attr_accessor financial_accounts: untyped
       attr_accessor party_tenancies_map: Hash[Integer, Array[Integer]]
       attr_accessor tenancy_parties_map: Hash[Integer, Array[Integer]]
 
       def self.new: (
         parties: untyped,
         tenancies: untyped,
+        properties: untyped,
+        rentable_units: untyped,
+        financial_accounts: untyped,
         party_tenancies_map: Hash[Integer, Array[Integer]],
         tenancy_parties_map: Hash[Integer, Array[Integer]]
       ) -> instance

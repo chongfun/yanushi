@@ -873,4 +873,169 @@ RSpec.describe "ImportedTransactions", type: :request do
       end
     end
   end
+
+  describe "generalized outflow confirmation and cross-entity protection (#188)" do
+    let(:entity) { user.default_entity }
+    let(:property) { create(:property, entity: entity) }
+    let(:bank) { create(:account, :operating_cash, entity: entity, name: "Checking") }
+
+    before do
+      sign_in_as(user)
+    end
+
+    it "confirms an outflow as an expense via POST confirm and shows it in history" do
+        doc = create(:source_document, entity: entity, document_type: "csv_statement", status: "success", payment_account: bank)
+        outflow = create(
+          :imported_transaction,
+          entity: entity,
+          source_document: doc,
+          source: "csv_upload",
+          direction: "outflow",
+          status: "unmatched",
+          transaction_kind: "unknown",
+          vendor_name: "ELECTRIC CO",
+          description: "Monthly electric",
+          amount_cents: 18_000,
+          occurred_on: Date.new(2026, 4, 5),
+          payment_method: "bank_transfer"
+        )
+
+        expect {
+          post confirm_imported_transaction_path(outflow), params: {
+            imported_transaction: {
+              transaction_kind: "expense",
+              matched_property_id: property.id,
+              suggested_expense_kind: "utilities",
+              vendor_name: "ELECTRIC CO"
+            },
+            create_vendor_rule: "1"
+          }
+        }.to change(Expense, :count).by(1)
+
+        expect(response).to redirect_to(inbox_path)
+        expect(outflow.reload).to be_confirmed
+
+        escrow = create(:account, :escrow_cash, entity: entity, name: "Escrow")
+        xfer_txn = create(
+          :imported_transaction,
+          entity: entity,
+          source_document: doc,
+          source: "csv_upload",
+          direction: "outflow",
+          status: "unmatched",
+          transaction_kind: "unknown",
+          vendor_name: "TRANSFER TO ESCROW",
+          amount_cents: 50_000,
+          occurred_on: Date.new(2026, 4, 7),
+          payment_method: "bank_transfer"
+        )
+
+        get inbox_path
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("TRANSFER TO ESCROW")
+
+        get imported_transaction_path(xfer_txn)
+        expect(response).to have_http_status(:ok)
+
+        post confirm_imported_transaction_path(xfer_txn), params: {
+          imported_transaction: {
+            transaction_kind: "transfer",
+            payment_account_id: bank.id,
+            counterparty_account_id: escrow.id
+          }
+        }
+        expect(response).to redirect_to(inbox_path)
+
+        outflow_unnamed = create(:imported_transaction, entity: entity, source_document: doc, source: "csv_upload", direction: "outflow", status: "unmatched", transaction_kind: "expense", amount_cents: 1_000, occurred_on: Date.new(2026, 4, 7))
+        refund_row = create(:imported_transaction, entity: entity, source_document: doc, source: "csv_upload", direction: "outflow", status: "unmatched", transaction_kind: "security_deposit_refunded", amount_cents: 1_200, occurred_on: Date.new(2026, 4, 7))
+        ref_only = create(:imported_transaction, entity: entity, source_document: doc, source: "csv_upload", direction: "outflow", status: "unmatched", transaction_kind: "unknown", external_reference: "REF-ONLY", amount_cents: 1_300, occurred_on: Date.new(2026, 4, 7))
+        get inbox_path(selected_id: outflow_unnamed.id)
+        expect(response).to have_http_status(:ok)
+        get inbox_path(selected_id: refund_row.id)
+        expect(response).to have_http_status(:ok)
+        get inbox_path(selected_id: ref_only.id)
+        expect(response).to have_http_status(:ok)
+
+        get inbox_path(view: "history", search: "ELECTRIC")
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("ELECTRIC CO")
+
+        get inbox_path(view: "history")
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Checking → Escrow")
+
+        # Update & invalid confirmation on outflow
+        unit = create(:rentable_unit, property: property)
+        outflow2 = create(:imported_transaction, entity: entity, source_document: doc, source: "csv_upload", direction: "outflow", status: "unmatched", transaction_kind: "unknown", amount_cents: 4_000, occurred_on: Date.new(2026, 4, 8))
+        patch imported_transaction_path(outflow2), params: {
+          imported_transaction: { transaction_kind: "expense", matched_property_id: property.id, matched_rentable_unit_id: unit.id, suggested_expense_kind: "repairs", vendor_name: "Hardware" }
+        }
+        expect(response).to redirect_to(imported_transaction_path(outflow2))
+
+        patch imported_transaction_path(outflow2), params: {
+          imported_transaction: { amount: "0" }
+        }
+        expect(response).to have_http_status(:unprocessable_content)
+
+        patch imported_transaction_path(outflow2), params: {
+          imported_transaction: { amount: "0" }
+        }, as: :turbo_stream
+        expect(response).to have_http_status(:unprocessable_content)
+
+        post confirm_imported_transaction_path(outflow2), params: {
+          imported_transaction: { transaction_kind: "expense", matched_property_id: nil, suggested_expense_kind: nil }
+        }
+        expect(response).to have_http_status(:unprocessable_content)
+
+        post confirm_imported_transaction_path(outflow2), params: {
+          imported_transaction: { transaction_kind: "expense", matched_property_id: nil, suggested_expense_kind: nil }
+        }, as: :turbo_stream
+        expect(response).to have_http_status(:unprocessable_content)
+
+        get inbox_path(view: "history", search: "ELECTRIC", payment_method: "bank_transfer")
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "dismisses an outflow as ignored and returns 404 for foreign property/account params" do
+        doc = create(:source_document, entity: entity, document_type: "csv_statement", status: "success")
+        outflow = create(
+          :imported_transaction,
+          entity: entity,
+          source_document: doc,
+          source: "csv_upload",
+          direction: "outflow",
+          status: "unmatched",
+          transaction_kind: "unknown",
+          amount_cents: 5_000,
+          occurred_on: Date.new(2026, 4, 6)
+        )
+
+        other_entity = create(:entity)
+        foreign_property = create(:property, entity: other_entity)
+        post confirm_imported_transaction_path(outflow), params: {
+          imported_transaction: {
+            transaction_kind: "expense",
+            matched_property_id: foreign_property.id,
+            suggested_expense_kind: "repairs"
+          }
+        }
+        expect(response).to have_http_status(:not_found)
+
+        post confirm_imported_transaction_path(outflow), params: {
+          imported_transaction: { transaction_kind: "ignored" }
+        }
+        expect(response).to redirect_to(inbox_path)
+        expect(outflow.reload.ignored_status?).to be(true)
+
+        # Foreign unit & account params return 404
+        foreign_unit = create(:rentable_unit, property: foreign_property)
+        foreign_bank = create(:account, :operating_cash, entity: other_entity, name: "Other Checking")
+        patch imported_transaction_path(outflow), params: { imported_transaction: { matched_rentable_unit_id: foreign_unit.id } }
+        expect(response).to have_http_status(:not_found)
+        patch imported_transaction_path(outflow), params: { imported_transaction: { payment_account_id: foreign_bank.id } }
+        expect(response).to have_http_status(:not_found)
+        patch imported_transaction_path(outflow), params: { imported_transaction: { counterparty_account_id: foreign_bank.id } }
+        expect(response).to have_http_status(:not_found)
+      end
+  end
 end

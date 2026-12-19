@@ -5,9 +5,29 @@ module ImportedTransactions
     @params: Hash[Symbol, untyped]
     @create_aliases: bool
     @requested_alias: String?
+    @create_vendor_rule: bool
+    @vendor_rule_pattern: String?
 
-    def self.call: (entity: Entity, transaction: ImportedTransaction, ?params: Hash[Symbol, untyped], ?create_alias: bool, ?requested_alias: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def initialize: (entity: Entity, transaction: ImportedTransaction, ?params: Hash[Symbol, untyped], ?create_alias: bool, ?requested_alias: String?) -> void
+    def self.call: (
+      entity: Entity,
+      transaction: ImportedTransaction,
+      ?params: Hash[Symbol, untyped],
+      ?create_alias: bool,
+      ?requested_alias: String?,
+      ?create_vendor_rule: bool,
+      ?vendor_rule_pattern: String?
+    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (
+      entity: Entity,
+      transaction: ImportedTransaction,
+      ?params: Hash[Symbol, untyped],
+      ?create_alias: bool,
+      ?requested_alias: String?,
+      ?create_vendor_rule: bool,
+      ?vendor_rule_pattern: String?
+    ) -> void
+
     def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
 
     private
@@ -15,11 +35,18 @@ module ImportedTransactions
     attr_reader transaction: ImportedTransaction
     attr_reader params: Hash[Symbol, untyped]
     attr_reader requested_alias: String?
+    attr_reader vendor_rule_pattern: String?
 
+    def apply_matched_status: () -> void
     def confirm_receipt: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def confirm_security_deposit: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def confirm_security_deposit_receive: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def confirm_security_deposit_refund: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def confirm_expense: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def confirm_transfer: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
     def create_party_aliases: () -> void
     def create_aliases?: () -> bool
+    def create_vendor_rule?: () -> bool
+    def save_vendor_rule: () -> void
     def create_party_alias: (String? alias_name) -> void
     def success: (untyped data) -> Dry::Monads::Result::Success
     def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure

@@ -552,4 +552,70 @@ RSpec.describe ImportedTransaction, type: :model do
       expect(unmatched.possible_duplicates).to contain_exactly(for_party, for_other_party)
     end
   end
+
+  describe "generalized kinds and confirmed source validations (#188)" do
+    let(:entity) { create(:entity) }
+    let(:property) { create(:property, entity: entity) }
+    let(:unit) { create(:rentable_unit, property: property) }
+    let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2026, 1, 1)) }
+    let(:doc) { create(:source_document, entity: entity) }
+    let(:checking) { create(:account, :operating_cash, entity: entity, name: "Checking") }
+    let(:escrow) { create(:account, :escrow_cash, entity: entity, name: "Escrow") }
+
+    it "checks confirmable? across expense, transfer, refund, and ignored kinds" do
+      expect(build(:imported_transaction, entity: entity, source_document: doc, transaction_kind: "ignored").confirmable?).to be(true)
+
+      exp = build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "expense", amount_cents: 5_000, occurred_on: Date.current, matched_property: property, suggested_expense_kind: "repairs")
+      expect(exp.confirmable?).to be(true)
+      exp.suggested_expense_kind = "invalid"
+      expect(exp.confirmable?).to be(false)
+
+      xfer = build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "transfer", amount_cents: 5_000, occurred_on: Date.current, payment_account: checking, counterparty_account: escrow)
+      expect(xfer.confirmable?).to be(true)
+      xfer.counterparty_account = checking
+      expect(xfer.confirmable?).to be(false)
+
+      refund = build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "security_deposit_refunded", amount_cents: 5_000, occurred_on: Date.current, matched_tenancy: tenancy)
+      expect(refund.confirmable?).to be(false)
+      create(:security_deposit, tenancy: tenancy, required_amount_cents: 100_000)
+      expect(build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "security_deposit_refunded", amount_cents: 5_000, occurred_on: Date.current, matched_tenancy: tenancy).confirmable?).to be(true)
+
+      dep_in = build(:imported_transaction, entity: entity, source_document: doc, direction: "inflow", transaction_kind: "security_deposit_received", amount_cents: 5_000, occurred_on: Date.current, matched_party: create(:party, entity: entity), matched_tenancy: tenancy)
+      expect(dep_in.confirmable?).to be(true)
+
+      # Direction & missing field guards in confirmable?
+      expect(build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "tenant_receipt", amount_cents: 5_000, occurred_on: Date.current, matched_party: create(:party, entity: entity), matched_tenancy: tenancy, payment_method: "zelle").confirmable?).to be(false)
+      expect(build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "security_deposit", amount_cents: 5_000, occurred_on: Date.current, matched_party: create(:party, entity: entity), matched_tenancy: tenancy).confirmable?).to be(false)
+      expect(build(:imported_transaction, entity: entity, source_document: doc, direction: "inflow", transaction_kind: "security_deposit_refunded", amount_cents: 5_000, occurred_on: Date.current, matched_tenancy: tenancy).confirmable?).to be(false)
+      expect(build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "security_deposit_refunded", amount_cents: 5_000, occurred_on: Date.current, matched_tenancy: nil).confirmable?).to be(false)
+      expect(build(:imported_transaction, entity: entity, source_document: doc, direction: "inflow", transaction_kind: "expense", amount_cents: 5_000, occurred_on: Date.current, matched_property: property, suggested_expense_kind: "repairs").confirmable?).to be(false)
+      expect(build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", transaction_kind: "expense", amount_cents: 5_000, occurred_on: Date.current, matched_property: nil, suggested_expense_kind: "repairs").confirmable?).to be(false)
+    end
+
+    it "validates confirmed_source consistency for Expense and Transfer" do
+      expense = create(:expense, entity: entity, property: property, amount_cents: 12_000, paid_on: Date.new(2026, 4, 1))
+      bad_exp_txn = build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "confirmed", transaction_kind: "expense", amount_cents: 99_999, occurred_on: Date.new(2026, 4, 1), confirmed_source: expense)
+      expect(bad_exp_txn).not_to be_valid
+
+      bad_type = build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "confirmed", transaction_kind: "expense", amount_cents: 12_000, occurred_on: Date.new(2026, 4, 1), confirmed_source: property)
+      expect(bad_type).not_to be_valid
+
+      xfer_rec = Transfers::CreateService.call(entity: entity, from_account: checking, to_account: escrow, occurred_on: Date.new(2026, 4, 2), amount_cents: 25_000).value!.data[:transfer]
+      bad_xfer = build(:imported_transaction, entity: entity, source_document: doc, status: "confirmed", transaction_kind: "transfer", amount_cents: 10_000, occurred_on: Date.new(2026, 4, 2), confirmed_source: xfer_rec)
+      expect(bad_xfer).not_to be_valid
+
+      bad_xfer_type = build(:imported_transaction, entity: entity, source_document: doc, status: "confirmed", transaction_kind: "transfer", amount_cents: 25_000, occurred_on: Date.new(2026, 4, 2), confirmed_source: expense)
+      expect(bad_xfer_type).not_to be_valid
+
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 100_000)
+      tenant = create(:party, entity: entity)
+      create(:tenancy_party, tenancy: tenancy, party: tenant, role: "tenant")
+      SecurityDepositTransactions::ReceiveService.call(security_deposit: deposit, party: tenant, amount_cents: 100_000, occurred_on: Date.new(2026, 1, 1))
+      refund_rec = SecurityDepositTransactions::RefundService.call(security_deposit: deposit, party: tenant, amount_cents: 50_000, occurred_on: Date.new(2026, 4, 3)).value!.data[:transaction]
+      bad_refund = build(:imported_transaction, entity: entity, source_document: doc, direction: "outflow", status: "confirmed", transaction_kind: "security_deposit_refunded", matched_tenancy: tenancy, amount_cents: 10_000, occurred_on: Date.new(2026, 4, 3), confirmed_source: refund_rec)
+      expect(bad_refund).not_to be_valid
+
+      expect(build(:imported_transaction, entity: entity, source_document: doc).effective_payment_account_id).to eq(entity.default_operating_account&.id)
+    end
+  end
 end

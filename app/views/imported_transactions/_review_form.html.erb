@@ -2,6 +2,12 @@
 <% save_url = review_context == :standalone ? imported_transaction_path(transaction, format: :html) : imported_transaction_path(transaction) %>
 <% delete_url = review_context == :standalone ? imported_transaction_path(transaction, format: :html) : imported_transaction_path(transaction) %>
 
+<%
+  properties_list = local_assigns[:properties] || transaction.entity.properties.order(:address)
+  rentable_units_list = local_assigns[:rentable_units] || transaction.entity.rentable_units.includes(:property).order(:property_id, :unit_identifier)
+  financial_accounts_list = local_assigns[:financial_accounts] || transaction.entity.accounts.financial.active.order(:name)
+%>
+
 <% inline_alert = review_context == :inbox ? (flash.now[:alert].presence || flash[:alert].presence) : nil %>
 <% if inline_alert.present? || transaction.errors.any? %>
   <div class="yn-alert yn-alert-danger mb-4" role="alert" id="form_error_alert" tabindex="-1">
@@ -20,6 +26,7 @@
     h[p.id.to_s] = prop if prop.present?
   end
   has_any_alias_candidates = party_alias_proposals_map.any?
+  show_party_tenancy = transaction.inflow? ? %w[unknown tenant_receipt security_deposit security_deposit_received].include?(transaction.transaction_kind) : transaction.security_deposit_refunded?
 %>
 
 <%= form_with model: transaction,
@@ -40,11 +47,7 @@
   <div>
     <%= f.label :transaction_kind, "Record as", class: "yn-label", for: "rev-kind-#{transaction.id}" %>
     <%= f.select :transaction_kind,
-                 [
-                   ["Tenant receipt", "tenant_receipt"],
-                   ["Security deposit", "security_deposit"],
-                   ["Needs classification", "unknown"]
-                 ],
+                 imported_transaction_kind_options(transaction),
                  {},
                  class: "yn-select #{'yn-field-invalid' if transaction.errors[:transaction_kind].any?}",
                  id: "rev-kind-#{transaction.id}",
@@ -56,9 +59,9 @@
     <% end %>
   </div>
 
-  <div class="grid sm:grid-cols-2 gap-4">
+  <div class="grid sm:grid-cols-2 gap-4 <%= 'hidden' unless show_party_tenancy %>" data-imported-transaction-form-target="partyTenancySection">
     <div>
-      <%= f.label :matched_party_id, "Payer", class: "yn-label", for: "rev-party-#{transaction.id}" %>
+      <%= f.label :matched_party_id, transaction.outflow? ? "Recipient / Party" : "Payer", class: "yn-label", for: "rev-party-#{transaction.id}" %>
       <%= f.collection_select :matched_party_id,
                               parties,
                               :id,
@@ -93,7 +96,66 @@
     </div>
   </div>
 
-  <div class="grid sm:grid-cols-2 gap-4">
+  <div class="space-y-4 <%= 'hidden' unless transaction.expense? %>" data-imported-transaction-form-target="expenseSection">
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :matched_property_id, "Property", class: "yn-label", for: "rev-property-#{transaction.id}" %>
+        <%= f.collection_select :matched_property_id,
+                                properties_list,
+                                :id,
+                                :address,
+                                { include_blank: "Select property" },
+                                { class: "yn-select", id: "rev-property-#{transaction.id}" } %>
+      </div>
+      <div>
+        <%= f.label :suggested_expense_kind, "Expense category", class: "yn-label", for: "rev-expense-kind-#{transaction.id}" %>
+        <%= f.select :suggested_expense_kind,
+                     Expense::EXPENSE_KINDS.map { |k| [ k.humanize, k ] },
+                     { include_blank: "Select category" },
+                     { class: "yn-select", id: "rev-expense-kind-#{transaction.id}" } %>
+      </div>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :vendor_name, "Vendor", class: "yn-label", for: "rev-vendor-#{transaction.id}" %>
+        <%= f.text_field :vendor_name, class: "yn-input", id: "rev-vendor-#{transaction.id}", placeholder: "Vendor name" %>
+      </div>
+      <div>
+        <%= f.label :matched_rentable_unit_id, "Unit (optional)", class: "yn-label", for: "rev-unit-#{transaction.id}" %>
+        <%= f.select :matched_rentable_unit_id,
+                     rentable_units_list.map { |u| ["#{u.property.address} — #{u.display_name}", u.id] },
+                     { include_blank: "Property-wide" },
+                     { class: "yn-select", id: "rev-unit-#{transaction.id}" } %>
+      </div>
+    </div>
+    <label class="flex items-start gap-2.5 text-sm text-stone-600">
+      <%= check_box_tag :create_vendor_rule, "1", false, class: "mt-0.5 accent-stone-900", id: "rev-vendor-rule-#{transaction.id}" %>
+      <span>Remember vendor rule for future statements</span>
+    </label>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4 <%= 'hidden' unless transaction.transfer? %>" data-imported-transaction-form-target="transferSection">
+    <div>
+      <%= f.label :payment_account_id, "Statement account", class: "yn-label", for: "rev-account-#{transaction.id}" %>
+      <%= f.collection_select :payment_account_id,
+                              financial_accounts_list,
+                              :id,
+                              :name,
+                              { include_blank: "Default operating account" },
+                              { class: "yn-select", id: "rev-account-#{transaction.id}" } %>
+    </div>
+    <div>
+      <%= f.label :counterparty_account_id, transaction.inflow? ? "From account" : "To account", class: "yn-label", for: "rev-counterparty-#{transaction.id}" %>
+      <%= f.collection_select :counterparty_account_id,
+                              financial_accounts_list,
+                              :id,
+                              :name,
+                              { include_blank: "Select transfer account" },
+                              { class: "yn-select", id: "rev-counterparty-#{transaction.id}" } %>
+    </div>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4 <%= 'hidden' if transaction.ignored? %>" data-imported-transaction-form-target="paymentMethodSection">
     <div>
       <%= f.label :payment_method, "Payment method", class: "yn-label", for: "rev-method-#{transaction.id}" %>
       <%= f.text_field :payment_method,
@@ -152,8 +214,16 @@
       <%
         btn_text = if transaction.unknown?
           "Choose classification"
-        elsif transaction.security_deposit?
+        elsif transaction.security_deposit_inflow?
           "Confirm deposit"
+        elsif transaction.security_deposit_refunded?
+          "Confirm refund"
+        elsif transaction.expense?
+          "Confirm expense"
+        elsif transaction.transfer?
+          "Confirm transfer"
+        elsif transaction.ignored?
+          "Dismiss as ignored"
         else
           "Confirm receipt"
         end

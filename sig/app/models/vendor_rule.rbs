@@ -1,0 +1,9 @@
+class VendorRule < ApplicationRecord
+  def matches?: (String text) -> bool
+  def accounting_entity: () -> Entity?
+
+  private
+
+  def property_belongs_to_entity: () -> void
+  def rentable_unit_belongs_to_property_and_entity: () -> void
+end

@@ -1,0 +1,34 @@
+module ImportedTransactions
+  class VendorRuleResolver
+    class Result < Data
+      attr_reader rule: VendorRule?
+      attr_reader vendor_name: String?
+      attr_reader matched_property_id: Integer?
+      attr_reader matched_rentable_unit_id: Integer?
+      attr_reader suggested_expense_kind: String?
+      attr_reader status: String
+
+      def self.new: (
+        rule: VendorRule?,
+        vendor_name: String?,
+        matched_property_id: Integer?,
+        matched_rentable_unit_id: Integer?,
+        suggested_expense_kind: String?,
+        status: String
+      ) -> instance
+    end
+
+    @entity: Entity
+    @text: String
+
+    def self.call: (entity: Entity, text: String?) -> Result
+    def initialize: (entity: Entity, text: String?) -> void
+    def call: () -> Result
+
+    private
+
+    attr_reader entity: Entity
+    attr_reader text: String
+    def unmatched_result: () -> Result
+  end
+end

@@ -2,18 +2,24 @@ module SourceDocuments
   class UploadService
     MAX_FILE_SIZE = 10.megabytes
 
-    def self.call(entity:, pdf_param:)
-      new(entity: entity, pdf_param: pdf_param).call
+    def self.call(entity:, pdf_param:, payment_account_id: nil)
+      new(entity: entity, pdf_param: pdf_param, payment_account_id: payment_account_id).call
     end
 
-    def initialize(entity:, pdf_param:)
+    def initialize(entity:, pdf_param:, payment_account_id: nil)
       @entity = entity
       @pdf_param = pdf_param
+      @payment_account_id = payment_account_id.presence
     end
 
     def call
-      return failure("Please select a PDF file to upload.", :missing_file) if pdf_param.nil?
-      return failure("Only PDF files are supported.", :invalid_file_type) unless pdf?
+      return failure("Please select a PDF, CSV, or OFX/QFX file to upload.", :missing_file) if pdf_param.nil?
+
+      payment_account = resolve_payment_account
+      return failure("Selected financial account was not found.", :invalid_payment_account) if @payment_account_id && !payment_account
+
+      detected_content_type = detect_supported_content_type
+      return failure("Only PDF, CSV, and OFX/QFX files are supported.", :invalid_file_type) unless detected_content_type
       return failure("File size exceeds the 10MB limit.", :file_too_large) if pdf_param.size > MAX_FILE_SIZE
 
       file_bytes = pdf_param.read
@@ -29,14 +35,15 @@ module SourceDocuments
         source_document = entity.source_documents.transaction do
           doc = entity.source_documents.create!(
             attachment_filename: pdf_param.original_filename,
-            attachment_content_type: "application/pdf",
+            attachment_content_type: detected_content_type,
             attachment_sha256: sha256,
+            payment_account: payment_account,
             status: "processing",
             document_type: "unknown",
             file: {
               io: StringIO.new(file_bytes),
               filename: pdf_param.original_filename,
-              content_type: "application/pdf"
+              content_type: detected_content_type
             }
           )
           entity.increment_inbox_revision!
@@ -80,6 +87,12 @@ module SourceDocuments
 
       attr_reader :entity, :pdf_param
 
+      def resolve_payment_account
+        return nil unless @payment_account_id
+
+        entity.accounts.financial.active.find_by(id: @payment_account_id)
+      end
+
       def existing_result(existing)
         upload_status = case existing.status
         when "success" then :already_processed
@@ -91,13 +104,30 @@ module SourceDocuments
         success(source_document: existing, upload_status: upload_status)
       end
 
-      def pdf?
-        file = pdf_param
-        return false unless file
+      def detect_supported_content_type
+        return nil unless pdf_param
 
-        header = file.read(5)
-        file.rewind
-        header == "%PDF-"
+        sample = pdf_param.read(512).to_s.b
+        pdf_param.rewind if pdf_param.respond_to?(:rewind)
+        return nil if sample.empty?
+
+        return "application/pdf" if sample.start_with?("%PDF-".b)
+
+        ext = File.extname(pdf_param.original_filename.to_s).downcase
+        declared_type = pdf_param.respond_to?(:content_type) ? pdf_param.content_type.to_s.downcase : ""
+
+        utf8_sample = sample.dup.force_encoding("UTF-8")
+        return nil unless utf8_sample.valid_encoding?
+
+        if ext.in?(%w[.ofx .qfx]) || utf8_sample.include?("OFXHEADER:") || utf8_sample.include?("<OFX>")
+          return "application/x-ofx"
+        end
+
+        if ext == ".csv" || declared_type.include?("text/csv")
+          return "text/csv"
+        end
+
+        nil
       end
 
       def success(source_document:, upload_status:)

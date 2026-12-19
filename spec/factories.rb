@@ -187,6 +187,13 @@ FactoryBot.define do
     end
   end
 
+  factory :vendor_rule do
+    association :entity
+    sequence(:match_pattern) { |n| "vendor_#{n}" }
+    vendor_name { "Sample Vendor" }
+    expense_kind { "repairs" }
+  end
+
   factory :imported_transaction do
     association :entity
     source_document { association :source_document, entity: entity }

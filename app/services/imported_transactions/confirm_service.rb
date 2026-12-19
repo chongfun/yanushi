@@ -1,15 +1,25 @@
 module ImportedTransactions
   class ConfirmService
-    def self.call(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil)
-      new(entity: entity, transaction: transaction, params: params, create_alias: create_alias, requested_alias: requested_alias).call
+    def self.call(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil, create_vendor_rule: false, vendor_rule_pattern: nil)
+      new(
+        entity: entity,
+        transaction: transaction,
+        params: params,
+        create_alias: create_alias,
+        requested_alias: requested_alias,
+        create_vendor_rule: create_vendor_rule,
+        vendor_rule_pattern: vendor_rule_pattern
+      ).call
     end
 
-    def initialize(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil)
+    def initialize(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil, create_vendor_rule: false, vendor_rule_pattern: nil)
       @entity = entity
       @transaction = transaction
       @params = params || {}
       @create_aliases = create_alias
       @requested_alias = requested_alias.presence
+      @create_vendor_rule = create_vendor_rule
+      @vendor_rule_pattern = vendor_rule_pattern.presence
     end
 
     def call
@@ -48,9 +58,16 @@ module ImportedTransactions
 
         if params.present?
           transaction.assign_attributes(params)
-          if transaction.matched_party_id.present? && transaction.matched_tenancy_id.present?
-            transaction.status = "matched"
-          end
+          apply_matched_status
+        end
+
+        if transaction.ignored?
+          transaction.status = "ignored"
+          transaction.dismissed_at = Time.zone.now
+          transaction.confirmed_source = nil
+          transaction.save!
+          entity.increment_inbox_revision!
+          next
         end
 
         unless transaction.valid?
@@ -71,8 +88,14 @@ module ImportedTransactions
         dispatch_result = case transaction.transaction_kind
         when "tenant_receipt"
           confirm_receipt
-        when "security_deposit"
-          confirm_security_deposit
+        when "security_deposit", "security_deposit_received"
+          confirm_security_deposit_receive
+        when "security_deposit_refunded"
+          confirm_security_deposit_refund
+        when "expense"
+          confirm_expense
+        when "transfer"
+          confirm_transfer
         else
           failure("Transaction requires classification before confirmation", :classification_required)
         end
@@ -84,6 +107,7 @@ module ImportedTransactions
 
         created_source = dispatch_result.value!.data[:source]
         create_party_aliases if create_aliases?
+        save_vendor_rule if create_vendor_rule? && transaction.expense?
 
         transaction.status = "confirmed"
         transaction.confirmed_source = created_source
@@ -113,7 +137,19 @@ module ImportedTransactions
 
     private
 
-      attr_reader :entity, :transaction, :params, :requested_alias
+      attr_reader :entity, :transaction, :params, :requested_alias, :vendor_rule_pattern
+
+      def apply_matched_status
+        if transaction.matched_party_id.present? && transaction.matched_tenancy_id.present?
+          transaction.status = "matched"
+        elsif transaction.expense? && transaction.matched_property_id.present? && transaction.suggested_expense_kind.present?
+          transaction.status = "matched"
+        elsif transaction.transfer? && transaction.effective_payment_account_id.present? && transaction.counterparty_account_id.present?
+          transaction.status = "matched"
+        elsif transaction.security_deposit_refunded? && transaction.matched_tenancy_id.present?
+          transaction.status = "matched"
+        end
+      end
 
       def confirm_receipt
         tenancy = entity.tenancies.find_by(id: transaction.matched_tenancy_id)
@@ -122,6 +158,7 @@ module ImportedTransactions
         result = Receipts::CreateService.call(
           tenancy: tenancy,
           payer_party: payer_party,
+          payment_account_id: transaction.effective_payment_account_id,
           amount_cents: transaction.amount_cents,
           received_on: transaction.occurred_on,
           payment_method: transaction.payment_method,
@@ -135,7 +172,7 @@ module ImportedTransactions
         end
       end
 
-      def confirm_security_deposit
+      def confirm_security_deposit_receive
         tenancy = entity.tenancies.find_by(id: transaction.matched_tenancy_id)
         deposit = tenancy&.security_deposit
         unless deposit
@@ -149,6 +186,7 @@ module ImportedTransactions
         result = SecurityDepositTransactions::ReceiveService.call(
           security_deposit: deposit,
           party: payer_party,
+          payment_account_id: transaction.effective_payment_account_id,
           amount_cents: transaction.amount_cents,
           occurred_on: transaction.occurred_on,
           external_reference: transaction.external_reference
@@ -156,6 +194,85 @@ module ImportedTransactions
 
         if result.success?
           ServiceResult.success(source: result.value!.data[:transaction])
+        else
+          result
+        end
+      end
+
+      def confirm_security_deposit_refund
+        tenancy = entity.tenancies.find_by(id: transaction.matched_tenancy_id)
+        deposit = tenancy&.security_deposit
+        unless deposit
+          return failure(
+            "No security-deposit requirement exists for this tenancy. Set up the security deposit before confirming this refund.",
+            :missing_security_deposit
+          )
+        end
+
+        party = entity.parties.find_by(id: transaction.matched_party_id)
+        result = SecurityDepositTransactions::RefundService.call(
+          security_deposit: deposit,
+          party: party,
+          payment_account_id: transaction.effective_payment_account_id,
+          amount_cents: transaction.amount_cents,
+          occurred_on: transaction.occurred_on,
+          external_reference: transaction.external_reference,
+          memo: transaction.description
+        )
+
+        if result.success?
+          ServiceResult.success(source: result.value!.data[:transaction])
+        else
+          result
+        end
+      end
+
+      def confirm_expense
+        property = entity.properties.find_by(id: transaction.matched_property_id)
+        rentable_unit = transaction.matched_rentable_unit_id ? property&.rentable_units&.find_by(id: transaction.matched_rentable_unit_id) : nil
+
+        result = Expenses::CreateService.call(
+          entity: entity,
+          property: property,
+          rentable_unit: rentable_unit,
+          expense_kind: transaction.suggested_expense_kind,
+          paid_on: transaction.occurred_on,
+          payment_account_id: transaction.effective_payment_account_id,
+          amount_cents: transaction.amount_cents,
+          vendor_name: transaction.vendor_name.presence || transaction.payer_name,
+          external_reference: transaction.external_reference,
+          description: transaction.description.presence || transaction.raw_text
+        )
+
+        if result.success?
+          ServiceResult.success(source: result.value!.data[:expense])
+        else
+          result
+        end
+      end
+
+      def confirm_transfer
+        account_id = transaction.effective_payment_account_id
+        counterparty_id = transaction.counterparty_account_id
+
+        from_id, to_id = if transaction.inflow?
+          [ counterparty_id, account_id ]
+        else
+          [ account_id, counterparty_id ]
+        end
+
+        result = Transfers::CreateService.call(
+          entity: entity,
+          from_account_id: from_id,
+          to_account_id: to_id,
+          occurred_on: transaction.occurred_on,
+          amount_cents: transaction.amount_cents,
+          memo: transaction.description.presence || transaction.raw_text,
+          external_reference: transaction.external_reference
+        )
+
+        if result.success?
+          ServiceResult.success(source: result.value!.data[:transfer])
         else
           result
         end
@@ -177,6 +294,23 @@ module ImportedTransactions
 
       def create_aliases?
         @create_aliases
+      end
+
+      def create_vendor_rule?
+        @create_vendor_rule
+      end
+
+      def save_vendor_rule
+        pattern = (vendor_rule_pattern || transaction.vendor_name || transaction.description).to_s.strip.downcase.squish
+        kind = transaction.suggested_expense_kind
+        return if pattern.blank? || kind.blank?
+
+        rule = entity.vendor_rules.find_or_initialize_by(match_pattern: pattern)
+        rule.vendor_name = transaction.vendor_name if transaction.vendor_name.present?
+        rule.property_id = transaction.matched_property_id
+        rule.rentable_unit_id = transaction.matched_rentable_unit_id
+        rule.expense_kind = kind
+        rule.save!
       end
 
       def create_party_alias(alias_name)
