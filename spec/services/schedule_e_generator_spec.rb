@@ -85,12 +85,13 @@ RSpec.describe ScheduleEGenerator do
   end
 
   def clean_database_for_next_year
-    Posting.delete_all
-    JournalEntry.delete_all
-    Charge.delete_all
-    Expense.delete_all
-    Receipt.delete_all
-    PropertyTaxProfile.delete_all
+    ActiveRecord::Base.connection.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    ActiveRecord::Base.connection.execute(
+      "TRUNCATE TABLE postings, journal_entries, charge_waivers, charges, expenses, receipts, " \
+      "property_tax_review_resolutions, property_tax_profiles RESTART IDENTITY CASCADE"
+    )
+  ensure
+    ActiveRecord::Base.connection.execute("SET CONSTRAINTS ALL DEFERRED")
   end
 
   def read_field(doc, name)

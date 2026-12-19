@@ -254,7 +254,7 @@ RSpec.describe Accounting::ReverseEntryService do
 
     it "rejects destroyed journal entry" do
       entry = create(:journal_entry, entity: user, source_type: "Expense", source_id: 999, event_type: "test")
-      entry.delete
+      allow(entry).to receive(:destroyed?).and_return(true)
       result = described_class.call(
         journal_entry: entry,
         occurred_on: Date.current

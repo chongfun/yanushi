@@ -110,7 +110,7 @@ Reports shows which property and year still needs work. The Schedule E page is r
 
 - Ruby 4.0+
 - Rails 8.1+
-- PostgreSQL 14+ (with `pg_catalog.plpgsql`)
+- PostgreSQL 17+ (with `pg_catalog.plpgsql`, `btree_gist`, and `psql`/`pg_dump` CLI tools)
 
 ### Installation & Setup
 
