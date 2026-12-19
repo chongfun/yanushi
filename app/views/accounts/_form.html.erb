@@ -1,0 +1,53 @@
+<%= form_with(model: account, class: "space-y-4") do |form| %>
+  <% if account.errors.any? %>
+    <div class="yn-alert yn-alert-danger" role="alert">
+      <ul class="list-disc pl-5 text-sm">
+        <% account.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if account.new_record? %>
+    <div>
+      <%= form.label :account_subtype, "Account type", class: "yn-label" %>
+      <%= form.select :account_subtype,
+            [
+              [ "Operating checking / savings (Asset)", "operating_cash" ],
+              [ "Security deposit escrow / trust (Asset)", "escrow_cash" ],
+              [ "Credit card (Liability)", "credit_card" ]
+            ],
+            {},
+            class: "yn-select" %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= form.label :name, "Account name", class: "yn-label" %>
+    <%= form.text_field :name, required: true, placeholder: "e.g., Chase Operating Checking", class: "yn-input" %>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <%= form.label :institution_name, "Institution (optional)", class: "yn-label" %>
+      <%= form.text_field :institution_name, placeholder: "e.g., Chase, Mercury", class: "yn-input" %>
+    </div>
+    <div>
+      <%= form.label :last_four, "Last 4 digits (optional)", class: "yn-label" %>
+      <%= form.text_field :last_four, maxlength: 4, inputmode: "numeric", placeholder: "1234", class: "yn-input tabular-nums" %>
+    </div>
+  </div>
+
+  <% if account.persisted? %>
+    <div class="flex items-center gap-2">
+      <%= form.check_box :active, class: "h-4 w-4" %>
+      <%= form.label :active, "Active (available in payment and transfer selectors)", class: "text-sm text-stone-700" %>
+    </div>
+  <% end %>
+
+  <div class="flex justify-end gap-2 pt-2">
+    <%= link_to "Cancel", accounts_path, class: "yn-btn yn-btn-ghost" %>
+    <%= form.submit (account.new_record? ? "Create account" : "Save changes"), class: "yn-btn yn-btn-primary" %>
+  </div>
+<% end %>

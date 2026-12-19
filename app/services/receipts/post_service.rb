@@ -19,7 +19,7 @@ module Receipts
 
       postings = [
         Accounting::PostingSpec.new(
-          account_key: "cash",
+          account: receipt.payment_account,
           amount_cents: receipt.amount_cents,
           tenancy: receipt.tenancy,
           party: receipt.payer_party

@@ -108,4 +108,71 @@ RSpec.describe Account, type: :model do
       expect(account.accounting_entity).to eq(user)
     end
   end
+
+  describe "financial subtypes and helpers" do
+    it "validates account_subtype matches account_type" do
+      bad_cash = build(:account, entity: user, key: "bad_cash", account_type: "liability", account_subtype: "operating_cash")
+      expect(bad_cash).not_to be_valid
+      expect(bad_cash.errors[:account_type]).to include("must be asset for cash/escrow accounts")
+
+      bad_escrow = build(:account, entity: user, key: "bad_escrow", account_type: "expense", account_subtype: "escrow_cash")
+      expect(bad_escrow).not_to be_valid
+      expect(bad_escrow.errors[:account_type]).to include("must be asset for cash/escrow accounts")
+
+      bad_card = build(:account, entity: user, key: "bad_card", account_type: "asset", account_subtype: "credit_card")
+      expect(bad_card).not_to be_valid
+      expect(bad_card.errors[:account_type]).to include("must be liability for credit card accounts")
+    end
+
+    it "validates last_four format and normalizes blank values" do
+      card = build(:account, :credit_card, entity: user, institution_name: "  Chase  ", last_four: "12a4")
+      expect(card).not_to be_valid
+      expect(card.errors[:last_four]).to include("must be 4 digits")
+
+      card.last_four = " 4242 "
+      expect(card).to be_valid
+      card.save!
+      expect(card.institution_name).to eq("Chase")
+      expect(card.last_four).to eq("4242")
+      expect(card.display_label).to eq("#{card.name} (••••4242)")
+
+      blank_card = create(:account, :credit_card, entity: user, institution_name: "   ", last_four: "   ")
+      expect(blank_card.institution_name).to be_nil
+      expect(blank_card.last_four).to be_nil
+      expect(blank_card.display_label).to eq(blank_card.name)
+    end
+
+    it "prevents changing account_subtype on update" do
+      operating = create(:account, :operating_cash, entity: user)
+      operating.account_subtype = "escrow_cash"
+      expect(operating).not_to be_valid
+      expect(operating.errors[:account_subtype]).to include("cannot be changed")
+    end
+
+    it "exposes financial?, cash_account?, and financial scopes" do
+      operating = create(:account, :operating_cash, entity: user)
+      escrow = create(:account, :escrow_cash, entity: user)
+      card = create(:account, :credit_card, entity: user)
+      inactive_card = create(:account, :credit_card, entity: user, active: false)
+      system_acct = create(:account, entity: user, account_type: "expense", account_subtype: "system")
+
+      expect(operating.financial?).to be(true)
+      expect(operating.cash_account?).to be(true)
+      expect(escrow.financial?).to be(true)
+      expect(escrow.cash_account?).to be(true)
+      expect(card.financial?).to be(true)
+      expect(card.cash_account?).to be(false)
+      expect(system_acct.financial?).to be(false)
+
+      expect(user.accounts.financial).to include(operating, escrow, card, inactive_card)
+      expect(user.accounts.financial).not_to include(system_acct)
+      expect(user.accounts.cash_accounts).to include(operating, escrow)
+      expect(user.accounts.cash_accounts).not_to include(card)
+      expect(user.accounts.escrow_accounts).to contain_exactly(escrow)
+      expect(user.accounts.payment_sources_for_expenses).to include(operating, escrow, card)
+      expect(user.accounts.payment_sources_for_expenses).not_to include(inactive_card, system_acct)
+      expect(user.accounts.payment_sources_for_cash).to include(operating, escrow)
+      expect(user.accounts.payment_sources_for_cash).not_to include(card, inactive_card)
+    end
+  end
 end

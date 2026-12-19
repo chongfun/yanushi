@@ -8,5 +8,7 @@ module Accounting
 
     attr_reader entity: Entity
     attr_reader postings: Array[PostingSpec]
+
+    def resolve_account: (PostingSpec spec, Hash[String, Account] by_key, Hash[Integer, Account] by_id) -> [ Account?, String? ]
   end
 end

@@ -246,7 +246,29 @@ FactoryBot.define do
     sequence(:key) { |n| "custom_account_#{n}" }
     sequence(:name) { |n| "Custom Account #{n}" }
     account_type { "asset" }
+    account_subtype { "system" }
     active { true }
+
+    trait :operating_cash do
+      sequence(:key) { |n| "operating_bank_#{n}" }
+      sequence(:name) { |n| "Operating Checking #{n}" }
+      account_type { "asset" }
+      account_subtype { "operating_cash" }
+    end
+
+    trait :escrow_cash do
+      sequence(:key) { |n| "escrow_bank_#{n}" }
+      sequence(:name) { |n| "Escrow Checking #{n}" }
+      account_type { "asset" }
+      account_subtype { "escrow_cash" }
+    end
+
+    trait :credit_card do
+      sequence(:key) { |n| "credit_card_#{n}" }
+      sequence(:name) { |n| "Business Card #{n}" }
+      account_type { "liability" }
+      account_subtype { "credit_card" }
+    end
   end
 
   factory :journal_entry do
@@ -397,5 +419,14 @@ FactoryBot.define do
       treatment { "exclude" }
       notes { "Tenant damage reimbursement, reported elsewhere" }
     end
+  end
+
+  factory :transfer do
+    association :entity
+    from_account { entity.default_operating_account || association(:account, :operating_cash, entity: entity) }
+    to_account { association :account, :escrow_cash, entity: entity }
+    amount_cents { 25_000 }
+    occurred_on { Date.current }
+    memo { "Escrow funding transfer" }
   end
 end

@@ -4,6 +4,8 @@ module SecurityDepositTransactions
       security_deposit: SecurityDeposit,
       ?party: Party?,
       ?party_id: Integer?,
+      ?payment_account: Account?,
+      ?payment_account_id: (Integer | String)?,
       ?amount: untyped,
       ?amount_cents: Integer?,
       ?occurred_on: untyped,
@@ -15,6 +17,8 @@ module SecurityDepositTransactions
       security_deposit: SecurityDeposit,
       ?party: Party?,
       ?party_id: Integer?,
+      ?payment_account: Account?,
+      ?payment_account_id: (Integer | String)?,
       ?amount: untyped,
       ?amount_cents: Integer?,
       ?occurred_on: untyped,
@@ -28,6 +32,8 @@ module SecurityDepositTransactions
     attr_reader security_deposit: SecurityDeposit
     attr_reader party: Party?
     attr_reader party_id: Integer?
+    attr_reader payment_account: Account?
+    attr_reader payment_account_id: (Integer | String)?
     attr_reader raw_amount: untyped
     attr_reader raw_cents: Integer?
     attr_reader raw_occurred_on: untyped
@@ -35,6 +41,7 @@ module SecurityDepositTransactions
     attr_reader memo: String?
     def post_transaction: (SecurityDepositTransaction) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
     def resolve_party: () -> Party?
+    def resolve_payment_account: () -> Account?
     def resolve_cents: () -> Integer?
     def resolve_occurred_on: () -> Date?
   end

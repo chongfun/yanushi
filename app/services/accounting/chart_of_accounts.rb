@@ -3,28 +3,28 @@ module Accounting
     AccountTypeMismatchError = Class.new(StandardError)
 
     SYSTEM_ACCOUNTS = [
-      { key: "cash", name: "Cash", account_type: "asset" }.freeze,
-      { key: "tenant_receivable", name: "Tenant Receivable", account_type: "asset" }.freeze,
-      { key: "security_deposits_held", name: "Security Deposits Held", account_type: "liability" }.freeze,
-      { key: "rental_income", name: "Rental Income", account_type: "income" }.freeze,
-      { key: "late_fee_income", name: "Late Fee Income", account_type: "income" }.freeze,
-      { key: "reimbursement_income", name: "Reimbursement Income", account_type: "income" }.freeze,
-      { key: "other_tenant_income", name: "Other Tenant Income", account_type: "income" }.freeze,
-      { key: "expense_advertising", name: "Advertising", account_type: "expense" }.freeze,
-      { key: "expense_auto_travel", name: "Auto and Travel", account_type: "expense" }.freeze,
-      { key: "expense_cleaning_maintenance", name: "Cleaning and Maintenance", account_type: "expense" }.freeze,
-      { key: "expense_commissions", name: "Commissions", account_type: "expense" }.freeze,
-      { key: "expense_insurance", name: "Insurance", account_type: "expense" }.freeze,
-      { key: "expense_legal_professional", name: "Legal and Professional", account_type: "expense" }.freeze,
-      { key: "expense_management", name: "Management", account_type: "expense" }.freeze,
-      { key: "expense_mortgage_interest", name: "Mortgage Interest", account_type: "expense" }.freeze,
-      { key: "expense_other_interest", name: "Other Interest", account_type: "expense" }.freeze,
-      { key: "expense_repairs", name: "Repairs", account_type: "expense" }.freeze,
-      { key: "expense_supplies", name: "Supplies", account_type: "expense" }.freeze,
-      { key: "expense_taxes", name: "Taxes", account_type: "expense" }.freeze,
-      { key: "expense_utilities", name: "Utilities", account_type: "expense" }.freeze,
-      { key: "expense_other", name: "Other Expense", account_type: "expense" }.freeze,
-      { key: "opening_balance_equity", name: "Opening Balance Equity", account_type: "equity" }.freeze
+      { key: "cash", name: "Cash", account_type: "asset", account_subtype: "operating_cash" }.freeze,
+      { key: "tenant_receivable", name: "Tenant Receivable", account_type: "asset", account_subtype: "system" }.freeze,
+      { key: "security_deposits_held", name: "Security Deposits Held", account_type: "liability", account_subtype: "system" }.freeze,
+      { key: "rental_income", name: "Rental Income", account_type: "income", account_subtype: "system" }.freeze,
+      { key: "late_fee_income", name: "Late Fee Income", account_type: "income", account_subtype: "system" }.freeze,
+      { key: "reimbursement_income", name: "Reimbursement Income", account_type: "income", account_subtype: "system" }.freeze,
+      { key: "other_tenant_income", name: "Other Tenant Income", account_type: "income", account_subtype: "system" }.freeze,
+      { key: "expense_advertising", name: "Advertising", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_auto_travel", name: "Auto and Travel", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_cleaning_maintenance", name: "Cleaning and Maintenance", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_commissions", name: "Commissions", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_insurance", name: "Insurance", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_legal_professional", name: "Legal and Professional", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_management", name: "Management", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_mortgage_interest", name: "Mortgage Interest", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_other_interest", name: "Other Interest", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_repairs", name: "Repairs", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_supplies", name: "Supplies", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_taxes", name: "Taxes", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_utilities", name: "Utilities", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "expense_other", name: "Other Expense", account_type: "expense", account_subtype: "system" }.freeze,
+      { key: "opening_balance_equity", name: "Opening Balance Equity", account_type: "equity", account_subtype: "system" }.freeze
     ].freeze
 
     SYSTEM_KEYS = SYSTEM_ACCOUNTS.map { |defn| defn[:key] }.freeze
@@ -57,6 +57,7 @@ module Accounting
               key: key,
               name: name,
               account_type: account_type,
+              account_subtype: defn[:account_subtype],
               active: true
             )
             existing_accounts[key] = created

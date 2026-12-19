@@ -126,7 +126,12 @@ CREATE TABLE public.accounts (
     name character varying NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
     entity_id bigint NOT NULL,
-    CONSTRAINT check_accounts_account_type CHECK (((account_type)::text = ANY (ARRAY[('asset'::character varying)::text, ('liability'::character varying)::text, ('equity'::character varying)::text, ('income'::character varying)::text, ('expense'::character varying)::text])))
+    account_subtype character varying DEFAULT 'system'::character varying NOT NULL,
+    institution_name character varying,
+    last_four character varying,
+    CONSTRAINT check_accounts_account_subtype CHECK (((account_subtype)::text = ANY ((ARRAY['system'::character varying, 'operating_cash'::character varying, 'escrow_cash'::character varying, 'credit_card'::character varying])::text[]))),
+    CONSTRAINT check_accounts_account_type CHECK (((account_type)::text = ANY (ARRAY[('asset'::character varying)::text, ('liability'::character varying)::text, ('equity'::character varying)::text, ('income'::character varying)::text, ('expense'::character varying)::text]))),
+    CONSTRAINT check_accounts_subtype_matches_type CHECK (((((account_subtype)::text = ANY ((ARRAY['operating_cash'::character varying, 'escrow_cash'::character varying])::text[])) AND ((account_type)::text = 'asset'::text)) OR (((account_subtype)::text = 'credit_card'::text) AND ((account_type)::text = 'liability'::text)) OR ((account_subtype)::text = 'system'::text)))
 );
 
 
@@ -299,6 +304,7 @@ CREATE TABLE public.expenses (
     updated_at timestamp(6) with time zone NOT NULL,
     vendor_name character varying,
     voided_at timestamp(6) with time zone,
+    payment_account_id bigint NOT NULL,
     CONSTRAINT expenses_amount_cents_positive CHECK ((amount_cents > 0)),
     CONSTRAINT expenses_expense_kind_valid CHECK (((expense_kind)::text = ANY (ARRAY[('advertising'::character varying)::text, ('auto_and_travel'::character varying)::text, ('cleaning_and_maintenance'::character varying)::text, ('commissions'::character varying)::text, ('insurance'::character varying)::text, ('legal_and_professional'::character varying)::text, ('management'::character varying)::text, ('mortgage_interest'::character varying)::text, ('other_interest'::character varying)::text, ('repairs'::character varying)::text, ('supplies'::character varying)::text, ('taxes'::character varying)::text, ('utilities'::character varying)::text, ('other'::character varying)::text])))
 );
@@ -678,6 +684,7 @@ CREATE TABLE public.receipts (
     updated_at timestamp(6) with time zone NOT NULL,
     voided_at timestamp(6) with time zone,
     entity_id bigint NOT NULL,
+    payment_account_id bigint NOT NULL,
     CONSTRAINT receipts_amount_cents_positive CHECK ((amount_cents > 0))
 );
 
@@ -801,6 +808,7 @@ CREATE TABLE public.security_deposit_transactions (
     transaction_kind character varying NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
     voided_at timestamp(6) with time zone,
+    payment_account_id bigint,
     CONSTRAINT security_deposit_transactions_amount_cents_positive CHECK ((amount_cents > 0)),
     CONSTRAINT security_deposit_transactions_kind_check CHECK (((transaction_kind)::text = ANY (ARRAY[('received'::character varying)::text, ('refunded'::character varying)::text, ('applied'::character varying)::text])))
 );
@@ -1005,6 +1013,48 @@ ALTER SEQUENCE public.tenancy_parties_id_seq OWNED BY public.tenancy_parties.id;
 
 
 --
+-- Name: transfers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transfers (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    from_account_id bigint NOT NULL,
+    to_account_id bigint NOT NULL,
+    amount_cents bigint NOT NULL,
+    occurred_on date NOT NULL,
+    memo text,
+    external_reference character varying,
+    posted_at timestamp with time zone,
+    voided_at timestamp with time zone,
+    superseded_by_id bigint,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT check_transfers_amount_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT check_transfers_distinct_accounts CHECK ((from_account_id <> to_account_id))
+);
+
+
+--
+-- Name: transfers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transfers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transfers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transfers_id_seq OWNED BY public.transfers.id;
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1202,6 +1252,13 @@ ALTER TABLE ONLY public.tenancies ALTER COLUMN id SET DEFAULT nextval('public.te
 --
 
 ALTER TABLE ONLY public.tenancy_parties ALTER COLUMN id SET DEFAULT nextval('public.tenancy_parties_id_seq'::regclass);
+
+
+--
+-- Name: transfers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transfers ALTER COLUMN id SET DEFAULT nextval('public.transfers_id_seq'::regclass);
 
 
 --
@@ -1436,6 +1493,14 @@ ALTER TABLE ONLY public.tenancy_parties
 
 
 --
+-- Name: transfers transfers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transfers
+    ADD CONSTRAINT transfers_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1497,6 +1562,13 @@ CREATE UNIQUE INDEX idx_tax_review_resolutions_on_prop_year_entry ON public.prop
 --
 
 CREATE UNIQUE INDEX idx_tenancy_parties_exact_dup ON public.tenancy_parties USING btree (tenancy_id, party_id, role, effective_from);
+
+
+--
+-- Name: idx_transfers_entity_occurred_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_transfers_entity_occurred_on ON public.transfers USING btree (entity_id, occurred_on);
 
 
 --
@@ -1630,6 +1702,13 @@ CREATE INDEX index_expenses_on_expense_kind ON public.expenses USING btree (expe
 --
 
 CREATE INDEX index_expenses_on_paid_on ON public.expenses USING btree (paid_on);
+
+
+--
+-- Name: index_expenses_on_payment_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expenses_on_payment_account_id ON public.expenses USING btree (payment_account_id);
 
 
 --
@@ -1913,6 +1992,13 @@ CREATE INDEX index_receipts_on_payer_party_id ON public.receipts USING btree (pa
 
 
 --
+-- Name: index_receipts_on_payment_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_receipts_on_payment_account_id ON public.receipts USING btree (payment_account_id);
+
+
+--
 -- Name: index_receipts_on_received_on; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2011,6 +2097,13 @@ CREATE INDEX index_security_deposit_transactions_on_party_id ON public.security_
 
 
 --
+-- Name: index_security_deposit_transactions_on_payment_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_security_deposit_transactions_on_payment_account_id ON public.security_deposit_transactions USING btree (payment_account_id);
+
+
+--
 -- Name: index_security_deposit_transactions_on_security_deposit_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2088,6 +2181,34 @@ CREATE INDEX index_tenancy_parties_on_tenancy_id ON public.tenancy_parties USING
 
 
 --
+-- Name: index_transfers_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_transfers_on_entity_id ON public.transfers USING btree (entity_id);
+
+
+--
+-- Name: index_transfers_on_from_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_transfers_on_from_account_id ON public.transfers USING btree (from_account_id);
+
+
+--
+-- Name: index_transfers_on_superseded_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_transfers_on_superseded_by_id ON public.transfers USING btree (superseded_by_id);
+
+
+--
+-- Name: index_transfers_on_to_account_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_transfers_on_to_account_id ON public.transfers USING btree (to_account_id);
+
+
+--
 -- Name: index_users_on_email; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2147,11 +2268,27 @@ ALTER TABLE ONLY public.security_deposit_transactions
 
 
 --
+-- Name: expenses fk_rails_077e673f20; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expenses
+    ADD CONSTRAINT fk_rails_077e673f20 FOREIGN KEY (payment_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: postings fk_rails_0827d19e43; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.postings
     ADD CONSTRAINT fk_rails_0827d19e43 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
+
+
+--
+-- Name: transfers fk_rails_0ed16a9709; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transfers
+    ADD CONSTRAINT fk_rails_0ed16a9709 FOREIGN KEY (to_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
 
 
 --
@@ -2168,6 +2305,14 @@ ALTER TABLE ONLY public.expenses
 
 ALTER TABLE ONLY public.receipts
     ADD CONSTRAINT fk_rails_18d4430709 FOREIGN KEY (superseded_by_id) REFERENCES public.receipts(id);
+
+
+--
+-- Name: security_deposit_transactions fk_rails_1c9feecc46; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.security_deposit_transactions
+    ADD CONSTRAINT fk_rails_1c9feecc46 FOREIGN KEY (payment_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
 
 
 --
@@ -2219,6 +2364,14 @@ ALTER TABLE ONLY public.accounts
 
 
 --
+-- Name: transfers fk_rails_3b260aee3c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transfers
+    ADD CONSTRAINT fk_rails_3b260aee3c FOREIGN KEY (from_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: rentable_units fk_rails_3b28edff8f; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2248,6 +2401,14 @@ ALTER TABLE ONLY public.receipts
 
 ALTER TABLE ONLY public.postings
     ADD CONSTRAINT fk_rails_53cde16805 FOREIGN KEY (property_id) REFERENCES public.properties(id);
+
+
+--
+-- Name: receipts fk_rails_5832cbde92; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipts
+    ADD CONSTRAINT fk_rails_5832cbde92 FOREIGN KEY (payment_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
 
 
 --
@@ -2379,6 +2540,14 @@ ALTER TABLE ONLY public.property_tax_profiles
 
 
 --
+-- Name: transfers fk_rails_ae7f7516c8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transfers
+    ADD CONSTRAINT fk_rails_ae7f7516c8 FOREIGN KEY (entity_id) REFERENCES public.entities(id);
+
+
+--
 -- Name: postings fk_rails_b4e1c78855; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2424,6 +2593,14 @@ ALTER TABLE ONLY public.parties
 
 ALTER TABLE ONLY public.security_deposits
     ADD CONSTRAINT fk_rails_c9968ebd49 FOREIGN KEY (tenancy_id) REFERENCES public.tenancies(id);
+
+
+--
+-- Name: transfers fk_rails_cf5bf4ea1b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transfers
+    ADD CONSTRAINT fk_rails_cf5bf4ea1b FOREIGN KEY (superseded_by_id) REFERENCES public.transfers(id) ON DELETE SET NULL;
 
 
 --
@@ -2537,6 +2714,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219000005'),
 ('20261219000004'),
 ('20261219000003'),
 ('20261219000002'),

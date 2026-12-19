@@ -100,6 +100,13 @@
     <% end %>
   </div>
 
+  <div>
+    <%= form.label :payment_account_id, "Deposit into account", class: "yn-label", for: "receipt-payment-account" %>
+    <%= form.collection_select :payment_account_id, current_entity.accounts.payment_sources_for_cash, :id, :display_label,
+          { selected: receipt.payment_account_id || current_entity.default_operating_account&.id },
+          { class: "yn-select", id: "receipt-payment-account" } %>
+  </div>
+
   <div class="grid grid-cols-2 gap-4">
     <div>
       <% amount_error = field_error.call(:amount, :amount_cents) %>

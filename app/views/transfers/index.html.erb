@@ -1,0 +1,49 @@
+<% content_for :title, "Transfers" %>
+
+<div class="max-w-5xl">
+  <%= render "shared/page_header",
+        eyebrow: link_to("Chart of Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit"),
+        title: "Internal Transfers",
+        meta: "Move funds between checking, escrow, and credit card accounts without affecting income or expenses.",
+        actions: link_to("New transfer", new_transfer_path, class: "yn-btn yn-btn-primary") %>
+
+  <% if @transfers.any? %>
+    <%= render layout: "shared/table_scroll", locals: { label: "Internal transfers" } do %>
+      <table class="yn-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">From</th>
+            <th scope="col">To</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-right tabular-nums">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @transfers.each do |transfer| %>
+            <tr>
+              <td class="whitespace-nowrap"><%= link_to transfer.occurred_on.strftime("%b %-d, %Y"), transfer_path(transfer), class: "yn-row-link" %></td>
+              <td><%= transfer.from_account.display_label %></td>
+              <td><%= transfer.to_account.display_label %></td>
+              <td>
+                <% if transfer.superseded? %>
+                  <%= render "shared/status", text: "Corrected", tone: :neutral, size: :sm %>
+                <% elsif transfer.voided? %>
+                  <%= render "shared/status", text: "Voided", tone: :neutral, size: :sm %>
+                <% else %>
+                  <%= render "shared/status", text: "Posted", tone: :ok, size: :sm %>
+                <% end %>
+              </td>
+              <td class="text-right tabular-nums font-medium <%= 'line-through text-stone-500' if transfer.voided? %>"><%= format_money_cents(transfer.amount_cents) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% else %>
+    <%= render "shared/empty_state",
+          title: "No transfers recorded",
+          body: "Record internal transfers between bank, escrow, and credit card accounts.",
+          action: link_to("New transfer", new_transfer_path, class: "yn-btn yn-btn-primary yn-btn-sm") %>
+  <% end %>
+</div>

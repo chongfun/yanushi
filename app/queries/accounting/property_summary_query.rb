@@ -92,7 +92,7 @@ module Accounting
 
         case acc.account_type
         when "asset"
-          if acc.key == "cash"
+          if acc.cash_account?
             net_cash_movement_cents += p.amount_cents.to_i
           elsif acc.key == "tenant_receivable"
             tenant_receivable_change_cents += p.amount_cents.to_i

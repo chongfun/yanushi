@@ -4,6 +4,8 @@ module Receipts
       receipt:,
       tenancy: nil,
       payer_party: nil,
+      payment_account: nil,
+      payment_account_id: nil,
       amount_cents: nil,
       amount: nil,
       received_on: nil,
@@ -15,6 +17,8 @@ module Receipts
         receipt: receipt,
         tenancy: tenancy,
         payer_party: payer_party,
+        payment_account: payment_account,
+        payment_account_id: payment_account_id,
         amount_cents: amount_cents,
         amount: amount,
         received_on: received_on,
@@ -28,6 +32,8 @@ module Receipts
       receipt:,
       tenancy: nil,
       payer_party: nil,
+      payment_account: nil,
+      payment_account_id: nil,
       amount_cents: nil,
       amount: nil,
       received_on: nil,
@@ -38,6 +44,8 @@ module Receipts
       @receipt = receipt
       @tenancy = tenancy
       @payer_party = payer_party
+      @payment_account = payment_account
+      @payment_account_id = payment_account_id
       @amount_cents = amount_cents
       @amount = amount
       @raw_received_on = received_on
@@ -79,6 +87,20 @@ module Receipts
         )
       end
 
+      target_payment_account = if payment_account.is_a?(Account)
+        payment_account
+      elsif payment_account_id.present?
+        account = owner.accounts.find_by(id: payment_account_id)
+        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error) if account.nil?
+        account
+      else
+        receipt.payment_account
+      end
+
+      if target_payment_account.entity_id != owner.id
+        return ServiceResult.failure(error: "Cannot assign payment account belonging to another entity", code: :ownership_mismatch)
+      end
+
       target_received_on = received_on || receipt.received_on
       target_method = payment_method.to_s.strip.downcase.presence || receipt.payment_method
       target_external_ref = external_reference.nil? ? receipt.external_reference : external_reference.to_s.strip.presence
@@ -97,7 +119,7 @@ module Receipts
 
         if receipt.superseded?
           existing_rep = receipt.superseded_by
-          if existing_rep && identical_replacement?(existing_rep, target_tenancy, target_payer, resolved_cents, target_received_on, target_method, target_external_ref, target_memo)
+          if existing_rep && identical_replacement?(existing_rep, target_tenancy, target_payer, target_payment_account, resolved_cents, target_received_on, target_method, target_external_ref, target_memo)
             return ServiceResult.success(receipt: existing_rep, original_receipt: receipt)
           else
             failure_result = ServiceResult.failure(
@@ -132,6 +154,7 @@ module Receipts
         create_result = Receipts::CreateService.call(
           tenancy: target_tenancy,
           payer_party: target_payer,
+          payment_account: target_payment_account,
           amount_cents: resolved_cents,
           received_on: target_received_on,
           payment_method: target_method,
@@ -160,7 +183,7 @@ module Receipts
 
     private
 
-      attr_reader :receipt, :tenancy, :payer_party, :amount_cents, :amount,
+      attr_reader :receipt, :tenancy, :payer_party, :payment_account, :payment_account_id, :amount_cents, :amount,
                   :raw_received_on, :received_on, :payment_method, :external_reference, :memo
 
       def parse_date(val)
@@ -195,9 +218,10 @@ module Receipts
         end
       end
 
-      def identical_replacement?(rep, t_tenancy, t_payer, t_cents, t_date, t_method, t_ref, t_memo)
+      def identical_replacement?(rep, t_tenancy, t_payer, t_account, t_cents, t_date, t_method, t_ref, t_memo)
         rep.tenancy_id == t_tenancy.id &&
           rep.payer_party_id == t_payer.id &&
+          rep.payment_account_id == t_account.id &&
           rep.amount_cents == t_cents &&
           rep.received_on == t_date &&
           rep.payment_method.to_s.strip.downcase == t_method.to_s.strip.downcase &&

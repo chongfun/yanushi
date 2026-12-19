@@ -1,10 +1,12 @@
 module SecurityDepositTransactions
   class RefundService
-    def self.call(security_deposit:, party: nil, party_id: nil, amount: nil, amount_cents: nil, occurred_on: nil, external_reference: nil, memo: nil)
+    def self.call(security_deposit:, party: nil, party_id: nil, payment_account: nil, payment_account_id: nil, amount: nil, amount_cents: nil, occurred_on: nil, external_reference: nil, memo: nil)
       new(
         security_deposit: security_deposit,
         party: party,
         party_id: party_id,
+        payment_account: payment_account,
+        payment_account_id: payment_account_id,
         amount: amount,
         amount_cents: amount_cents,
         occurred_on: occurred_on,
@@ -13,10 +15,12 @@ module SecurityDepositTransactions
       ).call
     end
 
-    def initialize(security_deposit:, party: nil, party_id: nil, amount: nil, amount_cents: nil, occurred_on: nil, external_reference: nil, memo: nil)
+    def initialize(security_deposit:, party: nil, party_id: nil, payment_account: nil, payment_account_id: nil, amount: nil, amount_cents: nil, occurred_on: nil, external_reference: nil, memo: nil)
       @security_deposit = security_deposit
       @party = party
       @party_id = party_id
+      @payment_account = payment_account
+      @payment_account_id = payment_account_id
       @raw_amount = amount
       @raw_cents = amount_cents
       @raw_occurred_on = occurred_on
@@ -56,6 +60,14 @@ module SecurityDepositTransactions
         return ServiceResult.failure(error: "Occurred on date cannot be in the future", code: :invalid_date)
       end
 
+      res_account = resolve_payment_account
+      if (payment_account.present? || payment_account_id.present?) && res_account.nil?
+        return ServiceResult.failure(error: "Payment account not found", code: :invalid_input)
+      end
+      if res_account && res_account.entity_id != security_deposit.accounting_entity&.id
+        return ServiceResult.failure(error: "Payment account must belong to your entity", code: :ownership_mismatch)
+      end
+
       created_txn = nil # : SecurityDepositTransaction?
       journal_entry = nil # : JournalEntry?
       failure_res = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
@@ -76,6 +88,7 @@ module SecurityDepositTransactions
         txn = security_deposit.transactions.create!(
           transaction_kind: "refunded",
           party: res_party,
+          payment_account: res_account,
           amount_cents: cents,
           occurred_on: occ_date,
           external_reference: external_reference,
@@ -104,7 +117,7 @@ module SecurityDepositTransactions
 
     private
 
-      attr_reader :security_deposit, :party, :party_id, :raw_amount, :raw_cents, :raw_occurred_on, :external_reference, :memo
+      attr_reader :security_deposit, :party, :party_id, :payment_account, :payment_account_id, :raw_amount, :raw_cents, :raw_occurred_on, :external_reference, :memo
 
       def post_transaction(txn)
         postings = [
@@ -115,7 +128,7 @@ module SecurityDepositTransactions
             party: txn.party
           ),
           Accounting::PostingSpec.new(
-            account_key: "cash",
+            account: txn.payment_account,
             amount_cents: -txn.amount_cents,
             tenancy: txn.tenancy,
             party: txn.party
@@ -134,6 +147,13 @@ module SecurityDepositTransactions
       def resolve_party
         return party if party.is_a?(Party)
         return Party.find_by(id: party_id) if party_id.present?
+
+        nil
+      end
+
+      def resolve_payment_account
+        return payment_account if payment_account.is_a?(Account)
+        return security_deposit.accounting_entity&.accounts&.find_by(id: payment_account_id) if payment_account_id.present?
 
         nil
       end

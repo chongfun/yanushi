@@ -40,6 +40,11 @@
           <%= f.collection_select :party_id, @parties, :id, :display_name, { selected: @transaction.party_id },
                 { class: "yn-select", id: "security_deposit_transaction_party_id", required: true } %>
         </div>
+        <div>
+          <%= f.label :payment_account_id, "Payment account", class: "yn-label", for: "security_deposit_transaction_payment_account_id" %>
+          <%= f.collection_select :payment_account_id, @cash_accounts, :id, :display_label, { selected: @transaction.payment_account_id },
+                { class: "yn-select", id: "security_deposit_transaction_payment_account_id" } %>
+        </div>
       <% elsif @transaction.applied? %>
         <div>
           <%= f.label :charge_id, "Charge it was applied to", class: "yn-label", for: "security_deposit_transaction_charge_id" %>

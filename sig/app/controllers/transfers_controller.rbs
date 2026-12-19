@@ -1,0 +1,21 @@
+class TransfersController < ApplicationController
+  @transfers: ActiveRecord::Relation
+  @transfer: Transfer
+  @replacement_transfer: Transfer
+  @journal_entries: ActiveRecord::Relation
+  @financial_accounts: ActiveRecord::Relation
+
+  def index: () -> void
+  def show: () -> void
+  def new: () -> void
+  def create: () -> void
+  def correction: () -> untyped
+  def correct: () -> untyped
+  def void: () -> void
+
+  private
+
+  def set_transfer: () -> void
+  def load_financial_accounts: () -> ActiveRecord::Relation
+  def transfer_params: () -> ActionController::Parameters
+end

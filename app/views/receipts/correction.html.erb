@@ -67,6 +67,13 @@
         <% end %>
       </div>
 
+      <div>
+        <%= f.label :payment_account_id, "Deposit into account", class: "yn-label", for: "receipt_correction_payment_account_id" %>
+        <%= f.collection_select :payment_account_id, current_entity.accounts.payment_sources_for_cash, :id, :display_label,
+              { selected: replacement.payment_account_id || receipt.payment_account_id },
+              { class: "yn-select", id: "receipt_correction_payment_account_id" } %>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <% amount_error = error_for.call(:amount, :amount_cents) %>

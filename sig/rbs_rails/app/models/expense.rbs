@@ -563,6 +563,46 @@ class ::Expense < ::ApplicationRecord
     def voided_at_before_type_cast: () -> ::Time?
 
     def voided_at_for_database: () -> ::Time?
+
+    def payment_account_id: () -> ::Integer
+
+    def payment_account_id=: (::Integer) -> ::Integer
+
+    def payment_account_id?: () -> bool
+
+    def payment_account_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def payment_account_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def payment_account_id_will_change!: () -> void
+
+    def payment_account_id_was: () -> ::Integer?
+
+    def payment_account_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def payment_account_id_previous_change: () -> ::Array[::Integer?]?
+
+    def payment_account_id_previously_was: () -> ::Integer?
+
+    def payment_account_id_before_last_save: () -> ::Integer?
+
+    def payment_account_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def payment_account_id_in_database: () -> ::Integer?
+
+    def saved_change_to_payment_account_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_payment_account_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_payment_account_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_payment_account_id!: () -> void
+
+    def clear_payment_account_id_change: () -> void
+
+    def payment_account_id_before_type_cast: () -> ::Integer
+
+    def payment_account_id_for_database: () -> ::Integer
   end
   include ::Expense::GeneratedAttributeMethods
   module ::Expense::GeneratedAliasAttributeMethods
@@ -640,6 +680,12 @@ class ::Expense < ::ApplicationRecord
   def build_rentable_unit: (?untyped) -> ::RentableUnit
   def create_rentable_unit: (?untyped) -> ::RentableUnit
   def create_rentable_unit!: (?untyped) -> ::RentableUnit
+  def payment_account: () -> ::Account
+  def payment_account=: (::Account?) -> ::Account?
+  def reload_payment_account: () -> ::Account?
+  def build_payment_account: (?untyped) -> ::Account
+  def create_payment_account: (?untyped) -> ::Account
+  def create_payment_account!: (?untyped) -> ::Account
   def superseded_by: () -> ::Expense?
   def superseded_by=: (::Expense?) -> ::Expense?
   def reload_superseded_by: () -> ::Expense?
@@ -820,4 +866,6 @@ end
 class ::Property < ::ApplicationRecord
 end
 class ::RentableUnit < ::ApplicationRecord
+end
+class ::Account < ::ApplicationRecord
 end
