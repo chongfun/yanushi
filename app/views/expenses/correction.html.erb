@@ -87,7 +87,7 @@
                   id: "expense_rentable_unit_id",
                   "aria-invalid": (has_unit_error ? "true" : nil),
                   "aria-describedby": (has_unit_error ? "expense-correct-unit-error" : nil),
-                  data: { property_units_target: "unitSelect", current_unit_id: rep.rentable_unit_id } %>
+                  data: { property_units_target: "unitSelect", expense_split_target: "singleUnit", current_unit_id: rep.rentable_unit_id } %>
             <% if has_unit_error %>
               <p id="expense-correct-unit-error" class="yn-error-text"><%= rep.errors[:rentable_unit_id].first || rep.errors[:rentable_unit].first %></p>
             <% end %>

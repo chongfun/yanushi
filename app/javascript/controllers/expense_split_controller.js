@@ -12,6 +12,7 @@ export default class extends Controller {
     "allocatedDisplay",
     "remainingDisplay",
     "singleProperty",
+    "singleUnit",
     "singleKind"
   ]
 
@@ -33,10 +34,11 @@ export default class extends Controller {
     if (this.enabledValue && this.visibleRows().length === 0) {
       const row = this.appendRow()
       const propId = this.defaultPropertyId()
+      const unitId = this.hasSingleUnitTarget ? this.singleUnitTarget.value : ""
       if (propId) {
         const propSelect = row.querySelector("[data-split-role='property']")
         if (propSelect) propSelect.value = propId
-        this.syncUnitOptions(row, propId)
+        this.syncUnitOptions(row, propId, unitId)
       }
       if (this.hasSingleKindTarget && this.singleKindTarget.value) {
         const kindSelect = row.querySelector("[data-split-role='lineKind']")

@@ -152,4 +152,30 @@ RSpec.describe "Expenses", type: :system do
     expect(replacement.expense_lines.count).to eq(4)
     expect(replacement.amount_cents).to eq(260_000)
   end
+
+  it "preserves the selected unit when enabling split mode on a unit-scoped expense correction", js: true do
+    expense = Expenses::CreateService.call(
+      property: property,
+      rentable_unit: unit,
+      expense_kind: "repairs",
+      amount: "150.00",
+      paid_on: Date.today,
+      description: "Unit sink repair"
+    ).value!.data[:expense]
+
+    visit correction_expense_path(expense)
+    expect(find_field("expense_rentable_unit_id").value).to eq(unit.id.to_s)
+
+    find("input[data-expense-split-target='toggle']").click
+    expect(page).to have_css("[data-split-line-row]", count: 1)
+
+    row = find("[data-split-line-row]")
+    expect(row.find("select[data-split-role='unit']").value).to eq(unit.id.to_s)
+
+    click_on "Save correction"
+    expect(page).to have_content("Expense was successfully corrected.")
+    replacement = expense.reload.superseded_by
+    expect(replacement.expense_lines.count).to eq(1)
+    expect(replacement.expense_lines.first.rentable_unit_id).to eq(unit.id)
+  end
 end

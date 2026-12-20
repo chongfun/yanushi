@@ -9,7 +9,7 @@
     is_dialog ? expenses_path : expenses_path(format: :html)
   end
   split_enabled = expense.force_split_mode || expense.split?
-  props_payload = prop_list.map { |p| { id: p.id, address: p.address, units: p.rentable_units.map { |u| { id: u.id, name: u.display_name } } } }.to_json
+  props_payload = (prop_list.presence || [ nested_prop ].compact).map { |p| { id: p.id, address: p.address, units: p.rentable_units.map { |u| { id: u.id, name: u.display_name } } } }.to_json
 %>
 
 <%= form_with(model: expense,
@@ -55,6 +55,7 @@
         <%= form.collection_select :rentable_unit_id, nested_prop.rentable_units, :id, :display_name,
               { include_blank: "Entire property / No specific unit" },
               { class: "yn-select #{'yn-field-invalid' if has_unit_error}", id: "expense-unit",
+                data: { expense_split_target: "singleUnit" },
                 "aria-invalid": has_unit_error ? "true" : nil,
                 "aria-describedby": has_unit_error ? "expense-unit-error" : nil } %>
         <% if has_unit_error %>
@@ -86,7 +87,7 @@
           <%= form.collection_select :rentable_unit_id, eligible_units, :id, :display_name,
                 { include_blank: "Entire property / No specific unit" },
                 { class: "yn-select #{'yn-field-invalid' if has_unit_error}", id: "expense-unit",
-                  data: { property_units_target: "unitSelect", current_unit_id: expense.rentable_unit_id },
+                  data: { property_units_target: "unitSelect", expense_split_target: "singleUnit", current_unit_id: expense.rentable_unit_id },
                   "aria-invalid": has_unit_error ? "true" : nil,
                   "aria-describedby": has_unit_error ? "expense-unit-error" : nil } %>
           <% if has_unit_error %>

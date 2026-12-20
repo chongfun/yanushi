@@ -444,5 +444,66 @@ RSpec.describe "Split Expenses (PITI, Escrow Disbursements, Multi-Property)", ty
       unfiltered_std = unfiltered_rows.find { |r| r.source == shared && !r.reversal }
       expect(unfiltered_std.amount_cents).to eq(-100_000)
     end
+
+    it "enforces property, unit, and shared-pool caps when correcting reimbursement charges" do
+      t_a2 = create(:tenancy, rentable_unit: unit_a2)
+
+      shared = Expenses::CreateService.call(
+        entity: entity,
+        payment_account: operating,
+        paid_on: Date.new(2026, 3, 1),
+        amount: "1000.00",
+        lines: [
+          { property: prop_a, line_kind: "insurance", amount: "600.00" },
+          { property: prop_b, line_kind: "insurance", amount: "400.00" }
+        ]
+      ).value!.data[:expense]
+
+      reimb_a = Charges::CreateReimbursementService.call(expense: shared, tenancy: tenancy_a, amount: "100.00").value!.data[:charge]
+
+      # Reject correcting beyond Property A's $600 allocation
+      expect(Charges::CorrectService.call(charge: reimb_a, amount: "1000.00").failure.code).to eq(:exceeds_expense_amount)
+      expect(Charges::CorrectService.call(charge: reimb_a, amount: "650.00").failure.code).to eq(:exceeds_expense_amount)
+
+      # Allow correcting up to Property A's full $600 allocation (excluding the replaced $100 charge)
+      ok_cor = Charges::CorrectService.call(charge: reimb_a, amount: "600.00")
+      expect(ok_cor).to be_success
+      expect(ok_cor.value!.data[:replacement].amount_cents).to eq(60_000)
+
+      # Unit-scoped split expense with shared pool ($100 A1, $100 A2, $50 shared)
+      mixed = Expenses::CreateService.call(
+        entity: entity,
+        payment_account: operating,
+        paid_on: Date.new(2026, 4, 1),
+        amount: "250.00",
+        lines: [
+          { property: prop_a, rentable_unit: unit_a1, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, rentable_unit: unit_a2, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, line_kind: "repairs", amount: "50.00" }
+        ]
+      ).value!.data[:expense]
+
+      c_a1 = Charges::CreateReimbursementService.call(expense: mixed, tenancy: tenancy_a, amount: "100.00").value!.data[:charge]
+      Charges::CreateReimbursementService.call(expense: mixed, tenancy: t_a2, amount: "130.00")
+
+      expect(Charges::CorrectService.call(charge: c_a1, amount: "121.00").failure.code).to eq(:exceeds_expense_amount)
+      cor_a1 = Charges::CorrectService.call(charge: c_a1, amount: "120.00")
+      expect(cor_a1).to be_success
+      expect(cor_a1.value!.data[:replacement].amount_cents).to eq(12_000)
+
+      # Unit-only line rejects correcting reimbursement onto another unit
+      unit_only = Expenses::CreateService.call(
+        entity: entity,
+        payment_account: operating,
+        paid_on: Date.new(2026, 4, 2),
+        amount: "100.00",
+        lines: [
+          { property: prop_a, rentable_unit: unit_a1, line_kind: "repairs", amount: "100.00" }
+        ]
+      ).value!.data[:expense]
+      c_unit = Charges::CreateReimbursementService.call(expense: unit_only, tenancy: tenancy_a, amount: "50.00").value!.data[:charge]
+      expect(Charges::CorrectService.call(charge: c_unit, tenancy: t_a2).failure.code).to eq(:unit_mismatch)
+      expect(Charges::CorrectService.call(charge: c_unit, tenancy: tenancy_b).failure.code).to eq(:property_mismatch)
+    end
   end
 end

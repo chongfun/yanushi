@@ -200,14 +200,23 @@ module Charges
             raise ActiveRecord::Rollback
           end
 
-          if resolved_source_expense.rentable_unit_id.present? && resolved_source_expense.rentable_unit_id != target_tenancy.rentable_unit_id
+          unless resolved_source_expense.covers_property?(target_tenancy.property&.id)
+            failure_result = failure("Expense property does not match tenancy property", :property_mismatch)
+            raise ActiveRecord::Rollback
+          end
+
+          prop_cap_cents = resolved_source_expense.reimbursable_cents_for_property(target_tenancy.property&.id, target_tenancy.rentable_unit_id)
+          if prop_cap_cents.zero?
             failure_result = failure("Unit-scoped expense can only be reimbursed by tenancies in the same unit", :unit_mismatch)
             raise ActiveRecord::Rollback
           end
 
           # Active reimbursements on target expense excluding the charge being superseded
-          already_reimbursed = resolved_source_expense.reimbursement_charges.active.where.not(id: charge.id).sum(:amount_cents)
-          remaining = resolved_source_expense.amount_cents.to_i - already_reimbursed
+          remaining = resolved_source_expense.remaining_reimbursable_cents_for_property(
+            target_tenancy.property&.id,
+            target_tenancy.rentable_unit_id,
+            excluding_charge_id: charge.id
+          )
           if resolved_cents > remaining
             remaining_dollars = sprintf("%.2f", [ remaining, 0 ].max / 100.0)
             failure_result = failure("Reimbursement amount exceeds remaining reimbursable amount for this expense ($#{remaining_dollars})", :exceeds_expense_amount)

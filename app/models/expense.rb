@@ -224,7 +224,7 @@ class Expense < ApplicationRecord
     end.sum { |line| line.amount_cents.to_i }
   end
 
-  def remaining_reimbursable_cents_for_property(target_property_id, target_unit_id = nil)
+  def remaining_reimbursable_cents_for_property(target_property_id, target_unit_id = nil, excluding_charge_id: nil)
     return 0 if target_property_id.blank?
 
     prop_id = target_property_id.to_i
@@ -252,7 +252,9 @@ class Expense < ApplicationRecord
       end
     end
 
-    reimbs_by_unit = reimbursement_charges.active
+    active_reimbs = reimbursement_charges.active
+    active_reimbs = active_reimbs.where.not(id: excluding_charge_id) if excluding_charge_id.present?
+    reimbs_by_unit = active_reimbs
       .joins(tenancy: :rentable_unit)
       .where(rentable_units: { property_id: prop_id })
       .group("tenancies.rentable_unit_id")
