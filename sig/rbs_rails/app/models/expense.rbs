@@ -164,9 +164,9 @@ class ::Expense < ::ApplicationRecord
 
     def description_for_database: () -> ::String?
 
-    def expense_kind: () -> ::String
+    def expense_kind: () -> ::String?
 
-    def expense_kind=: (::String | ::Symbol) -> ::String
+    def expense_kind=: (::String | ::String? | ::Symbol) -> ::String?
 
     def expense_kind?: () -> bool
 
@@ -200,9 +200,9 @@ class ::Expense < ::ApplicationRecord
 
     def clear_expense_kind_change: () -> void
 
-    def expense_kind_before_type_cast: () -> ::String
+    def expense_kind_before_type_cast: () -> ::String?
 
-    def expense_kind_for_database: () -> ::String
+    def expense_kind_for_database: () -> ::String?
 
     def external_reference: () -> ::String?
 
@@ -324,9 +324,9 @@ class ::Expense < ::ApplicationRecord
 
     def posted_at_for_database: () -> ::Time?
 
-    def property_id: () -> ::Integer
+    def property_id: () -> ::Integer?
 
-    def property_id=: (::Integer) -> ::Integer
+    def property_id=: (::Integer?) -> ::Integer?
 
     def property_id?: () -> bool
 
@@ -360,9 +360,9 @@ class ::Expense < ::ApplicationRecord
 
     def clear_property_id_change: () -> void
 
-    def property_id_before_type_cast: () -> ::Integer
+    def property_id_before_type_cast: () -> ::Integer?
 
-    def property_id_for_database: () -> ::Integer
+    def property_id_for_database: () -> ::Integer?
 
     def rentable_unit_id: () -> ::Integer?
 
@@ -603,6 +603,46 @@ class ::Expense < ::ApplicationRecord
     def payment_account_id_before_type_cast: () -> ::Integer
 
     def payment_account_id_for_database: () -> ::Integer
+
+    def entity_id: () -> ::Integer
+
+    def entity_id=: (::Integer) -> ::Integer
+
+    def entity_id?: () -> bool
+
+    def entity_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def entity_id_will_change!: () -> void
+
+    def entity_id_was: () -> ::Integer?
+
+    def entity_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def entity_id_previous_change: () -> ::Array[::Integer?]?
+
+    def entity_id_previously_was: () -> ::Integer?
+
+    def entity_id_before_last_save: () -> ::Integer?
+
+    def entity_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def entity_id_in_database: () -> ::Integer?
+
+    def saved_change_to_entity_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_entity_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_entity_id!: () -> void
+
+    def clear_entity_id_change: () -> void
+
+    def entity_id_before_type_cast: () -> ::Integer
+
+    def entity_id_for_database: () -> ::Integer
   end
   include ::Expense::GeneratedAttributeMethods
   module ::Expense::GeneratedAliasAttributeMethods
@@ -649,6 +689,10 @@ class ::Expense < ::ApplicationRecord
     alias id_value_for_database id_for_database
   end
   include ::Expense::GeneratedAliasAttributeMethods
+  def expense_lines: () -> ::ExpenseLine::ActiveRecord_Associations_CollectionProxy
+  def expense_lines=: (::ExpenseLine::ActiveRecord_Associations_CollectionProxy | ::Array[::ExpenseLine]) -> (::ExpenseLine::ActiveRecord_Associations_CollectionProxy | ::Array[::ExpenseLine])
+  def expense_line_ids: () -> ::Array[::Integer]
+  def expense_line_ids=: (::Array[::Integer]) -> ::Array[::Integer]
   def journal_entries: () -> ::JournalEntry::ActiveRecord_Associations_CollectionProxy
   def journal_entries=: (::JournalEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::JournalEntry]) -> (::JournalEntry::ActiveRecord_Associations_CollectionProxy | ::Array[::JournalEntry])
   def journal_entry_ids: () -> ::Array[::Integer]
@@ -668,7 +712,13 @@ class ::Expense < ::ApplicationRecord
   def create_superseded_expense: (?untyped) -> ::Expense
   def create_superseded_expense!: (?untyped) -> ::Expense
   def reload_superseded_expense: () -> ::Expense?
-  def property: () -> ::Property
+  def entity: () -> ::Entity
+  def entity=: (::Entity?) -> ::Entity?
+  def reload_entity: () -> ::Entity?
+  def build_entity: (?untyped) -> ::Entity
+  def create_entity: (?untyped) -> ::Entity
+  def create_entity!: (?untyped) -> ::Entity
+  def property: () -> ::Property?
   def property=: (::Property?) -> ::Property?
   def reload_property: () -> ::Property?
   def build_property: (?untyped) -> ::Property
@@ -694,6 +744,7 @@ class ::Expense < ::ApplicationRecord
   def create_superseded_by!: (?untyped) -> ::Expense
 
   module ::Expense::GeneratedAssociationMethods
+    def expense_lines_attributes=: (Hash[untyped, untyped] | Array[Hash[untyped, untyped]]) -> void
   end
   include ::Expense::GeneratedAssociationMethods
 
@@ -853,6 +904,10 @@ end
 
 class ::ApplicationRecord < ::ActiveRecord::Base
 end
+class ::ExpenseLine < ::ApplicationRecord
+end
+class ::ExpenseLine::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
 class ::JournalEntry < ::ApplicationRecord
 end
 class ::JournalEntry::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
@@ -862,6 +917,8 @@ end
 class ::Charge::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Expense < ::ApplicationRecord
+end
+class ::Entity < ::ApplicationRecord
 end
 class ::Property < ::ApplicationRecord
 end

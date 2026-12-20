@@ -100,7 +100,7 @@ class TransfersController < ApplicationController
 
     def load_financial_accounts(*included_accounts)
       @financial_accounts = Account.for_correction_select(
-        current_entity.accounts.payment_sources_for_expenses,
+        current_entity.accounts.payment_sources_for_transfers,
         *included_accounts
       )
     end

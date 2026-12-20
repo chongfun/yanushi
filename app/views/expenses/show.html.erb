@@ -1,6 +1,7 @@
 <%
   expense = @expense
-  title_text = expense.vendor_name.presence || expense.expense_kind.titleize
+  lines = @expense_lines || expense.expense_lines.to_a
+  title_text = expense.vendor_name.presence || expense.display_category
   inactive = expense.voided? || expense.superseded?
   status_text, status_tone = if expense.superseded?
     [ "Corrected (Superseded)", :neutral ]
@@ -26,7 +27,7 @@
         meta: capture { %>
           <span class="tabular-nums <%= 'line-through' if inactive %>"><%= format_money_cents(expense.amount_cents) %></span> &middot;
           <%= expense.paid_on.strftime("%b %-d, %Y") %> &middot;
-          <%= expense.expense_kind.titleize %> &middot;
+          <%= expense.display_category %> &middot;
           <%= render "shared/status", text: status_text, tone: status_tone, size: :sm %>
         <% },
         actions: capture { %>
@@ -47,7 +48,7 @@
                 <% end %>
               </div>
             </details>
-            <% unless expense.fully_reimbursed? %>
+            <% if expense.remaining_reimbursable_cents > 0 %>
               <%= link_to "Add reimbursement charge", new_expense_reimbursement_path(expense), class: "yn-btn yn-btn-primary" %>
             <% end %>
           <% end %>
@@ -83,7 +84,11 @@
         </div>
         <div class="flex justify-between gap-6 py-2.5">
           <dt class="text-stone-500">Category</dt>
-          <dd class="m-0"><%= expense.expense_kind&.titleize %></dd>
+          <dd class="m-0"><%= expense.display_category %></dd>
+        </div>
+        <div class="flex justify-between gap-6 py-2.5">
+          <dt class="text-stone-500">Payment account</dt>
+          <dd class="m-0"><%= expense.payment_account.display_label %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
           <dt class="text-stone-500">Vendor</dt>
@@ -107,18 +112,30 @@
     <section aria-labelledby="expense-context-heading">
       <h2 id="expense-context-heading" class="text-sm font-semibold mb-3">Property</h2>
       <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
-        <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Property</dt>
-          <dd class="m-0 text-right"><%= link_to expense.property.address, property_path(expense.property), class: "yn-link" %></dd>
-        </div>
-        <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Unit</dt>
-          <dd class="m-0 text-right"><%= expense.rentable_unit ? expense.rentable_unit.display_name : "Property-wide" %></dd>
-        </div>
-        <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Activity</dt>
-          <dd class="m-0 text-right"><%= link_to "Property activity", property_activity_path(expense.property, year: expense.paid_on.year), class: "yn-link" %></dd>
-        </div>
+        <% if (prop = expense.property) %>
+          <div class="flex justify-between gap-6 py-2.5">
+            <dt class="text-stone-500">Property</dt>
+            <dd class="m-0 text-right"><%= link_to prop.address, property_path(prop), class: "yn-link" %></dd>
+          </div>
+          <div class="flex justify-between gap-6 py-2.5">
+            <dt class="text-stone-500">Unit</dt>
+            <dd class="m-0 text-right"><%= expense.rentable_unit ? expense.rentable_unit.display_name : "Property-wide" %></dd>
+          </div>
+          <div class="flex justify-between gap-6 py-2.5">
+            <dt class="text-stone-500">Activity</dt>
+            <dd class="m-0 text-right"><%= link_to "Property activity", property_activity_path(prop, year: expense.paid_on.year), class: "yn-link" %></dd>
+          </div>
+        <% else %>
+          <% split_props = lines.map(&:property).uniq %>
+          <div class="flex justify-between gap-6 py-2.5">
+            <dt class="text-stone-500">Properties</dt>
+            <dd class="m-0 text-right space-y-0.5">
+              <% split_props.each do |sp| %>
+                <div><%= link_to sp.address, property_path(sp), class: "yn-link" %></div>
+              <% end %>
+            </dd>
+          </div>
+        <% end %>
         <div class="py-2.5">
           <dt class="text-stone-500 mb-1">Accounting</dt>
           <dd class="m-0">
@@ -138,12 +155,45 @@
     </section>
   </div>
 
+  <% if lines.size > 1 || expense.split? %>
+    <section class="mb-10" aria-labelledby="split-lines-heading">
+      <h2 id="split-lines-heading" class="text-sm font-semibold mb-3">Split Allocation Breakdown</h2>
+      <%= render layout: "shared/table_scroll", locals: { label: "Split lines" } do %>
+        <table class="yn-table">
+          <thead>
+            <tr>
+              <th scope="col">Property</th>
+              <th scope="col">Category</th>
+              <th scope="col">Memo</th>
+              <th scope="col" class="text-right tabular-nums">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% lines.each do |line| %>
+              <tr>
+                <td>
+                  <%= link_to line.property.address, property_path(line.property), class: "yn-link" %>
+                  <% if line.rentable_unit %>
+                    <span class="text-stone-500 text-[13px]">&middot; <%= line.rentable_unit.display_name %></span>
+                  <% end %>
+                </td>
+                <td><%= line.label %></td>
+                <td class="text-stone-600"><%= line.memo.presence || "—" %></td>
+                <td class="text-right tabular-nums font-medium"><%= format_money_cents(line.amount_cents) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </section>
+  <% end %>
+
   <!-- Reimbursements: the part of this expense billed back to tenants -->
   <section id="expense_reimbursements" aria-labelledby="reimbursements-heading">
     <div class="flex items-baseline justify-between mb-3">
       <h2 id="reimbursements-heading" class="text-sm font-semibold">Reimbursement charges</h2>
       <p class="text-sm text-stone-500 m-0">
-        <%= format_money_cents(expense.total_active_reimbursement_cents) %> of <%= format_money_cents(expense.amount_cents) %> billed
+        <%= format_money_cents(expense.total_active_reimbursement_cents) %> of <%= format_money_cents(expense.reimbursable_cents) %> billed
         <% if expense.active? && expense.fully_reimbursed? %>
           &middot; <%= render "shared/status", text: "Fully Reimbursed", tone: :ok, size: :sm %>
         <% end %>

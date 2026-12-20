@@ -9,6 +9,7 @@ class Account < ApplicationRecord
   def accounting_entity: () -> Entity?
   def financial?: () -> bool
   def cash_account?: () -> bool
+  def expense_payment_source?: () -> bool
   def display_label: () -> String
   def select_label: () -> String
 

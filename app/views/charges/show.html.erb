@@ -100,7 +100,7 @@
         <% if charge.source_expense %>
           <div class="flex justify-between gap-6 py-2.5">
             <dt class="text-stone-500">Reimburses</dt>
-            <dd class="m-0 text-right"><%= link_to (charge.source_expense.vendor_name.presence || charge.source_expense.expense_kind.titleize), expense_path(charge.source_expense), class: "yn-link" %></dd>
+            <dd class="m-0 text-right"><%= link_to (charge.source_expense.vendor_name.presence || charge.source_expense.display_category), expense_path(charge.source_expense), class: "yn-link" %></dd>
           </div>
         <% end %>
         <% if charge.description.present? %>

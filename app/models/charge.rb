@@ -199,11 +199,16 @@ class Charge < ApplicationRecord
       t = tenancy
       return unless exp && t
 
-      if exp.property_id != t.property&.id
+      unless exp.covers_property?(t.property&.id)
         errors.add(:source_expense, "must belong to the same property as the tenancy")
       end
 
-      if exp.rentable_unit_id.present? && exp.rentable_unit_id != t.rentable_unit_id
+      if exp.expense_lines.any?
+        prop_lines = exp.expense_lines.select { |l| l.property_id == t.property&.id && l.deductible_expense? }
+        if exp.covers_property?(t.property&.id) && prop_lines.none? { |l| l.rentable_unit_id.nil? || l.rentable_unit_id == t.rentable_unit_id }
+          errors.add(:source_expense, "must be scoped to the same unit as the tenancy")
+        end
+      elsif exp.rentable_unit_id.present? && exp.rentable_unit_id != t.rentable_unit_id
         errors.add(:source_expense, "must be scoped to the same unit as the tenancy")
       end
     end

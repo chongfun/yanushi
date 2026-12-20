@@ -3,14 +3,17 @@ class Expense < ApplicationRecord
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
 
   attr_accessor raw_amount: String?
+  attr_accessor force_split_mode: bool?
   def amount: () -> BigDecimal?
   def amount=: (untyped val) -> void
   def formatted_amount: () -> String?
   def amount_cents=: (Integer?) -> Integer?
 
   def reimbursed?: () -> bool
+  def reimbursable_cents: () -> Integer
   def total_active_reimbursement_cents: () -> Integer
   def remaining_reimbursable_cents: () -> Integer
+  def remaining_reimbursable_cents_for_tenancy: (Tenancy? tenancy) -> Integer
   def remaining_reimbursable_amount: () -> BigDecimal
   def fully_reimbursed?: () -> bool
 
@@ -21,8 +24,21 @@ class Expense < ApplicationRecord
   def lifecycle_status: () -> Symbol
 
   def accounting_entity: () -> Entity?
+  def split?: () -> bool
+  def property_ids: () -> Array[Integer]
+  def multi_property?: () -> bool
+  def covers_property?: (untyped target_property_id) -> bool
+  def display_category: () -> String
+  def property_label: () -> String
+  def reimbursable_cents_for_property: (untyped target_property_id, ?untyped target_unit_id) -> Integer
+  def remaining_reimbursable_cents_for_property: (untyped target_property_id, ?untyped target_unit_id, ?excluding_charge_id: Integer?) -> Integer
+  def eligible_tenancies: () -> Tenancy::ActiveRecord_Relation
 
   private
+
+  def sync_from_lines_and_defaults: () -> void
+  def validate_property_belongs_to_entity: () -> void
+  def validate_lines_present_and_match_total: () -> void
 
   def validate_rentable_unit_property_consistency: () -> void
   def validate_superseded_by_same_entity: () -> void

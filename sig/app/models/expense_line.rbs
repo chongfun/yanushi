@@ -1,0 +1,19 @@
+class ExpenseLine < ApplicationRecord
+  LINE_KINDS: Array[String]
+
+  attr_accessor raw_amount: String?
+  def amount: () -> BigDecimal?
+  def amount=: (untyped val) -> void
+  def formatted_amount: () -> String?
+  def amount_cents=: (Integer?) -> Integer?
+  def label: () -> String
+  def deductible_expense?: () -> bool
+
+  private
+
+  def validate_unit_belongs_to_property: () -> void
+  def validate_property_belongs_to_expense_entity: () -> void
+  def prevent_mutation_after_parent_posted: () -> void
+  def prevent_destroy_if_parent_posted: () -> void
+  def parent_expense_posted?: () -> bool
+end

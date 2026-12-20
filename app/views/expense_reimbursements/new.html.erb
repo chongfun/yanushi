@@ -1,9 +1,14 @@
 <%
-  expense_label = @expense.vendor_name.presence || @expense.expense_kind&.titleize || "Expense"
+  expense_label = @expense.vendor_name.presence || @expense.display_category
+  selected_cap_cents = @selected_remaining_cents || @expense.remaining_reimbursable_cents
+  selected_cap_amount = BigDecimal(selected_cap_cents.to_s) / 100
 %>
 <% content_for :title, "Add reimbursement charge" %>
 
-<div class="max-w-xl">
+<div class="max-w-xl"
+     data-controller="reimbursement-cap"
+     data-reimbursement-cap-caps-value="<%= (@tenancy_remaining_cents || {}).to_json %>"
+     data-reimbursement-cap-default-cents-value="<%= @expense.remaining_reimbursable_cents %>">
   <%= render "shared/page_header",
         eyebrow: capture { %>
           <%= link_to "Money", money_path, class: "hover:text-stone-700 no-underline text-inherit" %>
@@ -14,8 +19,8 @@
         <% },
         title: "Add reimbursement charge",
         meta: capture { %>
-          Bills part of this <%= format_money_cents(@expense.amount_cents) %> expense at <%= @expense.property.address %> to a tenancy.
-          <span class="text-stone-700 font-medium"><%= format_money_cents(@expense.remaining_reimbursable_cents) %> still available.</span>
+          Bills part of this <%= format_money_cents(@expense.reimbursable_cents) %> reimbursable expense (<%= @expense.property_label %>) to a tenancy.
+          <span class="text-stone-700 font-medium" data-reimbursement-cap-target="availableText"><%= format_money_cents(selected_cap_cents) %> still available.</span>
         <% } %>
 
   <div class="yn-surface p-6">
@@ -40,6 +45,7 @@
               { include_blank: "Select a tenancy" },
               { class: "yn-select #{'yn-field-invalid' if tenancy_error}", id: "reimbursement-tenancy", required: true,
                 autofocus: (@charge.errors.empty? ? true : nil),
+                data: { reimbursement_cap_target: "tenancy", action: "change->reimbursement-cap#tenancyChanged" },
                 "aria-invalid": tenancy_error ? "true" : nil,
                 "aria-describedby": tenancy_error ? "reimbursement-tenancy-error" : nil } %>
         <% if tenancy_error %>
@@ -51,9 +57,10 @@
         <% amount_error = error_for.call(:amount, :amount_cents) %>
         <%= form.label :amount, "Reimbursement amount", class: "yn-label", for: "reimbursement-amount" %>
         <%= form.number_field :amount,
-              value: (@charge.amount_cents ? sprintf("%.2f", @charge.amount_cents / 100.0) : sprintf("%.2f", @expense.remaining_reimbursable_cents / 100.0)),
+              value: (@charge.amount_cents ? sprintf("%.2f", @charge.amount_cents / 100.0) : sprintf("%.2f", selected_cap_cents / 100.0)),
               step: 0.01, min: 0.01, inputmode: "decimal",
-              max: (@expense.remaining_reimbursable_amount if @expense.remaining_reimbursable_cents > 0),
+              max: (selected_cap_amount if selected_cap_cents > 0),
+              data: { reimbursement_cap_target: "amount" },
               class: "yn-input tabular-nums #{'yn-field-invalid' if amount_error}", id: "reimbursement-amount", required: true,
               "aria-invalid": amount_error ? "true" : nil,
               "aria-describedby": amount_error ? "reimbursement-amount-error" : nil %>

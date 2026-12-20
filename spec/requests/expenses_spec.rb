@@ -114,6 +114,62 @@ RSpec.describe "Expenses", type: :request do
         expect(response.body).not_to include("City Water")
       end
 
+      it "sums only matching split lines for Total paid and Voided under property or category filters" do
+        shared = Expenses::CreateService.call(
+          entity: user.default_entity,
+          payment_account: user.default_entity.default_operating_account,
+          paid_on: Date.new(2026, 5, 1),
+          amount: "1000.00",
+          vendor_name: "Shared Umbrella",
+          lines: [
+            { property: property, line_kind: "insurance", amount: "600.00" },
+            { property: beta_property, line_kind: "insurance", amount: "400.00" }
+          ]
+        ).value!.data[:expense]
+        voided_shared = Expenses::CreateService.call(
+          entity: user.default_entity,
+          payment_account: user.default_entity.default_operating_account,
+          paid_on: Date.new(2026, 5, 2),
+          amount: "500.00",
+          vendor_name: "Voided Shared",
+          lines: [
+            { property: property, line_kind: "insurance", amount: "300.00" },
+            { property: beta_property, line_kind: "insurance", amount: "200.00" }
+          ]
+        ).value!.data[:expense]
+        Expenses::VoidService.call(expense: voided_shared, entity: user.default_entity)
+
+        Expenses::CreateService.call(
+          entity: user.default_entity,
+          payment_account: user.default_entity.default_operating_account,
+          paid_on: Date.new(2026, 5, 3),
+          amount: "2500.00",
+          vendor_name: "PITI Bill",
+          lines: [
+            { property: property, line_kind: "mortgage_principal", amount: "800.00" },
+            { property: property, line_kind: "mortgage_interest", amount: "1200.00" },
+            { property: property, line_kind: "escrow_funding", amount: "500.00" }
+          ]
+        )
+
+        # beta_property has City Water ($250) + Shared Umbrella line ($400) = $650 active, $200 voided
+        get expenses_url, params: { property_id: beta_property.id }
+        expect(response).to be_successful
+        expect(response.body).to match(/Total paid<\/dt>\s*<dd[^>]*>\$650\.00<\/dd>/)
+        expect(response.body).to match(/Voided \(excluded\)<\/dt>\s*<dd[^>]*>\$200\.00<\/dd>/)
+
+        # mortgage_interest sums only the $1,200 line, not the $2,500 PITI total
+        get expenses_url, params: { expense_kind: "mortgage_interest" }
+        expect(response).to be_successful
+        expect(response.body).to match(/Total paid<\/dt>\s*<dd[^>]*>\$1,200\.00<\/dd>/)
+
+        # Combined property + category filter excludes expenses where property and category are on different lines
+        get expenses_url, params: { property_id: beta_property.id, expense_kind: "mortgage_interest" }
+        expect(response).to be_successful
+        expect(response.body).not_to include("PITI Bill")
+        expect(shared).to be_persisted
+      end
+
       it "treats wildcard characters in the search as literals" do
         get expenses_url, params: { search: "%" }
         expect(response).to be_successful
@@ -861,6 +917,44 @@ RSpec.describe "Expenses", type: :request do
       # Tenancy balance is now $200
       expect(Tenancies::BalanceQuery.call(tenancy: tenancy, as_of: Date.new(2026, 7, 1))).to eq(200.0)
       expect(Tenancies::BalanceQuery.call(tenancy: tenancy, as_of: Date.new(2026, 8, 16))).to eq(200.0)
+    end
+
+    it "renders and preserves unit assignments when correcting a split expense" do
+      unit_a = create(:rentable_unit, property: property, name: "Unit A")
+      second_property = create(:property, entity: user.default_entity)
+      split_exp = Expenses::CreateService.call(
+        entity: user.default_entity,
+        payment_account: user.default_entity.default_operating_account,
+        paid_on: Date.new(2026, 4, 1),
+        amount: "300.00",
+        vendor_name: "Original Vendor",
+        lines: [
+          { property: property, rentable_unit: unit_a, line_kind: "repairs", amount: "100.00", memo: "Unit repair" },
+          { property: second_property, line_kind: "repairs", amount: "200.00", memo: "Shared repair" }
+        ]
+      ).value!.data[:expense]
+
+      get correction_expense_url(split_exp)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("expense[expense_lines_attributes][0][rentable_unit_id]")
+      expect(response.body).to match(/<option selected="selected" value="#{unit_a.id}">/)
+
+      post correct_expense_url(split_exp), params: {
+        expense: {
+          split_mode: "1",
+          amount: "300.00",
+          paid_on: "2026-04-01",
+          vendor_name: "Updated Vendor",
+          expense_lines_attributes: {
+            "0" => { property_id: property.id, rentable_unit_id: unit_a.id, line_kind: "repairs", amount: "100.00", memo: "Unit repair" },
+            "1" => { property_id: second_property.id, rentable_unit_id: "", line_kind: "repairs", amount: "200.00", memo: "Shared repair" }
+          }
+        }
+      }
+      replacement = Expense.last
+      expect(response).to redirect_to(expense_url(replacement))
+      expect(replacement.vendor_name).to eq("Updated Vendor")
+      expect(replacement.expense_lines.map(&:rentable_unit_id)).to eq([ unit_a.id, nil ])
     end
   end
 

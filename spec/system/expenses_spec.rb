@@ -92,4 +92,90 @@ RSpec.describe "Expenses", type: :system do
     expect(page).to have_content("Expense Voided")
     expect(page).to have_content("Voided & Reversed")
   end
+
+  it "submits dynamically added split lines via PITI template and correction form", js: true do
+    def set_field_value(element, value)
+      page.execute_script(
+        "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', { bubbles: true })); arguments[0].dispatchEvent(new Event('change', { bubbles: true }))",
+        element,
+        value
+      )
+    end
+
+    visit new_expense_path
+
+    select property.address, from: "Property"
+    click_on "PITI template"
+
+    set_field_value(find_field("Paid on"), Date.today.iso8601)
+    set_field_value(find_field("Amount"), "2500.00")
+    set_field_value(find_field("Vendor"), "Mortgage Lender")
+
+    expect(page).to have_css("[data-split-line-row]", count: 3)
+    rows = all("[data-split-line-row]")
+    amounts = [ "800.00", "1200.00", "500.00" ]
+    rows.each_with_index do |row, idx|
+      expect(row.find("input[data-split-role='amount']")[:name]).to match(/\[#{idx}\]\[amount\]\z/)
+      set_field_value(row.find("input[data-split-role='amount']"), amounts[idx])
+    end
+
+    click_on "Record Expense"
+
+    expect(page).to have_text("Expense was successfully created")
+    created = Expense.last
+    expect(created.split?).to be(true)
+    expect(created.paid_on).to eq(Date.today)
+    expect(created.expense_lines.count).to eq(3)
+    expect(created.expense_lines.map(&:line_kind)).to eq(%w[mortgage_principal mortgage_interest escrow_funding])
+
+    find("summary", text: "More").click
+    click_on "Correct expense"
+    expect(page).to have_content("reverses the original ledger entry")
+
+    click_on "Add split line"
+    expect(page).to have_css("[data-split-line-row]", count: 4)
+    correction_rows = all("[data-split-line-row]")
+    last_row = correction_rows.last
+    expect(last_row.find("input[data-split-role='amount']")[:name]).to match(/\[3\]\[amount\]\z/)
+    within(last_row) do
+      select property.address, from: find("select[data-split-role='property']")[:name]
+      select "Repairs", from: find("select[data-split-role='lineKind']")[:name]
+    end
+    set_field_value(last_row.find("input[data-split-role='amount']"), "100.00")
+    set_field_value(last_row.find("input[data-split-role='memo']"), "Inspection fee")
+    set_field_value(find_field("expense_amount"), "2600.00")
+    expect(page).to have_content("Allocated: $2600.00")
+    click_on "Save correction"
+
+    expect(page).to have_content("Expense was successfully corrected.")
+    replacement = created.reload.superseded_by
+    expect(replacement.expense_lines.count).to eq(4)
+    expect(replacement.amount_cents).to eq(260_000)
+  end
+
+  it "preserves the selected unit when enabling split mode on a unit-scoped expense correction", js: true do
+    expense = Expenses::CreateService.call(
+      property: property,
+      rentable_unit: unit,
+      expense_kind: "repairs",
+      amount: "150.00",
+      paid_on: Date.today,
+      description: "Unit sink repair"
+    ).value!.data[:expense]
+
+    visit correction_expense_path(expense)
+    expect(find_field("expense_rentable_unit_id").value).to eq(unit.id.to_s)
+
+    find("input[data-expense-split-target='toggle']").click
+    expect(page).to have_css("[data-split-line-row]", count: 1)
+
+    row = find("[data-split-line-row]")
+    expect(row.find("select[data-split-role='unit']").value).to eq(unit.id.to_s)
+
+    click_on "Save correction"
+    expect(page).to have_content("Expense was successfully corrected.")
+    replacement = expense.reload.superseded_by
+    expect(replacement.expense_lines.count).to eq(1)
+    expect(replacement.expense_lines.first.rentable_unit_id).to eq(unit.id)
+  end
 end

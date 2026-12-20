@@ -4,8 +4,10 @@ module Accounting
 
     SYSTEM_ACCOUNTS = [
       { key: "cash", name: "Cash", account_type: "asset", account_subtype: "operating_cash" }.freeze,
+      { key: "escrow_asset", name: "Lender Escrow", account_type: "asset", account_subtype: "system" }.freeze,
       { key: "tenant_receivable", name: "Tenant Receivable", account_type: "asset", account_subtype: "system" }.freeze,
       { key: "security_deposits_held", name: "Security Deposits Held", account_type: "liability", account_subtype: "system" }.freeze,
+      { key: "mortgage_payable", name: "Mortgage Payable", account_type: "liability", account_subtype: "system" }.freeze,
       { key: "rental_income", name: "Rental Income", account_type: "income", account_subtype: "system" }.freeze,
       { key: "late_fee_income", name: "Late Fee Income", account_type: "income", account_subtype: "system" }.freeze,
       { key: "reimbursement_income", name: "Reimbursement Income", account_type: "income", account_subtype: "system" }.freeze,

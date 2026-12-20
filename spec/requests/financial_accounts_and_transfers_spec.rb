@@ -197,6 +197,15 @@ RSpec.describe "Financial Accounts and Transfers", type: :request do
 
       get correction_transfer_path(transfer)
       expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include("Lender Escrow")
+
+      get new_transfer_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include("Lender Escrow")
+
+      get new_expense_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Lender Escrow")
 
       post correct_transfer_path(transfer), params: {
         transfer: {

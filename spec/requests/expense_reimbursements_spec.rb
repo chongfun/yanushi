@@ -189,4 +189,98 @@ RSpec.describe "ExpenseReimbursements", type: :request do
       expect(unit_exp.reload.reimbursement_charges.count).to eq(1)
     end
   end
+
+  describe "split expense reimbursement caps" do
+    it "caps the reimbursement form and show page at deductible lines for a PITI expense" do
+      piti = Expenses::CreateService.call(
+        entity: user.default_entity,
+        payment_account: user.default_entity.default_operating_account,
+        paid_on: Date.new(2026, 2, 1),
+        amount: "2500.00",
+        vendor_name: "PITI Lender",
+        lines: [
+          { property: property, line_kind: "mortgage_principal", amount: "800.00" },
+          { property: property, line_kind: "mortgage_interest", amount: "1200.00" },
+          { property: property, line_kind: "escrow_funding", amount: "500.00" }
+        ]
+      ).value!.data[:expense]
+
+      expect(piti.reimbursable_cents).to eq(120_000)
+      expect(piti.remaining_reimbursable_cents).to eq(120_000)
+
+      get expense_path(piti)
+      expect(response).to be_successful
+      expect(response.body).to include("$0.00 of $1,200.00 billed")
+      expect(response.body).to include("Add reimbursement charge")
+
+      get new_expense_reimbursement_path(piti)
+      expect(response).to be_successful
+      expect(response.body).to include("$1,200.00 still available.")
+      expect(response.body).to include('value="1200.00"')
+      expect(response.body).to include('max="1200.0"')
+
+      expect(Charges::CreateReimbursementService.call(expense: piti, tenancy: tenancy1, amount: "1200.00")).to be_success
+
+      expect(piti.reload.fully_reimbursed?).to be(true)
+      expect(piti.remaining_reimbursable_cents).to eq(0)
+
+      get expense_path(piti)
+      expect(response.body).to include("$1,200.00 of $1,200.00 billed")
+      expect(response.body).to include("Fully Reimbursed")
+      expect(response.body).not_to include("Add reimbursement charge")
+
+      get new_expense_reimbursement_path(piti)
+      expect(response).to redirect_to(expense_path(piti))
+      expect(flash[:alert]).to include("already been fully reimbursed")
+    end
+
+    it "hides Add reimbursement charge and redirects when a split expense has no deductible lines" do
+      non_deductible = Expenses::CreateService.call(
+        entity: user.default_entity,
+        payment_account: user.default_entity.default_operating_account,
+        paid_on: Date.new(2026, 2, 1),
+        amount: "1300.00",
+        lines: [
+          { property: property, line_kind: "mortgage_principal", amount: "800.00" },
+          { property: property, line_kind: "escrow_funding", amount: "500.00" }
+        ]
+      ).value!.data[:expense]
+
+      expect(non_deductible.reimbursable_cents).to eq(0)
+      expect(non_deductible.remaining_reimbursable_cents).to eq(0)
+
+      get expense_path(non_deductible)
+      expect(response.body).not_to include("Add reimbursement charge")
+
+      get new_expense_reimbursement_path(non_deductible)
+      expect(response).to redirect_to(expense_path(non_deductible))
+      expect(flash[:alert]).to include("no reimbursable amount available")
+    end
+
+    it "prefills the selected tenancy's cap for a multi-property split expense" do
+      tenancy1
+      prop_b = create(:property, entity: user.default_entity, address: "200 Prop B")
+      unit_b = create(:rentable_unit, property: prop_b)
+      tenancy_b = create(:tenancy, rentable_unit: unit_b)
+
+      shared = Expenses::CreateService.call(
+        entity: user.default_entity,
+        payment_account: user.default_entity.default_operating_account,
+        paid_on: Date.new(2026, 3, 1),
+        amount: "1000.00",
+        lines: [
+          { property: property, line_kind: "insurance", amount: "600.00" },
+          { property: prop_b, line_kind: "insurance", amount: "400.00" }
+        ]
+      ).value!.data[:expense]
+
+      get new_expense_reimbursement_path(shared)
+      expect(response).to be_successful
+      expect(response.body).to include("$600.00 still available.")
+      expect(response.body).to include('value="600.00"')
+      decoded_body = CGI.unescapeHTML(response.body)
+      expect(decoded_body).to include(%("#{tenancy_b.id}":40000))
+      expect(decoded_body).to include(%("#{tenancy1.id}":60000))
+    end
+  end
 end

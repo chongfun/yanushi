@@ -78,8 +78,10 @@ Every `Entity` is automatically provisioned with standard system accounts via `A
 | Account Key | Account Name | Account Type | Normal Balance | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
 | `cash` | Cash | `asset` | Debit | Operating cash and bank accounts |
+| `escrow_asset` | Lender Escrow | `asset` | Debit | Lender-held tax/insurance escrow balance funded by PITI payments and disbursed for property tax/insurance |
 | `tenant_receivable` | Tenant Receivable | `asset` | Debit | Outstanding tenant debts and charges |
 | `security_deposits_held` | Security Deposits Held | `liability` | Credit | Custodial tenant security deposit liabilities |
+| `mortgage_payable` | Mortgage Payable | `liability` | Credit | Loan principal reduced by mortgage principal split lines |
 | `rental_income` | Rental Income | `income` | Credit | Scheduled and received rent |
 | `late_fee_income` | Late Fee Income | `income` | Credit | Assessed tenant late fees |
 | `reimbursement_income` | Reimbursement Income | `income` | Credit | Tenant-billed utility or repair reimbursements |
@@ -125,15 +127,17 @@ Receipts represent cash payments received from tenants or third-party payers.
 | :--- | :--- | :--- | :--- |
 | `receipt_posted` | `cash` (+amount) | `tenant_receivable` (-amount) | Tenancy, Unit, Property, Party |
 
-### 4.3 Expenses (`Expense`)
-Expenses represent vendor payments made for property operations.
+### 4.3 Expenses (`Expense` & `ExpenseLine`)
+Expenses represent vendor payments, PITI mortgage disbursements, escrow disbursements, and shared multi-property allocations backed by 1..N `ExpenseLine` rows whose positive `amount_cents` sum strictly to `expense.amount_cents`.
 
 | Event Type | Debits (Dr) | Credits (Cr) | Dimensions |
 | :--- | :--- | :--- | :--- |
-| `expense_posted` | `expense_*` account (+amount) | `cash` (-amount) | Property, optional Unit |
+| `expense_posted` (Standard / Split Line) | `expense_*` (`Expenses::AccountMap::LINE_MAPPING`), `mortgage_payable` (`mortgage_principal`), `escrow_asset` (`escrow_funding`) (+line amount) | Selected `payment_account` (`operating_cash`, `escrow_cash`, `credit_card`, or `escrow_asset` for lender escrow disbursements) (-property sum) | Per-line Property & optional Unit |
 
-- **Reimbursement Generation:** When an expense is marked reimbursable, `Charges::CreateReimbursementService` creates an associated `Charge` linked to the source expense.
-- **Voiding & Corrections:** Voiding creates a reversal `JournalEntry`. Correcting an expense atomically reverses the original entry, marks the old expense superseded, and creates the replacement expense and journal entry in a single database transaction.
+- **Mortgage PITI Splits:** A single monthly mortgage payment posts `Dr expense_mortgage_interest`, `Dr mortgage_payable` (principal), and `Dr escrow_asset` (escrow) against `Cr payment_account`. Only `expense_mortgage_interest` flows to Schedule E Line 12; principal and escrow funding stay on the balance sheet. When the lender later disburses property taxes or insurance, recording an expense with `payment_account = escrow_asset` posts `Dr expense_taxes` / `Dr expense_insurance`, `Cr escrow_asset` and hits Schedule E Lines 9/16 without double-counting operating cash outflow.
+- **Multi-Property Splits:** Shared expenses emit one debit posting per line and one credit posting per distinct property so `PropertySummaryQuery`, `PropertyLedgerQuery`, and `ScheduleEQuery` attribute each property's exact share independently.
+- **Reimbursement Generation:** When an expense is marked reimbursable, `Charges::CreateReimbursementService` creates an associated `Charge` linked to the source expense, capping reimbursements per property to that property's deductible `ExpenseLine` total.
+- **Voiding & Corrections:** Voiding creates a reversal `JournalEntry`. Correcting an expense atomically reverses the original entry, marks the old expense superseded, and creates the replacement expense, lines, and journal entry in a single database transaction.
 
 ### 4.4 Security Deposits (`SecurityDepositTransaction`)
 Security deposits are tracked as custodial liabilities, completely separated from rental revenue.

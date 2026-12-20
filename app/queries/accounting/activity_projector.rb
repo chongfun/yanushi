@@ -1,12 +1,13 @@
 module Accounting
   class ActivityProjector
-    def self.project(journal_entry, as_of: nil)
-      new(journal_entry, as_of: as_of).project
+    def self.project(journal_entry, as_of: nil, property_id: nil)
+      new(journal_entry, as_of: as_of, property_id: property_id).project
     end
 
-    def initialize(journal_entry, as_of: nil)
+    def initialize(journal_entry, as_of: nil, property_id: nil)
       @journal_entry = journal_entry
       @as_of = as_of
+      @property_id = property_id.present? ? property_id.to_i : nil
       @postings = journal_entry.postings.to_a
       @source = journal_entry.source
     end
@@ -21,11 +22,11 @@ module Accounting
 
     private
 
-      attr_reader :journal_entry, :as_of, :postings, :source
+      attr_reader :journal_entry, :as_of, :property_id, :postings, :source
 
       def project_reversal
         orig_entry = journal_entry.reversal_of
-        orig_row = orig_entry ? self.class.project(orig_entry, as_of: as_of) : nil
+        orig_row = orig_entry ? self.class.project(orig_entry, as_of: as_of, property_id: property_id) : nil
         orig_source = orig_entry&.source || source
 
         orig_label = orig_row&.label || "Entry"
@@ -44,7 +45,8 @@ module Accounting
 
         amount_cents = orig_row ? -orig_row.amount_cents : fallback_amount_cents
 
-        first_posting = postings.first
+        scoped_postings = property_id ? postings.select { |p| p.property_id == property_id } : postings
+        first_posting = scoped_postings.first || postings.first
 
         ActivityRow.new(
           id: journal_entry.id,
@@ -116,15 +118,23 @@ module Accounting
       end
 
       def project_expense
-        cash_posting = find_financial_posting
-        # Expense displays as negative cash outflow
-        amount_cents = cash_posting ? cash_posting.amount_cents : -fallback_amount_cents
+        scoped_postings = property_id ? postings.select { |p| p.property_id == property_id } : postings
+        payment_postings = scoped_postings.select { |p| p.account&.expense_payment_source? && p.amount_cents.negative? }
+
+        if payment_postings.any?
+          amount_cents = payment_postings.sum { |p| p.amount_cents.to_i }
+          primary = payment_postings.first
+        else
+          positive_sum = scoped_postings.select { |p| p.amount_cents.positive? }.sum { |p| p.amount_cents.to_i }
+          amount_cents = property_id && positive_sum.positive? ? -positive_sum : -fallback_amount_cents
+          primary = scoped_postings.first || postings.first
+        end
 
         build_row(
           kind: "expense",
           label: "Expense",
           amount_cents: amount_cents,
-          primary_posting: cash_posting
+          primary_posting: primary
         )
       end
 
@@ -200,7 +210,8 @@ module Accounting
       end
 
       def project_fallback
-        first_posting = postings.first
+        scoped_postings = property_id ? postings.select { |p| p.property_id == property_id } : postings
+        first_posting = scoped_postings.first || postings.first
         build_row(
           kind: journal_entry.event_type,
           label: journal_entry.event_type.titleize,
