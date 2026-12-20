@@ -120,12 +120,27 @@ class Expense < ApplicationRecord
     end
   end
 
+  def reimbursable_cents
+    lines = expense_lines.reject(&:marked_for_destruction?)
+    if lines.empty?
+      return (expense_kind.nil? || EXPENSE_KINDS.include?(expense_kind)) ? amount_cents.to_i : 0
+    end
+
+    lines.select(&:deductible_expense?).sum { |line| line.amount_cents.to_i }
+  end
+
   def total_active_reimbursement_cents
     reimbursement_charges.active.sum(:amount_cents)
   end
 
   def remaining_reimbursable_cents
-    [ amount_cents.to_i - total_active_reimbursement_cents, 0 ].max
+    [ reimbursable_cents - total_active_reimbursement_cents, 0 ].max
+  end
+
+  def remaining_reimbursable_cents_for_tenancy(tenancy)
+    return 0 unless tenancy
+
+    remaining_reimbursable_cents_for_property(tenancy.property&.id, tenancy.rentable_unit_id)
   end
 
   def remaining_reimbursable_amount
@@ -260,11 +275,13 @@ class Expense < ApplicationRecord
   def eligible_tenancies
     base = Tenancy.joins(:rentable_unit)
                   .includes({ rentable_unit: :property }, { tenancy_parties: :party })
+                  .order(:id)
 
     lines = expense_lines.reject(&:marked_for_destruction?)
     if lines.any?
-      unit_ids = lines.select { |l| l.rentable_unit_id.present? }.map(&:rentable_unit_id).compact.uniq
-      whole_prop_ids = lines.select { |l| l.rentable_unit_id.nil? }.map(&:property_id).compact.uniq
+      deductible_lines = lines.select(&:deductible_expense?)
+      unit_ids = deductible_lines.select { |l| l.rentable_unit_id.present? }.map(&:rentable_unit_id).compact.uniq
+      whole_prop_ids = deductible_lines.select { |l| l.rentable_unit_id.nil? }.map(&:property_id).compact.uniq
       if whole_prop_ids.any? && unit_ids.any?
         base.where(
           "rentable_units.property_id IN (:props) OR rentable_units.id IN (:units)",

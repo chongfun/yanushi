@@ -43,6 +43,7 @@ class ExpensesController < ApplicationController
   def build_failed_split_expense: (Array[Hash[Symbol, untyped]] lines) -> Expense
   def filter_expense_kind: () -> String?
   def filtered_expenses: () -> untyped
+  def sum_filtered_cents: (untyped expense_scope) -> Integer
   def set_expense: () -> untyped
   def set_nested_property: () -> untyped
   def set_form_data: () -> untyped

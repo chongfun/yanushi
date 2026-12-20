@@ -11,9 +11,16 @@ class ExpenseReimbursementsController < ApplicationController
       return redirect_to @expense, alert: "This expense has already been fully reimbursed."
     end
 
+    if @expense.remaining_reimbursable_cents <= 0
+      return redirect_to @expense, alert: "This expense has no reimbursable amount available."
+    end
+
+    default_tenancy = @tenancies.find { |t| (@tenancy_remaining_cents[t.id] || 0) > 0 } || @tenancies.first
+    @selected_remaining_cents = default_tenancy ? (@tenancy_remaining_cents[default_tenancy.id] || 0) : @expense.remaining_reimbursable_cents
+
     @charge = Charge.new(
-      tenancy: @tenancies.first,
-      amount: @expense.remaining_reimbursable_amount,
+      tenancy: default_tenancy,
+      amount_cents: (@selected_remaining_cents.positive? ? @selected_remaining_cents : nil),
       charge_date: @expense.paid_on,
       due_on: @expense.paid_on,
       description: @expense.description
@@ -27,6 +34,7 @@ class ExpenseReimbursementsController < ApplicationController
     unless tenancy
       @charge = Charge.new(reimbursement_params)
       @charge.errors.add(:tenancy, "must belong to the expense property or unit")
+      @selected_remaining_cents = @expense.remaining_reimbursable_cents
       return render :new, status: :unprocessable_content
     end
 
@@ -44,6 +52,7 @@ class ExpenseReimbursementsController < ApplicationController
     else
       @charge = result.failure.data&.dig(:charge) || Charge.new(reimbursement_params)
       @charge.errors.add(:base, result.failure.error) if @charge.errors.empty?
+      @selected_remaining_cents = @tenancy_remaining_cents.fetch(tenancy.id, @expense.remaining_reimbursable_cents)
       render :new, status: :unprocessable_content
     end
   end
@@ -57,7 +66,12 @@ class ExpenseReimbursementsController < ApplicationController
     def set_eligible_tenancies
       # The form labels each option with its tenants, so preload the join rows
       # that `all_tenant_parties` reads rather than the `parties` through-association.
-      @tenancies = @expense.eligible_tenancies
+      @tenancies = @expense.eligible_tenancies.to_a
+      caps = {} # : Hash[Integer, Integer]
+      @tenancies.each do |tenancy|
+        caps[tenancy.id] = @expense.remaining_reimbursable_cents_for_tenancy(tenancy)
+      end
+      @tenancy_remaining_cents = caps
     end
 
     def reimbursement_params

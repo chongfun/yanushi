@@ -36,6 +36,7 @@ class Account < ApplicationRecord
   scope :cash_accounts, -> { where(account_subtype: CASH_SUBTYPES) }
   scope :escrow_accounts, -> { where(account_subtype: "escrow_cash") }
   scope :payment_sources_for_expenses, -> { active.where(account_subtype: FINANCIAL_SUBTYPES).or(active.where(key: "escrow_asset")).order(:account_type, :name, :id) }
+  scope :payment_sources_for_transfers, -> { active.financial.order(:account_type, :name, :id) }
   scope :payment_sources_for_cash, -> { active.cash_accounts.order(:name, :id) }
 
   validates :key, presence: true,

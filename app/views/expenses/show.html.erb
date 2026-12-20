@@ -48,7 +48,7 @@
                 <% end %>
               </div>
             </details>
-            <% unless expense.fully_reimbursed? %>
+            <% if expense.remaining_reimbursable_cents > 0 %>
               <%= link_to "Add reimbursement charge", new_expense_reimbursement_path(expense), class: "yn-btn yn-btn-primary" %>
             <% end %>
           <% end %>
@@ -193,7 +193,7 @@
     <div class="flex items-baseline justify-between mb-3">
       <h2 id="reimbursements-heading" class="text-sm font-semibold">Reimbursement charges</h2>
       <p class="text-sm text-stone-500 m-0">
-        <%= format_money_cents(expense.total_active_reimbursement_cents) %> of <%= format_money_cents(expense.amount_cents) %> billed
+        <%= format_money_cents(expense.total_active_reimbursement_cents) %> of <%= format_money_cents(expense.reimbursable_cents) %> billed
         <% if expense.active? && expense.fully_reimbursed? %>
           &middot; <%= render "shared/status", text: "Fully Reimbursed", tone: :ok, size: :sm %>
         <% end %>

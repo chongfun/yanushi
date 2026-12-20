@@ -1,6 +1,8 @@
 class ExpenseReimbursementsController < ApplicationController
   @expense: Expense
-  @tenancies: untyped
+  @tenancies: Array[Tenancy]
+  @tenancy_remaining_cents: Hash[Integer, Integer]
+  @selected_remaining_cents: Integer
   @charge: Charge
 
   def new: () -> void

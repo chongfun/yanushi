@@ -25,8 +25,8 @@ class ExpensesController < ApplicationController
     @page = @total_pages > 0 ? [ page, @total_pages ].min : page
 
     # Aggregates, so the totals do not depend on the page that is displayed.
-    @paid_total_cents = scope.active.sum(:amount_cents).to_i
-    @voided_total_cents = scope.voided.sum(:amount_cents).to_i
+    @paid_total_cents = sum_filtered_cents(scope.active)
+    @voided_total_cents = sum_filtered_cents(scope.voided)
 
     @expenses = scope
       .includes(:property, :rentable_unit, :superseded_by, :superseded_expense, :reimbursement_charges, expense_lines: [ :property, :rentable_unit ])
@@ -361,22 +361,29 @@ class ExpensesController < ApplicationController
     def filtered_expenses
       scope = current_entity.expenses
 
-      if (property_id = @filters[:property_id])
+      property_id = @filters[:property_id]
+      kind = @filters[:expense_kind]
+
+      if property_id && kind
         scope = scope.where(
-          "expenses.property_id = :pid OR EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.property_id = :pid)",
+          "EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.property_id = :pid AND expense_lines.line_kind = :kind) OR (NOT EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id) AND expenses.property_id = :pid AND expenses.expense_kind = :kind)",
+          pid: property_id,
+          kind: kind
+        )
+      elsif property_id
+        scope = scope.where(
+          "EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.property_id = :pid) OR (NOT EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id) AND expenses.property_id = :pid)",
           pid: property_id
+        )
+      elsif kind
+        scope = scope.where(
+          "EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.line_kind = :kind) OR (NOT EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id) AND expenses.expense_kind = :kind)",
+          kind: kind
         )
       end
 
       if (range = @filter_range)
         scope = scope.where(paid_on: range.from..range.through)
-      end
-
-      if (kind = @filters[:expense_kind])
-        scope = scope.where(
-          "expenses.expense_kind = :kind OR EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.line_kind = :kind)",
-          kind: kind
-        )
       end
 
       if (search = @filters[:search])
@@ -388,6 +395,18 @@ class ExpensesController < ApplicationController
       end
 
       scope
+    end
+
+    def sum_filtered_cents(expense_scope)
+      property_id = @filters[:property_id]
+      kind = @filters[:expense_kind]
+      return expense_scope.sum(:amount_cents).to_i if property_id.blank? && kind.blank?
+
+      line_scope = ExpenseLine.where(expense_id: expense_scope.select(:id))
+      line_scope = line_scope.where(property_id: property_id) if property_id.present?
+      line_scope = line_scope.where(line_kind: kind) if kind.present?
+
+      line_scope.sum(:amount_cents).to_i + expense_scope.where.missing(:expense_lines).sum(:amount_cents).to_i
     end
 
     def set_expense

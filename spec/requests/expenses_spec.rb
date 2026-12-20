@@ -114,6 +114,62 @@ RSpec.describe "Expenses", type: :request do
         expect(response.body).not_to include("City Water")
       end
 
+      it "sums only matching split lines for Total paid and Voided under property or category filters" do
+        shared = Expenses::CreateService.call(
+          entity: user.default_entity,
+          payment_account: user.default_entity.default_operating_account,
+          paid_on: Date.new(2026, 5, 1),
+          amount: "1000.00",
+          vendor_name: "Shared Umbrella",
+          lines: [
+            { property: property, line_kind: "insurance", amount: "600.00" },
+            { property: beta_property, line_kind: "insurance", amount: "400.00" }
+          ]
+        ).value!.data[:expense]
+        voided_shared = Expenses::CreateService.call(
+          entity: user.default_entity,
+          payment_account: user.default_entity.default_operating_account,
+          paid_on: Date.new(2026, 5, 2),
+          amount: "500.00",
+          vendor_name: "Voided Shared",
+          lines: [
+            { property: property, line_kind: "insurance", amount: "300.00" },
+            { property: beta_property, line_kind: "insurance", amount: "200.00" }
+          ]
+        ).value!.data[:expense]
+        Expenses::VoidService.call(expense: voided_shared, entity: user.default_entity)
+
+        Expenses::CreateService.call(
+          entity: user.default_entity,
+          payment_account: user.default_entity.default_operating_account,
+          paid_on: Date.new(2026, 5, 3),
+          amount: "2500.00",
+          vendor_name: "PITI Bill",
+          lines: [
+            { property: property, line_kind: "mortgage_principal", amount: "800.00" },
+            { property: property, line_kind: "mortgage_interest", amount: "1200.00" },
+            { property: property, line_kind: "escrow_funding", amount: "500.00" }
+          ]
+        )
+
+        # beta_property has City Water ($250) + Shared Umbrella line ($400) = $650 active, $200 voided
+        get expenses_url, params: { property_id: beta_property.id }
+        expect(response).to be_successful
+        expect(response.body).to match(/Total paid<\/dt>\s*<dd[^>]*>\$650\.00<\/dd>/)
+        expect(response.body).to match(/Voided \(excluded\)<\/dt>\s*<dd[^>]*>\$200\.00<\/dd>/)
+
+        # mortgage_interest sums only the $1,200 line, not the $2,500 PITI total
+        get expenses_url, params: { expense_kind: "mortgage_interest" }
+        expect(response).to be_successful
+        expect(response.body).to match(/Total paid<\/dt>\s*<dd[^>]*>\$1,200\.00<\/dd>/)
+
+        # Combined property + category filter excludes expenses where property and category are on different lines
+        get expenses_url, params: { property_id: beta_property.id, expense_kind: "mortgage_interest" }
+        expect(response).to be_successful
+        expect(response.body).not_to include("PITI Bill")
+        expect(shared).to be_persisted
+      end
+
       it "treats wildcard characters in the search as literals" do
         get expenses_url, params: { search: "%" }
         expect(response).to be_successful
