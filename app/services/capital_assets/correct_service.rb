@@ -97,6 +97,12 @@ module CapitalAssets
 
         use_original_cost = cost.nil? && cost_cents.nil?
         use_original_land = land_basis.nil? && land_basis_cents.nil?
+        resolved_payment_account = if payment_account != :not_set
+          payment_account
+        elsif payment_account_id == :not_set
+          capital_asset.payment_account
+        end
+        resolved_payment_account_id = payment_account_id == :not_set ? nil : payment_account_id
 
         create_res = CapitalAssets::CreateService.call(
           entity: target_entity,
@@ -110,8 +116,8 @@ module CapitalAssets
           land_basis_cents: use_original_land ? capital_asset.land_basis_cents : land_basis_cents,
           recovery_years: recovery_years,
           recovery_years_tenths: recovery_years.present? ? nil : capital_asset.recovery_years_tenths,
-          payment_account: payment_account == :not_set ? capital_asset.payment_account : payment_account,
-          payment_account_id: payment_account_id == :not_set ? nil : payment_account_id,
+          payment_account: resolved_payment_account,
+          payment_account_id: resolved_payment_account_id,
           rentable_unit: rentable_unit == :not_set ? capital_asset.rentable_unit : rentable_unit,
           vendor_name: vendor_name == :not_set ? capital_asset.vendor_name : vendor_name,
           external_reference: external_reference == :not_set ? capital_asset.external_reference : external_reference

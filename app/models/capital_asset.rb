@@ -120,15 +120,10 @@ class CapitalAsset < ApplicationRecord
     return 0 if basis <= 0 || tenths <= 0
 
     full_year = (basis * 10.0 / tenths).round
-    estimated = if placed_in_service_on.year == tax_year
-      months = 12 - placed_in_service_on.month + 0.5
-      (full_year * months / 12.0).round
-    elsif disp && disp.year == tax_year
-      months = disp.month - 0.5
-      (full_year * months / 12.0).round
-    else
-      full_year
-    end
+    start_month = placed_in_service_on.year == tax_year ? placed_in_service_on.month - 0.5 : 0.0
+    end_month = (disp && disp.year == tax_year) ? disp.month - 0.5 : 12.0
+    months = [ end_month - start_month, 0.0 ].max
+    estimated = (full_year * months / 12.0).round
 
     [ estimated, remaining_basis_cents ].min
   end

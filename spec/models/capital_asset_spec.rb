@@ -36,6 +36,29 @@ RSpec.describe CapitalAsset, type: :model do
     expect(asset.estimated_annual_depreciation_cents(2027)).to eq(54_167)
     expect(asset.estimated_annual_depreciation_cents(2028)).to eq(0)
 
+    # Placed in service and disposed of in the same tax year
+    short_lived = CapitalAsset.new(
+      property: property,
+      description: "Temporary Equipment",
+      asset_class: "other",
+      placed_in_service_on: Date.new(2025, 1, 10),
+      disposed_on: Date.new(2025, 2, 20),
+      cost_cents: 1_200_000,
+      land_basis_cents: 0,
+      depreciable_basis_cents: 1_200_000,
+      recovery_years_tenths: 100
+    )
+    expect(short_lived.estimated_annual_depreciation_cents(2025)).to eq(10_000)
+    expect(short_lived.estimated_annual_depreciation_cents(2026)).to eq(0)
+
+    short_lived.placed_in_service_on = Date.new(2025, 3, 1)
+    short_lived.disposed_on = Date.new(2025, 3, 20)
+    expect(short_lived.estimated_annual_depreciation_cents(2025)).to eq(0)
+
+    short_lived.placed_in_service_on = Date.new(2025, 1, 15)
+    short_lived.disposed_on = Date.new(2025, 12, 20)
+    expect(short_lived.estimated_annual_depreciation_cents(2025)).to eq(110_000)
+
     asset.disposed_on = Date.new(2024, 1, 1)
     expect(asset).not_to be_valid
     expect(asset.errors[:disposed_on]).to include("cannot be before placed-in-service date")

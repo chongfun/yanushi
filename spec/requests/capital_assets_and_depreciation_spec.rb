@@ -90,6 +90,7 @@ RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
     }
     expect(response).to have_http_status(:unprocessable_content)
 
+    reserve_account = create(:account, :operating_cash, entity: entity, name: "Reserve Checking")
     post correct_property_capital_asset_path(property, asset), params: {
       capital_asset: {
         description: "Stainless Fridge + Extended Warranty",
@@ -98,7 +99,7 @@ RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
         cost: "2200.00",
         land_basis: "0.00",
         placed_in_service_on: "2025-06-01",
-        payment_account_id: entity.default_operating_account.id,
+        payment_account_id: reserve_account.id,
         vendor_name: "Best Buy",
         external_reference: "INV-1"
       }
@@ -106,6 +107,9 @@ RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
     rep = property.capital_assets.order(:id).last!
     expect(response).to redirect_to(property_capital_asset_path(property, rep))
     expect(rep.cost_cents).to eq(220_000)
+    expect(rep.payment_account).to eq(reserve_account)
+    rep_entry = rep.journal_entries.find_by!(event_type: "capital_asset_acquired")
+    expect(rep_entry.postings.find_by!(account: reserve_account).amount_cents).to eq(-220_000)
 
     # Corrected asset cannot be corrected again
     get correction_property_capital_asset_path(property, asset)

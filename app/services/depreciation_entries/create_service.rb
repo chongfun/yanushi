@@ -38,24 +38,31 @@ module DepreciationEntries
       end
       return ServiceResult.failure(error: "Depreciation date is invalid", code: :invalid_input) unless occ_date
 
-      entry_record = DepreciationEntry.new(
-        entity: target_entity,
-        capital_asset: capital_asset,
-        tax_year: tax_year,
-        amount_cents: resolved_cents,
-        occurred_on: occ_date,
-        memo: memo
-      )
-
-      unless entry_record.valid?
-        return ServiceResult.failure(error: entry_record.errors.full_messages.to_sentence, code: :validation_error, data: { depreciation_entry: entry_record })
-      end
-
       posted_record = nil # : DepreciationEntry?
       journal_entry = nil # : JournalEntry?
-      post_failure = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
 
       DepreciationEntry.transaction do
+        capital_asset.lock!("FOR NO KEY UPDATE")
+
+        entry_record = DepreciationEntry.new(
+          entity: target_entity,
+          capital_asset: capital_asset,
+          tax_year: tax_year,
+          amount_cents: resolved_cents,
+          occurred_on: occ_date,
+          memo: memo
+        )
+
+        unless entry_record.valid?
+          failure_result = ServiceResult.failure(
+            error: entry_record.errors.full_messages.to_sentence,
+            code: :validation_error,
+            data: { depreciation_entry: entry_record }
+          )
+          raise ActiveRecord::Rollback
+        end
+
         entry_record.save!
 
         post_res = Accounting::PostEntryService.call(
@@ -81,7 +88,7 @@ module DepreciationEntries
         )
 
         unless post_res.success?
-          post_failure = post_res
+          failure_result = post_res
           raise ActiveRecord::Rollback
         end
 
@@ -91,7 +98,7 @@ module DepreciationEntries
         posted_record = entry_record
       end
 
-      return post_failure if post_failure
+      return failure_result if failure_result
 
       if (pr = posted_record) && pr.posted?
         ServiceResult.success({ depreciation_entry: pr, journal_entry: journal_entry })
