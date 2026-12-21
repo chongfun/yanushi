@@ -618,4 +618,33 @@ RSpec.describe ImportedTransaction, type: :model do
       expect(build(:imported_transaction, entity: entity, source_document: doc).effective_payment_account_id).to eq(entity.default_operating_account&.id)
     end
   end
+
+  describe "statement references and inbox allocations" do
+    it "scopes statement references to the financial account but keeps receipt references entity-wide" do
+      checking = create(:account, :operating_cash, entity: user, name: "Checking A")
+      other = create(:account, :operating_cash, entity: user, name: "Checking B")
+      create(:imported_transaction, entity: user, source_document: source_document, source: "ofx_upload", payment_method: "bank_transfer", external_reference: "FITID-1", payment_account: checking)
+
+      expect(build(:imported_transaction, entity: user, source_document: source_document, source: "ofx_upload", payment_method: "bank_transfer", external_reference: "FITID-1", payment_account: other)).to be_valid
+      expect(build(:imported_transaction, entity: user, source_document: source_document, source: "ofx_upload", payment_method: "bank_transfer", external_reference: "FITID-1", payment_account: checking)).not_to be_valid
+
+      create(:imported_transaction, entity: user, source_document: source_document, source: "pdf_upload", payment_method: "zelle", external_reference: "ZELLE-1", payment_account: checking)
+      expect(build(:imported_transaction, entity: user, source_document: source_document, source: "pdf_upload", payment_method: "zelle", external_reference: "ZELLE-1", payment_account: other)).not_to be_valid
+    end
+
+    it "clears a property and unit picked on an inbox row when they are deleted" do
+      other_property = create(:property, entity: user)
+      other_unit = create(:rentable_unit, property: other_property)
+      txn = create(:imported_transaction, entity: user, source_document: source_document, direction: "outflow", transaction_kind: "expense", status: "unmatched", matched_property: other_property, matched_rentable_unit: other_unit)
+      rule = create(:vendor_rule, entity: user, match_pattern: "corner store", property: other_property, rentable_unit: other_unit, expense_kind: "repairs")
+
+      expect { other_unit.destroy! }.not_to raise_error
+      expect(txn.reload.matched_rentable_unit_id).to be_nil
+      expect(rule.reload.rentable_unit_id).to be_nil
+
+      expect(other_property.destroy).to be_truthy
+      expect(txn.reload.matched_property_id).to be_nil
+      expect(rule.reload.property_id).to be_nil
+    end
+  end
 end

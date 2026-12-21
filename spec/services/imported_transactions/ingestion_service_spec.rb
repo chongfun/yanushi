@@ -925,5 +925,25 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(other.value!.data[:imported_transactions].size).to eq(1)
       expect(other.value!.data[:imported_transactions].first.payment_account).to eq(other_bank)
     end
+
+    it "imports the same statement reference from two different accounts but skips it again for the same account" do
+      bank = create(:account, :operating_cash, entity: user, name: "Operating Checking")
+      other_bank = create(:account, :operating_cash, entity: user, name: "Second Checking")
+      ofx = ->(amount) { "OFXHEADER:100\n<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260421<TRNAMT>#{amount}<FITID>SHARED-1<NAME>CITY WATER</STMTTRN></OFX>" }
+
+      first_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: ofx.call("-40.00"), attachment_filename: "bank.ofx", attachment_content_type: "application/x-ofx")
+      expect(described_class.call(entity: user, pdf_path_or_io: first_doc).value!.data[:imported_transactions].size).to eq(1)
+
+      other_doc = create(:source_document, entity: user, payment_account: other_bank, attachment_file: ofx.call("-55.00"), attachment_filename: "other.ofx", attachment_content_type: "application/x-ofx")
+      other = described_class.call(entity: user, pdf_path_or_io: other_doc)
+      expect(other).to be_success
+      expect(other.value!.data[:imported_transactions].size).to eq(1)
+      expect(other.value!.data[:imported_transactions].first.payment_account).to eq(other_bank)
+
+      repeat_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: ofx.call("-40.00") + "\n", attachment_filename: "bank_again.ofx", attachment_content_type: "application/x-ofx")
+      repeat = described_class.call(entity: user, pdf_path_or_io: repeat_doc)
+      expect(repeat).to be_failure
+      expect(repeat.failure.code).to eq(:no_transactions_found)
+    end
   end
 end

@@ -11,6 +11,7 @@ class ImportedTransaction < ApplicationRecord
     ignored
   ].freeze
   STATUSES = %w[pending matched unmatched ambiguous confirmed failed ignored].freeze
+  STATEMENT_SOURCES = %w[csv_upload ofx_upload].freeze
   PAYMENT_METHOD_OPTIONS = [
     [ "All payment methods", "" ],
     [ "Zelle", "zelle" ],
@@ -110,7 +111,17 @@ class ImportedTransaction < ApplicationRecord
               allow_nil: true,
               allow_blank: true,
               message: "has already been imported for this payment method"
-            }
+            },
+            unless: :statement_source?
+  # Statement references are only unique within one financial account.
+  validates :external_reference,
+            uniqueness: {
+              scope: [ :entity_id, :source, :payment_method, :payment_account_id ],
+              allow_nil: true,
+              allow_blank: true,
+              message: "has already been imported for this account and payment method"
+            },
+            if: :statement_source?
 
   validate :validate_parse_status
   validate :validate_confirmed_source_consistency
@@ -172,6 +183,10 @@ class ImportedTransaction < ApplicationRecord
   # The account chosen on this transaction or on its statement, without the
   # operating-account fallback. Security-deposit postings use this so the
   # ledger model can fall back to the escrow account instead.
+  def statement_source?
+    source.in?(STATEMENT_SOURCES)
+  end
+
   def explicit_payment_account_id
     payment_account_id || source_document&.payment_account_id
   end

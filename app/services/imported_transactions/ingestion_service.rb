@@ -262,12 +262,16 @@ module ImportedTransactions
 
               seen_keys.add(ext_key)
 
-              existing = entity.imported_transactions.where(
+              existing_scope = entity.imported_transactions.where(
                 source: source,
                 payment_method: result.payment_method,
                 external_reference: result.external_reference
-              ).exists?
-              next if existing
+              )
+              # Statement references are only unique within one account.
+              if source.in?(ImportedTransaction::STATEMENT_SOURCES)
+                existing_scope = existing_scope.where(payment_account_id: source_document.payment_account_id)
+              end
+              next if existing_scope.exists?
             elsif document_type.in?(%w[csv_statement ofx_statement]) && result.occurred_on.present? && result.amount_cents.present? && result.description.present?
               row_key = [ direction, result.occurred_on, result.amount_cents, result.description ]
               statement_row_occurrences[row_key] += 1

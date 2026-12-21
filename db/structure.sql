@@ -1968,7 +1968,14 @@ CREATE UNIQUE INDEX idx_imported_txns_confirmed_source ON public.imported_transa
 -- Name: idx_imported_txns_entity_src_method_ext_ref; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_imported_txns_entity_src_method_ext_ref ON public.imported_transactions USING btree (entity_id, source, payment_method, external_reference) WHERE ((payment_method IS NOT NULL) AND (external_reference IS NOT NULL));
+CREATE UNIQUE INDEX idx_imported_txns_entity_src_method_ext_ref ON public.imported_transactions USING btree (entity_id, source, payment_method, external_reference) WHERE ((payment_method IS NOT NULL) AND (external_reference IS NOT NULL) AND ((source)::text <> ALL ((ARRAY['csv_upload'::character varying, 'ofx_upload'::character varying])::text[])));
+
+
+--
+-- Name: idx_imported_txns_statement_account_ext_ref; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_imported_txns_statement_account_ext_ref ON public.imported_transactions USING btree (entity_id, source, payment_method, payment_account_id, external_reference) NULLS NOT DISTINCT WHERE ((payment_method IS NOT NULL) AND (external_reference IS NOT NULL) AND ((source)::text = ANY ((ARRAY['csv_upload'::character varying, 'ofx_upload'::character varying])::text[])));
 
 
 --
@@ -3050,7 +3057,7 @@ ALTER TABLE ONLY public.accounts
 --
 
 ALTER TABLE ONLY public.imported_transactions
-    ADD CONSTRAINT fk_rails_34f86e6448 FOREIGN KEY (matched_property_id) REFERENCES public.properties(id);
+    ADD CONSTRAINT fk_rails_34f86e6448 FOREIGN KEY (matched_property_id) REFERENCES public.properties(id) ON DELETE SET NULL;
 
 
 --
@@ -3090,7 +3097,7 @@ ALTER TABLE ONLY public.rentable_units
 --
 
 ALTER TABLE ONLY public.vendor_rules
-    ADD CONSTRAINT fk_rails_40432519dc FOREIGN KEY (rentable_unit_id) REFERENCES public.rentable_units(id);
+    ADD CONSTRAINT fk_rails_40432519dc FOREIGN KEY (rentable_unit_id) REFERENCES public.rentable_units(id) ON DELETE SET NULL;
 
 
 --
@@ -3282,7 +3289,7 @@ ALTER TABLE ONLY public.active_storage_variant_records
 --
 
 ALTER TABLE ONLY public.imported_transactions
-    ADD CONSTRAINT fk_rails_9b87ef2152 FOREIGN KEY (matched_rentable_unit_id) REFERENCES public.rentable_units(id);
+    ADD CONSTRAINT fk_rails_9b87ef2152 FOREIGN KEY (matched_rentable_unit_id) REFERENCES public.rentable_units(id) ON DELETE SET NULL;
 
 
 --
@@ -3546,7 +3553,7 @@ ALTER TABLE ONLY public.accounting_period_events
 --
 
 ALTER TABLE ONLY public.vendor_rules
-    ADD CONSTRAINT fk_rails_fa5dd2683e FOREIGN KEY (property_id) REFERENCES public.properties(id);
+    ADD CONSTRAINT fk_rails_fa5dd2683e FOREIGN KEY (property_id) REFERENCES public.properties(id) ON DELETE SET NULL;
 
 
 --
@@ -3564,6 +3571,7 @@ ALTER TABLE ONLY public.security_deposit_transactions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261221000001'),
 ('20261219000009'),
 ('20261219000008'),
 ('20261219000007'),
