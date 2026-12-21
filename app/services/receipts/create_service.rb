@@ -164,7 +164,7 @@ module Receipts
       end
 
       def resolve_amount_cents
-        cents_arg = amount_cents.is_a?(String) ? Integer(amount_cents, exception: false) : amount_cents
+        cents_arg = amount_cents.is_a?(String) ? Integer(amount_cents, 10, exception: false) : amount_cents
         res = MoneyParser.resolve_cents(amount_cents: cents_arg, amount: amount, allow_zero: false)
         res.invalid? ? [ 0, "Amount #{res.error}" ] : [ res.cents || 0, nil ]
       end

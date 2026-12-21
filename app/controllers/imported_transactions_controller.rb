@@ -284,7 +284,7 @@ class ImportedTransactionsController < ApplicationController
     end
 
     def handle_stale_mutation(template = action_name)
-      @settled_transaction_id = Integer(params[:id], exception: false) || 0
+      @settled_transaction_id = Integer(params[:id].to_s, 10, exception: false) || 0
       @notice_message = "The transaction was deleted in another session."
       set_counts_and_form_data
 
