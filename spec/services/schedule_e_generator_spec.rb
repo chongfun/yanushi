@@ -374,7 +374,7 @@ RSpec.describe ScheduleEGenerator do
       expect(generator.call).to be_present
     end
 
-    it "handles net loss by populating Lines 20–22 while leaving portfolio Lines 24–26 blank on worksheet" do
+    it "handles net loss by populating Lines 20–21 while leaving Line 22 and portfolio Lines 24–26 blank on worksheet" do
       Expenses::CreateService.call(property: property, expense_kind: "repairs", amount_cents: 150_000, paid_on: Date.new(2025, 6, 1))
       Receipts::CreateService.call(tenancy: tenancy, payer_party: party, received_on: Date.new(2025, 6, 1), amount_cents: 100_000, payment_method: "check")
 
@@ -387,7 +387,8 @@ RSpec.describe ScheduleEGenerator do
       expect(read_field(doc, map[:repairs])).to eq("1500")
       expect(read_field(doc, map[:total_expenses])).to eq("1500")
       expect(read_field(doc, map[:net_income])).to eq("-500")
-      expect(read_field(doc, map[:net_loss])).to eq("-500")
+      # Line 22 is the loss allowed after Form 8582, which isn't calculated.
+      expect(read_field(doc, map[:net_loss])).to be_nil.or(eq(""))
       expect(read_field(doc, map[:line_24])).to be_nil.or(eq(""))
       expect(read_field(doc, map[:line_25])).to be_nil.or(eq(""))
       expect(read_field(doc, map[:line_26])).to be_nil.or(eq(""))
@@ -659,7 +660,7 @@ RSpec.describe ScheduleEGenerator do
         expect(read_field(doc, map_b[:depreciation_expense])).to eq("2000")
         expect(read_field(doc, map_b[:total_expenses])).to eq("15100")
         expect(read_field(doc, map_b[:net_income])).to eq("-5100")
-        expect(read_field(doc, map_b[:net_loss])).to eq("-5100")
+        expect(read_field(doc, map_b[:net_loss])).to be_nil.or(eq(""))
 
         expect(read_field(doc, map_c[:other_type_description])).to include("C: Boat slip")
         expect(read_field(doc, map_c[:net_income])).to eq("5000")
@@ -670,15 +671,15 @@ RSpec.describe ScheduleEGenerator do
         # Line 23d depreciation = 2000
         # Line 23e total expenses = 6300 + 15100 + 1000 = 22400
         # Line 24 positive net incomes = 17700 + 5000 = 22700
-        # Line 25 losses = -5100
-        # Line 26 combined net = 17600
+        # Lines 25 and 26 stay blank: property B has a loss, and its allowed
+        # amount after Form 8582 isn't calculated.
         expect(read_field(doc, summary[:line_23a])).to eq("40000")
         expect(read_field(doc, summary[:line_23c])).to eq("9000")
         expect(read_field(doc, summary[:line_23d])).to eq("2000")
         expect(read_field(doc, summary[:line_23e])).to eq("22400")
         expect(read_field(doc, summary[:line_24])).to eq("22700")
-        expect(read_field(doc, summary[:line_25])).to eq("-5100")
-        expect(read_field(doc, summary[:line_26])).to eq("17600")
+        expect(read_field(doc, summary[:line_25])).to be_nil.or(eq(""))
+        expect(read_field(doc, summary[:line_26])).to be_nil.or(eq(""))
         expect(read_field(doc, summary[:line_19_description])).to eq("See attached statement")
 
         expect(doc.pages.count).to eq(3)

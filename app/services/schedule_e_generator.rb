@@ -181,10 +181,12 @@ class ScheduleEGenerator
       total
     end
 
+    # Line 21 is the accounting result. Line 22 is the loss allowed after the
+    # Form 8582 passive-loss limits, which Yanushi doesn't calculate, so it is
+    # left blank for the filer to complete.
     def fill_property_column_net(form, col_map, rounded_rents, rounded_expenses_total)
       net = rounded_rents - rounded_expenses_total
       set_field_on(form, col_map, :net_income, net.to_s)
-      set_field_on(form, col_map, :net_loss, net.to_s) if net.negative?
     end
 
     def handle_page_line_19(form, summary_map, page_line19_items, statement_entries)
@@ -251,6 +253,10 @@ class ScheduleEGenerator
       set_field_by_name(form, summary_map[:line_23d], total_depreciation.to_s) if total_depreciation.nonzero?
       set_field_by_name(form, summary_map[:line_23e], total_expenses.to_s)
       set_field_by_name(form, summary_map[:line_24], total_gains.to_s)
+      # Lines 25 and 26 depend on each property's Line 22, the loss allowed
+      # after Form 8582. With any loss they are left for the filer.
+      return if total_losses.negative?
+
       set_field_by_name(form, summary_map[:line_25], total_losses.to_s)
       set_field_by_name(form, summary_map[:line_26], (total_gains + total_losses).to_s)
     end
