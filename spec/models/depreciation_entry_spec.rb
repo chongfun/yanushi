@@ -93,4 +93,41 @@ RSpec.describe DepreciationEntry, type: :model do
     expect(on_voided).not_to be_valid
     expect(on_voided.errors[:capital_asset]).to include("must be active to record depreciation")
   end
+
+  it "rejects depreciation for tax years after the asset disposal year" do
+    disposed_asset = CapitalAssets::CreateService.call(
+      property: property,
+      description: "Disposed Generator",
+      asset_class: "appliance_equipment",
+      placed_in_service_on: Date.new(2025, 1, 10),
+      disposed_on: Date.new(2025, 7, 1),
+      cost: "5000.00"
+    ).value!.data[:capital_asset]
+
+    in_disposal_year = described_class.new(
+      capital_asset: disposed_asset,
+      tax_year: 2025,
+      amount_cents: 50_000,
+      occurred_on: Date.new(2025, 12, 31)
+    )
+    expect(in_disposal_year).to be_valid
+
+    after_disposal = described_class.new(
+      capital_asset: disposed_asset,
+      tax_year: 2026,
+      amount_cents: 50_000,
+      occurred_on: Date.new(2026, 12, 31)
+    )
+    expect(after_disposal).not_to be_valid
+    expect(after_disposal.errors[:tax_year]).to include("cannot be after asset disposal year (2025)")
+
+    missing_year = described_class.new(
+      capital_asset: disposed_asset,
+      tax_year: nil,
+      amount_cents: 50_000,
+      occurred_on: Date.new(2025, 12, 31)
+    )
+    expect(missing_year).not_to be_valid
+    expect(missing_year.errors[:tax_year]).to include("can't be blank")
+  end
 end

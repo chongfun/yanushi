@@ -83,6 +83,10 @@ class DepreciationEntry < ApplicationRecord
       if asset.placed_in_service_on && tax_year.present? && asset.placed_in_service_on.year > tax_year.to_i
         errors.add(:tax_year, "cannot precede asset placed-in-service year (#{asset.placed_in_service_on.year})")
       end
+
+      if (disp = asset.disposed_on) && tax_year.present? && disp.year < tax_year.to_i
+        errors.add(:tax_year, "cannot be after asset disposal year (#{disp.year})")
+      end
     end
 
     def validate_within_remaining_basis

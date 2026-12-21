@@ -4,7 +4,7 @@ class CapitalAssetsController < ApplicationController
   @depreciation_entries: DepreciationEntry::ActiveRecord_Relation
   @journal_entries: JournalEntry::ActiveRecord_Relation
   @rentable_units: RentableUnit::ActiveRecord_Relation
-  @payment_accounts: Account::ActiveRecord_Relation
+  @payment_accounts: Array[Account]
   @tax_year: Integer
   @estimated_cents: Integer
 

@@ -115,7 +115,10 @@ class CapitalAssetsController < ApplicationController
 
     def set_form_data
       @rentable_units = @property.rentable_units.order(:name)
-      @payment_accounts = current_entity.accounts.payment_sources_for_expenses
+      @payment_accounts = Account.for_correction_select(
+        current_entity.accounts.payment_sources_for_expenses,
+        @capital_asset&.payment_account
+      )
     end
 
     def unit_from_params

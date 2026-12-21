@@ -165,4 +165,71 @@ RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
     expect(response).to redirect_to(property_capital_asset_path(property, updated_rep))
     expect(updated_rep.disposed_on).to eq(Date.new(2025, 11, 20))
   end
+
+  it "keeps an inactive original payment account in the correction selector and excludes it from new asset forms" do
+    retired_account = create(:account, :operating_cash, entity: entity, name: "Retired Checking")
+    asset = CapitalAssets::CreateService.call(
+      property: property,
+      description: "Backup Sump Pump",
+      asset_class: "appliance_equipment",
+      placed_in_service_on: Date.new(2025, 2, 1),
+      cost: "800.00",
+      payment_account: retired_account
+    ).value!.data[:capital_asset]
+
+    retired_account.update!(active: false)
+
+    get new_property_capital_asset_path(property)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include(retired_account.select_label)
+
+    get correction_property_capital_asset_path(property, asset)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(%(selected="selected" value="#{retired_account.id}">#{retired_account.select_label}</option>))
+    expect(response.body).to include("Original account is inactive. Choose an active account or reactivate it before saving.")
+
+    expect do
+      post correct_property_capital_asset_path(property, asset), params: {
+        capital_asset: {
+          description: "Backup Sump Pump (Renamed)",
+          asset_class: "appliance_equipment",
+          cost: "800.00",
+          placed_in_service_on: "2025-02-01",
+          payment_account_id: retired_account.id
+        }
+      }
+    end.not_to change(CapitalAsset, :count)
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(asset.reload).not_to be_voided
+    expect(response.body).to include("Original account is inactive.")
+  end
+
+  it "suppresses post-disposal depreciation controls and rejects posting for years after disposal" do
+    asset = CapitalAssets::CreateService.call(
+      property: property,
+      description: "Deck Canopy",
+      asset_class: "appliance_equipment",
+      placed_in_service_on: Date.new(2025, 1, 10),
+      disposed_on: Date.new(2025, 10, 15),
+      cost: "1000.00"
+    ).value!.data[:capital_asset]
+
+    get property_tax_path(property, year: 2025)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(property_capital_asset_depreciation_entries_path(property, asset))
+
+    get property_tax_path(property, year: 2026)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include(property_capital_asset_depreciation_entries_path(property, asset))
+
+    expect do
+      post property_capital_asset_depreciation_entries_path(property, asset), params: {
+        depreciation_entry: { tax_year: 2026, amount: "100.00" }
+      }
+    end.not_to change(DepreciationEntry, :count)
+
+    expect(response).to redirect_to(property_tax_path(property, year: 2026))
+    expect(flash[:alert]).to include("cannot be after asset disposal year (2025)")
+  end
 end

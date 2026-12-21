@@ -77,7 +77,7 @@
                   <% if year_entry %>
                     <span class="tabular-nums font-medium"><%= format_money_cents(year_entry.amount_cents) %></span>
                     <%= button_to "Void", void_depreciation_entry_path(year_entry), method: :post, class: "yn-link text-red-700 text-xs ml-2", form: { class: "inline" } %>
-                  <% elsif asset.placed_in_service_on.year <= @year && asset.remaining_basis_cents.positive? %>
+                  <% elsif asset.placed_in_service_on.year <= @year && (asset.disposed_on.nil? || asset.disposed_on.year >= @year) && asset.remaining_basis_cents.positive? %>
                     <%= form_with url: property_capital_asset_depreciation_entries_path(@property, asset), method: :post, class: "inline-flex items-center gap-1.5" do %>
                       <%= hidden_field_tag "depreciation_entry[tax_year]", @year %>
                       <%= text_field_tag "depreciation_entry[amount]", format("%.2f", estimate_cents / 100.0), inputmode: "decimal", class: "yn-input yn-input-sm w-24 text-right tabular-nums", "aria-label": "#{asset.description} depreciation amount" %>

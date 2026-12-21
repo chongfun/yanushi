@@ -57,7 +57,10 @@
     </div>
     <div>
       <%= form.label :payment_account_id, "Payment account", class: "yn-label", for: "ca-payment" %>
-      <%= form.collection_select :payment_account_id, @payment_accounts, :id, :display_label, {}, { class: "yn-select", id: "ca-payment" } %>
+      <%= form.collection_select :payment_account_id, @payment_accounts, :id, :select_label, {}, { class: "yn-select", id: "ca-payment" } %>
+      <% if is_correction && @capital_asset.payment_account && !@capital_asset.payment_account.active? %>
+        <p class="mt-1 text-xs text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
+      <% end %>
     </div>
   </div>
 

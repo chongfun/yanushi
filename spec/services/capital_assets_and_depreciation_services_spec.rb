@@ -191,6 +191,20 @@ RSpec.describe "CapitalAssets and DepreciationEntries Services", type: :service 
         cost: "1200.00"
       ).value!.data[:capital_asset]
 
+      # Depreciation after disposal year is rejected without creating records
+      expect do
+        expect do
+          after_disp_res = DepreciationEntries::CreateService.call(
+            capital_asset: disposed_asset,
+            tax_year: 2026,
+            amount: "100.00"
+          )
+          expect(after_disp_res).to be_failure
+          expect(after_disp_res.failure.code).to eq(:validation_error)
+          expect(after_disp_res.failure.error).to include("cannot be after asset disposal year (2025)")
+        end.not_to change(DepreciationEntry, :count)
+      end.not_to change(JournalEntry, :count)
+
       # Unrelated correction omits disposed_on and preserves it
       preserved_res = CapitalAssets::CorrectService.call(
         capital_asset: disposed_asset,
