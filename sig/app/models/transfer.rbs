@@ -1,4 +1,7 @@
 class Transfer < ApplicationRecord
+  include HasMoneyAttribute
+  extend HasMoneyAttribute::ClassMethods
+
   attr_accessor raw_amount: untyped
 
   def amount: () -> BigDecimal?

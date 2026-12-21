@@ -77,10 +77,6 @@ module Receipts
         return ServiceResult.failure(error: parse_error, code: :invalid_amount)
       end
 
-      if resolved_cents <= 0
-        return ServiceResult.failure(error: "Amount must be greater than 0", code: :invalid_amount)
-      end
-
       resolved_account = resolve_payment_account(tenancy.accounting_entity)
       if (@payment_account || @payment_account_id.present?) && resolved_account.nil?
         return ServiceResult.failure(error: "Payment account was not found", code: :validation_error)
@@ -168,25 +164,9 @@ module Receipts
       end
 
       def resolve_amount_cents
-        if amount_cents.present?
-          [ amount_cents.to_i, nil ]
-        elsif amount.present?
-          val_str = amount.is_a?(Numeric) ? amount.to_s : amount.to_s.strip
-          unless val_str =~ /\A-?\d+(\.\d+)?\z/
-            return [ 0, "Amount is not a valid number" ]
-          end
-
-          if val_str.include?(".")
-            decimals = val_str.split(".").last
-            if decimals.length > 2 && decimals[2..].to_i != 0
-              return [ 0, "Amount cannot have fractional cents" ]
-            end
-          end
-
-          [ (BigDecimal(val_str) * 100).round, nil ]
-        else
-          [ 0, "Amount is required" ]
-        end
+        cents_arg = amount_cents.is_a?(String) ? Integer(amount_cents, 10, exception: false) : amount_cents
+        res = MoneyParser.resolve_cents(amount_cents: cents_arg, amount: amount, allow_zero: false)
+        res.invalid? ? [ 0, "Amount #{res.error}" ] : [ res.cents || 0, nil ]
       end
   end
 end

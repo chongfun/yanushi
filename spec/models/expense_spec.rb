@@ -106,7 +106,13 @@ RSpec.describe Expense, type: :model do
       expense.amount = "1e3"
       expect(expense.raw_amount).to eq("1e3")
       expect(expense.formatted_amount).to eq("1e3")
-      expect(expense.amount).to eq(BigDecimal("1000.0"))
+      expect(expense.amount).to be_nil
+      expect(expense).not_to be_valid
+      expect(expense.errors[:amount]).to include("is not a valid number")
+
+      expense.amount = "100.005"
+      expect(expense).not_to be_valid
+      expect(expense.errors[:amount]).to include("cannot have fractional cents")
     end
   end
 

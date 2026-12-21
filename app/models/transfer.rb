@@ -1,4 +1,6 @@
 class Transfer < ApplicationRecord
+  include HasMoneyAttribute
+
   belongs_to :entity
   belongs_to :from_account, class_name: "Account"
   belongs_to :to_account, class_name: "Account"
@@ -25,28 +27,7 @@ class Transfer < ApplicationRecord
   scope :voided, -> { where.not(voided_at: nil) }
   scope :posted, -> { where.not(posted_at: nil) }
 
-  attr_accessor :raw_amount
-
-  def amount
-    return nil if amount_cents.nil? || amount_cents.zero?
-
-    BigDecimal(amount_cents.to_s) / 100
-  end
-
-  def amount=(value)
-    @raw_amount = value.presence
-    if value.blank?
-      write_attribute(:amount_cents, nil)
-      return
-    end
-
-    str = value.is_a?(Numeric) ? value.to_s : value.to_s.strip
-    if str.match?(/\A\d+(\.\d{1,2})?\z/)
-      self.amount_cents = (BigDecimal(str) * 100).round
-    else
-      write_attribute(:amount_cents, nil)
-    end
-  end
+  money_attribute :amount, zero_as_nil: true
 
   def posted?
     posted_at.present?

@@ -381,18 +381,9 @@ module SecurityDepositTransactions
       end
 
       def resolve_cents
-        if raw_cents != :not_set && raw_cents.present?
-          return raw_cents if raw_cents.is_a?(Integer)
-
-          nil
-        elsif raw_amount != :not_set && raw_amount.present?
-          str = raw_amount.is_a?(Numeric) ? raw_amount.to_s : raw_amount.to_s.strip
-          return nil unless str.match?(/\A\d+(\.\d{1,2})?\z/)
-
-          (BigDecimal(str) * 100).round
-        else
-          nil
-        end
+        cents_arg = raw_cents == :not_set ? nil : raw_cents
+        amt_arg = raw_amount == :not_set ? nil : raw_amount
+        MoneyParser.resolve_cents(amount_cents: cents_arg, amount: amt_arg, allow_zero: false).cents
       end
 
       def resolve_occurred_on

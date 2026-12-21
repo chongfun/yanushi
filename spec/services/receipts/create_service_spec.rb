@@ -293,5 +293,27 @@ RSpec.describe Receipts::CreateService, type: :service do
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_amount)
     end
+
+    it "reads a zero-padded string amount in cents as base 10" do
+      result = described_class.call(
+        tenancy: tenancy,
+        payer_party: party_alice,
+        amount_cents: "01000",
+        received_on: Date.new(2026, 2, 1),
+        payment_method: "check"
+      )
+      expect(result).to be_success
+      expect(result.value!.data[:receipt].amount_cents).to eq(1_000)
+
+      nines = described_class.call(
+        tenancy: tenancy,
+        payer_party: party_alice,
+        amount_cents: "0900",
+        received_on: Date.new(2026, 2, 2),
+        payment_method: "check"
+      )
+      expect(nines).to be_success
+      expect(nines.value!.data[:receipt].amount_cents).to eq(900)
+    end
   end
 end

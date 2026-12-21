@@ -218,19 +218,7 @@ module CapitalAssets
       end
 
       def parse_cents(raw_c, raw_a, allow_zero: false)
-        if raw_c.present?
-          return nil unless raw_c.is_a?(Integer)
-          return nil if allow_zero ? raw_c < 0 : raw_c <= 0
-          raw_c
-        elsif raw_a.present?
-          str = raw_a.is_a?(Numeric) ? raw_a.to_s : raw_a.to_s.strip
-          return nil unless str.match?(/\A\d+(\.\d{1,2})?\z/)
-          dec = BigDecimal(str)
-          return nil if allow_zero ? dec < 0 : dec <= 0
-          (dec * 100).round
-        end
-      rescue ArgumentError
-        nil
+        MoneyParser.resolve_cents(amount_cents: raw_c, amount: raw_a, allow_zero: allow_zero, required: false).cents
       end
   end
 end

@@ -1,0 +1,21 @@
+class MoneyParser
+  class Result
+    attr_reader cents: Integer?
+    attr_reader error: String?
+
+    def initialize: (cents: Integer?, error: String?) -> void
+    def valid?: () -> bool
+    def invalid?: () -> bool
+  end
+
+  STRICT_NUMBER_PATTERN: Regexp
+  GROUPED_COMMA_PATTERN: Regexp
+
+  def self.parse_cents: (untyped value, ?allow_negative: bool, ?allow_zero: bool) -> Result
+  def self.resolve_cents: (?amount_cents: untyped, ?amount: untyped, ?allow_negative: bool, ?allow_zero: bool, ?required: bool) -> Result
+  def self.format_dollars: (Integer? cents) -> String?
+  def self.blank_value?: (untyped value) -> bool
+  def self.parse_numeric: (Numeric value) -> [ Integer?, String? ]
+  def self.parse_string: (String raw_input) -> [ Integer?, String? ]
+  def self.validate_bounds: (Integer cents, allow_negative: bool, allow_zero: bool) -> Result
+end

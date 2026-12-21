@@ -1,5 +1,6 @@
 class Receipt < ApplicationRecord
-  attr_reader amount_error: String?
+  include HasMoneyAttribute
+  extend HasMoneyAttribute::ClassMethods
 
   def posted?: () -> bool
   def voided?: () -> bool

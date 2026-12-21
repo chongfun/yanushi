@@ -130,7 +130,9 @@ RSpec.describe SecurityDepositTransaction, type: :model do
       expect(txn.amount_cents).to be_nil
 
       txn.amount = "bad"
-      expect(txn.amount_cents).to eq(-1)
+      expect(txn.amount_cents).to be_nil
+      expect(txn).not_to be_valid
+      expect(txn.errors[:amount]).to include("is not a valid number")
     end
   end
 

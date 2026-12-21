@@ -56,8 +56,9 @@ RSpec.describe SecurityDeposit, type: :model do
       expect(deposit.required_amount_cents).to be_nil
 
       deposit.required_amount = "invalid"
-      expect(deposit.required_amount_cents).to eq(-1)
+      expect(deposit.required_amount_cents).to be_nil
       expect(deposit).not_to be_valid
+      expect(deposit.errors[:required_amount]).to include("is not a valid number")
     end
 
     it "delegates accounting_entity, property, and rentable_unit" do

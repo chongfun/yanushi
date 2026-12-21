@@ -1,8 +1,12 @@
 class SecurityDepositTransaction < ApplicationRecord
+  include HasMoneyAttribute
+  extend HasMoneyAttribute::ClassMethods
+
   KINDS: Array[String]
 
-  def amount: () -> Float
+  def amount: () -> (BigDecimal | Float)
   def amount=: (untyped) -> void
+  def formatted_amount: () -> String?
   def posted?: () -> bool
   def voided?: () -> bool
   def superseded?: () -> bool

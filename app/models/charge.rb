@@ -1,4 +1,6 @@
 class Charge < ApplicationRecord
+  include HasMoneyAttribute
+
   CHARGE_KINDS = %w[
     rent
     late_fee
@@ -49,21 +51,7 @@ class Charge < ApplicationRecord
   scope :voided, -> { where.not(voided_at: nil) }
   scope :posted, -> { where.not(posted_at: nil) }
 
-  def amount
-    amount_cents ? (BigDecimal(amount_cents) / 100) : nil
-  end
-
-  def amount=(val)
-    if val.present? && val.to_s.strip.present?
-      begin
-        self.amount_cents = (BigDecimal(val.to_s) * 100).round
-      rescue StandardError
-        self.amount_cents = 0
-      end
-    else
-      self.amount_cents = 0
-    end
-  end
+  money_attribute :amount
 
   def posted?
     posted_at.present?

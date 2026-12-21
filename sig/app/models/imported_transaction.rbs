@@ -1,4 +1,7 @@
 class ImportedTransaction < ApplicationRecord
+  include HasMoneyAttribute
+  extend HasMoneyAttribute::ClassMethods
+
   DIRECTIONS: Array[String]
   KINDS: Array[String]
   STATUSES: Array[String]
@@ -26,7 +29,6 @@ class ImportedTransaction < ApplicationRecord
   def accounting_entity: () -> Entity?
 
   private
-  def validate_parse_status: () -> void
   def validate_confirmed_source_consistency: () -> void
   def source_document_owned_by_entity: () -> void
   def prevent_mutation_after_confirmed: () -> void

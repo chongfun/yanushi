@@ -65,10 +65,14 @@ RSpec.describe Charge, type: :model do
       expect(charge.amount_cents).to eq(30_000)
 
       charge.amount = ""
-      expect(charge.amount_cents).to eq(0)
+      expect(charge.amount_cents).to be_nil
 
       charge.amount = nil
-      expect(charge.amount_cents).to eq(0)
+      expect(charge.amount_cents).to be_nil
+
+      charge.amount = "100.005"
+      expect(charge).not_to be_valid
+      expect(charge.errors[:amount]).to include("cannot have fractional cents")
     end
   end
 
