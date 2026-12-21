@@ -42,6 +42,18 @@ RSpec.describe ImportedTransactions::Parsers::Csv do
     expect(payers).to eq([ "Ford Prefect", "Zaphod Beeblebrox", "Trillian McMillan" ])
   end
 
+  it "keeps check numbers as description text instead of a transaction reference" do
+    csv = <<~CSV
+      Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #
+      CREDIT,04/03/2026,Deposit Arthur Dent,1200.00,CHECK_DEPOSIT,3750.00,1001
+      CREDIT,04/09/2026,Deposit Ford Prefect,1300.00,CHECK_DEPOSIT,5050.00,1001
+    CSV
+
+    results = parser.parse(csv).map(&:value!)
+    expect(results.map(&:external_reference)).to eq([ nil, nil ])
+    expect(results.map(&:description)).to all(include("Check 1001"))
+  end
+
   it "parses separate Debit and Credit columns and parenthesized negative amounts" do
     csv = <<~CSV
       Date,Payee,Memo,Debit,Credit,Reference,Type

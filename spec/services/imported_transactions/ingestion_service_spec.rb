@@ -945,5 +945,19 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(repeat).to be_failure
       expect(repeat.failure.code).to eq(:no_transactions_found)
     end
+
+    it "imports two deposited checks that share a check number" do
+      bank = create(:account, :operating_cash, entity: user, name: "Operating Checking")
+      csv = <<~CSV
+        Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #
+        CREDIT,04/03/2026,Deposit Arthur Dent,1200.00,CHECK_DEPOSIT,3750.00,1001
+        CREDIT,04/09/2026,Deposit Ford Prefect,1300.00,CHECK_DEPOSIT,5050.00,1001
+      CSV
+      doc = create(:source_document, entity: user, payment_account: bank, attachment_file: csv, attachment_filename: "checks.csv", attachment_content_type: "text/csv")
+
+      result = described_class.call(entity: user, pdf_path_or_io: doc)
+      expect(result).to be_success
+      expect(result.value!.data[:imported_transactions].map(&:amount_cents)).to contain_exactly(120_000, 130_000)
+    end
   end
 end

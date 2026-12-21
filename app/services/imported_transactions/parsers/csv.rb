@@ -9,7 +9,11 @@ module ImportedTransactions
       AMOUNT_HEADERS = [ "amount" ].freeze
       DEBIT_HEADERS = [ "debit", "withdrawal" ].freeze
       CREDIT_HEADERS = [ "credit", "deposit" ].freeze
-      REFERENCE_HEADERS = [ "reference", "external reference", "transaction id", "fitid", "id", "check or slip #", "check number" ].freeze
+      REFERENCE_HEADERS = [ "reference", "external reference", "transaction id", "fitid", "id" ].freeze
+      # Check numbers belong to the account that wrote the check, so two
+      # tenants can both pay with check 1001. Keep them as description text,
+      # never as a unique transaction reference.
+      CHECK_NUMBER_HEADERS = [ "check or slip #", "check number" ].freeze
       TYPE_HEADERS = [ "type", "payment method", "category" ].freeze
 
       def parse(raw_content)
@@ -41,15 +45,18 @@ module ImportedTransactions
           raw_desc = first_present(row_hash, DESCRIPTION_HEADERS)
           memo = first_present(row_hash, MEMO_HEADERS)
           name = clean_name(raw_desc)
-          description = [ name, clean_name(memo) ].compact_blank.uniq.join(" — ").presence
-          ref = first_present(row_hash, REFERENCE_HEADERS).presence
+          check_number = first_present(row_hash, CHECK_NUMBER_HEADERS).presence
+          bank_payer, bank_ref = parse_bank_description(raw_desc)
+          check_label = "Check #{check_number}" if check_number && check_number != bank_ref
+          description = [ name, clean_name(memo), check_label ].compact_blank.uniq.join(" — ").presence
+          ref = first_present(row_hash, REFERENCE_HEADERS).presence || bank_ref
           raw_type = first_present(row_hash, TYPE_HEADERS)
 
           results << IngestionResult.success(
             document_type: "csv_statement",
             direction: direction,
             payment_method: infer_payment_method(raw_type, raw_desc),
-            payer_name: direction == "inflow" ? (payer_from_bank_description(raw_desc, ref) || name) : nil,
+            payer_name: direction == "inflow" ? (bank_payer || name) : nil,
             payer_username: nil,
             vendor_name: direction == "outflow" ? (name || description) : nil,
             description: description,
@@ -137,18 +144,20 @@ module ImportedTransactions
         end
 
         # Bank exports such as Chase CSV put the sender inside a longer
-        # description ("Zelle Payment From Arthur Dent Pnc999"). Pull out just
-        # the sender's name, as the Chase PDF parser does, so it can match a
-        # party; the full text stays in the description.
-        def payer_from_bank_description(raw_desc, ref)
+        # description ("Zelle Payment From Arthur Dent Pnc999"). Pull out the
+        # sender's name, as the Chase PDF parser does, so it can match a party,
+        # and the Zelle confirmation number that ends the text. The full text
+        # stays in the description.
+        def parse_bank_description(raw_desc)
           text = raw_desc.to_s.squish
           if (zelle = text.match(/\AZelle Payment From\s+(.+)\z/i))
             tokens = zelle[1].to_s.split
-            last = tokens.last.to_s
-            tokens.pop if tokens.size > 1 && (last.casecmp?(ref.to_s) || last.match?(/\d/))
-            clean_name(tokens.join(" ")).presence
+            confirmation = tokens.pop if tokens.size > 1 && tokens.last.to_s.match?(/\d/)
+            [ clean_name(tokens.join(" ")).presence, confirmation ]
           elsif (p2p = text.match(/\bP2P\s+(.+?)\s+Web ID:/i))
-            clean_name(p2p[1].to_s).presence
+            [ clean_name(p2p[1].to_s).presence, nil ]
+          else
+            [ nil, nil ]
           end
         end
 
