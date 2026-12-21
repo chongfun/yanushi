@@ -186,7 +186,7 @@ module ImportedTransactions
         result = SecurityDepositTransactions::ReceiveService.call(
           security_deposit: deposit,
           party: payer_party,
-          payment_account_id: transaction.effective_payment_account_id,
+          payment_account_id: transaction.explicit_payment_account_id,
           amount_cents: transaction.amount_cents,
           occurred_on: transaction.occurred_on,
           external_reference: transaction.external_reference
@@ -213,7 +213,7 @@ module ImportedTransactions
         result = SecurityDepositTransactions::RefundService.call(
           security_deposit: deposit,
           party: party,
-          payment_account_id: transaction.effective_payment_account_id,
+          payment_account_id: transaction.explicit_payment_account_id,
           amount_cents: transaction.amount_cents,
           occurred_on: transaction.occurred_on,
           external_reference: transaction.external_reference,
@@ -229,7 +229,11 @@ module ImportedTransactions
 
       def confirm_expense
         property = entity.properties.find_by(id: transaction.matched_property_id)
-        rentable_unit = transaction.matched_rentable_unit_id ? property&.rentable_units&.find_by(id: transaction.matched_rentable_unit_id) : nil
+        rentable_unit = nil
+        if transaction.matched_rentable_unit_id.present?
+          rentable_unit = property&.rentable_units&.find_by(id: transaction.matched_rentable_unit_id)
+          return failure("The selected unit does not belong to the selected property.", :validation_error) unless rentable_unit
+        end
 
         result = Expenses::CreateService.call(
           entity: entity,

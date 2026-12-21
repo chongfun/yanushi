@@ -935,6 +935,87 @@ RSpec.describe ImportedTransactions::ConfirmService do
       expect(txn.reload).to be_confirmed
     end
 
+    it "posts a deposit with no chosen account to the escrow account, not the operating account" do
+      checking
+      savings
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
+
+      receive_txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "inflow",
+        status: "matched",
+        transaction_kind: "security_deposit_received",
+        matched_tenancy: tenancy,
+        matched_party: tenant,
+        amount_cents: 200_000,
+        occurred_on: Date.new(2026, 1, 5),
+        description: "Deposit"
+      )
+
+      result = described_class.call(entity: entity, transaction: receive_txn)
+      expect(result).to be_success
+      received = result.value!.data[:confirmed_source]
+      expect(received.payment_account).to eq(entity.default_escrow_account)
+      expect(received.payment_account.account_subtype).to eq("escrow_cash")
+
+      refund_txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "matched",
+        transaction_kind: "security_deposit_refunded",
+        matched_tenancy: tenancy,
+        matched_party: tenant,
+        amount_cents: 50_000,
+        occurred_on: Date.new(2026, 4, 15),
+        description: "Deposit refund"
+      )
+
+      refund_result = described_class.call(entity: entity, transaction: refund_txn)
+      expect(refund_result).to be_success
+      expect(refund_result.value!.data[:confirmed_source].payment_account).to eq(entity.default_escrow_account)
+    end
+
+    it "rejects an expense whose selected unit belongs to a different property" do
+      other_property = create(:property, entity: entity)
+      other_unit = create(:rentable_unit, property: other_property)
+
+      txn = create(
+        :imported_transaction,
+        entity: entity,
+        source_document: doc,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "unknown",
+        payment_account: checking,
+        vendor_name: "ACME PLUMBING",
+        amount_cents: 12_000,
+        occurred_on: Date.new(2026, 4, 10)
+      )
+
+      result = described_class.call(
+        entity: entity,
+        transaction: txn,
+        params: {
+          transaction_kind: "expense",
+          matched_property_id: property.id,
+          matched_rentable_unit_id: other_unit.id,
+          suggested_expense_kind: "repairs"
+        }
+      )
+
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:validation_error)
+      expect(txn.reload).not_to be_confirmed
+      expect(Expense.count).to eq(0)
+    end
+
     it "confirms a transfer outflow and inflow respecting account direction" do
       out_txn = create(
         :imported_transaction,

@@ -278,5 +278,26 @@ RSpec.describe SourceDocuments::UploadService do
       expect(res_ofx).to be_success
       expect(res_ofx.value!.data[:source_document].attachment_content_type).to eq("application/x-ofx")
     end
+
+    it "accepts a UTF-8 CSV whose multibyte character straddles the sampled prefix" do
+      content = "Date,Description,Amount\n" + ("a" * (511 - "Date,Description,Amount\n".bytesize)) + "\u00e9,-10.00\n2026-04-01,Cafe,-5.00\n"
+      expect(content.b.byteslice(511, 2)).to eq("\u00e9".b)
+      csv = StringIO.new(content)
+      csv.define_singleton_method(:original_filename) { "accented.csv" }
+
+      result = described_class.call(entity: user, pdf_param: csv)
+      expect(result).to be_success
+      expect(result.value!.data[:source_document].attachment_content_type).to eq("text/csv")
+    end
+
+    it "still rejects a CSV whose sampled prefix is not UTF-8" do
+      content = "Date,Description,Amount\n\xFF\xFE broken,-10.00\n".b
+      csv = StringIO.new(content)
+      csv.define_singleton_method(:original_filename) { "broken.csv" }
+
+      result = described_class.call(entity: user, pdf_param: csv)
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:invalid_file_type)
+    end
   end
 end

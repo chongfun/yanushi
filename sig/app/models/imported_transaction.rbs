@@ -8,6 +8,7 @@ class ImportedTransaction < ApplicationRecord
   def ignored_status?: () -> bool
   def security_deposit_inflow?: () -> bool
   def effective_payment_account_id: () -> Integer?
+  def explicit_payment_account_id: () -> Integer?
   def pending?: () -> bool
   def matched?: () -> bool
   def unmatched?: () -> bool

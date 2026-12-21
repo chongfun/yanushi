@@ -244,7 +244,12 @@ module ImportedTransactions
       def build_transactions(entity:, source:, document_type:, parser_results:, raw_text:, source_document:)
         transactions = [] # : Array[ImportedTransaction]
         seen_keys = Set.new
-        seen_statement_rows = Set.new
+        # Rows without a bank reference are counted, not collapsed: two
+        # genuine payments can share a date, amount and description. A row is
+        # skipped only as an overlap with earlier statements for the same
+        # account, and only as many times as those statements already hold it.
+        statement_row_occurrences = Hash.new(0) # : Hash[untyped, Integer]
+        prior_statement_row_counts = {} # : Hash[untyped, Integer]
 
         parser_results.each do |parser_result|
           if parser_result.success?
@@ -265,19 +270,19 @@ module ImportedTransactions
               next if existing
             elsif document_type.in?(%w[csv_statement ofx_statement]) && result.occurred_on.present? && result.amount_cents.present? && result.description.present?
               row_key = [ direction, result.occurred_on, result.amount_cents, result.description ]
-              next if seen_statement_rows.include?(row_key)
+              statement_row_occurrences[row_key] += 1
 
-              seen_statement_rows.add(row_key)
-
-              existing = entity.imported_transactions
+              prior_count = prior_statement_row_counts[row_key] ||= entity.imported_transactions
+                .joins(:source_document)
                 .where.not(source_document_id: source_document.id)
+                .where(source_documents: { payment_account_id: source_document.payment_account_id })
                 .where(
                   direction: direction,
                   occurred_on: result.occurred_on,
                   amount_cents: result.amount_cents,
                   description: result.description
-                ).exists?
-              next if existing
+                ).count
+              next if statement_row_occurrences[row_key] <= prior_count
             end
 
             if direction == "outflow"

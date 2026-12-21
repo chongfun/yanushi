@@ -1,6 +1,7 @@
 module SourceDocuments
   class UploadService
     MAX_FILE_SIZE: Integer
+    SAMPLE_BYTES: Integer
     @entity: Entity
     @pdf_param: untyped
     @payment_account_id: untyped
@@ -15,6 +16,9 @@ module SourceDocuments
     def resolve_payment_account: () -> Account?
     def existing_result: (SourceDocument existing) -> Dry::Monads::Result::Success
     def detect_supported_content_type: () -> String?
+    def valid_utf8_sample?: (String sample, truncated: bool) -> bool
+    def utf8_continuation_byte?: (Integer? byte) -> bool
+    def utf8_sequence_length: (Integer? byte) -> Integer?
     def success: (source_document: SourceDocument, upload_status: Symbol) -> Dry::Monads::Result::Success
     def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
   end

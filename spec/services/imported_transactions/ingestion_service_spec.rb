@@ -902,5 +902,28 @@ RSpec.describe ImportedTransactions::IngestionService do
       other_doc = create(:source_document, entity: other_entity)
       expect(described_class.call(entity: user, pdf_path_or_io: other_doc).failure.code).to eq(:not_found)
     end
+
+    it "keeps repeated statement rows without a reference and skips only rows an earlier statement for the same account already holds" do
+      bank = create(:account, :operating_cash, entity: user, name: "Operating Checking")
+      other_bank = create(:account, :operating_cash, entity: user, name: "Second Checking")
+      row = "2026-04-20,CORNER STORE,Supplies,-12.50,\n"
+      header = "Date,Description,Memo,Amount,Reference\n"
+
+      first_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: header + row + row, attachment_filename: "first.csv", attachment_content_type: "text/csv")
+      first = described_class.call(entity: user, pdf_path_or_io: first_doc)
+      expect(first).to be_success
+      expect(first.value!.data[:imported_transactions].size).to eq(2)
+
+      overlap_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: header + row + row + row, attachment_filename: "overlap.csv", attachment_content_type: "text/csv")
+      overlap = described_class.call(entity: user, pdf_path_or_io: overlap_doc)
+      expect(overlap).to be_success
+      expect(overlap.value!.data[:imported_transactions].size).to eq(1)
+
+      other_doc = create(:source_document, entity: user, payment_account: other_bank, attachment_file: header + row, attachment_filename: "other_account.csv", attachment_content_type: "text/csv")
+      other = described_class.call(entity: user, pdf_path_or_io: other_doc)
+      expect(other).to be_success
+      expect(other.value!.data[:imported_transactions].size).to eq(1)
+      expect(other.value!.data[:imported_transactions].first.payment_account).to eq(other_bank)
+    end
   end
 end

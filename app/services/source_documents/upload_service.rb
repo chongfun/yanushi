@@ -1,6 +1,7 @@
 module SourceDocuments
   class UploadService
     MAX_FILE_SIZE = 10.megabytes
+    SAMPLE_BYTES = 512
 
     def self.call(entity:, pdf_param:, payment_account_id: nil)
       new(entity: entity, pdf_param: pdf_param, payment_account_id: payment_account_id).call
@@ -107,7 +108,7 @@ module SourceDocuments
       def detect_supported_content_type
         return nil unless pdf_param
 
-        sample = pdf_param.read(512).to_s.b
+        sample = pdf_param.read(SAMPLE_BYTES).to_s.b
         pdf_param.rewind if pdf_param.respond_to?(:rewind)
         return nil if sample.empty?
 
@@ -116,8 +117,10 @@ module SourceDocuments
         ext = File.extname(pdf_param.original_filename.to_s).downcase
         declared_type = pdf_param.respond_to?(:content_type) ? pdf_param.content_type.to_s.downcase : ""
 
+        truncated = pdf_param.respond_to?(:size) ? pdf_param.size > sample.bytesize : sample.bytesize >= SAMPLE_BYTES
+        return nil unless valid_utf8_sample?(sample, truncated: truncated)
+
         utf8_sample = sample.dup.force_encoding("UTF-8")
-        return nil unless utf8_sample.valid_encoding?
 
         if ext.in?(%w[.ofx .qfx]) || utf8_sample.include?("OFXHEADER:") || utf8_sample.include?("<OFX>")
           return "application/x-ofx"
@@ -126,6 +129,37 @@ module SourceDocuments
         if ext == ".csv" || declared_type.include?("text/csv")
           return "text/csv"
         end
+
+        nil
+      end
+
+      # The sample is a prefix of the file, so it can end partway through a
+      # multibyte character. Accept that one incomplete trailing character when
+      # the file continues past the sample; anything else must be valid UTF-8.
+      def valid_utf8_sample?(sample, truncated:)
+        return true if sample.dup.force_encoding("UTF-8").valid_encoding?
+        return false unless truncated
+
+        last = sample.bytesize - 1
+        start = last
+        start -= 1 while start > last - 2 && start.positive? && utf8_continuation_byte?(sample.getbyte(start))
+
+        needed = utf8_sequence_length(sample.getbyte(start))
+        return false unless needed && sample.bytesize - start < needed
+        return false unless ((start + 1)..last).all? { |i| utf8_continuation_byte?(sample.getbyte(i)) }
+
+        sample.byteslice(0, start).to_s.force_encoding("UTF-8").valid_encoding?
+      end
+
+      def utf8_continuation_byte?(byte)
+        !byte.nil? && byte.between?(0x80, 0xBF)
+      end
+
+      def utf8_sequence_length(byte)
+        return nil if byte.nil?
+        return 2 if byte.between?(0xC2, 0xDF)
+        return 3 if byte.between?(0xE0, 0xEF)
+        return 4 if byte.between?(0xF0, 0xF4)
 
         nil
       end
