@@ -127,6 +127,39 @@ RSpec.describe Receipt, type: :model do
       expect(diff_method).to be_valid
     end
 
+    it "allows the same external reference in a different payment account" do
+      checking = create(:account, :operating_cash, entity: user, name: "Checking A")
+      other = create(:account, :operating_cash, entity: user, name: "Checking B")
+      create(:receipt,
+        entity: user,
+        tenancy: tenancy,
+        payer_party: payer_party,
+        payment_account: checking,
+        payment_method: "bank_transfer",
+        external_reference: "FITID-1"
+      )
+
+      other_account = build(:receipt,
+        entity: user,
+        tenancy: tenancy,
+        payer_party: payer_party,
+        payment_account: other,
+        payment_method: "bank_transfer",
+        external_reference: "FITID-1"
+      )
+      same_account = build(:receipt,
+        entity: user,
+        tenancy: tenancy,
+        payer_party: payer_party,
+        payment_account: checking,
+        payment_method: "bank_transfer",
+        external_reference: "FITID-1"
+      )
+
+      expect(other_account).to be_valid
+      expect(same_account).not_to be_valid
+    end
+
     it "allows same external reference for different users" do
       create(:receipt,
         entity: user,

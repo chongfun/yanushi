@@ -29,6 +29,7 @@ module ImportedTransactions
       def extract_direction_and_cents: (Hash[String, String] row_hash) -> [String?, Integer?]
       def extract_date: (Hash[String, String] row_hash) -> Date?
       def parse_signed_cents: (String text) -> Integer?
+      def payer_from_bank_description: (String? raw_desc, String? ref) -> String?
       def infer_payment_method: (String? raw_type, String? raw_desc) -> String
     end
 

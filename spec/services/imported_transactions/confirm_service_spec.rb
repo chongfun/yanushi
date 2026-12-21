@@ -1016,6 +1016,32 @@ RSpec.describe ImportedTransactions::ConfirmService do
       expect(Expense.count).to eq(0)
     end
 
+    it "confirms receipts from two accounts that share a bank reference" do
+      second_checking = create(:account, :operating_cash, entity: entity, name: "Second Checking")
+      txns = [ checking, second_checking ].each_with_index.map do |account, i|
+        create(
+          :imported_transaction,
+          entity: entity,
+          source_document: doc,
+          source: "ofx_upload",
+          direction: "inflow",
+          status: "matched",
+          transaction_kind: "tenant_receipt",
+          matched_tenancy: tenancy,
+          matched_party: tenant,
+          payment_account: account,
+          amount_cents: 100_000 + i,
+          occurred_on: Date.new(2026, 4, 3),
+          payment_method: "bank_transfer",
+          external_reference: "FITID-SHARED"
+        )
+      end
+
+      results = txns.map { |txn| described_class.call(entity: entity, transaction: txn) }
+      expect(results).to all(be_success)
+      expect(results.map { |r| r.value!.data[:confirmed_source].payment_account }).to eq([ checking, second_checking ])
+    end
+
     it "confirms a transfer outflow and inflow respecting account direction" do
       out_txn = create(
         :imported_transaction,

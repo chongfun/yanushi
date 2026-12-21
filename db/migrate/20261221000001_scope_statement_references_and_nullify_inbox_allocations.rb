@@ -19,6 +19,16 @@ class ScopeStatementReferencesAndNullifyInboxAllocations < ActiveRecord::Migrati
               name: "idx_imported_txns_statement_account_ext_ref",
               where: "#{REFERENCE_PRESENT_SQL} AND source IN #{STATEMENT_SOURCES_SQL}"
 
+    # Receipts confirmed from those statements carry the same references, so
+    # receipt references are unique per payment account too.
+    remove_index :receipts, name: "index_receipts_on_entity_method_external_ref_active"
+    add_index :receipts,
+              [ :entity_id, :payment_method, :payment_account_id, :external_reference ],
+              unique: true,
+              nulls_not_distinct: true,
+              name: "index_receipts_on_entity_method_account_external_ref_active",
+              where: "external_reference IS NOT NULL AND voided_at IS NULL"
+
     # A property or unit picked on an unconfirmed inbox row, or on a vendor
     # rule, must not block deleting that property or unit.
     replace_foreign_key :imported_transactions, :properties, column: :matched_property_id, on_delete: :nullify
@@ -32,6 +42,13 @@ class ScopeStatementReferencesAndNullifyInboxAllocations < ActiveRecord::Migrati
     replace_foreign_key :vendor_rules, :properties, column: :property_id, on_delete: nil
     replace_foreign_key :imported_transactions, :rentable_units, column: :matched_rentable_unit_id, on_delete: nil
     replace_foreign_key :imported_transactions, :properties, column: :matched_property_id, on_delete: nil
+
+    remove_index :receipts, name: "index_receipts_on_entity_method_account_external_ref_active"
+    add_index :receipts,
+              [ :entity_id, :payment_method, :external_reference ],
+              unique: true,
+              name: "index_receipts_on_entity_method_external_ref_active",
+              where: "external_reference IS NOT NULL AND voided_at IS NULL"
 
     remove_index :imported_transactions, name: "idx_imported_txns_statement_account_ext_ref"
     remove_index :imported_transactions, name: "idx_imported_txns_entity_src_method_ext_ref"

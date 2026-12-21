@@ -2616,10 +2616,10 @@ CREATE INDEX index_receipts_on_entity_id ON public.receipts USING btree (entity_
 
 
 --
--- Name: index_receipts_on_entity_method_external_ref_active; Type: INDEX; Schema: public; Owner: -
+-- Name: index_receipts_on_entity_method_account_external_ref_active; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_receipts_on_entity_method_external_ref_active ON public.receipts USING btree (entity_id, payment_method, external_reference) WHERE ((external_reference IS NOT NULL) AND (voided_at IS NULL));
+CREATE UNIQUE INDEX index_receipts_on_entity_method_account_external_ref_active ON public.receipts USING btree (entity_id, payment_method, payment_account_id, external_reference) NULLS NOT DISTINCT WHERE ((external_reference IS NOT NULL) AND (voided_at IS NULL));
 
 
 --
