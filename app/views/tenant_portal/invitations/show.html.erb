@@ -1,0 +1,42 @@
+<% content_for :title, "Accept tenant portal invitation" %>
+
+<div class="yn-surface p-6 space-y-5">
+  <div>
+    <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Tenant portal invitation</p>
+    <h1 class="text-xl font-semibold text-stone-900 mt-1 m-0"><%= @access.entity.name %></h1>
+    <p class="text-sm text-stone-600 mt-2 m-0">
+      You're invited as <strong><%= @access.party.display_name %></strong> (<%= @access.invited_email %>) to view your balance, account statement, payment history, and rent receipts.
+    </p>
+  </div>
+
+  <%= form_with url: tenant_invitation_path(params[:token]), method: :patch, class: "space-y-4" do |form| %>
+    <% if @signed_in_as_invited %>
+      <p class="text-sm text-stone-600 m-0">
+        You're already signed in as <strong><%= Current.user.email %></strong>. Confirm below to link this tenancy to your account.
+      </p>
+      <%= form.submit "Accept invitation", class: "yn-btn yn-btn-primary w-full" %>
+    <% elsif @existing_user %>
+      <p class="text-sm text-stone-600 m-0">
+        An account already exists for <strong><%= @access.invited_email %></strong>. Enter your existing password to link this tenancy.
+      </p>
+      <div>
+        <%= form.label :password, "Existing password", class: "yn-label", for: "invite-password" %>
+        <%= form.password_field :password, required: true, autocomplete: "current-password", class: "yn-input", id: "invite-password" %>
+      </div>
+      <%= form.submit "Link account & accept invitation", class: "yn-btn yn-btn-primary w-full" %>
+    <% else %>
+      <p class="text-sm text-stone-600 m-0">
+        Create a password (at least <%= TenantPortal::AcceptInvitationService::MIN_PASSWORD_LENGTH %> characters) to activate your tenant portal account.
+      </p>
+      <div>
+        <%= form.label :password, "Password", class: "yn-label", for: "invite-password" %>
+        <%= form.password_field :password, required: true, minlength: TenantPortal::AcceptInvitationService::MIN_PASSWORD_LENGTH, autocomplete: "new-password", class: "yn-input", id: "invite-password" %>
+      </div>
+      <div>
+        <%= form.label :password_confirmation, "Confirm password", class: "yn-label", for: "invite-password-confirmation" %>
+        <%= form.password_field :password_confirmation, required: true, minlength: TenantPortal::AcceptInvitationService::MIN_PASSWORD_LENGTH, autocomplete: "new-password", class: "yn-input", id: "invite-password-confirmation" %>
+      </div>
+      <%= form.submit "Create account & accept invitation", class: "yn-btn yn-btn-primary w-full" %>
+    <% end %>
+  <% end %>
+</div>

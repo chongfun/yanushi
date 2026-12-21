@@ -1,0 +1,20 @@
+class TenantPortalAccess < ApplicationRecord
+  INVITATION_TTL: ActiveSupport::Duration
+
+  def self.digest_token: (untyped raw_token) -> String
+  def self.find_by_token: (untyped raw_token) -> TenantPortalAccess?
+
+  def active?: () -> bool
+  def pending?: () -> bool
+  def expired?: (?ActiveSupport::TimeWithZone | Time now) -> bool
+  def acceptable?: (?ActiveSupport::TimeWithZone | Time now) -> bool
+  def revoked?: () -> bool
+  def status: (?ActiveSupport::TimeWithZone | Time now) -> Symbol
+  def accounting_entity: () -> Entity?
+
+  private
+
+  def party_belongs_to_entity: () -> void
+  def expires_after_invited: () -> void
+  def accepted_requires_user: () -> void
+end

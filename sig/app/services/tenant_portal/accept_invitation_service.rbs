@@ -1,0 +1,28 @@
+module TenantPortal
+  class AcceptInvitationService
+    MIN_PASSWORD_LENGTH: Integer
+
+    def self.call: (
+      token: untyped,
+      ?password: String?,
+      ?password_confirmation: String?,
+      ?current_user: User?
+    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (
+      token: untyped,
+      ?password: String?,
+      ?password_confirmation: String?,
+      ?current_user: User?
+    ) -> void
+
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader token: untyped
+    attr_reader password: String?
+    attr_reader password_confirmation: String?
+    attr_reader current_user: User?
+  end
+end

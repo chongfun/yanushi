@@ -52,6 +52,14 @@
               <tr>
                 <td>
                   <%= link_to tp.party.display_name, party_path(tp.party), class: "yn-row-link" %>
+                  <% if tp.tenant? %>
+                    <% portal_status = tp.party.current_tenant_portal_access&.status %>
+                    <% if portal_status == :active %>
+                      <span class="ml-2"><%= link_to "Portal active", party_path(tp.party), class: "yn-status yn-status-sm no-underline" %></span>
+                    <% elsif portal_status == :pending %>
+                      <span class="ml-2"><%= link_to "Invite pending", party_path(tp.party), class: "yn-status yn-status-sm text-amber-700 no-underline" %></span>
+                    <% end %>
+                  <% end %>
                   <% if tp.party.email_address.present? %>
                     <span class="block text-[13px] text-stone-500"><%= tp.party.email_address %></span>
                   <% end %>

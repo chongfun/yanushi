@@ -1,0 +1,33 @@
+module TenantPortal
+  class ReceiptsController < BaseController
+    before_action :set_tenancy
+    before_action :set_receipt
+
+    def show
+      respond_to do |format|
+        format.html
+        format.pdf do
+          pdf_data = ::Receipts::ReceiptPdfService.call(receipt: @receipt, view_context: view_context)
+          send_data pdf_data,
+                    filename: "receipt-#{@receipt.id}.pdf",
+                    type: "application/pdf",
+                    disposition: "inline"
+        end
+      end
+    end
+
+    private
+
+      def current_tenancy
+        @tenancy
+      end
+
+      def set_tenancy
+        @tenancy = tenant_tenancies.find(params.expect(:tenancy_id))
+      end
+
+      def set_receipt
+        @receipt = @tenancy.receipts.includes(:payer_party, :superseded_receipt).find(params.expect(:id))
+      end
+  end
+end

@@ -68,6 +68,86 @@
       </dl>
     </section>
 
+    <section aria-labelledby="party-portal-heading">
+      <h2 id="party-portal-heading" class="text-sm font-semibold mb-3">Tenant portal access</h2>
+
+      <% if flash[:tenant_invite_url].present? %>
+        <div class="yn-surface p-4 mb-4 border-emerald-200 bg-emerald-50/50 space-y-2" data-controller="clipboard">
+          <p class="text-sm font-medium text-stone-900 m-0">One-time invitation link (shown once)</p>
+          <p class="text-xs text-stone-600 m-0">We also emailed this link. Copy and share it directly if needed; it expires in 7 days.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" readonly value="<%= flash[:tenant_invite_url] %>" class="yn-input text-xs flex-1 min-w-0 font-mono" aria-label="Tenant portal invitation link" data-clipboard-target="source">
+            <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-clipboard-target="button" data-action="click->clipboard#copy">Copy link</button>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @portal_access&.active? %>
+        <div class="yn-surface p-4 flex flex-wrap items-center justify-between gap-4 max-w-xl">
+          <div class="space-y-0.5">
+            <p class="text-sm font-medium m-0">
+              <%= render "shared/status", text: "Active", tone: :ok, size: :sm %>
+              <span class="ml-2"><%= @portal_access.invited_email %></span>
+            </p>
+            <p class="text-xs text-stone-500 m-0">
+              Accepted <%= @portal_access.accepted_at&.strftime("%b %-d, %Y") %>
+            </p>
+          </div>
+          <%= button_to "Revoke access", party_portal_access_path(party), method: :delete,
+                class: "yn-btn yn-btn-danger yn-btn-sm",
+                data: { turbo_confirm: "Revoke tenant portal access for #{party.display_name}? They will no longer be able to sign in to view balances or receipts." } %>
+        </div>
+      <% elsif @portal_access&.pending? %>
+        <% is_expired = @portal_access.expired? %>
+        <div class="yn-surface p-4 space-y-4 max-w-xl">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-0.5">
+              <p class="text-sm font-medium m-0">
+                <%= render "shared/status", text: (is_expired ? "Expired" : "Pending"), tone: (is_expired ? :warn : :neutral), size: :sm %>
+                <span class="ml-2"><%= @portal_access.invited_email %></span>
+              </p>
+              <p class="text-xs text-stone-500 m-0">
+                <% if is_expired %>
+                  Expired <%= @portal_access.expires_at.strftime("%b %-d, %Y") %>
+                <% else %>
+                  Expires <%= @portal_access.expires_at.strftime("%b %-d, %Y") %>
+                <% end %>
+              </p>
+            </div>
+            <%= button_to "Cancel invitation", party_portal_access_path(party), method: :delete,
+                  class: "yn-btn yn-btn-ghost yn-btn-sm text-red-700",
+                  data: { turbo_confirm: "Cancel the pending invitation for #{party.display_name}?" } %>
+          </div>
+          <% if @can_invite_to_portal %>
+            <%= form_with url: party_portal_access_path(party), method: :post, class: "flex flex-wrap items-end gap-2 pt-2 border-t border-stone-200" do |form| %>
+              <div class="flex-1 min-w-48">
+                <%= form.label :email, "Resend invitation to email", class: "yn-label", for: "portal-invite-email" %>
+                <%= form.email_field :email, value: @portal_access.invited_email, required: true, class: "yn-input", id: "portal-invite-email" %>
+              </div>
+              <%= form.submit "Resend invite", class: "yn-btn yn-btn-secondary" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% elsif @can_invite_to_portal %>
+        <div class="yn-surface p-4 space-y-3 max-w-xl">
+          <p class="text-sm text-stone-600 m-0">
+            Invite <%= party.display_name %> to view their balance, receivable statements, payment history, and download rent receipts.
+          </p>
+          <%= form_with url: party_portal_access_path(party), method: :post, class: "flex flex-wrap items-end gap-2" do |form| %>
+            <div class="flex-1 min-w-48">
+              <%= form.label :email, "Email address", class: "yn-label", for: "portal-invite-email" %>
+              <%= form.email_field :email, value: party.email_address, required: true, placeholder: "tenant@example.com", class: "yn-input", id: "portal-invite-email" %>
+            </div>
+            <%= form.submit "Send portal invite", class: "yn-btn yn-btn-primary" %>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-sm text-stone-500 m-0">
+          Add this party with a <strong>Tenant</strong> role on a tenancy to enable tenant portal invitations.
+        </p>
+      <% end %>
+    </section>
+
     <section aria-labelledby="party-tenancies-heading">
       <h2 id="party-tenancies-heading" class="text-sm font-semibold mb-3">Tenancies</h2>
 

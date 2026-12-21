@@ -13,6 +13,7 @@ interface ::_RbsRailsPathHelpers
   def money_path: (*untyped) -> ::String
   def inbox_path: (*untyped) -> ::String
   def reports_path: (*untyped) -> ::String
+  def reports_schedule_e_pdf_path: (*untyped) -> ::String
   def search_path: (*untyped) -> ::String
   def property_tenancies_path: (*untyped) -> ::String
   def property_activity_path: (*untyped) -> ::String
@@ -43,6 +44,7 @@ interface ::_RbsRailsPathHelpers
   def new_property_path: (*untyped) -> ::String
   def edit_property_path: (*untyped) -> ::String
   def property_path: (*untyped) -> ::String
+  def party_portal_access_path: (*untyped) -> ::String
   def parties_path: (*untyped) -> ::String
   def new_party_path: (*untyped) -> ::String
   def edit_party_path: (*untyped) -> ::String
@@ -131,6 +133,12 @@ interface ::_RbsRailsPathHelpers
   def new_password_path: (*untyped) -> ::String
   def edit_password_path: (*untyped) -> ::String
   def password_path: (*untyped) -> ::String
+  def tenant_root_path: (*untyped) -> ::String
+  def statement_tenant_tenancy_path: (*untyped) -> ::String
+  def tenant_tenancy_receipt_path: (*untyped) -> ::String
+  def tenant_tenancies_path: (*untyped) -> ::String
+  def tenant_tenancy_path: (*untyped) -> ::String
+  def tenant_invitation_path: (*untyped) -> ::String
   def rails_health_check_path: (*untyped) -> ::String
   def turbo_recede_historical_location_path: (*untyped) -> ::String
   def turbo_resume_historical_location_path: (*untyped) -> ::String
@@ -160,6 +168,7 @@ interface ::_RbsRailsPathHelpers
   def money_url: (*untyped) -> ::String
   def inbox_url: (*untyped) -> ::String
   def reports_url: (*untyped) -> ::String
+  def reports_schedule_e_pdf_url: (*untyped) -> ::String
   def search_url: (*untyped) -> ::String
   def property_tenancies_url: (*untyped) -> ::String
   def property_activity_url: (*untyped) -> ::String
@@ -190,6 +199,7 @@ interface ::_RbsRailsPathHelpers
   def new_property_url: (*untyped) -> ::String
   def edit_property_url: (*untyped) -> ::String
   def property_url: (*untyped) -> ::String
+  def party_portal_access_url: (*untyped) -> ::String
   def parties_url: (*untyped) -> ::String
   def new_party_url: (*untyped) -> ::String
   def edit_party_url: (*untyped) -> ::String
@@ -278,6 +288,12 @@ interface ::_RbsRailsPathHelpers
   def new_password_url: (*untyped) -> ::String
   def edit_password_url: (*untyped) -> ::String
   def password_url: (*untyped) -> ::String
+  def tenant_root_url: (*untyped) -> ::String
+  def statement_tenant_tenancy_url: (*untyped) -> ::String
+  def tenant_tenancy_receipt_url: (*untyped) -> ::String
+  def tenant_tenancies_url: (*untyped) -> ::String
+  def tenant_tenancy_url: (*untyped) -> ::String
+  def tenant_invitation_url: (*untyped) -> ::String
   def rails_health_check_url: (*untyped) -> ::String
   def turbo_recede_historical_location_url: (*untyped) -> ::String
   def turbo_resume_historical_location_url: (*untyped) -> ::String

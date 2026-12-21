@@ -1,0 +1,13 @@
+module TenantPortal
+  class BaseController < ApplicationController
+    @tenant_tenancies: ActiveRecord::Relation?
+
+    private
+
+    def default_url_options: () -> Hash[Symbol, untyped]
+    def current_tenancy: () -> Tenancy?
+    def set_time_zone: () { () -> untyped } -> untyped
+    def require_tenant_portal_access: () -> void
+    def tenant_tenancies: () -> ActiveRecord::Relation
+  end
+end

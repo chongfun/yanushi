@@ -72,9 +72,16 @@ module Authentication
     end
 
     def after_authentication_url
-      session.delete(:return_to_after_authenticating) || (
-        (entity_id = Current.session&.current_entity_id) ? dashboard_url(entity_id: entity_id) : root_url
-      )
+      return_to = session.delete(:return_to_after_authenticating)
+      return return_to if return_to
+
+      if (entity_id = Current.session&.current_entity_id)
+        dashboard_url(entity_id: entity_id)
+      elsif Current.user&.tenant_portal_access?
+        tenant_root_url
+      else
+        root_url
+      end
     end
 
     def start_new_session_for(user)

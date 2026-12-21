@@ -90,7 +90,7 @@ CREATE TABLE public.accounting_period_events (
     closed_through date,
     reason text,
     created_at timestamp with time zone NOT NULL,
-    CONSTRAINT check_accounting_period_events_action CHECK (((action)::text = ANY ((ARRAY['close'::character varying, 'reopen'::character varying])::text[])))
+    CONSTRAINT check_accounting_period_events_action CHECK (((action)::text = ANY (ARRAY[('close'::character varying)::text, ('reopen'::character varying)::text])))
 );
 
 
@@ -129,9 +129,9 @@ CREATE TABLE public.accounts (
     account_subtype character varying DEFAULT 'system'::character varying NOT NULL,
     institution_name character varying,
     last_four character varying,
-    CONSTRAINT check_accounts_account_subtype CHECK (((account_subtype)::text = ANY ((ARRAY['system'::character varying, 'operating_cash'::character varying, 'escrow_cash'::character varying, 'credit_card'::character varying])::text[]))),
+    CONSTRAINT check_accounts_account_subtype CHECK (((account_subtype)::text = ANY (ARRAY[('system'::character varying)::text, ('operating_cash'::character varying)::text, ('escrow_cash'::character varying)::text, ('credit_card'::character varying)::text]))),
     CONSTRAINT check_accounts_account_type CHECK (((account_type)::text = ANY (ARRAY[('asset'::character varying)::text, ('liability'::character varying)::text, ('equity'::character varying)::text, ('income'::character varying)::text, ('expense'::character varying)::text]))),
-    CONSTRAINT check_accounts_subtype_matches_type CHECK (((((account_subtype)::text = ANY ((ARRAY['operating_cash'::character varying, 'escrow_cash'::character varying])::text[])) AND ((account_type)::text = 'asset'::text)) OR (((account_subtype)::text = 'credit_card'::text) AND ((account_type)::text = 'liability'::text)) OR ((account_subtype)::text = 'system'::text)))
+    CONSTRAINT check_accounts_subtype_matches_type CHECK (((((account_subtype)::text = ANY (ARRAY[('operating_cash'::character varying)::text, ('escrow_cash'::character varying)::text])) AND ((account_type)::text = 'asset'::text)) OR (((account_subtype)::text = 'credit_card'::text) AND ((account_type)::text = 'liability'::text)) OR ((account_subtype)::text = 'system'::text)))
 );
 
 
@@ -290,7 +290,7 @@ CREATE TABLE public.capital_assets (
     superseded_by_id bigint,
     created_at timestamp(6) with time zone NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
-    CONSTRAINT capital_assets_asset_class_valid CHECK (((asset_class)::text = ANY ((ARRAY['residential_building'::character varying, 'commercial_building'::character varying, 'land_improvement'::character varying, 'appliance_equipment'::character varying, 'furniture_fixtures'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT capital_assets_asset_class_valid CHECK (((asset_class)::text = ANY (ARRAY[('residential_building'::character varying)::text, ('commercial_building'::character varying)::text, ('land_improvement'::character varying)::text, ('appliance_equipment'::character varying)::text, ('furniture_fixtures'::character varying)::text, ('other'::character varying)::text]))),
     CONSTRAINT capital_assets_cost_cents_positive CHECK ((cost_cents > 0)),
     CONSTRAINT capital_assets_depreciable_basis_valid CHECK (((depreciable_basis_cents >= 0) AND (depreciable_basis_cents <= cost_cents))),
     CONSTRAINT capital_assets_land_basis_nonnegative CHECK ((land_basis_cents >= 0)),
@@ -459,9 +459,9 @@ CREATE TABLE public.document_attachments (
     sha256 character varying NOT NULL,
     created_at timestamp(6) with time zone NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
-    CONSTRAINT chk_document_attachments_attachable_type CHECK (((attachable_type)::text = ANY ((ARRAY['Expense'::character varying, 'Tenancy'::character varying, 'Property'::character varying])::text[]))),
+    CONSTRAINT chk_document_attachments_attachable_type CHECK (((attachable_type)::text = ANY (ARRAY[('Expense'::character varying)::text, ('Tenancy'::character varying)::text, ('Property'::character varying)::text]))),
     CONSTRAINT chk_document_attachments_byte_size_positive CHECK ((byte_size > 0)),
-    CONSTRAINT chk_document_attachments_category CHECK (((category)::text = ANY ((ARRAY['receipt'::character varying, 'invoice'::character varying, 'lease_agreement'::character varying, 'lease_addendum'::character varying, 'insurance_policy'::character varying, 'tax_bill'::character varying, 'form_1098'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT chk_document_attachments_category CHECK (((category)::text = ANY (ARRAY[('receipt'::character varying)::text, ('invoice'::character varying)::text, ('lease_agreement'::character varying)::text, ('lease_addendum'::character varying)::text, ('insurance_policy'::character varying)::text, ('tax_bill'::character varying)::text, ('form_1098'::character varying)::text, ('other'::character varying)::text]))),
     CONSTRAINT chk_document_attachments_tax_year_range CHECK (((tax_year IS NULL) OR ((tax_year >= 1900) AND (tax_year <= 2200))))
 );
 
@@ -537,7 +537,7 @@ CREATE TABLE public.expense_lines (
     created_at timestamp(6) with time zone NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
     CONSTRAINT expense_lines_amount_cents_positive CHECK ((amount_cents > 0)),
-    CONSTRAINT expense_lines_line_kind_valid CHECK (((line_kind)::text = ANY ((ARRAY['advertising'::character varying, 'auto_and_travel'::character varying, 'cleaning_and_maintenance'::character varying, 'commissions'::character varying, 'insurance'::character varying, 'legal_and_professional'::character varying, 'management'::character varying, 'mortgage_interest'::character varying, 'other_interest'::character varying, 'repairs'::character varying, 'supplies'::character varying, 'taxes'::character varying, 'utilities'::character varying, 'other'::character varying, 'mortgage_principal'::character varying, 'escrow_funding'::character varying])::text[])))
+    CONSTRAINT expense_lines_line_kind_valid CHECK (((line_kind)::text = ANY (ARRAY[('advertising'::character varying)::text, ('auto_and_travel'::character varying)::text, ('cleaning_and_maintenance'::character varying)::text, ('commissions'::character varying)::text, ('insurance'::character varying)::text, ('legal_and_professional'::character varying)::text, ('management'::character varying)::text, ('mortgage_interest'::character varying)::text, ('other_interest'::character varying)::text, ('repairs'::character varying)::text, ('supplies'::character varying)::text, ('taxes'::character varying)::text, ('utilities'::character varying)::text, ('other'::character varying)::text, ('mortgage_principal'::character varying)::text, ('escrow_funding'::character varying)::text])))
 );
 
 
@@ -640,11 +640,11 @@ CREATE TABLE public.imported_transactions (
     vendor_name character varying,
     description character varying,
     dismissed_at timestamp(6) with time zone,
-    CONSTRAINT chk_imported_transactions_direction CHECK (((direction)::text = ANY ((ARRAY['inflow'::character varying, 'outflow'::character varying])::text[]))),
+    CONSTRAINT chk_imported_transactions_direction CHECK (((direction)::text = ANY (ARRAY[('inflow'::character varying)::text, ('outflow'::character varying)::text]))),
     CONSTRAINT imported_transactions_amount_cents_check CHECK (((amount_cents IS NULL) OR (amount_cents > 0))),
-    CONSTRAINT imported_transactions_confirmed_source_check CHECK (((((status)::text = 'confirmed'::text) AND ((confirmed_source_type)::text = ANY ((ARRAY['Receipt'::character varying, 'SecurityDepositTransaction'::character varying, 'Expense'::character varying, 'Transfer'::character varying])::text[])) AND (confirmed_source_id IS NOT NULL)) OR (((status)::text <> 'confirmed'::text) AND (confirmed_source_type IS NULL) AND (confirmed_source_id IS NULL)))),
-    CONSTRAINT imported_transactions_kind_check CHECK (((transaction_kind)::text = ANY ((ARRAY['unknown'::character varying, 'tenant_receipt'::character varying, 'security_deposit'::character varying, 'security_deposit_received'::character varying, 'security_deposit_refunded'::character varying, 'expense'::character varying, 'transfer'::character varying, 'ignored'::character varying])::text[]))),
-    CONSTRAINT imported_transactions_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'matched'::character varying, 'unmatched'::character varying, 'ambiguous'::character varying, 'confirmed'::character varying, 'failed'::character varying, 'ignored'::character varying])::text[])))
+    CONSTRAINT imported_transactions_confirmed_source_check CHECK (((((status)::text = 'confirmed'::text) AND ((confirmed_source_type)::text = ANY (ARRAY[('Receipt'::character varying)::text, ('SecurityDepositTransaction'::character varying)::text, ('Expense'::character varying)::text, ('Transfer'::character varying)::text])) AND (confirmed_source_id IS NOT NULL)) OR (((status)::text <> 'confirmed'::text) AND (confirmed_source_type IS NULL) AND (confirmed_source_id IS NULL)))),
+    CONSTRAINT imported_transactions_kind_check CHECK (((transaction_kind)::text = ANY (ARRAY[('unknown'::character varying)::text, ('tenant_receipt'::character varying)::text, ('security_deposit'::character varying)::text, ('security_deposit_received'::character varying)::text, ('security_deposit_refunded'::character varying)::text, ('expense'::character varying)::text, ('transfer'::character varying)::text, ('ignored'::character varying)::text]))),
+    CONSTRAINT imported_transactions_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('matched'::character varying)::text, ('unmatched'::character varying)::text, ('ambiguous'::character varying)::text, ('confirmed'::character varying)::text, ('failed'::character varying)::text, ('ignored'::character varying)::text])))
 );
 
 
@@ -760,7 +760,7 @@ CREATE TABLE public.opening_balances (
     created_at timestamp(6) with time zone NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
     CONSTRAINT chk_opening_balances_amount_positive CHECK ((amount_cents > 0)),
-    CONSTRAINT chk_opening_balances_direction CHECK (((direction)::text = ANY ((ARRAY['debit'::character varying, 'credit'::character varying])::text[])))
+    CONSTRAINT chk_opening_balances_direction CHECK (((direction)::text = ANY (ARRAY[('debit'::character varying)::text, ('credit'::character varying)::text])))
 );
 
 
@@ -1059,7 +1059,7 @@ CREATE TABLE public.rent_terms (
     updated_at timestamp(6) with time zone NOT NULL,
     proration_method character varying DEFAULT 'none'::character varying NOT NULL,
     CONSTRAINT check_rent_terms_date_order CHECK (((effective_until IS NULL) OR (effective_until >= effective_from))),
-    CONSTRAINT chk_rent_terms_proration_method CHECK (((proration_method)::text = ANY ((ARRAY['none'::character varying, 'actual_days'::character varying, 'thirty_day'::character varying])::text[])))
+    CONSTRAINT chk_rent_terms_proration_method CHECK (((proration_method)::text = ANY (ARRAY[('none'::character varying)::text, ('actual_days'::character varying)::text, ('thirty_day'::character varying)::text])))
 );
 
 
@@ -1350,6 +1350,50 @@ CREATE SEQUENCE public.tenancy_parties_id_seq
 --
 
 ALTER SEQUENCE public.tenancy_parties_id_seq OWNED BY public.tenancy_parties.id;
+
+
+--
+-- Name: tenant_portal_accesses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tenant_portal_accesses (
+    id bigint NOT NULL,
+    entity_id bigint NOT NULL,
+    party_id bigint NOT NULL,
+    user_id bigint,
+    invited_by_user_id bigint,
+    invited_email character varying NOT NULL,
+    token_digest character varying,
+    invited_at timestamp(6) with time zone NOT NULL,
+    expires_at timestamp(6) with time zone NOT NULL,
+    accepted_at timestamp(6) with time zone,
+    revoked_at timestamp(6) with time zone,
+    created_at timestamp(6) with time zone NOT NULL,
+    updated_at timestamp(6) with time zone NOT NULL,
+    CONSTRAINT chk_tenant_portal_accesses_accepted_clears_token CHECK (((accepted_at IS NULL) OR (token_digest IS NULL))),
+    CONSTRAINT chk_tenant_portal_accesses_accepted_has_user CHECK (((accepted_at IS NULL) OR (user_id IS NOT NULL))),
+    CONSTRAINT chk_tenant_portal_accesses_expires_after_invited CHECK ((expires_at > invited_at)),
+    CONSTRAINT chk_tenant_portal_accesses_revoked_clears_token CHECK (((revoked_at IS NULL) OR (token_digest IS NULL)))
+);
+
+
+--
+-- Name: tenant_portal_accesses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.tenant_portal_accesses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: tenant_portal_accesses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.tenant_portal_accesses_id_seq OWNED BY public.tenant_portal_accesses.id;
 
 
 --
@@ -1687,6 +1731,13 @@ ALTER TABLE ONLY public.tenancy_parties ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: tenant_portal_accesses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_portal_accesses ALTER COLUMN id SET DEFAULT nextval('public.tenant_portal_accesses_id_seq'::regclass);
+
+
+--
 -- Name: transfers id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1996,6 +2047,14 @@ ALTER TABLE ONLY public.tenancy_parties
 
 
 --
+-- Name: tenant_portal_accesses tenant_portal_accesses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_portal_accesses
+    ADD CONSTRAINT tenant_portal_accesses_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: transfers transfers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2037,14 +2096,14 @@ CREATE UNIQUE INDEX idx_imported_txns_confirmed_source ON public.imported_transa
 -- Name: idx_imported_txns_entity_src_method_ext_ref; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_imported_txns_entity_src_method_ext_ref ON public.imported_transactions USING btree (entity_id, source, payment_method, external_reference) WHERE ((payment_method IS NOT NULL) AND (external_reference IS NOT NULL) AND ((source)::text <> ALL ((ARRAY['csv_upload'::character varying, 'ofx_upload'::character varying])::text[])));
+CREATE UNIQUE INDEX idx_imported_txns_entity_src_method_ext_ref ON public.imported_transactions USING btree (entity_id, source, payment_method, external_reference) WHERE ((payment_method IS NOT NULL) AND (external_reference IS NOT NULL) AND ((source)::text <> ALL (ARRAY[('csv_upload'::character varying)::text, ('ofx_upload'::character varying)::text])));
 
 
 --
 -- Name: idx_imported_txns_statement_account_ext_ref; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_imported_txns_statement_account_ext_ref ON public.imported_transactions USING btree (entity_id, source, payment_method, payment_account_id, external_reference) NULLS NOT DISTINCT WHERE ((payment_method IS NOT NULL) AND (external_reference IS NOT NULL) AND ((source)::text = ANY ((ARRAY['csv_upload'::character varying, 'ofx_upload'::character varying])::text[])));
+CREATE UNIQUE INDEX idx_imported_txns_statement_account_ext_ref ON public.imported_transactions USING btree (entity_id, source, payment_method, payment_account_id, external_reference) NULLS NOT DISTINCT WHERE ((payment_method IS NOT NULL) AND (external_reference IS NOT NULL) AND ((source)::text = ANY (ARRAY[('csv_upload'::character varying)::text, ('ofx_upload'::character varying)::text])));
 
 
 --
@@ -2059,6 +2118,13 @@ CREATE UNIQUE INDEX idx_journal_entries_single_reversal ON public.journal_entrie
 --
 
 CREATE UNIQUE INDEX idx_journal_entries_source_event ON public.journal_entries USING btree (entity_id, source_type, source_id, event_type);
+
+
+--
+-- Name: idx_parties_entity_id_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_parties_entity_id_id ON public.parties USING btree (entity_id, id);
 
 
 --
@@ -2080,6 +2146,27 @@ CREATE UNIQUE INDEX idx_tax_review_resolutions_on_prop_year_entry ON public.prop
 --
 
 CREATE UNIQUE INDEX idx_tenancy_parties_exact_dup ON public.tenancy_parties USING btree (tenancy_id, party_id, role, effective_from);
+
+
+--
+-- Name: idx_tenant_portal_accesses_active_party; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_tenant_portal_accesses_active_party ON public.tenant_portal_accesses USING btree (party_id) WHERE (revoked_at IS NULL);
+
+
+--
+-- Name: idx_tenant_portal_accesses_token_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_tenant_portal_accesses_token_digest ON public.tenant_portal_accesses USING btree (token_digest) WHERE (token_digest IS NOT NULL);
+
+
+--
+-- Name: idx_tenant_portal_accesses_user_revoked; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tenant_portal_accesses_user_revoked ON public.tenant_portal_accesses USING btree (user_id, revoked_at);
 
 
 --
@@ -2937,6 +3024,34 @@ CREATE INDEX index_tenancy_parties_on_tenancy_id ON public.tenancy_parties USING
 
 
 --
+-- Name: index_tenant_portal_accesses_on_entity_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tenant_portal_accesses_on_entity_id ON public.tenant_portal_accesses USING btree (entity_id);
+
+
+--
+-- Name: index_tenant_portal_accesses_on_invited_by_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tenant_portal_accesses_on_invited_by_user_id ON public.tenant_portal_accesses USING btree (invited_by_user_id);
+
+
+--
+-- Name: index_tenant_portal_accesses_on_party_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tenant_portal_accesses_on_party_id ON public.tenant_portal_accesses USING btree (party_id);
+
+
+--
+-- Name: index_tenant_portal_accesses_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tenant_portal_accesses_on_user_id ON public.tenant_portal_accesses USING btree (user_id);
+
+
+--
 -- Name: index_transfers_on_entity_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3180,6 +3295,14 @@ ALTER TABLE ONLY public.imported_transactions
 
 
 --
+-- Name: tenant_portal_accesses fk_rails_381a04a820; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_portal_accesses
+    ADD CONSTRAINT fk_rails_381a04a820 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
 -- Name: capital_assets fk_rails_381f5f0126; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3313,6 +3436,14 @@ ALTER TABLE ONLY public.expense_lines
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT fk_rails_758836b4f0 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: tenant_portal_accesses fk_rails_7b519e3e2a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_portal_accesses
+    ADD CONSTRAINT fk_rails_7b519e3e2a FOREIGN KEY (entity_id) REFERENCES public.entities(id);
 
 
 --
@@ -3564,6 +3695,14 @@ ALTER TABLE ONLY public.postings
 
 
 --
+-- Name: tenant_portal_accesses fk_rails_c8cac85f8b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_portal_accesses
+    ADD CONSTRAINT fk_rails_c8cac85f8b FOREIGN KEY (invited_by_user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: parties fk_rails_c90825d629; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3668,6 +3807,14 @@ ALTER TABLE ONLY public.receipts
 
 
 --
+-- Name: tenant_portal_accesses fk_rails_e1fde80b65; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_portal_accesses
+    ADD CONSTRAINT fk_rails_e1fde80b65 FOREIGN KEY (party_id) REFERENCES public.parties(id);
+
+
+--
 -- Name: expense_lines fk_rails_e27bec3cab; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3724,12 +3871,21 @@ ALTER TABLE ONLY public.security_deposit_transactions
 
 
 --
+-- Name: tenant_portal_accesses fk_tenant_portal_accesses_entity_party; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_portal_accesses
+    ADD CONSTRAINT fk_tenant_portal_accesses_entity_party FOREIGN KEY (entity_id, party_id) REFERENCES public.parties(entity_id, id);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261221000002'),
 ('20261221000001'),
 ('20261219000011'),
 ('20261219000010'),

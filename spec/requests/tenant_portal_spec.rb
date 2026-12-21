@@ -1,0 +1,235 @@
+require "rails_helper"
+
+RSpec.describe "Tenant Portal", type: :request do
+  let(:landlord) { create(:user) }
+  let(:entity) { landlord.default_entity }
+  let(:property) { create(:property, entity: entity, address: "123 Maple St") }
+  let(:unit) { create(:rentable_unit, property: property, name: "Apt 2B") }
+  let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31)) }
+  let(:tenant_party) { create(:party, entity: entity, display_name: "Alice Tenant", email_address: "alice@example.com") }
+  let(:other_property) { create(:property, entity: entity, address: "999 Other Ave") }
+  let(:other_unit) { create(:rentable_unit, property: other_property, name: "Unit 1") }
+  let(:other_tenancy) { create(:tenancy, rentable_unit: other_unit, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31)) }
+  let(:other_party) { create(:party, entity: entity, display_name: "Bob Other", email_address: "bob@example.com") }
+
+  let!(:rent_term) do
+    create(:rent_term, tenancy: tenancy, amount_cents: 150_000, due_day: 1, effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
+  end
+
+  before do
+    create(:tenancy_party, tenancy: tenancy, party: tenant_party, role: "tenant", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
+    create(:tenancy_party, tenancy: other_tenancy, party: other_party, role: "tenant", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
+    Charges::CreateService.call(tenancy: tenancy, charge_kind: "rent", amount_cents: 150_000, charge_date: Date.new(2026, 11, 1), description: "November Rent")
+    @receipt = Receipts::CreateService.call(
+      tenancy: tenancy,
+      payer_party: tenant_party,
+      amount_cents: 100_000,
+      received_on: Date.new(2026, 11, 5),
+      payment_method: "ach",
+      external_reference: "ACH-1001"
+    ).value!.data[:receipt]
+    @other_receipt = Receipts::CreateService.call(
+      tenancy: other_tenancy,
+      payer_party: other_party,
+      amount_cents: 80_000,
+      received_on: Date.new(2026, 11, 6),
+      payment_method: "check"
+    ).value!.data[:receipt]
+    deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 150_000, due_on: Date.new(2026, 1, 1))
+    SecurityDepositTransactions::ReceiveService.call(
+      security_deposit: deposit,
+      party: tenant_party,
+      amount_cents: 150_000,
+      occurred_on: Date.new(2026, 1, 2),
+      memo: "Move-in deposit"
+    ).value!
+  end
+
+  it "runs the full invite -> accept -> view/download statement & receipt -> revoke lifecycle" do
+    # Landlord invites tenant from party page
+    sign_in_as(landlord)
+    get party_path(tenant_party)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Tenant portal access")
+
+    post party_portal_access_path(tenant_party), params: { email: "alice@example.com" }
+    expect(response).to redirect_to(party_path(tenant_party))
+    invite_url = flash[:tenant_invite_url]
+    expect(invite_url).to include("/tenant/invitations/")
+    raw_token = URI.parse(invite_url).path.split("/").last
+
+    follow_redirect!
+    expect(response.body).to include("One-time invitation link")
+    expect(response.body).to include("Pending")
+
+    get tenancy_agreement_path(tenancy)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Invite pending")
+
+    # Tenant accepts invitation while signed out (session transitions to tenant user)
+    delete session_path
+    get tenant_invitation_path(raw_token)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Create a password")
+
+    patch tenant_invitation_path(raw_token), params: { password: "short", password_confirmation: "short" }
+    expect(response).to have_http_status(:unprocessable_content)
+
+    patch tenant_invitation_path(raw_token), params: { password: "alice-secure-password", password_confirmation: "alice-secure-password" }
+    expect(response).to redirect_to(tenant_root_path)
+
+    # Tenant home redirects straight to sole tenancy
+    get root_path
+    expect(response).to redirect_to(tenant_root_path)
+
+    get tenant_root_path
+    expect(response).to redirect_to(tenant_tenancy_path(tenancy))
+
+    follow_redirect!
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("123 Maple St")
+    expect(response.body).to include("$500.00")
+    expect(response.body).to include("$1,500.00")
+    expect(response.body).to include("Move-in deposit")
+    expect(response.body).to include("November Rent")
+    expect(response.body).not_to include(entity.default_operating_account.name)
+
+    # Statement HTML, PDF, CSV (receivable only)
+    get statement_tenant_tenancy_path(tenancy, year: 2026)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("November Rent")
+    expect(response.body).not_to include("All financial activity")
+
+    get statement_tenant_tenancy_path(tenancy, year: 2026, format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(response.content_type).to include("application/pdf")
+
+    get statement_tenant_tenancy_path(tenancy, from: "2026-11-01", through: "2026-11-30", format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Content-Disposition"]).to include("2026-11-01-to-2026-11-30.pdf")
+
+    get statement_tenant_tenancy_path(tenancy, through: "2026-11-30", format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Content-Disposition"]).to include("opening-to-2026-11-30.pdf")
+
+    get statement_tenant_tenancy_path(tenancy, year: 2026, format: :csv)
+    expect(response).to have_http_status(:ok)
+    expect(response.content_type).to include("text/csv")
+    expect(response.body).to include("November Rent")
+
+    # Invalid statement date range blocks export (PDF and CSV)
+    get statement_tenant_tenancy_path(tenancy, from: "2026-12-31", through: "2026-01-01", format: :pdf)
+    expect(response).to redirect_to(statement_tenant_tenancy_path(tenancy, from: "2026-12-31", through: "2026-01-01"))
+
+    get statement_tenant_tenancy_path(tenancy, from: "2026-12-31", through: "2026-01-01", format: :csv)
+    expect(response).to redirect_to(statement_tenant_tenancy_path(tenancy, from: "2026-12-31", through: "2026-01-01"))
+
+    # Receipt HTML & PDF
+    get tenant_tenancy_receipt_path(tenancy, @receipt)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("ACH-1001")
+    expect(response.body).not_to include(entity.default_operating_account.name)
+
+    get tenant_tenancy_receipt_path(tenancy, @receipt, format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(response.content_type).to include("application/pdf")
+
+    # Isolation: cannot view another tenant's tenancy/receipt or landlord routes
+    get tenant_tenancy_path(other_tenancy)
+    expect(response).to have_http_status(:not_found)
+
+    get tenant_tenancy_receipt_path(tenancy, @other_receipt)
+    expect(response).to have_http_status(:not_found)
+
+    get dashboard_path(entity_id: entity.id)
+    expect(response).to have_http_status(:not_found)
+
+    get entities_path
+    expect(response).to redirect_to(tenant_root_path)
+
+    # Re-visiting used invite link returns 410 Gone
+    get tenant_invitation_path(raw_token)
+    expect(response).to have_http_status(:gone)
+
+    patch tenant_invitation_path(raw_token), params: { password: "new-password", password_confirmation: "new-password" }
+    expect(response).to have_http_status(:gone)
+
+    # Signing in fresh as a tenant-only user redirects to tenant_root_url
+    delete session_path
+    post session_path, params: { email: "alice@example.com", password: "alice-secure-password" }
+    expect(response).to redirect_to(tenant_root_url)
+
+    # Landlord revokes access and sees active status on agreement beforehand
+    delete session_path
+    sign_in_as(landlord)
+    get tenancy_agreement_path(tenancy)
+    expect(response.body).to include("Portal active")
+
+    # Invite/revoke error feedback paths
+    post party_portal_access_path(tenant_party), params: { email: "alice@example.com" }
+    expect(response).to redirect_to(party_path(tenant_party))
+    expect(flash[:alert]).to include("already has active portal access")
+
+    delete party_portal_access_path(tenant_party)
+    expect(response).to redirect_to(party_path(tenant_party))
+    expect(tenant_party.reload.current_tenant_portal_access).to be_nil
+
+    delete party_portal_access_path(tenant_party)
+    expect(response).to redirect_to(party_path(tenant_party))
+    expect(flash[:alert]).to include("No active or pending")
+  end
+
+  it "handles multi-tenancy index, dual-role users, invalid invites, and zero-access fallback" do
+    # Dual-role user with both landlord membership and tenant portal access
+    invite_token = TenantPortal::InviteService.call(
+      party: tenant_party, entity: entity, invited_by: landlord, email: landlord.email
+    ).value!.data[:raw_token]
+
+    sign_in_as(landlord)
+    get tenant_root_path
+    expect(response).to redirect_to(root_path)
+
+    get tenant_invitation_path(invite_token)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Accept invitation")
+
+    patch tenant_invitation_path(invite_token)
+    expect(response).to redirect_to(tenant_root_path)
+
+    get dashboard_path(entity_id: entity.id)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Tenant portal")
+
+    # Link second tenancy to same user -> index lists both
+    second_party = create(:party, entity: entity, display_name: "Landlord As Tenant", email_address: landlord.email)
+    create(:tenancy_party, tenancy: other_tenancy, party: second_party, role: "tenant", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
+    second_token = TenantPortal::InviteService.call(
+      party: second_party, entity: entity, invited_by: landlord, email: landlord.email
+    ).value!.data[:raw_token]
+    TenantPortal::AcceptInvitationService.call(token: second_token, current_user: landlord)
+
+    get tenant_tenancies_path
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("123 Maple St")
+    expect(response.body).to include("999 Other Ave")
+
+    # Viewing a tenancy with no security deposit succeeds
+    get tenant_tenancy_path(other_tenancy)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("No deposit requirement recorded")
+
+    # Zero-access user renders empty state at / and cannot reach /entities
+    delete session_path
+    orphan = create(:user, email: "orphan@example.com", password: "password", skip_default_entity_provisioning: true)
+    sign_in_as(orphan)
+    get root_path
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("No active access")
+
+    get entities_path
+    expect(response).to redirect_to(root_path)
+
+    get tenant_invitation_path("does-not-exist")
+    expect(response).to have_http_status(:gone)
+  end
+end

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "Tenant Portal · Yanushi" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="Yanushi">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="yn-body">
+    <%= render "shared/skip_link" %>
+    <% if authenticated? %>
+      <header class="border-b border-stone-200 bg-white">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-stone-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.75L12 3l9 9.75M4.5 9V21h5.25v-5.25h4.5V21H19.5V9"/>
+            </svg>
+            <%= link_to "Yanushi Tenant Portal", tenant_root_path, class: "text-[15px] font-semibold tracking-tight text-stone-900 no-underline truncate" %>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <% if Current.user&.landlord? %>
+              <%= link_to "Landlord view", root_path, class: "yn-link text-sm whitespace-nowrap" %>
+            <% end %>
+            <span class="hidden sm:inline text-sm text-stone-500 truncate max-w-48"><%= Current.user&.email %></span>
+            <%= button_to "Sign out", session_path, method: :delete, class: "yn-btn yn-btn-ghost yn-btn-sm" %>
+          </div>
+        </div>
+      </header>
+      <main id="main" class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+        <%= yield %>
+      </main>
+    <% else %>
+      <div class="min-h-screen flex items-center justify-center px-4 py-12">
+        <main id="main" class="w-full max-w-md">
+          <%= yield %>
+        </main>
+      </div>
+    <% end %>
+    <%= render "shared/flash" %>
+  </body>
+</html>

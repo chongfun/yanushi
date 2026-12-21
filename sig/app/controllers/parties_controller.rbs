@@ -6,6 +6,8 @@ class PartiesController < ApplicationController
   @total_pages: Integer
   @party: Party
   @tenancy_participations: TenancyParty::ActiveRecord_Relation
+  @portal_access: TenantPortalAccess?
+  @can_invite_to_portal: bool
 
   def index: () -> void
   def show: () -> void

@@ -1,0 +1,32 @@
+<%
+  amount_cents = row.amount_cents
+  is_receipt = amount_cents.negative?
+  amount_display = is_receipt ? "−#{format_money_cents(amount_cents.abs)}" : format_money_cents(amount_cents)
+  balance_display = balance_phrase_cents(row.running_balance_cents)
+
+  description_sub = []
+  description_sub << row.label.capitalize if row.label.present? && row.label != row.description
+  description_sub << (row.kind == "waiver" ? "Waiver" : "Correction") if row.reversal
+  if row.lifecycle_status == :corrected
+    description_sub << "Corrected"
+  elsif row.lifecycle_status == :voided
+    description_sub << "Voided"
+  end
+
+  row_class = (row.corrected? || row.voided?) ? "opacity-60" : ""
+%>
+<tr class="<%= row_class %>">
+  <td class="whitespace-nowrap text-stone-500 w-24"><%= row.occurred_on.strftime("%b %-d, %Y") %></td>
+  <td>
+    <% if row.source.is_a?(Receipt) %>
+      <%= link_to row.description, tenant_tenancy_receipt_path(@tenancy, row.source), class: "yn-row-link" %>
+    <% else %>
+      <%= row.description %>
+    <% end %>
+    <% if description_sub.any? %>
+      <span class="block text-[13px] text-stone-500"><%= description_sub.join(" · ") %></span>
+    <% end %>
+  </td>
+  <td class="text-right tabular-nums whitespace-nowrap"><%= amount_display %></td>
+  <td class="text-right tabular-nums whitespace-nowrap text-stone-500"><%= balance_display %></td>
+</tr>

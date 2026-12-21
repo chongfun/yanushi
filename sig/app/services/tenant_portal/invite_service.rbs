@@ -1,0 +1,26 @@
+module TenantPortal
+  class InviteService
+    def self.call: (
+      party: Party?,
+      entity: Entity?,
+      invited_by: User?,
+      ?email: String?
+    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (
+      party: Party?,
+      entity: Entity?,
+      invited_by: User?,
+      ?email: String?
+    ) -> void
+
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader party: Party?
+    attr_reader entity: Entity?
+    attr_reader invited_by: User?
+    attr_reader raw_email: String?
+  end
+end

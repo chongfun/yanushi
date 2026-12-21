@@ -163,8 +163,8 @@ RSpec.describe "Accounts", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Payment received - Check")
-      # Query count remains small and bounded (session/entity auth, account lookup, active years, property dropdown, ledger aggregates + preloads)
-      expect(queries.size).to be <= 17
+      # Query count remains small and bounded (session/entity auth, sidebar portal check, account lookup, active years, property dropdown, ledger aggregates + preloads)
+      expect(queries.size).to be <= 18
     end
   end
 end

@@ -1,0 +1,10 @@
+class PartyPortalAccessesController < ApplicationController
+  @party: Party
+
+  def create: () -> void
+  def destroy: () -> void
+
+  private
+
+  def set_party: () -> void
+end
