@@ -183,76 +183,14 @@ module Dashboards
         ]
       end
 
-      # Three counts is all the item says, but reaching them runs the whole
-      # Schedule E computation once per property, which is too much for the
-      # app's front door: a twenty-property portfolio measured about twelve
-      # queries per property. The answer changes only when a posting, a
-      # resolution, or a tax profile changes, so the key covers all three and a
-      # stale item cannot outlive the data it describes. The hour bounds the one
-      # input the key cannot see, a change to the account map in code.
-      #
-      # The proper fix is a status query that does not scale with the portfolio;
-      # this keeps the dashboard cheap until that lands.
       def schedule_e_summary(u, year)
-        Rails.cache.fetch(schedule_e_cache_key(u, year), expires_in: 1.hour) do
-          needs_work = Reports::ScheduleEStatusesQuery.call(entity: u, tax_year: year).select(&:needs_work?)
+        needs_work = Reports::ScheduleEStatusesQuery.call(entity: u, tax_year: year).select(&:needs_work?)
 
-          {
-            property_count: needs_work.size,
-            profile_count: needs_work.count { |status| status.state == :needs_profile },
-            review_count: needs_work.sum { |status| status.unresolved_review_count }
-          }
-        end
-      end
-
-      def schedule_e_cache_key(u, year)
-        property_ids = u.properties.select(:id)
-
-        [
-          "dashboards/schedule_e_attention",
-          u.id,
-          year,
-          u.properties.count,
-          *append_only_fingerprint(u.journal_entries, :posted_at),
-          *mutable_fingerprint(PropertyTaxReviewResolution.where(property_id: property_ids)),
-          *mutable_fingerprint(PropertyTaxProfile.where(property_id: property_ids))
-        ]
-      end
-
-      # Count plus latest timestamp in a single statement snapshot. Journal
-      # entries are append-only (the model aborts every update and destroy), so
-      # a timestamp alone almost sees everything. The count is for the entry
-      # that commits after a later-stamped one: MAX(posted_at) does not move,
-      # the count does.
-      def append_only_fingerprint(relation, timestamp_col = :posted_at)
-        count, maximum = relation.pick(Arel.star.count, relation.arel_table[timestamp_col].maximum)
-
-        [ count.to_i, stamp(maximum) ]
-      end
-
-      # Count plus checksum. Tax profiles and review resolutions change in
-      # place and get deleted (every resolved Schedule E item offers Undo), so
-      # neither a count nor MAX(updated_at) is enough on its own: an in-place
-      # edit leaves the count alone, and an edit to any row but the newest
-      # leaves the maximum alone. Hashing the ordered id and timestamp pairs
-      # moves the key on any change. Columns are qualified so a future join
-      # cannot make them ambiguous.
-      def mutable_fingerprint(relation)
-        table = relation.klass.quoted_table_name
-        count, digest = relation.pick(
-          Arel.star.count,
-          Arel.sql("MD5(COALESCE(STRING_AGG(#{table}.id::text || '-' || #{table}.updated_at::text, ',' ORDER BY #{table}.id), ''))")
-        )
-
-        [ count.to_i, digest ]
-      end
-
-      # Postgres keeps microseconds and `Time#to_i` discards them, which is the
-      # difference between a key that moves with the data and one that holds a
-      # count for the rest of the hour. Two resolutions inside one second are
-      # ordinary, and the second one has to reach the dashboard.
-      def stamp(time)
-        time&.utc&.iso8601(6)
+        {
+          property_count: needs_work.size,
+          profile_count: needs_work.count { |status| status.state == :needs_profile },
+          review_count: needs_work.sum { |status| status.unresolved_review_count }
+        }
       end
 
       # The most recent year with ledger activity that is earlier than this one.

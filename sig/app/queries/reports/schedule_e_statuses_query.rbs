@@ -29,5 +29,7 @@ module Reports
 
     attr_reader entity: Entity
     attr_reader tax_year: Integer
+
+    def load_batch_postings: (Array[Integer] property_ids) -> Hash[Integer?, Array[Posting]]
   end
 end
