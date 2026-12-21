@@ -49,7 +49,7 @@ module ImportedTransactions
             document_type: "csv_statement",
             direction: direction,
             payment_method: infer_payment_method(raw_type, raw_desc),
-            payer_name: direction == "inflow" ? name : nil,
+            payer_name: direction == "inflow" ? (payer_from_bank_description(raw_desc, ref) || name) : nil,
             payer_username: nil,
             vendor_name: direction == "outflow" ? (name || description) : nil,
             description: description,
@@ -134,6 +134,22 @@ module ImportedTransactions
           negative ? -val.abs : val
         rescue ArgumentError
           nil
+        end
+
+        # Bank exports such as Chase CSV put the sender inside a longer
+        # description ("Zelle Payment From Arthur Dent Pnc999"). Pull out just
+        # the sender's name, as the Chase PDF parser does, so it can match a
+        # party; the full text stays in the description.
+        def payer_from_bank_description(raw_desc, ref)
+          text = raw_desc.to_s.squish
+          if (zelle = text.match(/\AZelle Payment From\s+(.+)\z/i))
+            tokens = zelle[1].to_s.split
+            last = tokens.last.to_s
+            tokens.pop if tokens.size > 1 && (last.casecmp?(ref.to_s) || last.match?(/\d/))
+            clean_name(tokens.join(" ")).presence
+          elsif (p2p = text.match(/\bP2P\s+(.+?)\s+Web ID:/i))
+            clean_name(p2p[1].to_s).presence
+          end
         end
 
         def infer_payment_method(raw_type, raw_desc)

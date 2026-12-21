@@ -24,9 +24,22 @@ RSpec.describe ImportedTransactions::Parsers::Csv do
     inflow = results.second.value!
     expect(inflow.direction).to eq("inflow")
     expect(inflow.amount_cents).to eq(220_000)
-    expect(inflow.payer_name).to include("Zelle Payment From Arthur Dent")
+    expect(inflow.payer_name).to eq("Arthur Dent")
+    expect(inflow.description).to include("Zelle Payment From Arthur Dent Pnc999")
     expect(inflow.payment_method).to eq("zelle")
     expect(inflow.external_reference).to eq("Pnc999")
+  end
+
+  it "pulls the sender's name out of Zelle and P2P bank descriptions" do
+    csv = <<~CSV
+      Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #
+      CREDIT,04/03/2026,Zelle Payment From Ford Prefect Pncaa0Yqh12Q,900.00,QUICKPAY_CREDIT,3750.00,
+      CREDIT,04/04/2026,Oak Vly Com Bnk  P2P        Zaphod Beeblebrox     Web ID: 1770262278,1000.00,ACH_CREDIT,4750.00,
+      CREDIT,04/05/2026,Trillian McMillan,500.00,ACH_CREDIT,5250.00,
+    CSV
+
+    payers = parser.parse(csv).map { |r| r.value!.payer_name }
+    expect(payers).to eq([ "Ford Prefect", "Zaphod Beeblebrox", "Trillian McMillan" ])
   end
 
   it "parses separate Debit and Credit columns and parenthesized negative amounts" do
