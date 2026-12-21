@@ -6,6 +6,7 @@ module CapitalAssets
       description: nil,
       asset_class: nil,
       placed_in_service_on: nil,
+      disposed_on: :not_set,
       cost: nil,
       cost_cents: nil,
       land_basis: nil,
@@ -23,6 +24,7 @@ module CapitalAssets
         description: description,
         asset_class: asset_class,
         placed_in_service_on: placed_in_service_on,
+        disposed_on: disposed_on,
         cost: cost,
         cost_cents: cost_cents,
         land_basis: land_basis,
@@ -42,6 +44,7 @@ module CapitalAssets
       description: nil,
       asset_class: nil,
       placed_in_service_on: nil,
+      disposed_on: :not_set,
       cost: nil,
       cost_cents: nil,
       land_basis: nil,
@@ -58,6 +61,7 @@ module CapitalAssets
       @description = description.presence || capital_asset&.description
       @asset_class = asset_class.presence || capital_asset&.asset_class
       @placed_in_service_on = placed_in_service_on.presence || capital_asset&.placed_in_service_on
+      @disposed_on = disposed_on
       @cost = cost
       @cost_cents = cost_cents
       @land_basis = land_basis
@@ -110,6 +114,7 @@ module CapitalAssets
           description: description,
           asset_class: asset_class,
           placed_in_service_on: placed_in_service_on,
+          disposed_on: disposed_on == :not_set ? capital_asset.disposed_on : disposed_on,
           cost: cost,
           cost_cents: use_original_cost ? capital_asset.cost_cents : cost_cents,
           land_basis: land_basis,
@@ -150,7 +155,7 @@ module CapitalAssets
 
     private
 
-      attr_reader :capital_asset, :entity, :description, :asset_class, :placed_in_service_on,
+      attr_reader :capital_asset, :entity, :description, :asset_class, :placed_in_service_on, :disposed_on,
                   :cost, :cost_cents, :land_basis, :land_basis_cents, :recovery_years,
                   :payment_account, :payment_account_id, :rentable_unit, :vendor_name, :external_reference
   end

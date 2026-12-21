@@ -123,4 +123,46 @@ RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
     expect(response).to redirect_to(property_tax_path(property, year: 2025))
     expect(rep.reload).to be_voided
   end
+
+  it "preserves and updates disposed_on when correcting a disposed capital asset" do
+    post property_capital_assets_path(property), params: {
+      capital_asset: {
+        description: "Patio Heater",
+        asset_class: "appliance_equipment",
+        cost: "1000.00",
+        placed_in_service_on: "2025-01-10",
+        disposed_on: "2025-10-15",
+        payment_account_id: entity.default_operating_account.id
+      }
+    }
+    asset = property.capital_assets.order(:id).last!
+    expect(asset.disposed_on).to eq(Date.new(2025, 10, 15))
+
+    post correct_property_capital_asset_path(property, asset), params: {
+      capital_asset: {
+        description: "Patio Heater (Renamed)",
+        asset_class: "appliance_equipment",
+        cost: "1000.00",
+        placed_in_service_on: "2025-01-10",
+        payment_account_id: entity.default_operating_account.id
+      }
+    }
+    preserved_rep = property.capital_assets.order(:id).last!
+    expect(response).to redirect_to(property_capital_asset_path(property, preserved_rep))
+    expect(preserved_rep.disposed_on).to eq(Date.new(2025, 10, 15))
+
+    post correct_property_capital_asset_path(property, preserved_rep), params: {
+      capital_asset: {
+        description: "Patio Heater (Updated Disposal)",
+        asset_class: "appliance_equipment",
+        cost: "1000.00",
+        placed_in_service_on: "2025-01-10",
+        disposed_on: "2025-11-20",
+        payment_account_id: entity.default_operating_account.id
+      }
+    }
+    updated_rep = property.capital_assets.order(:id).last!
+    expect(response).to redirect_to(property_capital_asset_path(property, updated_rep))
+    expect(updated_rep.disposed_on).to eq(Date.new(2025, 11, 20))
+  end
 end

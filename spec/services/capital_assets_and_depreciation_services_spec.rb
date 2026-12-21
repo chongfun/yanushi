@@ -180,6 +180,47 @@ RSpec.describe "CapitalAssets and DepreciationEntries Services", type: :service 
       expect(final_rep.reload).to be_voided
       expect(CapitalAssets::CorrectService.call(capital_asset: final_rep, cost: "7000.00").failure.code).to eq(:already_voided)
     end
+
+    it "preserves, updates, and clears disposed_on when correcting a capital asset" do
+      disposed_asset = CapitalAssets::CreateService.call(
+        property: property,
+        description: "Shop Compressor",
+        asset_class: "appliance_equipment",
+        placed_in_service_on: Date.new(2025, 1, 15),
+        disposed_on: Date.new(2025, 9, 30),
+        cost: "1200.00"
+      ).value!.data[:capital_asset]
+
+      # Unrelated correction omits disposed_on and preserves it
+      preserved_res = CapitalAssets::CorrectService.call(
+        capital_asset: disposed_asset,
+        entity: entity,
+        vendor_name: "New Vendor"
+      )
+      expect(preserved_res).to be_success
+      preserved_rep = preserved_res.value!.data[:replacement]
+      expect(preserved_rep.disposed_on).to eq(Date.new(2025, 9, 30))
+      expect(preserved_rep.estimated_annual_depreciation_cents(2026)).to eq(0)
+
+      # Explicit disposed_on updates it
+      updated_res = CapitalAssets::CorrectService.call(
+        capital_asset: preserved_rep.reload,
+        entity: entity,
+        disposed_on: Date.new(2025, 11, 15)
+      )
+      expect(updated_res).to be_success
+      updated_rep = updated_res.value!.data[:replacement]
+      expect(updated_rep.disposed_on).to eq(Date.new(2025, 11, 15))
+
+      # Explicit nil clears disposed_on
+      cleared_res = CapitalAssets::CorrectService.call(
+        capital_asset: updated_rep.reload,
+        entity: entity,
+        disposed_on: nil
+      )
+      expect(cleared_res).to be_success
+      expect(cleared_res.value!.data[:replacement].disposed_on).to be_nil
+    end
   end
 
   context "concurrent depreciation requests" do

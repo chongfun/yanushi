@@ -6,6 +6,7 @@ module CapitalAssets
       ?description: untyped,
       ?asset_class: untyped,
       ?placed_in_service_on: untyped,
+      ?disposed_on: untyped,
       ?cost: untyped,
       ?cost_cents: untyped,
       ?land_basis: untyped,
@@ -24,6 +25,7 @@ module CapitalAssets
       ?description: untyped,
       ?asset_class: untyped,
       ?placed_in_service_on: untyped,
+      ?disposed_on: untyped,
       ?cost: untyped,
       ?cost_cents: untyped,
       ?land_basis: untyped,
@@ -45,6 +47,7 @@ module CapitalAssets
     attr_reader description: untyped
     attr_reader asset_class: untyped
     attr_reader placed_in_service_on: untyped
+    attr_reader disposed_on: untyped
     attr_reader cost: untyped
     attr_reader cost_cents: untyped
     attr_reader land_basis: untyped

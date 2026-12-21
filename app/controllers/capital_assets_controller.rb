@@ -76,6 +76,7 @@ class CapitalAssetsController < ApplicationController
       description: capital_asset_params[:description],
       asset_class: capital_asset_params[:asset_class],
       placed_in_service_on: capital_asset_params[:placed_in_service_on],
+      disposed_on: capital_asset_params.key?(:disposed_on) ? capital_asset_params[:disposed_on] : :not_set,
       cost: capital_asset_params[:cost],
       land_basis: capital_asset_params[:land_basis],
       recovery_years: capital_asset_params[:recovery_years],
