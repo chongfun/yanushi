@@ -11,6 +11,7 @@ Rails.application.routes.draw do
     get "money", to: "money#show", as: :money
     get "inbox", to: "imported_transactions#index", as: :inbox
     get "reports", to: "reports#show", as: :reports
+    get "reports/schedule_e_pdf", to: "reports#schedule_e_pdf", as: :reports_schedule_e_pdf
     get "search", to: "search#show", as: :search
 
     resources :properties do

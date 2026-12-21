@@ -6,10 +6,13 @@ class PropertyTaxProfile < ApplicationRecord
   def schedule_e_code: () -> Integer
   def schedule_e_code_description: () -> String
   def accounting_entity: () -> Entity?
+  def days_in_tax_year: () -> Integer
+  def mixed_use_warning?: () -> bool
 
   private
 
   def validate_other_description_blank_unless_other: () -> void
+  def validate_days_within_year: () -> void
   def validate_tax_year_not_closed: () -> void
   def prevent_mutation_if_tax_year_closed: () -> void
 end

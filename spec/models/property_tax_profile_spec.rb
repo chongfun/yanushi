@@ -165,4 +165,34 @@ RSpec.describe PropertyTaxProfile, type: :model do
       expect(stale_profile.errors[:base].join).to include("Tax year 2025 is closed")
     end
   end
+
+  describe "rental days, personal use days, QJV, and mixed-use warning" do
+    it "validates non-negative integers up to days_in_tax_year including leap years" do
+      profile = build(:property_tax_profile, property: property, tax_year: 2025, fair_rental_days: 300, personal_use_days: 65, qjv: true)
+      expect(profile).to be_valid
+      expect(profile.days_in_tax_year).to eq(365)
+
+      profile.personal_use_days = 66
+      expect(profile).not_to be_valid
+      expect(profile.errors[:personal_use_days].join).to include("cannot exceed 365 days in 2025")
+
+      leap_profile = build(:property_tax_profile, property: property, tax_year: 2024, fair_rental_days: 366, personal_use_days: 0)
+      expect(leap_profile.days_in_tax_year).to eq(366)
+      expect(leap_profile).to be_valid
+
+      leap_profile.personal_use_days = 1
+      expect(leap_profile).not_to be_valid
+
+      neg = build(:property_tax_profile, property: property, tax_year: 2025, fair_rental_days: -1)
+      expect(neg).not_to be_valid
+    end
+
+    it "flags #mixed_use_warning? per IRC §280A thresholds (14 days or >10% of rental days)" do
+      expect(build(:property_tax_profile, property: property, fair_rental_days: 300, personal_use_days: 14).mixed_use_warning?).to be(false)
+      expect(build(:property_tax_profile, property: property, fair_rental_days: 300, personal_use_days: 15).mixed_use_warning?).to be(true)
+      expect(build(:property_tax_profile, property: property, fair_rental_days: 100, personal_use_days: 11).mixed_use_warning?).to be(true)
+      expect(build(:property_tax_profile, property: property, fair_rental_days: 100, personal_use_days: 10).mixed_use_warning?).to be(false)
+      expect(build(:property_tax_profile, property: property, fair_rental_days: nil, personal_use_days: nil).mixed_use_warning?).to be(false)
+    end
+  end
 end

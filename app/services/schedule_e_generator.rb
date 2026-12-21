@@ -1,153 +1,11 @@
-# Generates a filled IRS Schedule E (Form 1040) PDF for a given property and tax year.
+# Generates a filled IRS Schedule E (Form 1040) PDF for a single property
+# or an entire multi-property portfolio for a given tax year.
 #
 # Usage:
 #   pdf_bytes = ScheduleEGenerator.new(property, 2025).call
-#   send_data pdf_bytes, filename: "schedule_e.pdf", type: "application/pdf"
+#   pdf_bytes = ScheduleEGenerator.for_portfolio(entity, 2025).call
 class ScheduleEGenerator
-  # PDF field mappings for Schedule E Part I (Page 1) - 2023-present
-  MAP_2023_PRESENT = {
-    name:                              "topmostSubform[0].Page1[0].f1_1[0]",
-    ssn:                               "topmostSubform[0].Page1[0].f1_2[0]",
-    property_address:                  "topmostSubform[0].Page1[0].Table_Line1a[0].RowA[0].f1_3[0]",
-    property_type:                     "topmostSubform[0].Page1[0].Table_Line1b[0].RowA[0].f1_6[0]",
-    other_type_description:            "topmostSubform[0].Page1[0].f1_15[0]",
-    rents_received:                    "topmostSubform[0].Page1[0].Table_Income[0].Line3[0].f1_16[0]",
-    advertising:                       "topmostSubform[0].Page1[0].Table_Expenses[0].Line5[0].f1_22[0]",
-    auto_and_travel:                   "topmostSubform[0].Page1[0].Table_Expenses[0].Line6[0].f1_25[0]",
-    cleaning_and_maintenance:          "topmostSubform[0].Page1[0].Table_Expenses[0].Line7[0].f1_28[0]",
-    commissions:                       "topmostSubform[0].Page1[0].Table_Expenses[0].Line8[0].f1_31[0]",
-    insurance:                         "topmostSubform[0].Page1[0].Table_Expenses[0].Line9[0].f1_34[0]",
-    legal_and_other_professional_fees: "topmostSubform[0].Page1[0].Table_Expenses[0].Line10[0].f1_37[0]",
-    management_fees:                   "topmostSubform[0].Page1[0].Table_Expenses[0].Line11[0].f1_40[0]",
-    mortgage_interest:                 "topmostSubform[0].Page1[0].Table_Expenses[0].Line12[0].f1_43[0]",
-    other_interest:                    "topmostSubform[0].Page1[0].Table_Expenses[0].Line13[0].f1_46[0]",
-    repairs:                           "topmostSubform[0].Page1[0].Table_Expenses[0].Line14[0].f1_49[0]",
-    supplies:                          "topmostSubform[0].Page1[0].Table_Expenses[0].Line15[0].f1_52[0]",
-    taxes:                             "topmostSubform[0].Page1[0].Table_Expenses[0].Line16[0].f1_55[0]",
-    utilities:                         "topmostSubform[0].Page1[0].Table_Expenses[0].Line17[0].f1_58[0]",
-    depreciation_expense:              "topmostSubform[0].Page1[0].Table_Expenses[0].Line18[0].f1_61[0]",
-    line_19_description:               "topmostSubform[0].Page1[0].Table_Expenses[0].Line19[0].f1_64[0]",
-    other:                             "topmostSubform[0].Page1[0].Table_Expenses[0].Line19[0].f1_65[0]",
-    total_expenses:                    "topmostSubform[0].Page1[0].Table_Expenses[0].Line20[0].f1_68[0]",
-    net_income:                        "topmostSubform[0].Page1[0].Table_Expenses[0].Line21[0].f1_71[0]",
-    net_loss:                          "topmostSubform[0].Page1[0].Table_Expenses[0].Line22[0].f1_74[0]",
-    line_23a:                          "topmostSubform[0].Page1[0].f1_77[0]",
-    line_23b:                          "topmostSubform[0].Page1[0].f1_78[0]",
-    line_23c:                          "topmostSubform[0].Page1[0].f1_79[0]",
-    line_23d:                          "topmostSubform[0].Page1[0].f1_80[0]",
-    line_23e:                          "topmostSubform[0].Page1[0].f1_81[0]",
-    line_24:                           "topmostSubform[0].Page1[0].f1_82[0]",
-    line_25:                           "topmostSubform[0].Page1[0].f1_83[0]",
-    line_26:                           "topmostSubform[0].Page1[0].f1_84[0]"
-  }.freeze
-
-  # 2022 uses zero-padding for f1_01 through f1_09
-  MAP_2022 = MAP_2023_PRESENT.merge({
-    name:             "topmostSubform[0].Page1[0].f1_01[0]",
-    ssn:              "topmostSubform[0].Page1[0].f1_02[0]",
-    property_address: "topmostSubform[0].Page1[0].Table_Line1a[0].RowA[0].f1_03[0]",
-    property_type:    "topmostSubform[0].Page1[0].Table_Line1b[0].RowA[0].f1_06[0]"
-  }).freeze
-
-  # 2019-2021 structural changes
-  MAP_2019_2021 = MAP_2023_PRESENT.merge({
-    property_address: "topmostSubform[0].Page1[0].Line1[0].Table1a[0].RowA[0].f1_3[0]",
-    property_type:    "topmostSubform[0].Page1[0].Line1[0].Table1b[0].RowA[0].f1_6[0]",
-    rents_received:   "topmostSubform[0].Page1[0].Table_Income[0].Income[0].Line3[0].f1_16[0]"
-  }).freeze
-
-  # 2016-2018 shifts
-  MAP_2016_2018 = {
-    name:                              "topmostSubform[0].Page1[0].f1_1[0]",
-    ssn:                               "topmostSubform[0].Page1[0].f1_2[0]",
-    property_address:                  "topmostSubform[0].Page1[0].Line1[0].Table1a[0].RowA[0].f1_3[0]",
-    property_type:                     "topmostSubform[0].Page1[0].Line1[0].Table1b[0].RowA[0].f1_6[0]",
-    other_type_description:            "topmostSubform[0].Page1[0].f1_15[0]",
-    rents_received:                    "topmostSubform[0].Page1[0].Table_Income[0].Income[0].Line3[0].f1_16[0]",
-    advertising:                       "topmostSubform[0].Page1[0].Table_Expenses[0].Line5[0].f1_28[0]",
-    auto_and_travel:                   "topmostSubform[0].Page1[0].Table_Expenses[0].Line6[0].f1_34[0]",
-    cleaning_and_maintenance:          "topmostSubform[0].Page1[0].Table_Expenses[0].Line7[0].f1_40[0]",
-    commissions:                       "topmostSubform[0].Page1[0].Table_Expenses[0].Line8[0].f1_46[0]",
-    insurance:                         "topmostSubform[0].Page1[0].Table_Expenses[0].Line9[0].f1_52[0]",
-    legal_and_other_professional_fees: "topmostSubform[0].Page1[0].Table_Expenses[0].Line10[0].f1_58[0]",
-    management_fees:                   "topmostSubform[0].Page1[0].Table_Expenses[0].Line11[0].f1_64[0]",
-    mortgage_interest:                 "topmostSubform[0].Page1[0].Table_Expenses[0].Line12[0].f1_70[0]",
-    other_interest:                    "topmostSubform[0].Page1[0].Table_Expenses[0].Line13[0].f1_76[0]",
-    repairs:                           "topmostSubform[0].Page1[0].Table_Expenses[0].Line14[0].f1_82[0]",
-    supplies:                          "topmostSubform[0].Page1[0].Table_Expenses[0].Line15[0].f1_88[0]",
-    taxes:                             "topmostSubform[0].Page1[0].Table_Expenses[0].Line16[0].f1_94[0]",
-    utilities:                         "topmostSubform[0].Page1[0].Table_Expenses[0].Line17[0].f1_100[0]",
-    depreciation_expense:              "topmostSubform[0].Page1[0].Table_Expenses[0].Line18[0].f1_106[0]",
-    line_19_description:               "topmostSubform[0].Page1[0].Table_Expenses[0].Line19[0].f1_112[0]",
-    other:                             "topmostSubform[0].Page1[0].Table_Expenses[0].Line19[0].f1_113[0]",
-    total_expenses:                    "topmostSubform[0].Page1[0].Table_Expenses[0].Line20[0].f1_119[0]",
-    net_income:                        "topmostSubform[0].Page1[0].Table_Expenses[0].Line21[0].f1_125[0]",
-    net_loss:                          "topmostSubform[0].Page1[0].Table_Expenses[0].Line22[0].f1_131[0]",
-    line_23a:                          "topmostSubform[0].Page1[0].f1_137[0]",
-    line_23b:                          "topmostSubform[0].Page1[0].f1_139[0]",
-    line_23c:                          "topmostSubform[0].Page1[0].f1_141[0]",
-    line_23d:                          "topmostSubform[0].Page1[0].f1_143[0]",
-    line_23e:                          "topmostSubform[0].Page1[0].f1_145[0]",
-    line_24:                           "topmostSubform[0].Page1[0].f1_147[0]",
-    line_25:                           "topmostSubform[0].Page1[0].f1_149[0]",
-    line_26:                           "topmostSubform[0].Page1[0].f1_151[0]"
-  }.freeze
-
-  # 2012-2015 base layout
-  BASE_2012_2015 = {
-    name:                              "topmostSubform[0].Page1[0].p1-t1[0]",
-    ssn:                               "topmostSubform[0].Page1[0].p1-t2[0]",
-    property_address:                  "topmostSubform[0].Page1[0].Line1[0].Pg1Table1a[0].a[0].p1-t5[0]",
-    property_type:                     "topmostSubform[0].Page1[0].Line1[0].Pg1Table1b[0].a[0].p1-t52[0]",
-    other_type_description:            "topmostSubform[0].Page1[0].p1-t515[0]",
-    advertising:                       "topmostSubform[0].Page1[0].Pg1Table3[0].Line5[0].p1-t516[0]",
-    auto_and_travel:                   "topmostSubform[0].Page1[0].Pg1Table3[0].Line6[0].p1-t33[0]",
-    cleaning_and_maintenance:          "topmostSubform[0].Page1[0].Pg1Table3[0].Line7[0].p1-t39[0]",
-    commissions:                       "topmostSubform[0].Page1[0].Pg1Table3[0].Line8[0].p1-t45[0]",
-    insurance:                         "topmostSubform[0].Page1[0].Pg1Table3[0].Line9[0].p1-t51[0]",
-    legal_and_other_professional_fees: "topmostSubform[0].Page1[0].Pg1Table3[0].Line10[0].p1-t57[0]",
-    management_fees:                   "topmostSubform[0].Page1[0].Pg1Table3[0].Line11[0].p1-t63[0]",
-    mortgage_interest:                 "topmostSubform[0].Page1[0].Pg1Table3[0].Line12[0].p1-t69[0]",
-    other_interest:                    "topmostSubform[0].Page1[0].Pg1Table3[0].Line13[0].p1-t77[0]",
-    repairs:                           "topmostSubform[0].Page1[0].Pg1Table3[0].Line14[0].p1-t83[0]",
-    supplies:                          "topmostSubform[0].Page1[0].Pg1Table3[0].Line15[0].p1-t89[0]",
-    taxes:                             "topmostSubform[0].Page1[0].Pg1Table3[0].Line16[0].p1-t95[0]",
-    utilities:                         "topmostSubform[0].Page1[0].Pg1Table3[0].Line17[0].p1-t101[0]",
-    depreciation_expense:              "topmostSubform[0].Page1[0].Pg1Table3[0].Line18[0].p1-t150[0]",
-    line_19_description:               "topmostSubform[0].Page1[0].Pg1Table3[0].Line19[0].p1-t107[0]",
-    other:                             "topmostSubform[0].Page1[0].Pg1Table3[0].Line19[0].p1-t510[0]",
-    total_expenses:                    "topmostSubform[0].Page1[0].Pg1Table3[0].Line20[0].p1-t158[0]",
-    net_income:                        "topmostSubform[0].Page1[0].Pg1Table3[0].Line21[0].p1-t164[0]",
-    net_loss:                          "topmostSubform[0].Page1[0].Pg1Table3[0].Line22[0].p1-t170[0]",
-    line_23a:                          "topmostSubform[0].Page1[0].p1-t505[0]",
-    line_23b:                          "topmostSubform[0].Page1[0].p1-t504[0]",
-    line_23c:                          "topmostSubform[0].Page1[0].p1-t176[0]",
-    line_23d:                          "topmostSubform[0].Page1[0].p1-t177[0]",
-    line_23e:                          "topmostSubform[0].Page1[0].p1-t508[0]",
-    line_24:                           "topmostSubform[0].Page1[0].p1-t509[0]",
-    line_25:                           "topmostSubform[0].Page1[0].p1-t510[0]",
-    line_26:                           "topmostSubform[0].Page1[0].p1-t511[0]"
-  }.freeze
-
-  MAP_2014_2015 = BASE_2012_2015.merge({
-    rents_received: "topmostSubform[0].Page1[0].Pg1Table2[0].#subform[1].Line3[0].p1-t11[0]"
-  }).freeze
-
-  MAP_2013 = BASE_2012_2015.merge({
-    rents_received: "topmostSubform[0].Page1[0].Pg1Table2[0].#subform[1].Line3[1].p1-t11[0]"
-  }).freeze
-
-  MAP_2012 = BASE_2012_2015.merge({
-    rents_received: "topmostSubform[0].Page1[0].Pg1Table2[0].Line3[0].p1-t11[0]"
-  }).freeze
-
-  MAP_2011 = BASE_2012_2015.merge({
-    property_address:    "topmostSubform[0].Page1[0].Pg1Table1[0].a[0].p1-t5[0]",
-    property_type:       "topmostSubform[0].Page1[0].Pg1Table1[0].a[0].p1-t6[0]",
-    rents_received:      "topmostSubform[0].Page1[0].Pg1Table2[0].Line3a[0].p1-t11[0]",
-    line_19_description: "topmostSubform[0].Page1[0].Pg1Table3[0].Line19[0].p1-t107[0]",
-    other:               "topmostSubform[0].Page1[0].Pg1Table3[0].Line19[0].p1-t108[0]"
-  }).freeze
+  MAP_2023_PRESENT = TaxReporting::ScheduleEPdfFieldMap.for(2023, column: 0).freeze
 
   # Maps Expense model categories to Schedule E line item keys.
   CATEGORY_TO_FIELD = {
@@ -177,32 +35,61 @@ class ScheduleEGenerator
     File.exist?(path)
   end
 
-  def initialize(property, year = Date.current.year)
-    @property = property
+  def self.for_portfolio(entity, year = Date.current.year)
+    properties = entity.properties.order(:address, :id).to_a
+    new(properties, year)
+  end
+
+  def initialize(properties_or_property, year = Date.current.year)
+    case properties_or_property
+    when Property
+      @portfolio_mode = false
+      @properties = [ properties_or_property ]
+    else
+      @portfolio_mode = true
+      @properties = properties_or_property.to_a
+    end
+    @property = @properties.first
     @tax_year_obj = TaxReporting::TaxYear.parse(year, default: Date.current.year) || TaxReporting::TaxYear.new(Date.current.year)
     @year = @tax_year_obj.to_i
+    @results_by_property_id = {} # : Hash[Integer, TaxReporting::ScheduleEResult]
+    @expenses_by_property_id = {} # : Hash[Integer, Hash[String, BigDecimal]]
   end
 
   def call
-    unless schedule_e_result.tax_profile_configured?
-      raise TaxProfileRequiredError, "Tax classification must be configured for #{@year} before generating Schedule E PDF"
-    end
+    raise ArgumentError, "At least one property is required to generate Schedule E PDF" if @properties.empty?
 
-    if schedule_e_result.unresolved_review_items.any?
-      raise TaxReviewRequiredError, "Schedule E PDF cannot be generated while #{schedule_e_result.unresolved_review_items.size} unresolved review item(s) exist for #{@property.address} in #{@year}"
-    end
+    validate_readiness!
 
     require "hexapdf"
 
+    chunks = @properties.each_slice(3).to_a
     doc = HexaPDF::Document.open(template_path)
-    form = doc.acro_form
+    doc.acro_form.delete(:XFA)
 
-    fill_property_info(form)
-    fill_income(form)
-    fill_expenses(form)
-    fill_totals(form)
+    statement_entries = [] # : Array[Hash[Symbol, untyped]]
 
-    append_other_expenses_statement(doc)
+    chunks.each_with_index do |chunk, chunk_idx|
+      target_doc = if chunk_idx.zero?
+        doc
+      else
+        cont_doc = HexaPDF::Document.open(template_path)
+        cont_doc.acro_form.delete(:XFA)
+        cont_doc
+      end
+
+      fill_page_chunk(target_doc.acro_form, chunk, chunk_idx, include_portfolio_totals: @portfolio_mode && chunk_idx.zero?, statement_entries: statement_entries)
+
+      next if chunk_idx.zero?
+
+      target_doc.acro_form.root_fields.each { |rf| rf[:T] = "continuation_#{chunk_idx}" }
+      doc.pages.insert(chunk_idx, doc.import(target_doc.pages[0]))
+      target_doc.acro_form.root_fields.each do |rf|
+        doc.acro_form[:Fields] << doc.import(rf)
+      end
+    end
+
+    append_other_expenses_statement(doc, statement_entries) if statement_entries.any?
 
     io = StringIO.new("".b)
     doc.write(io)
@@ -211,175 +98,309 @@ class ScheduleEGenerator
 
   private
 
-  def fill_property_info(form)
-    set_field(form, :property_address, @property.address)
-    profile = schedule_e_result.tax_profile
-    return unless profile
-
-    set_field(form, :property_type, profile.schedule_e_code.to_s)
-    if profile.schedule_e_code == 8 && profile.other_description.present?
-      set_field(form, :other_type_description, profile.other_description)
-    end
-    # Fair rental days and personal use days remain blank on single-property worksheet.
-  end
-
-  def fill_income(form)
-    set_field(form, :rents_received, format_amount(rents_received))
-  end
-
-  def fill_expenses(form)
-    expenses_by_category.each do |category, amount|
-      field_key = CATEGORY_TO_FIELD[category]
-      next unless field_key
-      next if category == "depreciation_expense" && amount.zero?
-
-      set_field(form, field_key, format_amount(amount))
+    def validate_readiness!
+      @properties.each do |prop|
+        result = result_for(prop)
+        unless result.tax_profile_configured?
+          raise TaxProfileRequiredError, "Tax classification must be configured for #{@year} before generating Schedule E PDF"
+        end
+        if result.unresolved_review_items.any?
+          raise TaxReviewRequiredError, "Schedule E PDF cannot be generated while #{result.unresolved_review_items.size} unresolved review item(s) exist for #{prop.address} in #{@year}"
+        end
+      end
     end
 
-    if expenses_by_category["other"]&.nonzero? || schedule_e_result.other_expense_details.any?
-      desc = line_19_other_description
-      set_field(form, :line_19_description, desc) if desc.present?
+    def fill_page_chunk(form, chunk, chunk_idx, include_portfolio_totals:, statement_entries:)
+      summary_map = TaxReporting::ScheduleEPdfFieldMap.summary_for(@year)
+      other_type_descriptions = [] # : Array[String]
+      page_line19_items = [] # : Array[Hash[Symbol, untyped]]
+
+      chunk.each_with_index do |prop, col_idx|
+        global_idx = (chunk_idx * 3) + col_idx
+        label = TaxReporting::ScheduleEPdfFieldMap.column_label(global_idx)
+        col_map = TaxReporting::ScheduleEPdfFieldMap.for(@year, column: col_idx)
+        result = result_for(prop)
+        profile = result.tax_profile
+
+        fill_property_column_info(form, col_map, prop, profile, label, other_type_descriptions)
+        rounded_rents = fill_property_column_income(form, col_map, result)
+        rounded_expenses_total = fill_property_column_expenses(form, col_map, prop, result)
+        fill_property_column_net(form, col_map, rounded_rents, rounded_expenses_total)
+
+        exp_cats = expenses_by_category_for(prop)
+        if exp_cats["other"]&.nonzero? || result.other_expense_details.any?
+          page_line19_items << { label: label, property: prop, result: result }
+        end
+      end
+
+      if other_type_descriptions.any?
+        set_field_by_name(form, summary_map[:other_type_description], other_type_descriptions.uniq.join("; "))
+      end
+
+      handle_page_line_19(form, summary_map, page_line19_items, statement_entries)
+      fill_portfolio_summary_totals(form, summary_map) if include_portfolio_totals
     end
-  end
 
-  def line_19_other_description
-    descriptions = schedule_e_result.other_expense_details.map(&:description).map(&:presence).compact.uniq
-    return nil if descriptions.empty?
+    def fill_property_column_info(form, col_map, prop, profile, label, other_type_descriptions)
+      set_field_on(form, col_map, :property_address, prop.address)
+      return unless profile
 
-    joined = descriptions.join(", ")
-    if joined.length <= 36
-      joined
-    else
-      "See attached statement"
+      set_field_on(form, col_map, :property_type, profile.schedule_e_code.to_s)
+      other_desc = profile.other_description
+      if profile.schedule_e_code == 8 && other_desc.present?
+        if @portfolio_mode && @properties.many?
+          other_type_descriptions << "#{label}: #{other_desc}"
+        else
+          other_type_descriptions << other_desc
+        end
+      end
+
+      set_field_on(form, col_map, :fair_rental_days, profile.fair_rental_days.to_s) if profile.fair_rental_days.present?
+      set_field_on(form, col_map, :personal_use_days, profile.personal_use_days.to_s) if profile.personal_use_days.present?
+      set_checkbox_on(form, col_map, :qjv) if profile.qjv?
     end
-  end
 
-  def append_other_expenses_statement(doc)
-    return unless line_19_other_description == "See attached statement"
+    def fill_property_column_income(form, col_map, result)
+      rounded_rents = round_dollars(result.rents_received)
+      set_field_on(form, col_map, :rents_received, rounded_rents.to_s)
+      rounded_rents
+    end
 
-    all_details = schedule_e_result.other_expense_details
-    grand_total_cents = all_details.sum { |d| d.amount_cents.to_i }
+    def fill_property_column_expenses(form, col_map, prop, _result)
+      total = 0
+      expenses_by_category_for(prop).each do |category, amount|
+        field_key = CATEGORY_TO_FIELD[category]
+        next unless field_key
+        next if category == "depreciation_expense" && amount.zero?
 
-    items_per_page = 25
-    chunks = all_details.each_slice(items_per_page).to_a
-    total_pages = chunks.size
+        rounded = round_dollars(amount)
+        total += rounded
+        set_field_on(form, col_map, field_key, rounded.to_s)
+      end
+      set_field_on(form, col_map, :total_expenses, total.to_s)
+      total
+    end
 
-    chunks.each_with_index do |chunk, page_index|
-      page = doc.pages.add([ 0, 0, 612, 792 ])
-      canvas = page.canvas
+    # Line 21 is the accounting result. Line 22 is the loss allowed after the
+    # Form 8582 passive-loss limits, which Yanushi doesn't calculate, so it is
+    # left blank for the filer to complete.
+    def fill_property_column_net(form, col_map, rounded_rents, rounded_expenses_total)
+      net = rounded_rents - rounded_expenses_total
+      set_field_on(form, col_map, :net_income, net.to_s)
+    end
 
-      canvas.font("Helvetica", size: 14)
-      canvas.text("Schedule E (Form 1040) — Supplemental Statement", at: [ 54, 720 ])
+    def handle_page_line_19(form, summary_map, page_line19_items, statement_entries)
+      return if page_line19_items.empty?
 
-      canvas.font("Helvetica", size: 9)
-      canvas.text("Page #{page_index + 1} of #{total_pages}", at: [ 490, 720 ])
+      if page_line19_items.one?
+        item = page_line19_items.first
+        descriptions = item[:result].other_expense_details.map(&:description).map(&:presence).compact.uniq
+        return if descriptions.empty?
 
-      canvas.font("Helvetica", size: 10)
-      canvas.text("Tax Year: #{@year}", at: [ 54, 700 ])
-      canvas.text("Property: #{@property.address}", at: [ 54, 685 ])
-      canvas.text("Line 19 — Other Expenses Detail", at: [ 54, 665 ])
+        joined = descriptions.join(", ")
+        if joined.length <= 36
+          set_field_by_name(form, summary_map[:line_19_description], joined)
+          return
+        end
+      end
 
-      canvas.stroke_color(180, 180, 180)
-      canvas.line(54, 655, 558, 655).stroke
+      set_field_by_name(form, summary_map[:line_19_description], "See attached statement")
+      page_line19_items.each do |item|
+        item[:result].other_expense_details.each do |detail|
+          statement_entries << {
+            property_label: item[:label],
+            property_address: item[:property].address,
+            detail: detail
+          }
+        end
+      end
+    end
 
-      # Column headers
-      canvas.font("Helvetica", variant: :bold, size: 9)
-      canvas.text("Date", at: [ 54, 642 ])
-      canvas.text("Description", at: [ 140, 642 ])
-      canvas.text("Amount", at: [ 490, 642 ])
-      canvas.line(54, 634, 558, 634).stroke
+    def fill_portfolio_summary_totals(form, summary_map)
+      total_rents = 0
+      total_mortgage = 0
+      total_depreciation = 0
+      total_expenses = 0
+      total_gains = 0
+      total_losses = 0
 
-      y = 618
-      chunk.each do |detail|
-        amount_cents = detail.amount_cents.to_i
-        date_str = detail.occurred_on.strftime("%b %-d, %Y")
-        desc_str = detail.description.to_s.truncate(60)
-        amt_str = "$%.2f" % (amount_cents / 100.0)
+      @properties.each do |prop|
+        result = result_for(prop)
+        cats = expenses_by_category_for(prop)
+
+        rents = round_dollars(result.rents_received)
+        prop_expenses = cats.sum do |category, amount|
+          next 0 unless CATEGORY_TO_FIELD.key?(category)
+          next 0 if category == "depreciation_expense" && amount.zero?
+
+          round_dollars(amount)
+        end
+
+        net = rents - prop_expenses
+        total_rents += rents
+        total_mortgage += round_dollars(cats["mortgage_interest"] || 0)
+        total_depreciation += round_dollars(cats["depreciation_expense"] || 0)
+        total_expenses += prop_expenses
+        if net.positive?
+          total_gains += net
+        elsif net.negative?
+          total_losses += net
+        end
+      end
+
+      set_field_by_name(form, summary_map[:line_23a], total_rents.to_s)
+      set_field_by_name(form, summary_map[:line_23c], total_mortgage.to_s)
+      set_field_by_name(form, summary_map[:line_23d], total_depreciation.to_s) if total_depreciation.nonzero?
+      set_field_by_name(form, summary_map[:line_23e], total_expenses.to_s)
+      set_field_by_name(form, summary_map[:line_24], total_gains.to_s)
+      # Lines 25 and 26 depend on each property's Line 22, the loss allowed
+      # after Form 8582. With any loss they are left for the filer.
+      return if total_losses.negative?
+
+      set_field_by_name(form, summary_map[:line_25], total_losses.to_s)
+      set_field_by_name(form, summary_map[:line_26], (total_gains + total_losses).to_s)
+    end
+
+    def append_other_expenses_statement(doc, statement_entries)
+      grand_total_cents = statement_entries.sum { |e| e[:detail].amount_cents.to_i }
+      items_per_page = 25
+      chunks = statement_entries.each_slice(items_per_page).to_a
+      total_pages = chunks.size
+
+      chunks.each_with_index do |chunk, page_index|
+        page = doc.pages.add([ 0, 0, 612, 792 ])
+        canvas = page.canvas
+
+        canvas.font("Helvetica", size: 14)
+        canvas.text("Schedule E (Form 1040) — Supplemental Statement", at: [ 54, 720 ])
 
         canvas.font("Helvetica", size: 9)
-        canvas.text(date_str, at: [ 54, y ])
-        canvas.text(desc_str, at: [ 140, y ])
-        canvas.text(amt_str, at: [ 490, y ])
-        y -= 18
-      end
+        canvas.text("Page #{page_index + 1} of #{total_pages}", at: [ 490, 720 ])
 
-      canvas.line(54, y + 4, 558, y + 4).stroke
-      y -= 14
+        canvas.font("Helvetica", size: 10)
+        canvas.text("Tax Year: #{@year}", at: [ 54, 700 ])
+        if @properties.one?
+          canvas.text("Property: #{@properties.first.address}", at: [ 54, 685 ])
+        else
+          canvas.text("Properties: #{@properties.size} rental properties (Columns A–#{TaxReporting::ScheduleEPdfFieldMap.column_label(@properties.size - 1)})", at: [ 54, 685 ])
+        end
+        canvas.text("Line 19 — Other Expenses Detail", at: [ 54, 665 ])
 
-      if page_index == total_pages - 1
-        total_str = "$%.2f" % (grand_total_cents / 100.0)
+        canvas.stroke_color(180, 180, 180)
+        canvas.line(54, 655, 558, 655).stroke
+
         canvas.font("Helvetica", variant: :bold, size: 9)
-        canvas.text("Total Line 19 Other Expenses (rounded to Line 19 on form):", at: [ 140, y ])
-        canvas.text(total_str, at: [ 490, y ])
-      else
-        canvas.font("Helvetica", variant: :italic, size: 9)
-        canvas.text("(Continued on next page...)", at: [ 140, y ])
+        canvas.text("Prop", at: [ 54, 642 ])
+        canvas.text("Date", at: [ 92, 642 ])
+        canvas.text("Description", at: [ 175, 642 ])
+        canvas.text("Amount", at: [ 490, 642 ])
+        canvas.line(54, 634, 558, 634).stroke
+
+        y = 618
+        chunk.each do |entry|
+          detail = entry[:detail]
+          amount_cents = detail.amount_cents.to_i
+          prop_text = entry[:property_label].to_s
+          date_str = detail.occurred_on.strftime("%b %-d, %Y")
+          desc_prefix = @properties.many? ? "#{entry[:property_address].truncate(20)}: " : ""
+          desc_str = "#{desc_prefix}#{detail.description}".truncate(54)
+          amt_str = "$%.2f" % (amount_cents / 100.0)
+
+          canvas.font("Helvetica", size: 9)
+          canvas.text(prop_text, at: [ 54, y ])
+          canvas.text(date_str, at: [ 92, y ])
+          canvas.text(desc_str, at: [ 175, y ])
+          canvas.text(amt_str, at: [ 490, y ])
+          y -= 18
+        end
+
+        canvas.line(54, y + 4, 558, y + 4).stroke
+        y -= 14
+
+        if page_index == total_pages - 1
+          total_str = "$%.2f" % (grand_total_cents / 100.0)
+          canvas.font("Helvetica", variant: :bold, size: 9)
+          canvas.text("Total Line 19 Other Expenses (rounded to Line 19 on form):", at: [ 175, y ])
+          canvas.text(total_str, at: [ 490, y ])
+        else
+          canvas.font("Helvetica", variant: :italic, size: 9)
+          canvas.text("(Continued on next page...)", at: [ 175, y ])
+        end
       end
     end
-  end
 
-  def fill_totals(form)
-    # Portfolio summary totals (Lines 23a–26) remain blank on single-property worksheet.
-  end
-
-  def set_field(form, key, value)
-    field_name = field_map[key]
-    return unless field_name
-
-    field = form.field_by_name(field_name)
-    return unless field
-
-    field.field_value = value.to_s
-  rescue HexaPDF::Error => e
-    Rails.logger.warn("ScheduleEGenerator: Could not set #{key} (#{field_name}): #{e.message}")
-  end
-
-  def field_map
-    @field_map ||= case @year
-    when 2023..Float::INFINITY then MAP_2023_PRESENT
-    when 2022                  then MAP_2022
-    when 2019..2021            then MAP_2019_2021
-    when 2016..2018            then MAP_2016_2018
-    when 2014..2015            then MAP_2014_2015
-    when 2013                  then MAP_2013
-    when 2012                  then MAP_2012
-    when 2011                  then MAP_2011
-    else MAP_2023_PRESENT
+    def set_field_on(form, map, key, value)
+      set_field_by_name(form, map[key], value)
     end
-  end
 
-  def template_path
-    path = Rails.root.join("app/assets/pdfs/f1040se--#{@year}.pdf")
-    return path if File.exist?(path)
-
-    raise TemplateMissingError, "No Schedule E PDF template found for year #{@year}"
-  end
-
-  def format_amount(amount)
-    BigDecimal(amount.to_s).round(0, BigDecimal::ROUND_HALF_UP).to_i.to_s
-  end
-
-  # --- Data queries ---
-
-  def schedule_e_result
-    @schedule_e_result ||= TaxReporting::ScheduleEQuery.call(property: @property, tax_year: @year)
-  end
-
-  def rents_received
-    schedule_e_result.rents_received
-  end
-
-  def expenses_by_category
-    @expenses_by_category ||= schedule_e_result.expenses_by_category_cents.transform_keys(&:to_s).transform_values do |cents|
-      BigDecimal(cents.to_s) / 100
+    def set_field(form, key, value)
+      set_field_on(form, field_map, key, value)
     end
-  end
 
-  def total_expenses
-    schedule_e_result.total_expenses
-  end
+    def set_field_by_name(form, field_name, value)
+      return unless field_name
 
-  def net_income
-    schedule_e_result.net_income
-  end
+      field = form.field_by_name(field_name)
+      return unless field
+
+      field.field_value = value.to_s
+    rescue HexaPDF::Error => e
+      Rails.logger.warn("ScheduleEGenerator: Could not set #{field_name}: #{e.message}")
+    end
+
+    def set_checkbox_on(form, map, key)
+      field_name = map[key]
+      return unless field_name
+
+      field = form.field_by_name(field_name)
+      return unless field
+
+      if field.field_type == :Btn
+        on_val = field.allowed_values.first || :"1"
+        field.field_value = on_val
+      else
+        field.field_value = "X"
+      end
+    rescue HexaPDF::Error => e
+      Rails.logger.warn("ScheduleEGenerator: Could not check #{field_name}: #{e.message}")
+    end
+
+    def field_map
+      @field_map ||= TaxReporting::ScheduleEPdfFieldMap.for(@year, column: 0)
+    end
+
+    def template_path
+      path = Rails.root.join("app/assets/pdfs/f1040se--#{@year}.pdf")
+      return path if File.exist?(path)
+
+      raise TemplateMissingError, "No Schedule E PDF template found for year #{@year}"
+    end
+
+    def round_dollars(amount)
+      BigDecimal(amount.to_s).round(0, BigDecimal::ROUND_HALF_UP).to_i
+    end
+
+    def result_for(prop)
+      return schedule_e_result if prop.id == @property&.id && instance_variable_defined?(:@schedule_e_result)
+
+      @results_by_property_id[prop.id] ||= TaxReporting::ScheduleEQuery.call(property: prop, tax_year: @year)
+    end
+
+    def schedule_e_result
+      @schedule_e_result ||= TaxReporting::ScheduleEQuery.call(property: @property, tax_year: @year)
+    end
+
+    def expenses_by_category_for(prop)
+      return expenses_by_category if prop.id == @property&.id && !@portfolio_mode
+
+      @expenses_by_property_id[prop.id] ||= result_for(prop).expenses_by_category_cents.transform_keys(&:to_s).transform_values do |cents|
+        BigDecimal(cents.to_s) / 100
+      end
+    end
+
+    def expenses_by_category
+      @expenses_by_category ||= schedule_e_result.expenses_by_category_cents.transform_keys(&:to_s).transform_values do |cents|
+        BigDecimal(cents.to_s) / 100
+      end
+    end
 end
