@@ -1,5 +1,7 @@
 module Expenses
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call: (expense: Expense, ?entity: Entity?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
 
     def initialize: (expense: Expense, ?entity: Entity?) -> void

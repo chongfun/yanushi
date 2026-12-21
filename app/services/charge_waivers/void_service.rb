@@ -3,6 +3,8 @@ module ChargeWaivers
   # the waiver's date, so the tenancy history reads as if the amount had not
   # been forgiven, the same way voiding a deposit transaction works.
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call(waiver:, reason: nil)
       new(waiver: waiver, reason: reason).call
     end
@@ -39,18 +41,18 @@ module ChargeWaivers
           raise ActiveRecord::Rollback
         end
 
-        reverse_result = Accounting::ReverseEntryService.call(
+        reversal_entry, reverse_failure = reverse_entry!(
           journal_entry: journal_entry,
           occurred_on: waiver.occurred_on,
           description: description
         )
-        unless reverse_result.success?
-          result = reverse_result
+        if reverse_failure
+          result = reverse_failure
           raise ActiveRecord::Rollback
         end
 
-        waiver.update_columns(voided_at: Time.current)
-        result = ServiceResult.success(waiver: waiver, journal_entry: reverse_result.value!.data[:journal_entry])
+        waiver.mark_voided!
+        result = ServiceResult.success(waiver: waiver, journal_entry: reversal_entry)
       end
 
       result || failure("Failed to void forgiveness", :void_failed)

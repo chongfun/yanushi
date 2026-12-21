@@ -1,5 +1,7 @@
 module Receipts
   class VoidService
+    include Accounting::LifecycleSupport
+
     def self.call(receipt:, reason: nil)
       new(receipt: receipt, reason: reason).call
     end
@@ -42,19 +44,18 @@ module Receipts
 
         description = reason.presence || "Void receipt ##{receipt.id} - #{receipt.payment_method}"
 
-        reverse_result = Accounting::ReverseEntryService.call(
+        reversal_entry, reverse_failure = reverse_entry!(
           journal_entry: journal_entry,
           occurred_on: receipt.received_on,
           description: description
         )
 
-        unless reverse_result.success?
-          failure_result = reverse_result
+        if reverse_failure
+          failure_result = reverse_failure
           raise ActiveRecord::Rollback
         end
 
-        reversal_entry = reverse_result.value!.data[:journal_entry]
-        receipt.update_columns(voided_at: Time.current)
+        receipt.mark_voided!
       end
 
       if (f = failure_result)

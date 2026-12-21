@@ -1,0 +1,23 @@
+module LedgerPostable : ActiveRecord::Base
+  def self.included: (untyped base) -> void
+
+  module ClassMethods : Module
+    def ledger_postable: (immutable_attributes: Array[String], service_namespace: String, ?correctable: bool, ?label: String?, ?destroy_message: String?) -> void
+  end
+
+  def posted?: () -> bool
+  def voided?: () -> bool
+  def active?: () -> bool
+  def superseded?: () -> bool
+  def lifecycle_status: () -> Symbol
+  def mark_posted!: (?untyped at) -> self
+  def mark_voided!: (?untyped at) -> self
+  def mark_superseded!: (untyped replacement, ?untyped at) -> self
+
+  private
+
+  def lifecycle_cfg: () -> Hash[Symbol, untyped]
+  def prevent_direct_lifecycle_assignment: () -> void
+  def prevent_mutation_after_posting: () -> void
+  def prevent_destroy_if_posted: () -> void
+end

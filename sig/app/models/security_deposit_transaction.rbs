@@ -1,16 +1,15 @@
 class SecurityDepositTransaction < ApplicationRecord
   include HasMoneyAttribute
   extend HasMoneyAttribute::ClassMethods
+  include LedgerPostable
+  extend LedgerPostable::ClassMethods
 
+  IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
   KINDS: Array[String]
 
   def amount: () -> (BigDecimal | Float)
   def amount=: (untyped) -> void
   def formatted_amount: () -> String?
-  def posted?: () -> bool
-  def voided?: () -> bool
-  def superseded?: () -> bool
-  def active?: () -> bool
   def tenancy: () -> Tenancy?
   def property: () -> Property?
   def rentable_unit: () -> RentableUnit?
@@ -20,9 +19,6 @@ class SecurityDepositTransaction < ApplicationRecord
   def validate_occurred_on_not_in_future: () -> void
   def validate_kind_requirements: () -> void
   def validate_ownership_and_tenancy: () -> void
-  def prevent_direct_lifecycle_assignment: () -> void
-  def validate_immutability_when_posted: () -> void
-  def prevent_destroy_if_posted: () -> void
   def assign_default_payment_account: () -> void
   def validate_payment_account_for_kind: () -> void
 end

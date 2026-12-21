@@ -1,13 +1,12 @@
 class ChargeWaiver < ApplicationRecord
-  def posted?: () -> bool
-  def voided?: () -> bool
-  def active?: () -> bool
+  include LedgerPostable
+  extend LedgerPostable::ClassMethods
+
+  IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
+
   def tenancy: () -> Tenancy?
   def accounting_entity: () -> Entity?
 
   private
   def validate_occurred_on_window: () -> void
-  def prevent_direct_lifecycle_assignment: () -> void
-  def validate_immutability_when_posted: () -> void
-  def prevent_destroy_if_posted: () -> void
 end

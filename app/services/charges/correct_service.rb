@@ -224,7 +224,7 @@ module Charges
           end
         end
 
-        charge.update_columns(voided_at: Time.current)
+        charge.mark_voided!
 
         # Create replacement charge
         create_res = Charges::CreateService.call(
@@ -246,7 +246,7 @@ module Charges
         end
 
         created = create_res.value!.data[:charge]
-        charge.update_columns(superseded_by_id: created.id)
+        charge.mark_superseded!(created)
         replacement_charge = created
       end
 

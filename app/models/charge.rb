@@ -1,5 +1,6 @@
 class Charge < ApplicationRecord
   include HasMoneyAttribute
+  include LedgerPostable
 
   CHARGE_KINDS = %w[
     rent
@@ -44,42 +45,14 @@ class Charge < ApplicationRecord
   validate :validate_service_period_range
   validate :validate_kind_specific_invariants
   validate :validate_ownership_consistency
-  validate :prevent_mutation_after_posting, on: :update
-  before_destroy :prevent_destroy_if_posted
 
-  scope :active, -> { where(voided_at: nil) }
-  scope :voided, -> { where.not(voided_at: nil) }
-  scope :posted, -> { where.not(posted_at: nil) }
+  ledger_postable immutable_attributes: IMMUTABLE_POSTED_ATTRIBUTES,
+                  correctable: true,
+                  service_namespace: "Charges",
+                  label: "charge",
+                  destroy_message: "Cannot delete a posted charge. Void the charge instead."
 
   money_attribute :amount
-
-  def posted?
-    posted_at.present?
-  end
-
-  def voided?
-    voided_at.present?
-  end
-
-  def active?
-    voided_at.nil?
-  end
-
-  def superseded?
-    superseded_by_id.present?
-  end
-
-  def lifecycle_status
-    if superseded?
-      :superseded
-    elsif voided?
-      :voided
-    elsif posted?
-      :posted
-    else
-      :draft
-    end
-  end
 
   def accounting_entity
     tenancy&.accounting_entity
@@ -87,7 +60,7 @@ class Charge < ApplicationRecord
 
   def deposit_applied_cents
     if security_deposit_applications.loaded?
-      security_deposit_applications.select { |t| t.voided_at.nil? }.sum(&:amount_cents)
+      security_deposit_applications.select(&:active?).sum(&:amount_cents)
     else
       security_deposit_applications.active.sum(:amount_cents).to_i
     end
@@ -218,35 +191,6 @@ class Charge < ApplicationRecord
 
       if exp.accounting_entity != t.accounting_entity
         errors.add(:source_expense, "must belong to the same entity as the tenancy")
-      end
-    end
-
-    def prevent_mutation_after_posting
-      if will_save_change_to_attribute?(:voided_at)
-        errors.add(:voided_at, "cannot be modified directly; use Charges::VoidService")
-      end
-
-      return unless posted_at_was.present?
-
-      if will_save_change_to_attribute?(:posted_at)
-        errors.add(:posted_at, "cannot be modified once posted")
-      end
-
-      if will_save_change_to_attribute?(:superseded_by_id)
-        errors.add(:superseded_by_id, "cannot be modified directly")
-      end
-
-      IMMUTABLE_POSTED_ATTRIBUTES.each do |attr|
-        if will_save_change_to_attribute?(attr)
-          errors.add(attr.to_sym, "cannot be modified after charge is posted")
-        end
-      end
-    end
-
-    def prevent_destroy_if_posted
-      if posted? || journal_entries.exists?
-        errors.add(:base, "Cannot delete a posted charge. Void the charge instead.")
-        throw(:abort)
       end
     end
 end

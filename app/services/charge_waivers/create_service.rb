@@ -86,7 +86,7 @@ module ChargeWaivers
           raise ActiveRecord::Rollback
         end
 
-        waiver.update_columns(posted_at: Time.current)
+        waiver.mark_posted!
         created = waiver
         journal_entry = post_result.value!.data[:journal_entry]
       end

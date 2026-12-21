@@ -1,5 +1,18 @@
 class Receipt < ApplicationRecord
   include HasMoneyAttribute
+  include LedgerPostable
+
+  IMMUTABLE_POSTED_ATTRIBUTES = %w[
+    entity_id
+    tenancy_id
+    payer_party_id
+    payment_account_id
+    amount_cents
+    received_on
+    payment_method
+    external_reference
+    memo
+  ].freeze
 
   belongs_to :entity
   belongs_to :tenancy
@@ -36,32 +49,16 @@ class Receipt < ApplicationRecord
   validate :payment_account_valid_for_receipt
   validate :superseded_by_same_entity, if: :superseded_by_id?
   validate :validate_amount_format
-  validate :prevent_mutation_after_posting, on: :update
 
-  before_destroy :prevent_destroy
-
-  scope :active, -> { where(voided_at: nil) }
-  scope :voided, -> { where.not(voided_at: nil) }
+  ledger_postable immutable_attributes: IMMUTABLE_POSTED_ATTRIBUTES,
+                  correctable: true,
+                  service_namespace: "Receipts",
+                  label: "receipt",
+                  destroy_message: "Cannot delete a posted receipt"
 
   def tenancy=(t)
     super
     self.entity ||= t.accounting_entity if t && t.respond_to?(:accounting_entity)
-  end
-
-  def posted?
-    posted_at.present?
-  end
-
-  def voided?
-    voided_at.present?
-  end
-
-  def superseded?
-    superseded_by_id.present?
-  end
-
-  def active?
-    !voided?
   end
 
   money_attribute :amount
@@ -94,32 +91,6 @@ class Receipt < ApplicationRecord
     def validate_amount_format
       if amount_cents.present? && amount_cents <= 0
         errors.add(:amount, "must be greater than 0")
-      end
-    end
-
-    def prevent_mutation_after_posting
-      if posted_at_was.present?
-        if will_save_change_to_voided_at?
-          errors.add(:voided_at, "cannot be modified directly; use Receipts::VoidService or Receipts::CorrectService")
-        end
-        if will_save_change_to_posted_at?
-          errors.add(:posted_at, "cannot be modified directly once posted")
-        end
-        if will_save_change_to_superseded_by_id?
-          errors.add(:superseded_by_id, "cannot be modified directly; use Receipts::CorrectService")
-        end
-
-        protected_attrs = %w[entity_id tenancy_id payer_party_id payment_account_id amount_cents received_on payment_method external_reference memo]
-        if protected_attrs.any? { |attr| will_save_change_to_attribute?(attr) }
-          errors.add(:base, "Posted receipts are immutable records")
-        end
-      end
-    end
-
-    def prevent_destroy
-      if posted?
-        errors.add(:base, "Cannot delete a posted receipt")
-        throw(:abort)
       end
     end
 

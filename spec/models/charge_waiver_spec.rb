@@ -56,11 +56,21 @@ RSpec.describe ChargeWaiver do
     expect(waiver.update(posted_at: 1.day.ago)).to be(false)
   end
 
+  it_behaves_like "a ledger postable record", service_namespace: "ChargeWaivers", correctable: false do
+    def build_draft(**attrs)
+      build_waiver(**attrs)
+    end
+
+    def immutable_update_attributes
+      { amount_cents: 400 }
+    end
+  end
+
   it "cannot be changed once posted" do
     waiver = posted_waiver
 
     expect(waiver.update(amount_cents: 400)).to be(false)
-    expect(waiver.errors[:amount_cents]).to include("cannot be changed after forgiveness is posted")
+    expect(waiver.errors[:amount_cents]).to include("cannot be modified after forgiveness is posted")
     expect(waiver.reload.update(memo: "edited")).to be(false)
   end
 

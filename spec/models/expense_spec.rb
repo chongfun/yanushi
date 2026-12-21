@@ -116,17 +116,27 @@ RSpec.describe Expense, type: :model do
     end
   end
 
+  it_behaves_like "a ledger postable record", service_namespace: "Expenses", correctable: true do
+    def build_draft(**attrs)
+      build(:expense, { property: property }.merge(attrs))
+    end
+
+    def immutable_update_attributes
+      { paid_on: Date.current - 5.days }
+    end
+  end
+
   describe "scopes and lifecycle predicates" do
     it "correctly filters active, voided, posted" do
-      active_exp = create(:expense, property: property, posted_at: Time.current)
+      active_exp = create(:expense, :posted, property: property)
       voided_exp = create(:expense, :voided, property: property)
-      unposted_exp = create(:expense, property: property, posted_at: nil)
+      unposted_exp = create(:expense, property: property)
 
-      expect(described_class.active).to include(active_exp, unposted_exp)
-      expect(described_class.active).not_to include(voided_exp)
+      expect(described_class.active).to include(active_exp)
+      expect(described_class.active).not_to include(unposted_exp, voided_exp)
 
       expect(described_class.voided).to include(voided_exp)
-      expect(described_class.voided).not_to include(active_exp)
+      expect(described_class.voided).not_to include(active_exp, unposted_exp)
 
       expect(described_class.posted).to include(active_exp, voided_exp)
       expect(described_class.posted).not_to include(unposted_exp)
@@ -135,16 +145,19 @@ RSpec.describe Expense, type: :model do
       expect(active_exp.active?).to be true
       expect(active_exp.voided?).to be false
 
+      expect(unposted_exp.posted?).to be false
+      expect(unposted_exp.active?).to be false
+
       expect(voided_exp.voided?).to be true
       expect(voided_exp.active?).to be false
     end
 
     it "determines lifecycle_status correctly with superseded taking precedence over voided" do
-      replacement = create(:expense, property: property)
-      superseded_exp = create(:expense, property: property, posted_at: Time.current, voided_at: Time.current, superseded_by: replacement)
-      voided_exp = create(:expense, property: property, posted_at: Time.current, voided_at: Time.current)
-      active_exp = create(:expense, property: property, posted_at: Time.current, voided_at: nil)
-      draft_exp = create(:expense, property: property, posted_at: nil, voided_at: nil)
+      replacement = create(:expense, :posted, property: property)
+      superseded_exp = create(:expense, property: property).mark_posted!.mark_superseded!(replacement)
+      voided_exp = create(:expense, :voided, property: property)
+      active_exp = create(:expense, :posted, property: property)
+      draft_exp = create(:expense, property: property)
 
       expect(superseded_exp.lifecycle_status).to eq(:superseded)
       expect(voided_exp.lifecycle_status).to eq(:voided)
@@ -181,13 +194,15 @@ RSpec.describe Expense, type: :model do
 
     it "rejects directly modifying voided_at, posted_at, or superseded_by_id" do
       expense.update(voided_at: Time.current)
-      expect(expense.errors[:voided_at]).to include("cannot be modified directly; use Expenses::VoidService")
+      expect(expense.errors[:voided_at]).to include("cannot be modified directly; use Expenses::VoidService or Expenses::CorrectService")
 
+      expense.reload
       expense.update(posted_at: Time.current + 1.day)
-      expect(expense.errors[:posted_at]).to include("cannot be modified once posted")
+      expect(expense.errors[:posted_at]).to include("cannot be modified directly; posting is managed by Expenses::CreateService")
 
+      expense.reload
       expense.update(superseded_by_id: 123)
-      expect(expense.errors[:superseded_by_id]).to include("cannot be modified directly")
+      expect(expense.errors[:superseded_by_id]).to include("cannot be modified directly; use Expenses::CorrectService")
     end
 
     it "rejects hard deletion once posted" do

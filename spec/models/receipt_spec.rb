@@ -251,22 +251,38 @@ RSpec.describe Receipt, type: :model do
     end
   end
 
+  it_behaves_like "a ledger postable record", service_namespace: "Receipts", correctable: true do
+    def build_draft(**attrs)
+      build(:receipt, {
+        tenancy: tenancy,
+        entity: user,
+        payer_party: payer_party,
+        amount_cents: 100_000,
+        received_on: Date.current,
+        payment_method: "zelle"
+      }.merge(attrs))
+    end
+
+    def immutable_update_attributes
+      { amount_cents: 200_000 }
+    end
+  end
+
   describe "lifecycle methods and immutability" do
     let!(:posted_receipt) do
       r = create(:receipt, tenancy: tenancy, payer_party: payer_party, amount_cents: 100_000)
-      r.update_columns(posted_at: Time.current)
-      r
+      r.mark_posted!
     end
 
     it "correctly reports posted?, voided?, superseded?, active?" do
       expect(receipt.posted?).to be false
-      expect(receipt.active?).to be true
+      expect(receipt.active?).to be false
 
       expect(posted_receipt.posted?).to be true
       expect(posted_receipt.voided?).to be false
       expect(posted_receipt.active?).to be true
 
-      posted_receipt.update_columns(voided_at: Time.current)
+      posted_receipt.mark_voided!
       expect(posted_receipt.voided?).to be true
       expect(posted_receipt.active?).to be false
     end
@@ -274,7 +290,7 @@ RSpec.describe Receipt, type: :model do
     it "rejects changes to financial and metadata fields once posted" do
       posted_receipt.amount_cents = 200_000
       expect(posted_receipt).not_to be_valid
-      expect(posted_receipt.errors[:base]).to include("Posted receipts are immutable records")
+      expect(posted_receipt.errors[:amount_cents]).to include("cannot be modified after receipt is posted")
 
       posted_receipt.reload
       posted_receipt.received_on = 1.week.ago.to_date
@@ -293,7 +309,7 @@ RSpec.describe Receipt, type: :model do
       posted_receipt.reload
       posted_receipt.posted_at = nil
       expect(posted_receipt).not_to be_valid
-      expect(posted_receipt.errors[:posted_at]).to include("cannot be modified directly once posted")
+      expect(posted_receipt.errors[:posted_at]).to include("cannot be modified directly; posting is managed by Receipts::CreateService")
 
       posted_receipt.reload
       posted_receipt.superseded_by = create(:receipt, tenancy: tenancy, payer_party: payer_party)

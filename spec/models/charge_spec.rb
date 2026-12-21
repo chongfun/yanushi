@@ -325,14 +325,28 @@ RSpec.describe Charge, type: :model do
     end
   end
 
-  describe "immutability on posted charges" do
-    let!(:charge) do
-      create(:charge, :other_charge,
+  it_behaves_like "a ledger postable record", service_namespace: "Charges", correctable: true do
+    def build_draft(**attrs)
+      build(:charge, :other_charge, {
         tenancy: tenancy,
         amount_cents: 5000,
         charge_date: Date.new(2026, 5, 1),
-        due_on: Date.new(2026, 5, 1),
-        posted_at: Time.current
+        due_on: Date.new(2026, 5, 1)
+      }.merge(attrs))
+    end
+
+    def immutable_update_attributes
+      { amount_cents: 6000 }
+    end
+  end
+
+  describe "immutability on posted charges" do
+    let!(:charge) do
+      create(:charge, :other_charge, :posted,
+        tenancy: tenancy,
+        amount_cents: 5000,
+        charge_date: Date.new(2026, 5, 1),
+        due_on: Date.new(2026, 5, 1)
       )
     end
 
@@ -356,17 +370,17 @@ RSpec.describe Charge, type: :model do
       superseding_charge = create(:charge, :other_charge, tenancy: tenancy)
       charge.voided_at = Time.current
       expect(charge).not_to be_valid
-      expect(charge.errors[:voided_at]).to include("cannot be modified directly; use Charges::VoidService")
+      expect(charge.errors[:voided_at]).to include("cannot be modified directly; use Charges::VoidService or Charges::CorrectService")
 
       charge.reload
       charge.posted_at = nil
       expect(charge).not_to be_valid
-      expect(charge.errors[:posted_at]).to include("cannot be modified once posted")
+      expect(charge.errors[:posted_at]).to include("cannot be modified directly; posting is managed by Charges::CreateService")
 
       charge.reload
       charge.superseded_by = superseding_charge
       expect(charge).not_to be_valid
-      expect(charge.errors[:superseded_by_id]).to include("cannot be modified directly")
+      expect(charge.errors[:superseded_by_id]).to include("cannot be modified directly; use Charges::CorrectService")
     end
 
     it "prevents destroying a posted charge" do
@@ -380,11 +394,11 @@ RSpec.describe Charge, type: :model do
     end
 
     it "determines lifecycle_status correctly with superseded taking precedence over voided" do
-      rep = create(:charge, :other_charge, tenancy: tenancy)
-      superseded_c = create(:charge, :other_charge, tenancy: tenancy, posted_at: Time.current, voided_at: Time.current, superseded_by: rep)
-      voided_c = create(:charge, :other_charge, tenancy: tenancy, posted_at: Time.current, voided_at: Time.current)
-      active_c = create(:charge, :other_charge, tenancy: tenancy, posted_at: Time.current, voided_at: nil)
-      draft_c = create(:charge, :other_charge, tenancy: tenancy, posted_at: nil, voided_at: nil)
+      rep = create(:charge, :other_charge, :posted, tenancy: tenancy)
+      superseded_c = create(:charge, :other_charge, tenancy: tenancy).mark_posted!.mark_superseded!(rep)
+      voided_c = create(:charge, :other_charge, :voided_charge, tenancy: tenancy)
+      active_c = create(:charge, :other_charge, :posted, tenancy: tenancy)
+      draft_c = create(:charge, :other_charge, tenancy: tenancy)
 
       expect(superseded_c.lifecycle_status).to eq(:superseded)
       expect(superseded_c.superseded?).to be true
@@ -408,16 +422,16 @@ RSpec.describe Charge, type: :model do
   end
 
   describe "scopes" do
-    let!(:active_charge) { create(:charge, :other_charge, tenancy: tenancy, voided_at: nil, posted_at: Time.current) }
-    let!(:voided_charge) { create(:charge, :other_charge, :voided_charge, tenancy: tenancy, posted_at: Time.current) }
-    let!(:unposted_charge) { create(:charge, :other_charge, tenancy: tenancy, posted_at: nil) }
+    let!(:active_charge) { create(:charge, :other_charge, :posted, tenancy: tenancy) }
+    let!(:voided_charge) { create(:charge, :other_charge, :voided_charge, tenancy: tenancy) }
+    let!(:unposted_charge) { create(:charge, :other_charge, tenancy: tenancy) }
 
     it "filters active and voided charges" do
-      expect(described_class.active).to include(active_charge, unposted_charge)
-      expect(described_class.active).not_to include(voided_charge)
+      expect(described_class.active).to include(active_charge)
+      expect(described_class.active).not_to include(unposted_charge, voided_charge)
 
       expect(described_class.voided).to include(voided_charge)
-      expect(described_class.voided).not_to include(active_charge)
+      expect(described_class.voided).not_to include(active_charge, unposted_charge)
 
       expect(described_class.posted).to include(active_charge, voided_charge)
       expect(described_class.posted).not_to include(unposted_charge)

@@ -217,15 +217,14 @@ RSpec.describe RentTerms::ChangeService do
 
     context "when active rent charges exist for the target period" do
       let!(:live_charge) do
-        create(:charge, :rent_charge,
+        create(:charge, :rent_charge, :posted,
           tenancy: tenancy,
           rent_term: initial_term,
           amount_cents: 200_000,
           charge_date: Date.new(2025, 7, 1),
           due_on: Date.new(2025, 7, 1),
           service_period_start: Date.new(2025, 7, 1),
-          service_period_end: Date.new(2025, 7, 31),
-          posted_at: Time.current
+          service_period_end: Date.new(2025, 7, 31)
         )
       end
 

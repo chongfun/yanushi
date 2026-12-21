@@ -1,5 +1,7 @@
 module Receipts
   class CorrectService
+    include Accounting::LifecycleSupport
+
     def self.call: (
       receipt: Receipt,
       ?tenancy: Tenancy?,

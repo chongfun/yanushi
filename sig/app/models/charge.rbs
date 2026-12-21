@@ -1,17 +1,14 @@
 class Charge < ApplicationRecord
   include HasMoneyAttribute
   extend HasMoneyAttribute::ClassMethods
+  include LedgerPostable
+  extend LedgerPostable::ClassMethods
 
   CHARGE_KINDS: Array[String]
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
 
   def amount: () -> BigDecimal?
   def amount=: (BigDecimal | Numeric | String val) -> void
-  def voided?: () -> bool
-  def posted?: () -> bool
-  def active?: () -> bool
-  def superseded?: () -> bool
-  def lifecycle_status: () -> Symbol
   def accounting_entity: () -> Entity?
   def deposit_applied_cents: () -> Integer
   def waived_cents: () -> Integer
@@ -27,6 +24,4 @@ class Charge < ApplicationRecord
   def validate_late_fee_invariants: () -> void
   def validate_other_invariants: () -> void
   def validate_ownership_consistency: () -> void
-  def prevent_mutation_after_posting: () -> void
-  def prevent_destroy_if_posted: () -> void
 end

@@ -118,7 +118,7 @@ module Charges
         end
 
         journal_entry = post_result.value!.data[:journal_entry]
-        charge.update_columns(posted_at: journal_entry.posted_at)
+        charge.mark_posted!(journal_entry.posted_at)
 
         created_charge = charge
         created_entry = journal_entry
