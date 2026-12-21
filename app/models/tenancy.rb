@@ -116,10 +116,20 @@ class Tenancy < ApplicationRecord
     rent_terms.find { |term| term.active?(target_date) }
   end
 
+  # Participants in the order they joined the tenancy, then the order they
+  # were added. The association itself has no order, so without this the
+  # same tenancy could name its tenants differently from one page or export
+  # to the next. Sorted in Ruby so a preloaded association needs no query.
+  # Records not yet saved keep their relative order at the end.
+  def ordered_tenancy_parties
+    saved, unsaved = tenancy_parties.partition { |tp| tp.effective_from && tp.id }
+    saved.sort_by { |tp| [ tp.effective_from, tp.id ] } + unsaved
+  end
+
   def tenant_parties_as_of(date = Date.current, as_of: nil)
     target_date = as_of || date
     target_date = Date.current if target_date.is_a?(Hash) || target_date.nil?
-    tenancy_parties.select { |tp| tp.tenant? && tp.active?(target_date) }.map(&:party).compact.uniq
+    ordered_tenancy_parties.select { |tp| tp.tenant? && tp.active?(target_date) }.map(&:party).compact.uniq
   end
 
   def primary_tenant_parties(date = Date.current)
@@ -138,13 +148,13 @@ class Tenancy < ApplicationRecord
   end
 
   def all_tenant_parties
-    tenancy_parties.select(&:tenant?).map(&:party).compact.uniq
+    ordered_tenancy_parties.select(&:tenant?).map(&:party).compact.uniq
   end
 
   def non_tenant_parties_as_of(date = Date.current, as_of: nil)
     target_date = as_of || date
     target_date = Date.current if target_date.is_a?(Hash) || target_date.nil?
-    active_non_tenants = tenancy_parties.select { |tp| !tp.tenant? && tp.active?(target_date) }.map(&:party).compact.uniq
+    active_non_tenants = ordered_tenancy_parties.select { |tp| !tp.tenant? && tp.active?(target_date) }.map(&:party).compact.uniq
     active_non_tenants - tenant_parties_as_of(target_date)
   end
 

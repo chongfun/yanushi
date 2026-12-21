@@ -7,6 +7,7 @@ class Tenancy < ApplicationRecord
   def continuous_tenant_coverage?: (?untyped candidate_parties) -> bool
   def current_rent_term: (?Date date, ?as_of: untyped) -> RentTerm?
   def primary_rent_term: (?Date date) -> RentTerm?
+  def ordered_tenancy_parties: () -> Array[TenancyParty]
   def tenant_parties_as_of: (?Date date, ?as_of: untyped) -> Array[Party]
   def primary_tenant_parties: (?Date date) -> Array[Party]
   def all_tenant_parties: () -> Array[Party]
