@@ -10,5 +10,6 @@ module Tenancies
 
     attr_reader tenancy: Tenancy
     attr_reader attributes: Hash[Symbol, untyped]
+    def extends_past_prorated_final_month?: (Date? old_term_date, untyped new_term_date, bool has_new_term_key) -> bool
   end
 end

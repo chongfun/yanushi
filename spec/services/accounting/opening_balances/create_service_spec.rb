@@ -107,5 +107,19 @@ RSpec.describe Accounting::OpeningBalances::CreateService do
       expect(mismatched_ob).not_to be_valid
       expect(mismatched_ob.errors[:rentable_unit]).to include("must belong to the selected property")
     end
+
+    it "refuses to void an imported deposit that a refund already relies on" do
+      dep_liab = entity.accounts.find_by!(key: "security_deposits_held")
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
+      opening = described_class.call(entity: entity, account: dep_liab, direction: "credit", occurred_on: Date.new(2026, 1, 1), amount_cents: 200_000, tenancy: tenancy, party: tenant).value!.data[:opening_balance]
+
+      refund = SecurityDepositTransactions::RefundService.call(security_deposit: deposit, party: tenant, amount_cents: 150_000, occurred_on: Date.new(2026, 2, 1))
+      expect(refund).to be_success
+
+      void = Accounting::OpeningBalances::VoidService.call(entity: entity, opening_balance: opening)
+      expect(void).to be_failure
+      expect(void.failure.code).to eq(:negative_deposit_liability)
+      expect(opening.reload).not_to be_voided
+    end
   end
 end

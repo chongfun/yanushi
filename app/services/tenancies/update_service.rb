@@ -72,6 +72,15 @@ module Tenancies
         end
       end
 
+      if extends_past_prorated_final_month?(old_term_date, new_term_date, has_new_term_key)
+        tenancy.errors.add(:termination_date, "would change an already-billed prorated rent charge")
+        return ServiceResult.failure(
+          data: { tenancy: tenancy },
+          error: "The final month's rent was billed as a prorated charge ending #{old_term_date&.strftime('%b %-d, %Y')}. Void that charge first, then extend the tenancy.",
+          code: :conflict
+        )
+      end
+
       Tenancy.transaction do
         tenancy.rentable_unit.lock!
         tenancy.lock!
@@ -126,5 +135,20 @@ module Tenancies
     private
 
     attr_reader :tenancy, :attributes
+
+    # Extending a tenancy whose last, partial month was already billed with
+    # proration would change that charge's amount, so the next rent run would
+    # stop on a conflict. Ask for the charge to be voided first instead.
+    def extends_past_prorated_final_month?(old_term_date, new_term_date, has_new_term_key)
+      return false unless has_new_term_key
+      return false unless old_term_date
+      return false unless new_term_date.nil? || new_term_date > old_term_date
+      return false if old_term_date == old_term_date.end_of_month
+
+      tenancy.charges.where(charge_kind: "rent", service_period_end: old_term_date).active.any? do |charge|
+        term = charge.rent_term
+        term.nil? || !term.proration_none?
+      end
+    end
   end
 end

@@ -23,10 +23,30 @@ module Accounting
         reversal_entry = nil # : JournalEntry?
 
         OpeningBalance.transaction do
+          deposit = held_deposit
+          if deposit
+            # Same lock order as security-deposit refunds and applications:
+            # Tenancy -> SecurityDeposit, then the opening balance.
+            deposit.tenancy.lock!("FOR NO KEY UPDATE")
+            deposit.lock!
+          end
+
           opening_balance.lock!
           if opening_balance.voided?
             @failure_result = ServiceResult.failure(error: "Opening balance has already been voided.", code: :already_voided)
             raise ActiveRecord::Rollback
+          end
+
+          if deposit
+            # Refunds or applications may already rely on this imported deposit.
+            timeline_res = SecurityDeposits::LiabilityTimeline.validate(
+              security_deposit: deposit,
+              removing_opening_balance_ids: [ opening_balance.id ]
+            )
+            unless timeline_res.success?
+              @failure_result = timeline_res
+              raise ActiveRecord::Rollback
+            end
           end
 
           orig_entry = opening_balance.journal_entries.find_by(event_type: "opening_balance_posted")
@@ -54,6 +74,15 @@ module Accounting
       private
 
         attr_reader :entity, :opening_balance, :occurred_on
+
+        # The tenancy's security deposit, when this opening balance carried a
+        # deposit into the deposit liability account.
+        def held_deposit
+          ob = opening_balance
+          return nil unless ob && ob.account&.key == "security_deposits_held"
+
+          ob.tenancy&.security_deposit
+        end
     end
   end
 end

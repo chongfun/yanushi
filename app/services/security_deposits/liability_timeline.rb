@@ -1,12 +1,18 @@
 module SecurityDeposits
   class LiabilityTimeline
-    def self.validate(security_deposit:, additions: [], removing_ids: [])
-      new(security_deposit: security_deposit, additions: additions, removing_ids: removing_ids).validate
+    def self.validate(security_deposit:, additions: [], removing_ids: [], removing_opening_balance_ids: [])
+      new(
+        security_deposit: security_deposit,
+        additions: additions,
+        removing_ids: removing_ids,
+        removing_opening_balance_ids: removing_opening_balance_ids
+      ).validate
     end
 
-    def initialize(security_deposit:, additions: [], removing_ids: [])
+    def initialize(security_deposit:, additions: [], removing_ids: [], removing_opening_balance_ids: [])
       @security_deposit = security_deposit
       @additions = additions
+      @removing_opening_balance_ids = Array(removing_opening_balance_ids).compact.map(&:to_i)
       @removing_ids = if removing_ids.is_a?(Array)
                         removing_ids.compact.map(&:to_i)
       elsif removing_ids.present?
@@ -36,6 +42,7 @@ module SecurityDeposits
       opening_balances = OpeningBalance.active.posted
         .joins(:account)
         .where(tenancy_id: security_deposit.tenancy_id, accounts: { key: "security_deposits_held" })
+      opening_balances = opening_balances.where.not(id: removing_opening_balance_ids) if removing_opening_balance_ids.present?
 
       opening_balances.each do |opening|
         delta_int = opening.credit? ? opening.amount_cents.to_i : -opening.amount_cents.to_i
@@ -71,7 +78,7 @@ module SecurityDeposits
 
     private
 
-      attr_reader :security_deposit, :additions, :removing_ids
+      attr_reader :security_deposit, :additions, :removing_ids, :removing_opening_balance_ids
 
       def format_money(cents)
         sprintf("$%.2f", cents.to_f / 100)

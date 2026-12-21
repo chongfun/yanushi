@@ -199,5 +199,32 @@ RSpec.describe Tenancies::UpdateService do
       expect(result.failure.code).to eq(:validation_error)
       expect(result.failure.error).to include("continuous tenant coverage")
     end
+
+    it "refuses to extend past a final month that was already billed as prorated rent" do
+      short_unit = create(:rentable_unit, property: property)
+      short = create(:tenancy,
+        rentable_unit: short_unit,
+        agreement_type: "fixed_term",
+        commencement_date: Date.new(2026, 1, 1),
+        termination_date: Date.new(2026, 4, 15)
+      )
+      create(:rent_term,
+        tenancy: short,
+        amount_cents: 300_000,
+        proration_method: "actual_days",
+        effective_from: Date.new(2026, 1, 1),
+        effective_until: Date.new(2026, 4, 15)
+      )
+      create(:tenancy_party, tenancy: short, party: party, role: "tenant", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 4, 15))
+      expect(RentCharges::GenerateThroughService.call(tenancy: short, through: Date.new(2026, 4, 30))).to be_success
+      expect(short.charges.rent.find_by!(service_period_end: Date.new(2026, 4, 15)).amount_cents).to eq(150_000)
+
+      result = described_class.call(entity: user, tenancy: short, params: { termination_date: Date.new(2026, 4, 30) })
+
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:conflict)
+      expect(result.failure.error).to include("Void that charge first")
+      expect(short.reload.termination_date).to eq(Date.new(2026, 4, 15))
+    end
   end
 end

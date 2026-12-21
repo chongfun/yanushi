@@ -10,6 +10,7 @@ module Accounting
       attr_reader entity: Entity
       attr_reader opening_balance: OpeningBalance?
       attr_reader occurred_on: untyped
+      def held_deposit: () -> SecurityDeposit?
       @failure_result: (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
     end
   end
