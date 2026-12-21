@@ -1,6 +1,7 @@
 module TenantPortal
   class ReceiptsController < BaseController
     before_action :set_tenancy
+    around_action :set_time_zone
     before_action :set_receipt
 
     def show

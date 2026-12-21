@@ -30,11 +30,11 @@
       </p>
       <div>
         <%= form.label :password, "Password", class: "yn-label", for: "invite-password" %>
-        <%= form.password_field :password, required: true, minlength: TenantPortal::AcceptInvitationService::MIN_PASSWORD_LENGTH, autocomplete: "new-password", class: "yn-input", id: "invite-password" %>
+        <%= form.password_field :password, required: true, minlength: TenantPortal::AcceptInvitationService::MIN_PASSWORD_LENGTH, maxlength: ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED, autocomplete: "new-password", class: "yn-input", id: "invite-password" %>
       </div>
       <div>
         <%= form.label :password_confirmation, "Confirm password", class: "yn-label", for: "invite-password-confirmation" %>
-        <%= form.password_field :password_confirmation, required: true, minlength: TenantPortal::AcceptInvitationService::MIN_PASSWORD_LENGTH, autocomplete: "new-password", class: "yn-input", id: "invite-password-confirmation" %>
+        <%= form.password_field :password_confirmation, required: true, minlength: TenantPortal::AcceptInvitationService::MIN_PASSWORD_LENGTH, maxlength: ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED, autocomplete: "new-password", class: "yn-input", id: "invite-password-confirmation" %>
       </div>
       <%= form.submit "Create account & accept invitation", class: "yn-btn yn-btn-primary w-full" %>
     <% end %>

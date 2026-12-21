@@ -3,6 +3,7 @@ module TenantPortal
     layout "tenant_portal"
 
     skip_before_action :resolve_current_entity
+    skip_around_action :set_time_zone
     before_action :require_tenant_portal_access
 
     helper_method :tenant_tenancies
@@ -34,7 +35,7 @@ module TenantPortal
 
       def tenant_tenancies
         @tenant_tenancies ||= authenticated_user.accessible_tenant_tenancies
-                                                .includes({ rentable_unit: :property }, { tenancy_parties: :party }, :rent_terms, :security_deposit)
+                                                .includes({ rentable_unit: { property: :entity } }, { tenancy_parties: :party }, :rent_terms, :security_deposit)
                                                 .order(commencement_date: :desc, id: :desc)
       end
   end

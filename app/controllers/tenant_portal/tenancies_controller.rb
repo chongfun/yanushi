@@ -1,6 +1,7 @@
 module TenantPortal
   class TenanciesController < BaseController
     before_action :set_tenancy, only: %i[show statement]
+    around_action :set_time_zone, only: %i[show statement]
 
     def index
       @tenancies = tenant_tenancies.to_a

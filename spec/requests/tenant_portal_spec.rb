@@ -1,6 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Tenant Portal", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
   let(:landlord) { create(:user) }
   let(:entity) { landlord.default_entity }
   let(:property) { create(:property, entity: entity, address: "123 Maple St") }
@@ -75,6 +76,12 @@ RSpec.describe "Tenant Portal", type: :request do
     patch tenant_invitation_path(raw_token), params: { password: "short", password_confirmation: "short" }
     expect(response).to have_http_status(:unprocessable_content)
 
+    overlong = "a" * (ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED + 1)
+    patch tenant_invitation_path(raw_token), params: { password: overlong, password_confirmation: overlong }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("Password is too long")
+    expect(TenantPortalAccess.find_by_token(raw_token)).to be_acceptable
+
     patch tenant_invitation_path(raw_token), params: { password: "alice-secure-password", password_confirmation: "alice-secure-password" }
     expect(response).to redirect_to(tenant_root_path)
 
@@ -134,6 +141,21 @@ RSpec.describe "Tenant Portal", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.content_type).to include("application/pdf")
 
+    # Entity timezone is applied after loading tenancy (Nov 2 02:00 UTC is Nov 1 18:00 America/Los_Angeles;
+    # the Nov 5 receipt and Nov 2 fee are both in the future on Nov 1, so only the Nov 1 $1,500 rent charge is due)
+    entity.update!(timezone: "America/Los_Angeles")
+    Charges::CreateService.call(tenancy: tenancy, charge_kind: "other", amount_cents: 25_000, charge_date: Date.new(2026, 11, 2), description: "Tomorrow Fee")
+    travel_to(Time.utc(2026, 11, 2, 2, 0, 0)) do
+      get tenant_tenancy_path(tenancy)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("$1,500.00 due")
+      expect(response.body).not_to include("$1,750.00")
+      expect(response.body).to include("Amount due as of Nov 1, 2026")
+
+      get tenant_tenancy_receipt_path(tenancy, @receipt)
+      expect(response).to have_http_status(:ok)
+    end
+
     # Isolation: cannot view another tenant's tenancy/receipt or landlord routes
     get tenant_tenancy_path(other_tenancy)
     expect(response).to have_http_status(:not_found)
@@ -186,6 +208,11 @@ RSpec.describe "Tenant Portal", type: :request do
     ).value!.data[:raw_token]
 
     sign_in_as(landlord)
+    get dashboard_path(entity_id: entity.id)
+    expect(response).to have_http_status(:ok)
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.at_css("#navigation-drawer").text).not_to include("Tenant portal")
+
     get tenant_root_path
     expect(response).to redirect_to(root_path)
 
@@ -198,7 +225,9 @@ RSpec.describe "Tenant Portal", type: :request do
 
     get dashboard_path(entity_id: entity.id)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Tenant portal")
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.at_css("aside a[href='#{tenant_root_path}']")).to be_present
+    expect(doc.at_css("#navigation-drawer a[href='#{tenant_root_path}']")).to be_present
 
     # Link second tenancy to same user -> index lists both
     second_party = create(:party, entity: entity, display_name: "Landlord As Tenant", email_address: landlord.email)

@@ -3,6 +3,7 @@ class ApplicationController < ActionController::Base
   around_action :set_time_zone
   allow_browser versions: :modern
   stale_when_importmap_changes
+  helper_method :current_user_tenant_portal_access?
 
   private
     def default_url_options
@@ -34,5 +35,12 @@ class ApplicationController < ActionController::Base
 
     def current_membership
       Current.membership
+    end
+
+    def current_user_tenant_portal_access?
+      cached = @current_user_tenant_portal_access
+      return cached unless cached.nil?
+
+      @current_user_tenant_portal_access = Current.user&.tenant_portal_access? || false
     end
 end

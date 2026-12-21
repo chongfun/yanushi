@@ -53,6 +53,12 @@ RSpec.describe "TenantPortal Services", type: :service do
       expect(described_class.call(token: "missing").failure.code).to eq(:invalid_or_expired)
       expect(described_class.call(token: raw_token, password: "short", password_confirmation: "short").failure.code).to eq(:invalid_password)
       expect(described_class.call(token: raw_token, password: "long-password", password_confirmation: "different").failure.code).to eq(:invalid_password)
+      overlong = "a" * (ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED + 1)
+      overlong_res = described_class.call(token: raw_token, password: overlong, password_confirmation: overlong)
+      expect(overlong_res).to be_failure
+      expect(overlong_res.failure.code).to eq(:invalid_password)
+      expect(overlong_res.failure.error).to include("Password")
+      expect(TenantPortalAccess.find_by_token(raw_token)).to be_acceptable
 
       result = described_class.call(token: raw_token, password: "long-password", password_confirmation: "long-password")
       expect(result).to be_success

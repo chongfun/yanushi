@@ -66,12 +66,20 @@ module TenantPortal
           end
 
           begin
-            User.create!(
+            user = User.new(
               email: access.invited_email,
               password: pw,
               password_confirmation: pw_conf,
               skip_default_entity_provisioning: true
             )
+            unless user.save
+              failure_result = ServiceResult.failure(
+                error: user.errors.full_messages.to_sentence,
+                code: :invalid_password
+              )
+              raise ActiveRecord::Rollback
+            end
+            user
           rescue ActiveRecord::RecordNotUnique
             failure_result = ServiceResult.failure(
               error: "An account already exists for #{access.invited_email}. Enter your existing password to link this tenancy.",
