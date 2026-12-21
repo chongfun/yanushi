@@ -1,0 +1,15 @@
+module DocumentAttachments
+  class DestroyService
+    @entity: Entity
+    @document_attachment: DocumentAttachment?
+
+    def self.call: (entity: Entity, document_attachment: DocumentAttachment?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def initialize: (entity: Entity, document_attachment: DocumentAttachment?) -> void
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader entity: Entity
+    attr_reader document_attachment: DocumentAttachment?
+  end
+end

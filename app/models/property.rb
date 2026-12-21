@@ -12,6 +12,7 @@ class Property < ApplicationRecord
   has_many :accounting_postings, class_name: "Posting", dependent: :restrict_with_error
   has_many :tax_profiles, class_name: "PropertyTaxProfile", dependent: :destroy
   has_many :tax_review_resolutions, class_name: "PropertyTaxReviewResolution", dependent: :destroy
+  has_many :document_attachments, as: :attachable, dependent: :destroy
 
   ASSET_TYPES = %w[
     single_family

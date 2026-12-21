@@ -7,6 +7,7 @@ module Properties
     @active_years: Array[Integer]
     @pdf_available: bool
     @capital_assets: CapitalAsset::ActiveRecord_Relation
+    @document_attachments: Array[DocumentAttachment]
 
     def show: () -> void
 

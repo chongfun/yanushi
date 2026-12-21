@@ -4,6 +4,7 @@ class ExpensesController < ApplicationController
   @expenses: Expense::ActiveRecord_Relation
   @expense_lines: Array[ExpenseLine]
   @reimbursements: Charge::ActiveRecord_Relation
+  @document_attachments: Array[DocumentAttachment]
   @nested_property: Property?
   @properties: Property::ActiveRecord_Relation
   @payment_accounts: Account::ActiveRecord_Relation

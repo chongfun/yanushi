@@ -106,9 +106,16 @@ RSpec.describe "SourceDocuments", type: :request do
 
     it "redirects with alert if attachment is missing" do
       doc = create(:source_document, entity: user.default_entity)
-      doc.update_column(:attachment_file, nil)
+      doc.file.attachment.destroy!
 
       get download_source_document_path(doc)
+      expect(response).to redirect_to(inbox_path(view: "processing"))
+      follow_redirect!
+      expect(response.body).to include("Document attachment data is missing.")
+
+      doc2 = create(:source_document, entity: user.default_entity)
+      FileUtils.rm_f(ActiveStorage::Blob.service.path_for(doc2.file.blob.key))
+      get download_source_document_path(doc2)
       expect(response).to redirect_to(inbox_path(view: "processing"))
       follow_redirect!
       expect(response.body).to include("Document attachment data is missing.")

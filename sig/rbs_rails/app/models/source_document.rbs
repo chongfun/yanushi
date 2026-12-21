@@ -84,46 +84,6 @@ class ::SourceDocument < ::ApplicationRecord
 
     def attachment_content_type_for_database: () -> ::String?
 
-    def attachment_file: () -> ::String?
-
-    def attachment_file=: (::String?) -> ::String?
-
-    def attachment_file?: () -> bool
-
-    def attachment_file_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def attachment_file_change: () -> [ ::String?, ::String? ]
-
-    def attachment_file_will_change!: () -> void
-
-    def attachment_file_was: () -> ::String?
-
-    def attachment_file_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def attachment_file_previous_change: () -> ::Array[::String?]?
-
-    def attachment_file_previously_was: () -> ::String?
-
-    def attachment_file_before_last_save: () -> ::String?
-
-    def attachment_file_change_to_be_saved: () -> ::Array[::String?]?
-
-    def attachment_file_in_database: () -> ::String?
-
-    def saved_change_to_attachment_file: () -> ::Array[::String?]?
-
-    def saved_change_to_attachment_file?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def will_save_change_to_attachment_file?: (?from: ::String?, ?to: ::String?) -> bool
-
-    def restore_attachment_file!: () -> void
-
-    def clear_attachment_file_change: () -> void
-
-    def attachment_file_before_type_cast: () -> ::String?
-
-    def attachment_file_for_database: () -> ::String?
-
     def attachment_filename: () -> ::String?
 
     def attachment_filename=: (::String?) -> ::String?
@@ -494,6 +454,18 @@ class ::SourceDocument < ::ApplicationRecord
   def imported_transaction_ids: () -> ::Array[::Integer]
   def imported_transaction_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
+  def file_attachment: () -> ::ActiveStorage::Attachment?
+  def file_attachment=: (::ActiveStorage::Attachment?) -> ::ActiveStorage::Attachment?
+  def build_file_attachment: (?untyped) -> ::ActiveStorage::Attachment
+  def create_file_attachment: (?untyped) -> ::ActiveStorage::Attachment
+  def create_file_attachment!: (?untyped) -> ::ActiveStorage::Attachment
+  def reload_file_attachment: () -> ::ActiveStorage::Attachment?
+  def file_blob: () -> ::ActiveStorage::Blob?
+  def file_blob=: (::ActiveStorage::Blob?) -> ::ActiveStorage::Blob?
+  def build_file_blob: (?untyped) -> ::ActiveStorage::Blob
+  def create_file_blob: (?untyped) -> ::ActiveStorage::Blob
+  def create_file_blob!: (?untyped) -> ::ActiveStorage::Blob
+  def reload_file_blob: () -> ::ActiveStorage::Blob?
   def entity: () -> ::Entity
   def entity=: (::Entity?) -> ::Entity?
   def reload_entity: () -> ::Entity?
@@ -502,6 +474,14 @@ class ::SourceDocument < ::ApplicationRecord
   def create_entity!: (?untyped) -> ::Entity
 
   module ::SourceDocument::GeneratedAssociationMethods
+    def file: () -> ::ActiveStorage::Attached::One
+
+    def file=: (::ActionDispatch::Http::UploadedFile) -> ::ActionDispatch::Http::UploadedFile
+             | (::Rack::Test::UploadedFile) -> ::Rack::Test::UploadedFile
+             | (::ActiveStorage::Blob) -> ::ActiveStorage::Blob
+             | (::String) -> ::String
+             | ({ io: ::IO, filename: ::String, content_type: ::String? }) -> { io: ::IO, filename: ::String, content_type: ::String? }
+             | (nil) -> nil
   end
   include ::SourceDocument::GeneratedAssociationMethods
 
@@ -535,6 +515,7 @@ class ::SourceDocument < ::ApplicationRecord
   def self.not_success: () -> ::SourceDocument::ActiveRecord_Relation
   def self.failed: () -> ::SourceDocument::ActiveRecord_Relation
   def self.not_failed: () -> ::SourceDocument::ActiveRecord_Relation
+  def self.with_attached_file: () -> ::SourceDocument::ActiveRecord_Relation
 
   module ::SourceDocument::GeneratedRelationMethods
     def document_types: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
@@ -568,6 +549,8 @@ class ::SourceDocument < ::ApplicationRecord
     def failed: () -> ::SourceDocument::ActiveRecord_Relation
 
     def not_failed: () -> ::SourceDocument::ActiveRecord_Relation
+
+    def with_attached_file: () -> ::SourceDocument::ActiveRecord_Relation
   end
 
   class ::SourceDocument::ActiveRecord_Relation < ::ActiveRecord::Relation

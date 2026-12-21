@@ -417,6 +417,10 @@ class ::Entity < ::ApplicationRecord
   def source_documents=: (::SourceDocument::ActiveRecord_Associations_CollectionProxy | ::Array[::SourceDocument]) -> (::SourceDocument::ActiveRecord_Associations_CollectionProxy | ::Array[::SourceDocument])
   def source_document_ids: () -> ::Array[::Integer]
   def source_document_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def document_attachments: () -> ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy
+  def document_attachments=: (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment]) -> (::DocumentAttachment::ActiveRecord_Associations_CollectionProxy | ::Array[::DocumentAttachment])
+  def document_attachment_ids: () -> ::Array[::Integer]
+  def document_attachment_ids=: (::Array[::Integer]) -> ::Array[::Integer]
   def accounts: () -> ::Account::ActiveRecord_Associations_CollectionProxy
   def accounts=: (::Account::ActiveRecord_Associations_CollectionProxy | ::Array[::Account]) -> (::Account::ActiveRecord_Associations_CollectionProxy | ::Array[::Account])
   def account_ids: () -> ::Array[::Integer]
@@ -580,6 +584,10 @@ end
 class ::SourceDocument < ::ApplicationRecord
 end
 class ::SourceDocument::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::DocumentAttachment < ::ApplicationRecord
+end
+class ::DocumentAttachment::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Account < ::ApplicationRecord
 end

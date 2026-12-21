@@ -155,5 +155,12 @@
       <% end %>
     </section>
 
+    <%= render "shared/document_attachments",
+          attachable: @tenancy,
+          document_attachments: @document_attachments,
+          upload_url: tenancy_document_attachments_path(@tenancy),
+          section_class: "",
+          subtitle: "Attach signed lease agreements or addenda (PDF, JPEG, PNG, WebP up to 10 MB)." %>
+
   </div>
 </div>

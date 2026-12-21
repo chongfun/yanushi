@@ -1,0 +1,21 @@
+module ActiveStorage
+  class Error < StandardError
+  end
+
+  class FileNotFoundError < Error
+  end
+
+  class Attached
+    class One
+      def download: () -> String
+      def open: [T] (?tmpdir: String?) { (Tempfile) -> T } -> T
+      def blob: () -> ActiveStorage::Blob?
+    end
+  end
+end
+
+module ActiveRecord
+  class Base
+    def attachment_changes: () -> Hash[String, ActiveStorage::Attached::Changes::CreateOne]
+  end
+end

@@ -1,0 +1,15 @@
+class DocumentAttachmentsController < ApplicationController
+  @attachable: Expense | Tenancy | Property
+  @document_attachment: DocumentAttachment
+
+  def create: () -> void
+  def download: () -> void
+  def destroy: () -> void
+
+  private
+
+  def set_attachable: () -> untyped
+  def set_document_attachment: () -> DocumentAttachment
+  def document_attachment_params: () -> ActionController::Parameters
+  def redirect_location_for: (untyped attachable, ?DocumentAttachment? attachment) -> String
+end

@@ -23,6 +23,7 @@ interface ::_RbsRailsPathHelpers
   def property_rentable_unit_path: (*untyped) -> ::String
   def property_expenses_path: (*untyped) -> ::String
   def new_property_expense_path: (*untyped) -> ::String
+  def property_document_attachments_path: (*untyped) -> ::String
   def property_tax_profiles_path: (*untyped) -> ::String
   def new_property_tax_profile_path: (*untyped) -> ::String
   def edit_property_tax_profile_path: (*untyped) -> ::String
@@ -51,6 +52,7 @@ interface ::_RbsRailsPathHelpers
   def new_tenancy_receipt_path: (*untyped) -> ::String
   def tenancy_charges_path: (*untyped) -> ::String
   def new_tenancy_charge_path: (*untyped) -> ::String
+  def tenancy_document_attachments_path: (*untyped) -> ::String
   def tenancy_tenancy_parties_path: (*untyped) -> ::String
   def new_tenancy_tenancy_party_path: (*untyped) -> ::String
   def edit_tenancy_tenancy_party_path: (*untyped) -> ::String
@@ -86,6 +88,7 @@ interface ::_RbsRailsPathHelpers
   def security_deposit_transaction_path: (*untyped) -> ::String
   def expense_reimbursements_path: (*untyped) -> ::String
   def new_expense_reimbursement_path: (*untyped) -> ::String
+  def expense_document_attachments_path: (*untyped) -> ::String
   def correction_expense_path: (*untyped) -> ::String
   def correct_expense_path: (*untyped) -> ::String
   def void_expense_path: (*untyped) -> ::String
@@ -107,6 +110,8 @@ interface ::_RbsRailsPathHelpers
   def source_documents_path: (*untyped) -> ::String
   def new_source_document_path: (*untyped) -> ::String
   def source_document_path: (*untyped) -> ::String
+  def download_document_attachment_path: (*untyped) -> ::String
+  def document_attachment_path: (*untyped) -> ::String
   def confirm_imported_transaction_path: (*untyped) -> ::String
   def imported_transactions_path: (*untyped) -> ::String
   def imported_transaction_path: (*untyped) -> ::String
@@ -140,17 +145,6 @@ interface ::_RbsRailsPathHelpers
   def rails_conductor_inbound_email_sources_path: (*untyped) -> ::String
   def rails_conductor_inbound_email_reroute_path: (*untyped) -> ::String
   def rails_conductor_inbound_email_incinerate_path: (*untyped) -> ::String
-  def rails_service_blob_path: (*untyped) -> ::String
-  def rails_service_blob_proxy_path: (*untyped) -> ::String
-  def rails_blob_representation_path: (*untyped) -> ::String
-  def rails_blob_representation_proxy_path: (*untyped) -> ::String
-  def rails_disk_service_path: (*untyped) -> ::String
-  def update_rails_disk_service_path: (*untyped) -> ::String
-  def rails_direct_uploads_path: (*untyped) -> ::String
-  def rails_representation_path: (*untyped) -> ::String
-  def rails_blob_path: (*untyped) -> ::String
-  def rails_storage_proxy_path: (*untyped) -> ::String
-  def rails_storage_redirect_path: (*untyped) -> ::String
   def rails_mailers_url: (*untyped) -> ::String
   def rails_info_properties_url: (*untyped) -> ::String
   def rails_info_routes_url: (*untyped) -> ::String
@@ -173,6 +167,7 @@ interface ::_RbsRailsPathHelpers
   def property_rentable_unit_url: (*untyped) -> ::String
   def property_expenses_url: (*untyped) -> ::String
   def new_property_expense_url: (*untyped) -> ::String
+  def property_document_attachments_url: (*untyped) -> ::String
   def property_tax_profiles_url: (*untyped) -> ::String
   def new_property_tax_profile_url: (*untyped) -> ::String
   def edit_property_tax_profile_url: (*untyped) -> ::String
@@ -201,6 +196,7 @@ interface ::_RbsRailsPathHelpers
   def new_tenancy_receipt_url: (*untyped) -> ::String
   def tenancy_charges_url: (*untyped) -> ::String
   def new_tenancy_charge_url: (*untyped) -> ::String
+  def tenancy_document_attachments_url: (*untyped) -> ::String
   def tenancy_tenancy_parties_url: (*untyped) -> ::String
   def new_tenancy_tenancy_party_url: (*untyped) -> ::String
   def edit_tenancy_tenancy_party_url: (*untyped) -> ::String
@@ -236,6 +232,7 @@ interface ::_RbsRailsPathHelpers
   def security_deposit_transaction_url: (*untyped) -> ::String
   def expense_reimbursements_url: (*untyped) -> ::String
   def new_expense_reimbursement_url: (*untyped) -> ::String
+  def expense_document_attachments_url: (*untyped) -> ::String
   def correction_expense_url: (*untyped) -> ::String
   def correct_expense_url: (*untyped) -> ::String
   def void_expense_url: (*untyped) -> ::String
@@ -257,6 +254,8 @@ interface ::_RbsRailsPathHelpers
   def source_documents_url: (*untyped) -> ::String
   def new_source_document_url: (*untyped) -> ::String
   def source_document_url: (*untyped) -> ::String
+  def download_document_attachment_url: (*untyped) -> ::String
+  def document_attachment_url: (*untyped) -> ::String
   def confirm_imported_transaction_url: (*untyped) -> ::String
   def imported_transactions_url: (*untyped) -> ::String
   def imported_transaction_url: (*untyped) -> ::String
@@ -290,17 +289,6 @@ interface ::_RbsRailsPathHelpers
   def rails_conductor_inbound_email_sources_url: (*untyped) -> ::String
   def rails_conductor_inbound_email_reroute_url: (*untyped) -> ::String
   def rails_conductor_inbound_email_incinerate_url: (*untyped) -> ::String
-  def rails_service_blob_url: (*untyped) -> ::String
-  def rails_service_blob_proxy_url: (*untyped) -> ::String
-  def rails_blob_representation_url: (*untyped) -> ::String
-  def rails_blob_representation_proxy_url: (*untyped) -> ::String
-  def rails_disk_service_url: (*untyped) -> ::String
-  def update_rails_disk_service_url: (*untyped) -> ::String
-  def rails_direct_uploads_url: (*untyped) -> ::String
-  def rails_representation_url: (*untyped) -> ::String
-  def rails_blob_url: (*untyped) -> ::String
-  def rails_storage_proxy_url: (*untyped) -> ::String
-  def rails_storage_redirect_url: (*untyped) -> ::String
 end
 
 module ::ActionController
