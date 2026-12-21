@@ -3,11 +3,6 @@ require "hexapdf"
 
 module ImportedTransactions
   class IngestionService
-    PARSERS = {
-      "zelle" => Parsers::Zelle,
-      "venmo" => Parsers::Venmo
-    }.freeze
-
     def self.call(entity:, pdf_path_or_io:, source: "pdf_upload")
       new.call(entity: entity, pdf_path_or_io: pdf_path_or_io, source: source)
     end
@@ -26,13 +21,14 @@ module ImportedTransactions
           end
 
           Time.use_zone(entity.timezone) do
-            _pdf_bytes, _filename, page_count, raw_text, _ = extract_pdf_data(source_document, entity)
-            process_document(entity: entity, source: source, raw_text: raw_text, page_count: page_count, source_document: source_document)
+            _bytes, _filename, page_count, raw_text, format, _ = extract_source_data(source_document, entity)
+            effective_source = default_source_name(source, format)
+            process_document(entity: entity, source: effective_source, raw_text: raw_text, page_count: page_count, format: format, source_document: source_document)
           end
         end
       else
         Time.use_zone(entity.timezone) do
-          pdf_bytes, _filename, page_count, raw_text, source_document = extract_pdf_data(pdf_path_or_io, entity)
+          file_bytes, _filename, page_count, raw_text, format, source_document = extract_source_data(pdf_path_or_io, entity)
 
           if source_document.new_record?
             begin
@@ -41,10 +37,10 @@ module ImportedTransactions
                 entity.increment_inbox_revision!
               end
             rescue ActiveRecord::RecordNotUnique
-              source_document = entity.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(pdf_bytes))
+              source_document = entity.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(file_bytes))
             rescue ActiveRecord::RecordInvalid => e
               if e.record.errors[:attachment_sha256].any?
-                source_document = entity.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(pdf_bytes))
+                source_document = entity.source_documents.find_by!(attachment_sha256: Digest::SHA256.hexdigest(file_bytes))
               else
                 raise e
               end
@@ -59,7 +55,8 @@ module ImportedTransactions
               return ServiceResult.success(source_document: source_document, imported_transactions: existing)
             end
 
-            process_document(entity: entity, source: source, raw_text: raw_text, page_count: page_count, source_document: source_document)
+            effective_source = default_source_name(source, format)
+            process_document(entity: entity, source: effective_source, raw_text: raw_text, page_count: page_count, format: format, source_document: source_document)
           end
         end
       end
@@ -67,8 +64,22 @@ module ImportedTransactions
 
     private
 
-      def process_document(entity:, source:, raw_text:, page_count:, source_document:)
-        doc_type = detect_type(raw_text)
+      def default_source_name(source, format)
+        return source unless source == "pdf_upload"
+
+        case format
+        when :csv then "csv_upload"
+        when :ofx then "ofx_upload"
+        else source
+        end
+      end
+
+      def process_document(entity:, source:, raw_text:, page_count:, format:, source_document:)
+        doc_type = case format
+        when :csv then "csv_statement"
+        when :ofx then "ofx_statement"
+        else Parsers::Registry.detect_pdf_type(raw_text)
+        end
         source_document.document_type = doc_type
 
         if doc_type == "unknown"
@@ -79,7 +90,7 @@ module ImportedTransactions
           return ServiceResult.failure(error: "Unrecognized document format", code: :unrecognized_format)
         end
 
-        if doc_type != "chase_statement" && page_count > 1
+        if format == :pdf && doc_type != "chase_statement" && page_count > 1
           source_document.status = "failed"
           source_document.error_message = "Multi-page statement PDFs are not supported"
           source_document.save!
@@ -87,14 +98,10 @@ module ImportedTransactions
           return ServiceResult.failure(error: "Multi-page statement PDFs are not supported", code: :unsupported_pages)
         end
 
-        # Parse results
-        parser_results = if doc_type == "chase_statement"
-          Parsers::ChaseStatement.new.parse(raw_text)
-        else
-          parser = PARSERS[doc_type].new
-          res = parser.parse(raw_text)
-          res.is_a?(Array) ? res : [ res ]
-        end
+        parser = Parsers::Registry.parser_for(doc_type)
+        empty_results = [] # : Array[untyped]
+        res = parser ? parser.parse(raw_text) : empty_results
+        parser_results = res.is_a?(Array) ? res : [ res ]
 
         transactions = build_transactions(
           entity: entity,
@@ -105,7 +112,17 @@ module ImportedTransactions
           source_document: source_document
         )
 
-        if doc_type == "chase_statement" && transactions.empty?
+        if doc_type.in?(%w[csv_statement ofx_statement]) && transactions.empty? && parser_results.any?(&:failure?)
+          failed = parser_results.find(&:failure?)
+          err = failed ? failed.failure.error_message : "Could not parse statement file"
+          source_document.status = "failed"
+          source_document.error_message = err
+          source_document.save!
+          entity.increment_inbox_revision!
+          return ServiceResult.failure(error: err, code: :parse_error)
+        end
+
+        if doc_type.in?(%w[chase_statement csv_statement ofx_statement]) && transactions.empty?
           source_document.status = "failed"
           source_document.error_message = "No matching tenant transactions found"
           source_document.save!
@@ -113,14 +130,12 @@ module ImportedTransactions
           return ServiceResult.failure(error: "No matching tenant transactions found", code: :no_transactions_found)
         end
 
-        # Persist transactions atomically
         persisted_transactions = [] # : Array[ImportedTransaction]
         transactions.each do |txn|
           begin
             txn.save!
             persisted_transactions << txn
           rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
-            # Skip duplicate transaction on concurrent insert
             duplicate_error = e.is_a?(ActiveRecord::RecordNotUnique) ||
                               txn.errors.added?(:external_reference, :taken)
 
@@ -139,146 +154,155 @@ module ImportedTransactions
         ServiceResult.success(source_document: source_document, imported_transactions: persisted_transactions)
       end
 
-      def extract_pdf_data(pdf_path_or_io, entity)
-        if pdf_path_or_io.is_a?(SourceDocument)
-          source_document = pdf_path_or_io
+      def extract_source_data(path_or_io, entity)
+        if path_or_io.is_a?(SourceDocument)
+          source_document = path_or_io
           raise StandardError, "Source document is missing attachment data" unless source_document.file.attached?
 
-          pdf_bytes = begin
+          bytes = begin
             source_document.file.open { |tempfile| File.binread(tempfile.path.to_s) }
           rescue ActiveStorage::FileNotFoundError
             raise StandardError, "Source document is missing attachment data"
           end
 
           filename = source_document.attachment_filename
-          io = StringIO.new(pdf_bytes)
-          doc = HexaPDF::Document.new(io: io)
+          format = Parsers::Registry.detect_source_format(source_document: source_document, filename: filename, bytes: bytes)
         else
-          pdf_bytes = read_pdf_bytes(pdf_path_or_io)
+          bytes = read_file_bytes(path_or_io)
 
-          doc = HexaPDF::Document.new(io: StringIO.new(pdf_bytes))
-
-          filename = if pdf_path_or_io.respond_to?(:original_filename)
-            pdf_path_or_io.original_filename
-          elsif pdf_path_or_io.respond_to?(:path)
-            File.basename(pdf_path_or_io.path)
+          filename = if path_or_io.respond_to?(:original_filename)
+            path_or_io.original_filename
+          elsif path_or_io.respond_to?(:path)
+            File.basename(path_or_io.path)
           else
-            File.basename(pdf_path_or_io.to_s)
+            File.basename(path_or_io.to_s)
           end
           filename = "receipt.pdf" if filename.blank? || filename.include?("#<")
 
-          sha256 = Digest::SHA256.hexdigest(pdf_bytes)
+          raise ArgumentError, "Empty PDF provided" if bytes.blank?
+
+          format = infer_format_from_io(path_or_io, filename, bytes)
+          content_type = case format
+          when :csv then "text/csv"
+          when :ofx then "application/x-ofx"
+          else "application/pdf"
+          end
+
+          sha256 = Digest::SHA256.hexdigest(bytes)
           source_document = entity.source_documents.find_by(attachment_sha256: sha256)
           unless source_document
             source_document = SourceDocument.new(
               entity: entity,
               attachment_filename: filename,
-              attachment_content_type: "application/pdf",
+              attachment_content_type: content_type,
               attachment_sha256: sha256
             )
             source_document.file.attach(
-              io: StringIO.new(pdf_bytes),
+              io: StringIO.new(bytes),
               filename: filename,
-              content_type: "application/pdf"
+              content_type: content_type
             )
           end
         end
 
-        page_count = doc.pages.count
-
-        raw_text = doc.pages.map do |page|
-          page.extract_text rescue ""
-        end.join("\n")
-
-        [ pdf_bytes, filename || "receipt.pdf", page_count, raw_text, source_document ]
-      end
-
-      def read_pdf_bytes(pdf_path_or_io)
-        if pdf_path_or_io.respond_to?(:read)
-          pdf_path_or_io.rewind if pdf_path_or_io.respond_to?(:rewind)
-          bytes = pdf_path_or_io.read.to_s
-          pdf_path_or_io.rewind if pdf_path_or_io.respond_to?(:rewind)
-          bytes
-        elsif File.exist?(pdf_path_or_io.to_s)
-          File.binread(pdf_path_or_io.to_s)
+        if format == :pdf
+          doc = HexaPDF::Document.new(io: StringIO.new(bytes))
+          page_count = doc.pages.count
+          raw_text = doc.pages.map { |page| page.extract_text rescue "" }.join("\n")
         else
-          pdf_path_or_io.to_s
+          page_count = 1
+          raw_text = bytes.dup.force_encoding("UTF-8")
         end
+
+        [ bytes, filename || "receipt.pdf", page_count, raw_text, format, source_document ]
       end
 
-      def detect_type(text)
-        if text.match?(/CHASE/i) && text.match?(/TRANSACTION DETAIL/i)
-          "chase_statement"
-        elsif text.match?(/Transaction ID\s+\d+/i) || text.match?(/venmo/i)
-          "venmo"
-        elsif text.match?(/zelle/i) || text.match?(/Transaction number/i) || text.match?(/sent you money/i)
-          "zelle"
+      def infer_format_from_io(path_or_io, filename, bytes)
+        return :pdf if bytes.to_s.b.start_with?("%PDF-".b)
+
+        ext = File.extname(filename.to_s).downcase
+        declared = path_or_io.respond_to?(:content_type) ? path_or_io.content_type.to_s.downcase : ""
+        return :ofx if ext.in?(%w[.ofx .qfx]) || declared.include?("ofx") || bytes.to_s.include?("<OFX>") || bytes.to_s.include?("OFXHEADER:")
+        return :csv if ext == ".csv" || declared.include?("text/csv")
+
+        :pdf
+      end
+
+      def read_file_bytes(path_or_io)
+        if path_or_io.respond_to?(:read)
+          path_or_io.rewind if path_or_io.respond_to?(:rewind)
+          bytes = path_or_io.read.to_s
+          path_or_io.rewind if path_or_io.respond_to?(:rewind)
+          bytes
+        elsif File.exist?(path_or_io.to_s)
+          File.binread(path_or_io.to_s)
         else
-          "unknown"
+          path_or_io.to_s
         end
       end
 
       def build_transactions(entity:, source:, document_type:, parser_results:, raw_text:, source_document:)
         transactions = [] # : Array[ImportedTransaction]
         seen_keys = Set.new
+        # Rows without a bank reference are counted, not collapsed: two
+        # genuine payments can share a date, amount and description. A row is
+        # skipped only as an overlap with earlier statements for the same
+        # account, and only as many times as those statements already hold it.
+        statement_row_occurrences = Hash.new(0) # : Hash[untyped, Integer]
+        prior_statement_row_counts = {} # : Hash[untyped, Integer]
 
         parser_results.each do |parser_result|
           if parser_result.success?
             result = parser_result.value!
+            direction = result.direction || "inflow"
 
-            # Skip creating candidate if duplicate external identity already exists
             if result.external_reference.present? && result.payment_method.present?
               ext_key = [ source, result.payment_method, result.external_reference ]
               next if seen_keys.include?(ext_key)
 
               seen_keys.add(ext_key)
 
-              existing = entity.imported_transactions.where(
+              existing_scope = entity.imported_transactions.where(
                 source: source,
                 payment_method: result.payment_method,
                 external_reference: result.external_reference
-              ).exists?
-              next if existing
-            end
-
-            resolve_result = PartyResolver.new.resolve(entity, result.payer_name, result.payer_username)
-            party = resolve_result.success? ? resolve_result.value!.party : resolve_result.failure.party
-            status = resolve_result.success? ? resolve_result.value!.status : resolve_result.failure.status
-            tenancy = nil
-
-            if party && result.occurred_on.present?
-              active_tenancies = party.tenancies.select { |t| t.active?(result.occurred_on) }
-              if active_tenancies.size == 1
-                tenancy = active_tenancies.first
-              elsif active_tenancies.size > 1
-                status = :ambiguous if status.to_s == "matched"
+              )
+              # Statement references are only unique within one account.
+              if source.in?(ImportedTransaction::STATEMENT_SOURCES)
+                existing_scope = existing_scope.where(payment_account_id: source_document.payment_account_id)
               end
+              next if existing_scope.exists?
+            elsif document_type.in?(%w[csv_statement ofx_statement]) && result.occurred_on.present? && result.amount_cents.present? && result.description.present?
+              row_key = [ direction, result.occurred_on, result.amount_cents, result.description ]
+              statement_row_occurrences[row_key] += 1
+
+              prior_count = prior_statement_row_counts[row_key] ||= entity.imported_transactions
+                .joins(:source_document)
+                .where.not(source_document_id: source_document.id)
+                .where(source_documents: { payment_account_id: source_document.payment_account_id })
+                .where(
+                  direction: direction,
+                  occurred_on: result.occurred_on,
+                  amount_cents: result.amount_cents,
+                  description: result.description
+                ).count
+              next if statement_row_occurrences[row_key] <= prior_count
             end
 
-            transactions << ImportedTransaction.new(
-              entity: entity,
-              source: source,
-              source_document: source_document,
-              transaction_kind: "unknown",
-              status: status,
-              payer_name: result.payer_name,
-              payer_username: result.payer_username,
-              amount_cents: result.amount_cents,
-              occurred_on: result.occurred_on,
-              payment_method: result.payment_method,
-              external_reference: result.external_reference,
-              raw_text: result.raw_text,
-              matched_party: party,
-              matched_tenancy: tenancy
-            )
+            if direction == "outflow"
+              transactions << build_outflow_transaction(entity, source, source_document, result)
+            else
+              transactions << build_inflow_transaction(entity, source, source_document, result)
+            end
           else
             result = parser_result.failure
 
-            unless document_type == "chase_statement"
+            unless document_type.in?(%w[chase_statement csv_statement ofx_statement])
               transactions << ImportedTransaction.new(
                 entity: entity,
                 source: source,
                 source_document: source_document,
+                direction: "inflow",
                 transaction_kind: "unknown",
                 status: :failed,
                 raw_text: raw_text,
@@ -289,6 +313,67 @@ module ImportedTransactions
         end
 
         transactions
+      end
+
+      def build_inflow_transaction(entity, source, source_document, result)
+        resolve_result = PartyResolver.new.resolve(entity, result.payer_name, result.payer_username)
+        party = resolve_result.success? ? resolve_result.value!.party : resolve_result.failure.party
+        status = resolve_result.success? ? resolve_result.value!.status : resolve_result.failure.status
+        tenancy = nil
+
+        if party && result.occurred_on.present?
+          active_tenancies = party.tenancies.select { |t| t.active?(result.occurred_on) }
+          if active_tenancies.size == 1
+            tenancy = active_tenancies.first
+          elsif active_tenancies.size > 1
+            status = :ambiguous if status.to_s == "matched"
+          end
+        end
+
+        ImportedTransaction.new(
+          entity: entity,
+          source: source,
+          source_document: source_document,
+          payment_account_id: source_document.payment_account_id,
+          direction: "inflow",
+          transaction_kind: "unknown",
+          status: status,
+          payer_name: result.payer_name,
+          payer_username: result.payer_username,
+          description: result.description,
+          amount_cents: result.amount_cents,
+          occurred_on: result.occurred_on,
+          payment_method: result.payment_method,
+          external_reference: result.external_reference,
+          raw_text: result.raw_text,
+          matched_party: party,
+          matched_tenancy: tenancy
+        )
+      end
+
+      def build_outflow_transaction(entity, source, source_document, result)
+        search_text = [ result.vendor_name, result.description, result.raw_text ].compact.join(" ")
+        vendor_match = VendorRuleResolver.call(entity: entity, text: search_text)
+
+        ImportedTransaction.new(
+          entity: entity,
+          source: source,
+          source_document: source_document,
+          payment_account_id: source_document.payment_account_id,
+          direction: "outflow",
+          transaction_kind: vendor_match.rule ? "expense" : "unknown",
+          status: vendor_match.status,
+          vendor_name: vendor_match.vendor_name || result.vendor_name,
+          description: result.description,
+          amount_cents: result.amount_cents,
+          occurred_on: result.occurred_on,
+          payment_method: result.payment_method,
+          external_reference: result.external_reference,
+          raw_text: result.raw_text,
+          matched_property_id: vendor_match.matched_property_id,
+          matched_rentable_unit_id: vendor_match.matched_rentable_unit_id,
+          suggested_expense_kind: vendor_match.suggested_expense_kind || result.suggested_expense_kind
+        )
       end
   end
 end

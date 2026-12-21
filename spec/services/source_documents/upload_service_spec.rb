@@ -251,5 +251,53 @@ RSpec.describe SourceDocuments::UploadService do
       expect(result).to be_failure
       expect(result.failure.code).to eq(:unexpected_error)
     end
+
+    it "accepts CSV and OFX uploads with valid payment_account and rejects invalid payment_account or empty files" do
+      checking = create(:account, :operating_cash, entity: user, name: "Checking")
+      other_entity = create(:entity)
+      foreign_acct = create(:account, :operating_cash, entity: other_entity, name: "Foreign")
+
+      csv = StringIO.new("Date,Amount\n2026-04-01,-10.00\n")
+      csv.define_singleton_method(:original_filename) { "stmt.csv" }
+      res_bad_acct = described_class.call(entity: user, pdf_param: csv, payment_account_id: foreign_acct.id)
+      expect(res_bad_acct).to be_failure
+      expect(res_bad_acct.failure.code).to eq(:invalid_payment_account)
+
+      empty_file = StringIO.new("")
+      empty_file.define_singleton_method(:original_filename) { "empty.csv" }
+      expect(described_class.call(entity: user, pdf_param: empty_file).failure.code).to eq(:invalid_file_type)
+
+      res_csv = described_class.call(entity: user, pdf_param: csv, payment_account_id: checking.id)
+      expect(res_csv).to be_success
+      expect(res_csv.value!.data[:source_document].attachment_content_type).to eq("text/csv")
+      expect(res_csv.value!.data[:source_document].payment_account).to eq(checking)
+
+      ofx = StringIO.new("OFXHEADER:100\n<OFX><STMTTRN><TRNAMT>-10.00</STMTTRN></OFX>")
+      ofx.define_singleton_method(:original_filename) { "stmt.qfx" }
+      res_ofx = described_class.call(entity: user, pdf_param: ofx)
+      expect(res_ofx).to be_success
+      expect(res_ofx.value!.data[:source_document].attachment_content_type).to eq("application/x-ofx")
+    end
+
+    it "accepts a UTF-8 CSV whose multibyte character straddles the sampled prefix" do
+      content = "Date,Description,Amount\n" + ("a" * (511 - "Date,Description,Amount\n".bytesize)) + "\u00e9,-10.00\n2026-04-01,Cafe,-5.00\n"
+      expect(content.b.byteslice(511, 2)).to eq("\u00e9".b)
+      csv = StringIO.new(content)
+      csv.define_singleton_method(:original_filename) { "accented.csv" }
+
+      result = described_class.call(entity: user, pdf_param: csv)
+      expect(result).to be_success
+      expect(result.value!.data[:source_document].attachment_content_type).to eq("text/csv")
+    end
+
+    it "still rejects a CSV whose sampled prefix is not UTF-8" do
+      content = "Date,Description,Amount\n\xFF\xFE broken,-10.00\n".b
+      csv = StringIO.new(content)
+      csv.define_singleton_method(:original_filename) { "broken.csv" }
+
+      result = described_class.call(entity: user, pdf_param: csv)
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:invalid_file_type)
+    end
   end
 end

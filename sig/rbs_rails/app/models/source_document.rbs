@@ -403,6 +403,46 @@ class ::SourceDocument < ::ApplicationRecord
     def entity_id_before_type_cast: () -> ::Integer
 
     def entity_id_for_database: () -> ::Integer
+
+    def payment_account_id: () -> ::Integer?
+
+    def payment_account_id=: (::Integer?) -> ::Integer?
+
+    def payment_account_id?: () -> bool
+
+    def payment_account_id_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def payment_account_id_change: () -> [ ::Integer?, ::Integer? ]
+
+    def payment_account_id_will_change!: () -> void
+
+    def payment_account_id_was: () -> ::Integer?
+
+    def payment_account_id_previously_changed?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def payment_account_id_previous_change: () -> ::Array[::Integer?]?
+
+    def payment_account_id_previously_was: () -> ::Integer?
+
+    def payment_account_id_before_last_save: () -> ::Integer?
+
+    def payment_account_id_change_to_be_saved: () -> ::Array[::Integer?]?
+
+    def payment_account_id_in_database: () -> ::Integer?
+
+    def saved_change_to_payment_account_id: () -> ::Array[::Integer?]?
+
+    def saved_change_to_payment_account_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def will_save_change_to_payment_account_id?: (?from: ::Integer?, ?to: ::Integer?) -> bool
+
+    def restore_payment_account_id!: () -> void
+
+    def clear_payment_account_id_change: () -> void
+
+    def payment_account_id_before_type_cast: () -> ::Integer?
+
+    def payment_account_id_for_database: () -> ::Integer?
   end
   include ::SourceDocument::GeneratedAttributeMethods
   module ::SourceDocument::GeneratedAliasAttributeMethods
@@ -472,6 +512,12 @@ class ::SourceDocument < ::ApplicationRecord
   def build_entity: (?untyped) -> ::Entity
   def create_entity: (?untyped) -> ::Entity
   def create_entity!: (?untyped) -> ::Entity
+  def payment_account: () -> ::Account?
+  def payment_account=: (::Account?) -> ::Account?
+  def reload_payment_account: () -> ::Account?
+  def build_payment_account: (?untyped) -> ::Account
+  def create_payment_account: (?untyped) -> ::Account
+  def create_payment_account!: (?untyped) -> ::Account
 
   module ::SourceDocument::GeneratedAssociationMethods
     def file: () -> ::ActiveStorage::Attached::One
@@ -493,6 +539,10 @@ class ::SourceDocument < ::ApplicationRecord
   def venmo?: () -> bool
   def chase_statement!: () -> bool
   def chase_statement?: () -> bool
+  def csv_statement!: () -> bool
+  def csv_statement?: () -> bool
+  def ofx_statement!: () -> bool
+  def ofx_statement?: () -> bool
   def processing!: () -> bool
   def processing?: () -> bool
   def success!: () -> bool
@@ -509,6 +559,10 @@ class ::SourceDocument < ::ApplicationRecord
   def self.not_venmo: () -> ::SourceDocument::ActiveRecord_Relation
   def self.chase_statement: () -> ::SourceDocument::ActiveRecord_Relation
   def self.not_chase_statement: () -> ::SourceDocument::ActiveRecord_Relation
+  def self.csv_statement: () -> ::SourceDocument::ActiveRecord_Relation
+  def self.not_csv_statement: () -> ::SourceDocument::ActiveRecord_Relation
+  def self.ofx_statement: () -> ::SourceDocument::ActiveRecord_Relation
+  def self.not_ofx_statement: () -> ::SourceDocument::ActiveRecord_Relation
   def self.processing: () -> ::SourceDocument::ActiveRecord_Relation
   def self.not_processing: () -> ::SourceDocument::ActiveRecord_Relation
   def self.success: () -> ::SourceDocument::ActiveRecord_Relation
@@ -537,6 +591,14 @@ class ::SourceDocument < ::ApplicationRecord
     def chase_statement: () -> ::SourceDocument::ActiveRecord_Relation
 
     def not_chase_statement: () -> ::SourceDocument::ActiveRecord_Relation
+
+    def csv_statement: () -> ::SourceDocument::ActiveRecord_Relation
+
+    def not_csv_statement: () -> ::SourceDocument::ActiveRecord_Relation
+
+    def ofx_statement: () -> ::SourceDocument::ActiveRecord_Relation
+
+    def not_ofx_statement: () -> ::SourceDocument::ActiveRecord_Relation
 
     def processing: () -> ::SourceDocument::ActiveRecord_Relation
 
@@ -587,4 +649,6 @@ end
 class ::ImportedTransaction::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end
 class ::Entity < ::ApplicationRecord
+end
+class ::Account < ::ApplicationRecord
 end

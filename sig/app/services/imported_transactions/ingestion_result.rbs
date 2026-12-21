@@ -1,12 +1,16 @@
 module ImportedTransactions
   class IngestionResult < Dry::Struct
     def document_type: () -> String?
+    def direction: () -> String
     def amount_cents: () -> Integer?
     def occurred_on: () -> Date?
     def external_reference: () -> String?
     def payment_method: () -> String?
     def payer_name: () -> String?
     def payer_username: () -> String?
+    def vendor_name: () -> String?
+    def description: () -> String?
+    def suggested_expense_kind: () -> String?
     def raw_text: () -> String?
     def error_message: () -> String?
 

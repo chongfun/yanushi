@@ -169,17 +169,20 @@ class ImportedTransactionsController < ApplicationController
       transaction: txn,
       params: submitted_params,
       create_alias: create_alias,
-      requested_alias: params[:proposed_alias]
+      requested_alias: params[:proposed_alias],
+      create_vendor_rule: params[:create_vendor_rule] == "1",
+      vendor_rule_pattern: params[:vendor_rule_pattern]
     )
     set_counts_and_form_data
+    notice_text = txn.ignored? ? "Imported transaction dismissed as ignored." : "Transaction confirmed and recorded successfully."
 
     respond_to do |format|
       if result.success?
         format.html do
           if @next_transaction
-            redirect_to imported_transaction_path(@next_transaction), notice: "Transaction confirmed and recorded successfully.", status: :see_other
+            redirect_to imported_transaction_path(@next_transaction), notice: notice_text, status: :see_other
           else
-            redirect_to inbox_path, notice: "Transaction confirmed and recorded successfully.", status: :see_other
+            redirect_to inbox_path, notice: notice_text, status: :see_other
           end
         end
         format.turbo_stream { render :confirm }
@@ -256,6 +259,9 @@ class ImportedTransactionsController < ApplicationController
         review_context: :inbox,
         parties: @parties,
         tenancies: @tenancies,
+        properties: @properties,
+        rentable_units: @rentable_units,
+        financial_accounts: @financial_accounts,
         party_tenancies_map: @party_tenancies_map,
         tenancy_parties_map: @tenancy_parties_map,
         processing_count: @processing_count,
@@ -298,7 +304,21 @@ class ImportedTransactionsController < ApplicationController
       return {} unless params[:imported_transaction].present?
 
       permitted_params = params.require(:imported_transaction).permit(
-        :matched_party_id, :matched_tenancy_id, :transaction_kind, :amount, :occurred_on, :payment_method, :external_reference, :lock_version
+        :matched_party_id,
+        :matched_tenancy_id,
+        :matched_property_id,
+        :matched_rentable_unit_id,
+        :payment_account_id,
+        :counterparty_account_id,
+        :transaction_kind,
+        :suggested_expense_kind,
+        :vendor_name,
+        :description,
+        :amount,
+        :occurred_on,
+        :payment_method,
+        :external_reference,
+        :lock_version
       )
 
       entity = current_entity
@@ -307,6 +327,18 @@ class ImportedTransactionsController < ApplicationController
       end
       if permitted_params[:matched_tenancy_id].present?
         raise ActiveRecord::RecordNotFound unless entity.tenancies.where(id: permitted_params[:matched_tenancy_id]).exists?
+      end
+      if permitted_params[:matched_property_id].present?
+        raise ActiveRecord::RecordNotFound unless entity.properties.where(id: permitted_params[:matched_property_id]).exists?
+      end
+      if permitted_params[:matched_rentable_unit_id].present?
+        raise ActiveRecord::RecordNotFound unless entity.rentable_units.where(id: permitted_params[:matched_rentable_unit_id]).exists?
+      end
+      if permitted_params[:payment_account_id].present?
+        raise ActiveRecord::RecordNotFound unless entity.accounts.financial.where(id: permitted_params[:payment_account_id]).exists?
+      end
+      if permitted_params[:counterparty_account_id].present?
+        raise ActiveRecord::RecordNotFound unless entity.accounts.financial.where(id: permitted_params[:counterparty_account_id]).exists?
       end
       permitted_params
     end
@@ -319,6 +351,9 @@ class ImportedTransactionsController < ApplicationController
       result = ImportedTransactions::FormDataQuery.new(entity: current_entity).call
       @parties = result.parties
       @tenancies = result.tenancies
+      @properties = result.properties
+      @rentable_units = result.rentable_units
+      @financial_accounts = result.financial_accounts
       @party_tenancies_map = result.party_tenancies_map
       @tenancy_parties_map = result.tenancy_parties_map
     end

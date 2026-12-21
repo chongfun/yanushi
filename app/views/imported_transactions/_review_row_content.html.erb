@@ -2,10 +2,10 @@
     without resetting the selection classes on the surrounding link. Local: transaction %>
 <span class="flex items-baseline justify-between gap-3">
   <span class="text-sm font-medium text-stone-900 truncate">
-    <%= transaction.matched_party&.display_name || transaction.payer_name.presence || "Unidentified Payer" %>
+    <%= imported_transaction_primary_label(transaction) %>
   </span>
-  <span class="text-sm font-semibold tabular-nums whitespace-nowrap">
-    <%= format_money_cents(transaction.amount_cents) %>
+  <span class="text-sm font-semibold tabular-nums whitespace-nowrap <%= 'text-red-700' if transaction.outflow? %>">
+    <%= "-" if transaction.outflow? %><%= format_money_cents(transaction.amount_cents) %>
   </span>
 </span>
 <span class="flex items-baseline justify-between gap-3 mt-0.5">
@@ -21,7 +21,7 @@
     <span class="yn-dot yn-dot-danger"></span>Failed parse
   <% elsif transaction.unknown? %>
     <span class="yn-dot yn-dot-warn"></span>Needs classification<% if transaction.matched_tenancy&.property %> · <%= transaction.matched_tenancy.property.address %><% end %>
-  <% elsif transaction.security_deposit? %>
+  <% elsif transaction.security_deposit_inflow? %>
     <% case transaction.status %>
     <% when "matched" %>
       <span class="yn-dot yn-dot-ok"></span>Security deposit · Matched<% if transaction.matched_tenancy&.property %> · <%= transaction.matched_tenancy.property.address %><% end %>
@@ -43,6 +43,12 @@
     <% else %>
       <span class="yn-dot"></span>Tenant receipt · <%= transaction.status.titleize %>
     <% end %>
+  <% elsif transaction.expense? %>
+    <span class="yn-dot <%= transaction.matched? ? 'yn-dot-ok' : 'yn-dot-warn' %>"></span>Expense · <%= transaction.matched_property&.address || "Needs property" %>
+  <% elsif transaction.transfer? %>
+    <span class="yn-dot <%= transaction.matched? ? 'yn-dot-ok' : 'yn-dot-warn' %>"></span>Transfer
+  <% elsif transaction.security_deposit_refunded? %>
+    <span class="yn-dot <%= transaction.matched? ? 'yn-dot-ok' : 'yn-dot-warn' %>"></span>Deposit refund
   <% else %>
     <span class="yn-dot"></span><%= transaction.status.titleize %>
   <% end %>

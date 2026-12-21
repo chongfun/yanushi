@@ -776,5 +776,188 @@ RSpec.describe ImportedTransactions::IngestionService do
       overlap_txn = overlap_res.value!.data[:imported_transactions].first
       expect(overlap_txn.possible_duplicates).to contain_exactly(first_txns.find { |t| t.amount_cents == 20_000 })
     end
+
+    it "ingests CSV and OFX statements, auto-matches outflows via VendorRule, and skips overlapping duplicates" do
+      bank = create(:account, :operating_cash, entity: user, name: "Operating Checking")
+      unit = create(:rentable_unit, property: property)
+      tenancy = create(:tenancy, rentable_unit: unit, commencement_date: Date.new(2026, 1, 1))
+      csv_tenant = create(:party, entity: user, display_name: "Arthur Dent")
+      create(:tenancy_party, tenancy: tenancy, party: csv_tenant, role: "tenant")
+      create(:vendor_rule, entity: user, match_pattern: "home depot", vendor_name: "Home Depot", property: property, rentable_unit: unit, expense_kind: "repairs")
+
+      csv_bytes = <<~CSV
+        Date,Description,Memo,Amount,Reference
+        2026-04-05,HOME DEPOT #1234,Parts,-245.67,
+        2026-04-02,Arthur Dent,April Rent,2200.00,CSV-IN-1
+      CSV
+      csv_doc = create(
+        :source_document,
+        entity: user,
+        payment_account: bank,
+        attachment_file: csv_bytes,
+        attachment_filename: "april_bank.csv",
+        attachment_content_type: "text/csv",
+        status: "processing"
+      )
+
+      res1 = described_class.call(entity: user, pdf_path_or_io: csv_doc)
+      expect(res1).to be_success
+      expect(csv_doc.reload.document_type).to eq("csv_statement")
+      txns = res1.value!.data[:imported_transactions]
+      expect(txns.size).to eq(2)
+
+      outflow = txns.find(&:outflow?)
+      expect(outflow.transaction_kind).to eq("expense")
+      expect(outflow.status).to eq("matched")
+      expect(outflow.matched_property).to eq(property)
+      expect(outflow.matched_rentable_unit).to eq(unit)
+      expect(outflow.suggested_expense_kind).to eq("repairs")
+      expect(outflow.payment_account).to eq(bank)
+
+      inflow = txns.find(&:inflow?)
+      expect(inflow.matched_party).to eq(csv_tenant)
+      expect(inflow.matched_tenancy).to eq(tenancy)
+
+      # Overlapping CSV row without external_reference and matching FITID row are skipped cleanly
+      overlap_csv = <<~CSV
+        Date,Description,Memo,Amount,Reference
+        2026-04-05,HOME DEPOT #1234,Parts,-245.67,
+        2026-04-02,Arthur Dent,April Rent,2200.00,CSV-IN-1
+        2026-04-06,COMCAST UTILITY,Internet,-95.00,
+      CSV
+      csv_doc2 = create(
+        :source_document,
+        entity: user,
+        payment_account: bank,
+        attachment_file: overlap_csv,
+        attachment_filename: "april_overlap.csv",
+        attachment_content_type: "text/csv",
+        status: "processing"
+      )
+
+      res2 = described_class.call(entity: user, pdf_path_or_io: csv_doc2)
+      expect(res2).to be_success
+      expect(res2.value!.data[:imported_transactions].size).to eq(1)
+      expect(res2.value!.data[:imported_transactions].first.vendor_name).to eq("COMCAST UTILITY")
+
+      ofx_bytes = <<~OFX
+        OFXHEADER:100
+        <OFX>
+        <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260409<TRNAMT>-75.00<FITID>OFX-9<NAME>CITY WATER</STMTTRN>
+        </OFX>
+      OFX
+      ofx_doc = create(
+        :source_document,
+        entity: user,
+        attachment_file: ofx_bytes,
+        attachment_filename: "april.ofx",
+        attachment_content_type: "application/x-ofx",
+        status: "processing"
+      )
+
+      res3 = described_class.call(entity: user, pdf_path_or_io: ofx_doc)
+      expect(res3).to be_success
+      expect(ofx_doc.reload.document_type).to eq("ofx_statement")
+      expect(res3.value!.data[:imported_transactions].first.vendor_name).to eq("CITY WATER")
+
+      # Direct CSV / OFX IO uploads, malformed CSV parse_error, and empty CSV no_transactions_found
+      csv_io = StringIO.new("Date,Description,Amount\n2026-04-12,HARDWARE,-20.00\n")
+      csv_io.define_singleton_method(:original_filename) { "direct.csv" }
+      csv_direct = described_class.call(entity: user, pdf_path_or_io: csv_io)
+      expect(csv_direct).to be_success
+      expect(csv_direct.value!.data[:imported_transactions].first.source).to eq("csv_upload")
+
+      ofx_io = StringIO.new("OFXHEADER:100\n<OFX><STMTTRN><TRNTYPE>DEP<DTPOSTED>20260412<TRNAMT>500.00<FITID>O1<NAME>Arthur Dent</STMTTRN></OFX>")
+      ofx_io.define_singleton_method(:original_filename) { "direct.ofx" }
+      ofx_direct = described_class.call(entity: user, pdf_path_or_io: ofx_io)
+      expect(ofx_direct).to be_success
+      expect(ofx_direct.value!.data[:imported_transactions].first.source).to eq("ofx_upload")
+
+      bad_csv = create(:source_document, entity: user, attachment_file: "Date,Desc,Amount\n\"bad", attachment_filename: "bad.csv", attachment_content_type: "text/csv")
+      expect(described_class.call(entity: user, pdf_path_or_io: bad_csv).failure.code).to eq(:parse_error)
+
+      empty_csv = create(:source_document, entity: user, attachment_file: "Date,Amount\n", attachment_filename: "empty.csv", attachment_content_type: "text/csv")
+      expect(described_class.call(entity: user, pdf_path_or_io: empty_csv).failure.code).to eq(:no_transactions_found)
+
+      ofx_io2 = StringIO.new("OFXHEADER:100\n<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260413<TRNAMT>-35.00<FITID>O2<NAME>HARDWARE</STMTTRN></OFX>")
+      ofx_io2.define_singleton_method(:original_filename) { "direct_out.qfx" }
+      expect(described_class.call(entity: user, pdf_path_or_io: ofx_io2)).to be_success
+
+      csv_mime_io = StringIO.new("Date,Description,Amount\n2026-04-15,MIME CSV,-15.00\n")
+      csv_mime_io.define_singleton_method(:content_type) { "text/csv" }
+      expect(described_class.call(entity: user, pdf_path_or_io: csv_mime_io)).to be_success
+
+      ofx_mime_io = StringIO.new("DATA\n<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260416<TRNAMT>-18.00<FITID>O3<NAME>MIME</STMTTRN></OFX>")
+      ofx_mime_io.define_singleton_method(:content_type) { "application/x-ofx" }
+      expect(described_class.call(entity: user, pdf_path_or_io: ofx_mime_io)).to be_success
+
+      # Deduplicates same external_reference when appearing twice in the same CSV file
+      dup_csv = create(:source_document, entity: user, attachment_file: "Date,Description,Amount,Reference\n2026-04-14,Vendor A,-10.00,DUP-1\n2026-04-14,Vendor A,-10.00,DUP-1\n", attachment_filename: "dup.csv", attachment_content_type: "text/csv")
+      dup_res = described_class.call(entity: user, pdf_path_or_io: dup_csv)
+      expect(dup_res).to be_success
+      expect(dup_res.value!.data[:imported_transactions].size).to eq(1)
+
+      # Cross-entity SourceDocument lookup returns :not_found
+      other_entity = create(:entity)
+      other_doc = create(:source_document, entity: other_entity)
+      expect(described_class.call(entity: user, pdf_path_or_io: other_doc).failure.code).to eq(:not_found)
+    end
+
+    it "keeps repeated statement rows without a reference and skips only rows an earlier statement for the same account already holds" do
+      bank = create(:account, :operating_cash, entity: user, name: "Operating Checking")
+      other_bank = create(:account, :operating_cash, entity: user, name: "Second Checking")
+      row = "2026-04-20,CORNER STORE,Supplies,-12.50,\n"
+      header = "Date,Description,Memo,Amount,Reference\n"
+
+      first_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: header + row + row, attachment_filename: "first.csv", attachment_content_type: "text/csv")
+      first = described_class.call(entity: user, pdf_path_or_io: first_doc)
+      expect(first).to be_success
+      expect(first.value!.data[:imported_transactions].size).to eq(2)
+
+      overlap_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: header + row + row + row, attachment_filename: "overlap.csv", attachment_content_type: "text/csv")
+      overlap = described_class.call(entity: user, pdf_path_or_io: overlap_doc)
+      expect(overlap).to be_success
+      expect(overlap.value!.data[:imported_transactions].size).to eq(1)
+
+      other_doc = create(:source_document, entity: user, payment_account: other_bank, attachment_file: header + row, attachment_filename: "other_account.csv", attachment_content_type: "text/csv")
+      other = described_class.call(entity: user, pdf_path_or_io: other_doc)
+      expect(other).to be_success
+      expect(other.value!.data[:imported_transactions].size).to eq(1)
+      expect(other.value!.data[:imported_transactions].first.payment_account).to eq(other_bank)
+    end
+
+    it "imports the same statement reference from two different accounts but skips it again for the same account" do
+      bank = create(:account, :operating_cash, entity: user, name: "Operating Checking")
+      other_bank = create(:account, :operating_cash, entity: user, name: "Second Checking")
+      ofx = ->(amount) { "OFXHEADER:100\n<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260421<TRNAMT>#{amount}<FITID>SHARED-1<NAME>CITY WATER</STMTTRN></OFX>" }
+
+      first_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: ofx.call("-40.00"), attachment_filename: "bank.ofx", attachment_content_type: "application/x-ofx")
+      expect(described_class.call(entity: user, pdf_path_or_io: first_doc).value!.data[:imported_transactions].size).to eq(1)
+
+      other_doc = create(:source_document, entity: user, payment_account: other_bank, attachment_file: ofx.call("-55.00"), attachment_filename: "other.ofx", attachment_content_type: "application/x-ofx")
+      other = described_class.call(entity: user, pdf_path_or_io: other_doc)
+      expect(other).to be_success
+      expect(other.value!.data[:imported_transactions].size).to eq(1)
+      expect(other.value!.data[:imported_transactions].first.payment_account).to eq(other_bank)
+
+      repeat_doc = create(:source_document, entity: user, payment_account: bank, attachment_file: ofx.call("-40.00") + "\n", attachment_filename: "bank_again.ofx", attachment_content_type: "application/x-ofx")
+      repeat = described_class.call(entity: user, pdf_path_or_io: repeat_doc)
+      expect(repeat).to be_failure
+      expect(repeat.failure.code).to eq(:no_transactions_found)
+    end
+
+    it "imports two deposited checks that share a check number" do
+      bank = create(:account, :operating_cash, entity: user, name: "Operating Checking")
+      csv = <<~CSV
+        Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #
+        CREDIT,04/03/2026,Deposit Arthur Dent,1200.00,CHECK_DEPOSIT,3750.00,1001
+        CREDIT,04/09/2026,Deposit Ford Prefect,1300.00,CHECK_DEPOSIT,5050.00,1001
+      CSV
+      doc = create(:source_document, entity: user, payment_account: bank, attachment_file: csv, attachment_filename: "checks.csv", attachment_content_type: "text/csv")
+
+      result = described_class.call(entity: user, pdf_path_or_io: doc)
+      expect(result).to be_success
+      expect(result.value!.data[:imported_transactions].map(&:amount_cents)).to contain_exactly(120_000, 130_000)
+    end
   end
 end

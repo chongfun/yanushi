@@ -111,4 +111,36 @@ RSpec.describe ImportedTransactions::Parsers::ChaseStatement do
     expect(results.first.failure?).to be(true)
     expect(results.first.failure.error_message).to eq("Corrupted date resolver")
   end
+
+  it "parses debit withdrawal lines as outflows" do
+    pdf_text = <<~TEXT
+      March 18, 2026 through April 16, 2026
+      TRANSACTION DETAIL
+      04/05     Home Depot #1234                          -245.67        2,604.33
+    TEXT
+
+    results = parser.parse(pdf_text)
+    expect(results.size).to eq(1)
+    r = results.first.value!
+    expect(r.direction).to eq("outflow")
+    expect(r.amount_cents).to eq(24_567)
+    expect(r.occurred_on).to eq(Date.new(2026, 4, 5))
+    expect(r.vendor_name).to eq("Home Depot 1234")
+  end
+
+  it "parses rows whose running balance is negative" do
+    pdf_text = <<~TEXT
+      March 18, 2026 through April 16, 2026
+      TRANSACTION DETAIL
+      04/05     Home Depot #1234                          -245.67        -104.33
+      04/06     Zelle Payment From Sam Lopez Pncaa0Yqh12Q                            300.00        195.67
+      04/07     Oak Vly Com Bnk  P2P        John Doe     Web ID: 1770262278                   100.00        -4.33
+    TEXT
+
+    results = parser.parse(pdf_text).map(&:value!)
+    expect(results.map(&:direction)).to eq(%w[outflow inflow inflow])
+    expect(results.first.amount_cents).to eq(24_567)
+    expect(results.first.vendor_name).to eq("Home Depot 1234")
+    expect(results.last.amount_cents).to eq(10_000)
+  end
 end

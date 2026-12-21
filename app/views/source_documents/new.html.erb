@@ -4,27 +4,46 @@
   <%= render "shared/page_header",
         eyebrow: link_to("Inbox", inbox_path, class: "hover:text-stone-700 no-underline text-inherit"),
         title: "Upload statement",
-        meta: "Yanushi reads the transactions out of the PDF, skips files it has already seen, and matches payments to your tenancies." %>
+        meta: "Yanushi extracts inflows and outflows from PDFs, CSVs, and OFX/QFX bank exports, skips files it has already seen, and matches payments or vendor expenses." %>
 
   <div class="yn-surface p-6">
     <%= form_with(model: @source_document, data: { turbo: false }, class: "space-y-5") do |f| %>
       <div>
-        <%= f.label :pdf_file, "Statement or receipt PDF", class: "yn-label", for: "source_document_pdf_file" %>
-        <%= f.file_field :pdf_file, accept: "application/pdf", id: "source_document_pdf_file",
+        <%= f.label :pdf_file, "Statement or receipt file", class: "yn-label", for: "source_document_pdf_file" %>
+        <%= f.file_field :pdf_file,
+              accept: ".pdf,.csv,.ofx,.qfx,application/pdf,text/csv,application/x-ofx",
+              id: "source_document_pdf_file",
               class: "yn-input file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-stone-100 file:text-stone-700 hover:file:bg-stone-200 cursor-pointer",
               "aria-describedby": "source_document_pdf_hint" %>
-        <p id="source_document_pdf_hint" class="yn-hint">PDF only. Processing runs in the background; the Inbox updates on its own when it finishes.</p>
+        <p id="source_document_pdf_hint" class="yn-hint">Supports PDF, CSV, and OFX/QFX exports up to 10 MB. Processing runs in the background.</p>
       </div>
+
+      <% if @financial_accounts.present? %>
+        <div>
+          <%= f.label :payment_account_id, "Bank or card account (optional)", class: "yn-label", for: "source_document_payment_account_id" %>
+          <%= f.collection_select :payment_account_id,
+                                  @financial_accounts,
+                                  :id,
+                                  :name,
+                                  { include_blank: "Default operating account" },
+                                  { class: "yn-select", id: "source_document_payment_account_id" } %>
+          <p class="yn-hint">Confirmed transactions from this file will default to this financial account.</p>
+        </div>
+      <% end %>
 
       <section aria-labelledby="supported-heading">
         <h2 id="supported-heading" class="text-sm font-semibold mb-2">What you can upload</h2>
         <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
           <div class="py-2.5">
-            <dt class="font-medium text-stone-900">Chase</dt>
-            <dd class="m-0 text-stone-500">Single Zelle receipts, and monthly checking statements. Zelle and peer-to-peer ACH deposits are extracted.</dd>
+            <dt class="font-medium text-stone-900">Bank &amp; Card CSV / OFX / QFX</dt>
+            <dd class="m-0 text-stone-500">Chase checking/card CSVs, generic Date/Description/Amount CSVs, and OFX/QFX bank exports with both inflows and outflows.</dd>
           </div>
           <div class="py-2.5">
-            <dt class="font-medium text-stone-900">Venmo</dt>
+            <dt class="font-medium text-stone-900">Chase PDF</dt>
+            <dd class="m-0 text-stone-500">Single Zelle receipts and monthly checking statements (Zelle, P2P ACH, and withdrawals).</dd>
+          </div>
+          <div class="py-2.5">
+            <dt class="font-medium text-stone-900">Venmo PDF</dt>
             <dd class="m-0 text-stone-500">Transaction detail pages saved as PDF. Payers are matched by name or @username.</dd>
           </div>
         </dl>

@@ -18,8 +18,11 @@ class Receipt < ApplicationRecord
   validates :received_on, presence: true
   validates :payment_method, presence: true
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
+  # Bank references (OFX FITIDs, statement reference numbers) are only unique
+  # within one financial account, so the same reference may appear once per
+  # account.
   validates :external_reference, uniqueness: {
-    scope: %i[entity_id payment_method],
+    scope: %i[entity_id payment_method payment_account_id],
     conditions: -> { where(voided_at: nil).where.not(external_reference: nil) },
     allow_nil: true
   }

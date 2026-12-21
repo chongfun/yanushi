@@ -1,9 +1,22 @@
 class ImportedTransaction < ApplicationRecord
+  DIRECTIONS: Array[String]
   KINDS: Array[String]
   STATUSES: Array[String]
+  STATEMENT_SOURCES: Array[String]
   PAYMENT_METHOD_OPTIONS: Array[[ String, String ]]
 
   def lock_version: () -> Integer
+  def ignored_status?: () -> bool
+  def security_deposit_inflow?: () -> bool
+  def effective_payment_account_id: () -> Integer?
+  def explicit_payment_account_id: () -> Integer?
+  def statement_source?: () -> bool
+  def pending?: () -> bool
+  def matched?: () -> bool
+  def unmatched?: () -> bool
+  def ambiguous?: () -> bool
+  def confirmed?: () -> bool
+  def failed?: () -> bool
   def amount: () -> BigDecimal?
   def amount=: (untyped) -> void
   def confirmable?: () -> bool
