@@ -1,0 +1,12 @@
+<% content_for :title, "Correct Capital Asset" %>
+
+<div class="max-w-2xl">
+  <%= render "shared/page_header",
+        eyebrow: link_to(@capital_asset.description, property_capital_asset_path(@property, @capital_asset), class: "hover:text-stone-700 no-underline text-inherit"),
+        title: "Correct capital asset",
+        meta: "Reverses the original acquisition journal entry and posts a corrected replacement asset." %>
+
+  <div class="yn-surface p-6">
+    <%= render "capital_assets/form", is_correction: true %>
+  </div>
+</div>

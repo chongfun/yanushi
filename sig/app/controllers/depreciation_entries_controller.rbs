@@ -1,0 +1,8 @@
+class DepreciationEntriesController < ApplicationController
+  def create: () -> untyped
+  def void: () -> untyped
+
+  private
+
+  def entry_params: () -> untyped
+end

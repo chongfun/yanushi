@@ -1,0 +1,25 @@
+class CapitalAssetsController < ApplicationController
+  @property: Property
+  @capital_asset: CapitalAsset
+  @depreciation_entries: DepreciationEntry::ActiveRecord_Relation
+  @journal_entries: JournalEntry::ActiveRecord_Relation
+  @rentable_units: RentableUnit::ActiveRecord_Relation
+  @payment_accounts: Array[Account]
+  @tax_year: Integer
+  @estimated_cents: Integer
+
+  def show: () -> untyped
+  def new: () -> untyped
+  def create: () -> untyped
+  def correction: () -> untyped
+  def correct: () -> untyped
+  def void: () -> untyped
+
+  private
+
+  def set_property: () -> untyped
+  def set_capital_asset: () -> untyped
+  def set_form_data: () -> untyped
+  def unit_from_params: () -> RentableUnit?
+  def capital_asset_params: () -> untyped
+end

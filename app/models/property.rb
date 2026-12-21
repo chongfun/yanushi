@@ -4,6 +4,8 @@ class Property < ApplicationRecord
   has_many :tenancies, through: :rentable_units
   has_many :expenses, dependent: :restrict_with_error
   has_many :expense_lines, dependent: :restrict_with_error
+  has_many :capital_assets, dependent: :restrict_with_error
+  has_many :depreciation_entries, through: :capital_assets
   has_many :charges, through: :tenancies
   has_many :receipts, through: :tenancies
   has_many :security_deposit_transactions, through: :tenancies

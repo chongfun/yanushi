@@ -34,17 +34,6 @@
         </tr>
 
         <% @form_definition.expense_lines.each do |line| %>
-          <% if line.line_number == 19 %>
-            <tr>
-              <td class="text-stone-500">18</td>
-              <td>
-                Depreciation expense or depletion
-                <span class="block text-[13px] text-stone-500 italic">Not tracked by Yanushi (enter on tax return)</span>
-              </td>
-              <td class="text-right tabular-nums whitespace-nowrap text-stone-500 italic">—</td>
-            </tr>
-          <% end %>
-
           <% amount_cents = @schedule_e_result.expenses_by_category_cents[line.category] || 0 %>
           <tr>
             <td class="text-stone-500"><%= line.line_number %></td>

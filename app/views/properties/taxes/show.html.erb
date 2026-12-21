@@ -38,4 +38,62 @@
       <%= render "reports/property_status", status: @status, year: @year, variant: :property_tax_row, pdf_available: @pdf_available %>
     </div>
   <% end %>
+
+  <section class="mt-8 max-w-4xl" aria-labelledby="capex-heading">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div>
+        <h2 id="capex-heading" class="text-base font-semibold text-stone-900 m-0">Capital Assets &amp; Depreciation (Line 18)</h2>
+        <p class="text-sm text-stone-500 m-0">Capitalize major improvements and post annual depreciation to Schedule E Line 18.</p>
+      </div>
+      <%= link_to "Add capital asset", new_property_capital_asset_path(@property), class: "yn-btn yn-btn-secondary yn-btn-sm" %>
+    </div>
+
+    <% active_assets = (@capital_assets || []).select(&:active?) %>
+    <% if active_assets.any? %>
+      <%= render layout: "shared/table_scroll", locals: { label: "Capital assets" } do %>
+        <table class="yn-table">
+          <thead>
+            <tr>
+              <th scope="col">Asset</th>
+              <th scope="col">In Service</th>
+              <th scope="col" class="text-right tabular-nums">Depreciable Basis</th>
+              <th scope="col" class="text-right tabular-nums">Remaining</th>
+              <th scope="col" class="text-right"><%= @year %> Line 18</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% active_assets.each do |asset| %>
+              <% year_entry = asset.depreciation_entries.find { |de| de.active? && de.tax_year == @year } %>
+              <% estimate_cents = asset.estimated_annual_depreciation_cents(@year) %>
+              <tr>
+                <td>
+                  <%= link_to asset.description, property_capital_asset_path(@property, asset), class: "yn-row-link" %>
+                  <span class="block text-[13px] text-stone-500"><%= asset.asset_class_label %></span>
+                </td>
+                <td class="whitespace-nowrap"><%= asset.placed_in_service_on.strftime("%b %-d, %Y") %></td>
+                <td class="text-right tabular-nums whitespace-nowrap"><%= format_money_cents(asset.depreciable_basis_cents) %></td>
+                <td class="text-right tabular-nums whitespace-nowrap"><%= format_money_cents(asset.remaining_basis_cents) %></td>
+                <td class="text-right whitespace-nowrap">
+                  <% if year_entry %>
+                    <span class="tabular-nums font-medium"><%= format_money_cents(year_entry.amount_cents) %></span>
+                    <%= button_to "Void", void_depreciation_entry_path(year_entry), method: :post, class: "yn-link text-red-700 text-xs ml-2", form: { class: "inline" } %>
+                  <% elsif asset.placed_in_service_on.year <= @year && (asset.disposed_on.nil? || asset.disposed_on.year >= @year) && asset.remaining_basis_cents.positive? %>
+                    <%= form_with url: property_capital_asset_depreciation_entries_path(@property, asset), method: :post, class: "inline-flex items-center gap-1.5" do %>
+                      <%= hidden_field_tag "depreciation_entry[tax_year]", @year %>
+                      <%= text_field_tag "depreciation_entry[amount]", format("%.2f", estimate_cents / 100.0), inputmode: "decimal", class: "yn-input yn-input-sm w-24 text-right tabular-nums", "aria-label": "#{asset.description} depreciation amount" %>
+                      <%= submit_tag "Post", class: "yn-btn yn-btn-primary yn-btn-sm" %>
+                    <% end %>
+                  <% else %>
+                    <span class="text-stone-400 text-xs">—</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-stone-500">No capital assets recorded for this property yet.</p>
+    <% end %>
+  </section>
 </div>
