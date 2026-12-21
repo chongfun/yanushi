@@ -29,7 +29,21 @@ module SecurityDeposits
         date_deltas[txn.occurred_on] = (curr_cents + delta_int).to_i
       end
 
-      # 2. Incorporate additions
+      # 2. Deposits carried in as opening balances on the liability account for
+      #    this tenancy count as held (a credit adds, a debit removes), so an
+      #    imported deposit can be refunded or applied without a duplicate
+      #    receipt. Voided opening balances drop out with their reversal.
+      opening_balances = OpeningBalance.active.posted
+        .joins(:account)
+        .where(tenancy_id: security_deposit.tenancy_id, accounts: { key: "security_deposits_held" })
+
+      opening_balances.each do |opening|
+        delta_int = opening.credit? ? opening.amount_cents.to_i : -opening.amount_cents.to_i
+        curr_cents = (date_deltas[opening.occurred_on] || 0).to_i
+        date_deltas[opening.occurred_on] = (curr_cents + delta_int).to_i
+      end
+
+      # 3. Incorporate additions
       additions.each do |add|
         occ = add[:occurred_on]
         occ = Date.parse(occ.to_s) unless occ.is_a?(Date)
@@ -37,7 +51,7 @@ module SecurityDeposits
         date_deltas[occ] = (curr_cents + add[:delta_cents].to_i).to_i
       end
 
-      # 3. Walk timeline chronologically
+      # 4. Walk timeline chronologically
       running_held_cents = 0
       sorted_dates = date_deltas.keys.sort
 

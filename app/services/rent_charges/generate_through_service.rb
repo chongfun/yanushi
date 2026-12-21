@@ -42,7 +42,8 @@ module RentCharges
         if due_for_month
           result = RentCharges::GenerateService.call(
             tenancy: tenancy,
-            service_month: current_month
+            service_month: current_month,
+            through: through
           )
 
           if result.success?

@@ -1,12 +1,15 @@
 module RentCharges
   class GenerateService
-    def self.call(tenancy:, service_month:)
-      new(tenancy: tenancy, service_month: service_month).call
+    # through: when given, only rent segments already due on or before this
+    # date are generated, so a mid-month rent change isn't charged early.
+    def self.call(tenancy:, service_month:, through: nil)
+      new(tenancy: tenancy, service_month: service_month, through: through).call
     end
 
-    def initialize(tenancy:, service_month:)
+    def initialize(tenancy:, service_month:, through: nil)
       @tenancy = tenancy
       @service_month = parse_month(service_month)
+      @through = through
     end
 
     def call
@@ -40,6 +43,8 @@ module RentCharges
 
           term_due = term.due_date_for(service_month.year, service_month.month)
           due_on = [ term_due, service_period_start ].max
+          next if through && due_on > through
+
           charge_date = due_on
           amount_cents = term.prorated_amount_cents(
             service_period_start,
@@ -115,7 +120,7 @@ module RentCharges
 
     private
 
-      attr_reader :tenancy, :service_month
+      attr_reader :tenancy, :service_month, :through
 
       def parse_month(val)
         return nil if val.blank?

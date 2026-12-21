@@ -1521,4 +1521,27 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       expect(Accounting::AccountBalanceQuery.call(account: user.accounts.find_by!(key: "rental_income"))).to eq(199_963)
     end
   end
+
+  describe "opening balances" do
+    it "keeps an opening balance on an expense account, and its reversal, out of Schedule E expenses" do
+      repairs = user.accounts.find_by!(key: "expense_repairs")
+      opening = Accounting::OpeningBalances::CreateService.call(
+        entity: user,
+        account: repairs,
+        direction: "debit",
+        occurred_on: Date.new(2026, 1, 1),
+        amount_cents: 75_000,
+        property: property
+      ).value!.data[:opening_balance]
+
+      result = described_class.call(property: property, tax_year: 2026)
+      expect(result.expenses_by_category_cents[:repairs].to_i).to eq(0)
+      expect(result.total_expenses_cents).to eq(0)
+
+      expect(Accounting::OpeningBalances::VoidService.call(entity: user, opening_balance: opening, occurred_on: Date.new(2026, 2, 1))).to be_success
+      after_void = described_class.call(property: property, tax_year: 2026)
+      expect(after_void.expenses_by_category_cents[:repairs].to_i).to eq(0)
+      expect(after_void.total_expenses_cents).to eq(0)
+    end
+  end
 end
