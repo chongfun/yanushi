@@ -20,7 +20,7 @@
           <% @tenancies.each do |tenancy| %>
             <%
               tenant_names = tenancy.all_tenant_parties.map(&:display_name).presence ||
-                             tenancy.tenancy_parties.filter_map { |tp| tp.party&.display_name }.presence
+                             tenancy.ordered_tenancy_parties.filter_map { |tp| tp.party&.display_name }.presence
               rent_term = tenancy.primary_rent_term
               balance_cents = @balances[tenancy.id] || 0
             %>

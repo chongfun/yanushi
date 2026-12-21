@@ -354,6 +354,31 @@ RSpec.describe Tenancy, type: :model do
         create(:tenancy_party, tenancy: tenancy, party: occupant_olivia, role: "occupant", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
       end
 
+      describe "#ordered_tenancy_parties" do
+        it "lists participants by start date, then the order they were added, however they load" do
+          loaded = Tenancy.find(tenancy.id)
+          unsaved = loaded.tenancy_parties.build(party: alice, role: "occupant", effective_from: Date.new(2026, 2, 1))
+          allow(loaded).to receive(:tenancy_parties).and_return([ unsaved ] + loaded.tenancy_parties.select(&:persisted?).reverse)
+
+          expect(loaded.ordered_tenancy_parties.first(4).map(&:party)).to eq([ alice, guarantor_gary, occupant_olivia, bob ])
+          expect(loaded.ordered_tenancy_parties.last).to equal(unsaved)
+        end
+
+        it "names co-tenants in a stable order" do
+          carol = create(:party, entity: user, display_name: "Carol")
+          dave = create(:party, entity: user, display_name: "Dave")
+          [ carol, dave ].each do |party|
+            create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant",
+              effective_from: Date.new(2026, 7, 1), effective_until: Date.new(2026, 12, 31))
+          end
+          loaded = Tenancy.find(tenancy.id)
+          allow(loaded).to receive(:tenancy_parties).and_return(loaded.tenancy_parties.to_a.reverse)
+
+          expect(loaded.tenant_parties_as_of(Date.new(2026, 8, 24))).to eq([ bob, carol, dave ])
+          expect(loaded.all_tenant_parties).to eq([ alice, bob, carol, dave ])
+        end
+      end
+
       describe "#tenant_parties_as_of" do
         it "resolves only active tenants as of a given date and excludes guarantors and occupants" do
           # On March 1, Alice is tenant
