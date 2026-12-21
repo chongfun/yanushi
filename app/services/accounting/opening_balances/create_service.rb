@@ -105,6 +105,22 @@ module Accounting
         journal_entry = nil # : JournalEntry?
 
         OpeningBalance.transaction do
+          deposit = target_account.key == "security_deposits_held" ? resolved_tenancy&.security_deposit : nil
+          if deposit
+            # Same lock order and check as deposit refunds and applications: a
+            # debit here reduces the held deposit and must not take it negative.
+            deposit.tenancy.lock!("FOR NO KEY UPDATE")
+            deposit.lock!
+            timeline_res = SecurityDeposits::LiabilityTimeline.validate(
+              security_deposit: deposit,
+              additions: [ { occurred_on: occurred_on, delta_cents: direction == "credit" ? cents : -cents } ]
+            )
+            unless timeline_res.success?
+              @failure_result = timeline_res
+              raise ActiveRecord::Rollback
+            end
+          end
+
           record = entity.opening_balances.create!(
             account: target_account,
             direction: direction,

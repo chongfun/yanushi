@@ -71,6 +71,17 @@ module RentTerms
           )
         end
 
+        # A mid-month change splits the month between the old and the new term,
+        # so both must prorate; otherwise the old term would still charge a
+        # full month on top of the prorated new rent.
+        if effective_from != effective_from.beginning_of_month && previous_term&.proration_none?
+          return ServiceResult.failure(
+            data: nil,
+            error: "The current rent term isn't prorated, so a mid-month change would charge its full month plus the new rent. Start the change on the first of a month instead.",
+            code: :validation_error
+          )
+        end
+
         conflicting_charge = tenancy.charges.where(charge_kind: "rent").active.where("service_period_end >= ?", effective_from).order(:service_period_start).first
         if conflicting_charge
           period_str = conflicting_charge.service_period_start&.strftime("%B %Y") || conflicting_charge.charge_date.to_s

@@ -121,5 +121,19 @@ RSpec.describe Accounting::OpeningBalances::CreateService do
       expect(void.failure.code).to eq(:negative_deposit_liability)
       expect(opening.reload).not_to be_voided
     end
+
+    it "refuses an opening debit to the deposit liability that would take the held deposit negative" do
+      dep_liab = entity.accounts.find_by!(key: "security_deposits_held")
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
+      expect(SecurityDepositTransactions::ReceiveService.call(security_deposit: deposit, party: tenant, amount_cents: 200_000, occurred_on: Date.new(2026, 1, 5))).to be_success
+      expect(SecurityDepositTransactions::RefundService.call(security_deposit: deposit, party: tenant, amount_cents: 150_000, occurred_on: Date.new(2026, 2, 1))).to be_success
+
+      too_much = described_class.call(entity: entity, account: dep_liab, direction: "debit", occurred_on: Date.new(2026, 3, 1), amount_cents: 100_000, tenancy: tenancy, party: tenant)
+      expect(too_much).to be_failure
+      expect(too_much.failure.code).to eq(:negative_deposit_liability)
+      expect(entity.opening_balances.count).to eq(0)
+
+      expect(described_class.call(entity: entity, account: dep_liab, direction: "debit", occurred_on: Date.new(2026, 3, 1), amount_cents: 50_000, tenancy: tenancy, party: tenant)).to be_success
+    end
   end
 end
