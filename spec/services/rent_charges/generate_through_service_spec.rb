@@ -84,5 +84,24 @@ RSpec.describe RentCharges::GenerateThroughService do
       expect(result).to be_failure
       expect(result.failure.code).to eq(:generation_error)
     end
+
+    it "does not generate the later segment of a mid-month rent change before it is due" do
+      rent_term.update_columns(effective_until: Date.new(2026, 4, 15))
+      create(:rent_term,
+        tenancy: tenancy,
+        amount_cents: 160_000,
+        due_day: 1,
+        frequency: "monthly",
+        effective_from: Date.new(2026, 4, 16),
+        effective_until: Date.new(2026, 12, 31)
+      )
+
+      expect(described_class.call(tenancy: tenancy, through: Date.new(2026, 4, 1))).to be_success
+      april = tenancy.charges.rent.where(service_period_start: Date.new(2026, 4, 1)..Date.new(2026, 4, 30))
+      expect(april.pluck(:service_period_start)).to eq([ Date.new(2026, 4, 1) ])
+
+      expect(described_class.call(tenancy: tenancy, through: Date.new(2026, 4, 16))).to be_success
+      expect(april.reload.order(:service_period_start).pluck(:service_period_start)).to eq([ Date.new(2026, 4, 1), Date.new(2026, 4, 16) ])
+    end
   end
 end

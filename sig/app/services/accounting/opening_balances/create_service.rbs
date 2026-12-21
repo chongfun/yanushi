@@ -1,0 +1,61 @@
+module Accounting
+  module OpeningBalances
+    class CreateService
+      def self.call: (
+        entity: Entity,
+        ?account: Account?,
+        ?account_id: untyped,
+        direction: String,
+        occurred_on: untyped,
+        ?amount_cents: untyped,
+        ?amount: untyped,
+        ?property: Property?,
+        ?property_id: untyped,
+        ?rentable_unit: RentableUnit?,
+        ?rentable_unit_id: untyped,
+        ?tenancy: Tenancy?,
+        ?tenancy_id: untyped,
+        ?party: Party?,
+        ?party_id: untyped,
+        ?memo: String?
+      ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+      def initialize: (
+        entity: Entity,
+        ?account: Account?,
+        ?account_id: untyped,
+        direction: String,
+        occurred_on: untyped,
+        ?amount_cents: untyped,
+        ?amount: untyped,
+        ?property: Property?,
+        ?property_id: untyped,
+        ?rentable_unit: RentableUnit?,
+        ?rentable_unit_id: untyped,
+        ?tenancy: Tenancy?,
+        ?tenancy_id: untyped,
+        ?party: Party?,
+        ?party_id: untyped,
+        ?memo: String?
+      ) -> void
+
+      def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+      private
+
+      attr_reader entity: Entity
+      attr_reader direction: String
+      attr_reader occurred_on: Date?
+      attr_reader memo: String?
+      @failure_result: (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+
+      def resolve_account: () -> Account?
+      def resolve_tenancy: () -> Tenancy?
+      def resolve_unit: () -> RentableUnit?
+      def resolve_property: () -> Property?
+      def resolve_party: () -> Party?
+      def parse_date: (untyped val) -> Date?
+      def parse_cents: () -> Integer?
+    end
+  end
+end

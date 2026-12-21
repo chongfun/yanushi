@@ -1,0 +1,20 @@
+class OpeningBalancesController < ApplicationController
+  @opening_balances: OpeningBalance::ActiveRecord_Relation
+  @opening_balance: OpeningBalance
+  @accounts: Account::ActiveRecord_Relation
+  @properties: Property::ActiveRecord_Relation
+  @tenancies: Tenancy::ActiveRecord_Relation
+  @parties: Party::ActiveRecord_Relation
+
+  def index: () -> void
+  def new: () -> void
+  def create: () -> void
+  def void: () -> void
+
+  private
+
+  def set_opening_balance: () -> OpeningBalance
+  def set_form_data: () -> void
+  def raw_account_id: () -> untyped
+  def opening_balance_params: () -> ActionController::Parameters
+end

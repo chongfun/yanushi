@@ -363,6 +363,46 @@ class ::RentTerm < ::ApplicationRecord
     def updated_at_before_type_cast: () -> ::Time
 
     def updated_at_for_database: () -> ::Time
+
+    def proration_method: () -> ::String
+
+    def proration_method=: (::String | ::Symbol) -> ::String
+
+    def proration_method?: () -> bool
+
+    def proration_method_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def proration_method_change: () -> [ ::String?, ::String? ]
+
+    def proration_method_will_change!: () -> void
+
+    def proration_method_was: () -> ::String?
+
+    def proration_method_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def proration_method_previous_change: () -> ::Array[::String?]?
+
+    def proration_method_previously_was: () -> ::String?
+
+    def proration_method_before_last_save: () -> ::String?
+
+    def proration_method_change_to_be_saved: () -> ::Array[::String?]?
+
+    def proration_method_in_database: () -> ::String?
+
+    def saved_change_to_proration_method: () -> ::Array[::String?]?
+
+    def saved_change_to_proration_method?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_proration_method?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_proration_method!: () -> void
+
+    def clear_proration_method_change: () -> void
+
+    def proration_method_before_type_cast: () -> ::String
+
+    def proration_method_for_database: () -> ::String
   end
   include ::RentTerm::GeneratedAttributeMethods
   module ::RentTerm::GeneratedAliasAttributeMethods
@@ -431,17 +471,44 @@ class ::RentTerm < ::ApplicationRecord
 
   def monthly!: () -> bool
   def monthly?: () -> bool
+  def proration_none!: () -> bool
+  def proration_none?: () -> bool
+  def proration_actual_days!: () -> bool
+  def proration_actual_days?: () -> bool
+  def proration_thirty_day!: () -> bool
+  def proration_thirty_day?: () -> bool
   def self.frequencies: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
+  def self.proration_methods: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
   def self.monthly: () -> ::RentTerm::ActiveRecord_Relation
   def self.not_monthly: () -> ::RentTerm::ActiveRecord_Relation
+  def self.proration_none: () -> ::RentTerm::ActiveRecord_Relation
+  def self.not_proration_none: () -> ::RentTerm::ActiveRecord_Relation
+  def self.proration_actual_days: () -> ::RentTerm::ActiveRecord_Relation
+  def self.not_proration_actual_days: () -> ::RentTerm::ActiveRecord_Relation
+  def self.proration_thirty_day: () -> ::RentTerm::ActiveRecord_Relation
+  def self.not_proration_thirty_day: () -> ::RentTerm::ActiveRecord_Relation
   def self.active: (?untyped date) -> ::RentTerm::ActiveRecord_Relation
 
   module ::RentTerm::GeneratedRelationMethods
     def frequencies: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
 
+    def proration_methods: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
+
     def monthly: () -> ::RentTerm::ActiveRecord_Relation
 
     def not_monthly: () -> ::RentTerm::ActiveRecord_Relation
+
+    def proration_none: () -> ::RentTerm::ActiveRecord_Relation
+
+    def not_proration_none: () -> ::RentTerm::ActiveRecord_Relation
+
+    def proration_actual_days: () -> ::RentTerm::ActiveRecord_Relation
+
+    def not_proration_actual_days: () -> ::RentTerm::ActiveRecord_Relation
+
+    def proration_thirty_day: () -> ::RentTerm::ActiveRecord_Relation
+
+    def not_proration_thirty_day: () -> ::RentTerm::ActiveRecord_Relation
 
     def active: (?untyped date) -> ::RentTerm::ActiveRecord_Relation
   end

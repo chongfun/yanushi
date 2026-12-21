@@ -200,6 +200,21 @@ RSpec.describe RentTerms::ChangeService do
       end
     end
 
+    context "when a mid-month prorated change follows an unprorated term" do
+      it "returns a failure instead of charging the old term's full month as well" do
+        result = described_class.call(
+          tenancy: tenancy,
+          amount_cents: 220_000,
+          effective_from: Date.new(2025, 7, 15),
+          proration_method: "actual_days"
+        )
+        expect(result).to be_failure
+        expect(result.failure.error).to include("isn't prorated")
+        expect(initial_term.reload.effective_until).to eq(Date.new(2025, 12, 31))
+        expect(tenancy.rent_terms.count).to eq(1)
+      end
+    end
+
     context "when active rent charges exist for the target period" do
       let!(:live_charge) do
         create(:charge, :rent_charge,

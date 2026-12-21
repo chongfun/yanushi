@@ -4,11 +4,19 @@ class RentTerm < ApplicationRecord
   has_many :rent_charges, -> { where(charge_kind: "rent") }, class_name: "Charge", dependent: :restrict_with_error
 
   FREQUENCIES = %w[monthly].freeze
+  PRORATION_METHODS = %w[none actual_days thirty_day].freeze
+  PRORATION_METHOD_LABELS = {
+    "none" => "No proration (full month)",
+    "actual_days" => "Actual days in month",
+    "thirty_day" => "30-day month"
+  }.freeze
 
   enum :frequency, FREQUENCIES.index_by(&:itself), prefix: false, validate: true
+  enum :proration_method, PRORATION_METHODS.index_by(&:itself), prefix: :proration, validate: true
 
   validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :frequency, presence: true
+  validates :proration_method, presence: true
   validates :due_day, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 31 }
   validates :effective_from, presence: true
   validate :effective_until_after_effective_from
@@ -53,6 +61,26 @@ class RentTerm < ApplicationRecord
 
   def accounting_entity
     tenancy&.property&.entity
+  end
+
+  def prorated_amount_cents(period_start, period_end, month_start: nil, month_end: nil)
+    cents = amount_cents
+    return 0 if cents.nil? || period_end < period_start
+    return cents if proration_none?
+
+    m_start = month_start || period_start.beginning_of_month
+    m_end = month_end || period_start.end_of_month
+    return cents if period_start <= m_start && period_end >= m_end
+
+    active_days = (period_end - period_start).to_i + 1
+    if proration_thirty_day?
+      return cents if active_days >= 30
+
+      ((cents * active_days).to_r / 30).round.to_i
+    else
+      days_in_month = (m_end - m_start).to_i + 1
+      ((cents * active_days).to_r / days_in_month).round.to_i
+    end
   end
 
   private

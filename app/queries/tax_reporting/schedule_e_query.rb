@@ -216,6 +216,10 @@ module TaxReporting
           orig = entry.reversal_of
 
           target_entry = (is_reversal && orig) ? orig : entry
+          # Opening balances carry earlier history into the books; they are
+          # not deductible spending, and neither are their reversals.
+          next if target_entry.source_type == "OpeningBalance"
+
           target_postings = target_entry.postings.select do |p|
             p.property_id == prop_id ||
               p.rentable_unit&.property_id == prop_id ||

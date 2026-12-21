@@ -89,6 +89,8 @@ module Accounting
           project_capital_asset_acquired
         when "depreciation_posted"
           project_depreciation
+        when "opening_balance_posted"
+          project_opening_balance
         else
           project_fallback
         end
@@ -223,6 +225,17 @@ module Accounting
           label: "Depreciation Expense",
           amount_cents: amount_cents,
           primary_posting: dep_posting || postings.first
+        )
+      end
+
+      def project_opening_balance
+        target_posting = postings.find { |p| p.account&.key != "opening_balance_equity" } || postings.first
+        account_label = target_posting&.account&.display_label || "Account"
+        build_row(
+          kind: "opening_balance",
+          label: "Opening Balance — #{account_label}",
+          amount_cents: target_posting ? target_posting.amount_cents : fallback_amount_cents,
+          primary_posting: target_posting
         )
       end
 

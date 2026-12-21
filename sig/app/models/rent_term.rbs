@@ -1,5 +1,7 @@
 class RentTerm < ApplicationRecord
   FREQUENCIES: Array[String]
+  PRORATION_METHODS: Array[String]
+  PRORATION_METHOD_LABELS: Hash[String, String]
 
   def amount: () -> Float?
   def amount=: (untyped val) -> void
@@ -7,6 +9,7 @@ class RentTerm < ApplicationRecord
   def active?: (?Date date, ?as_of: untyped) -> bool
   def due_date_for: (Integer year, Integer month) -> Date
   def accounting_entity: () -> Entity?
+  def prorated_amount_cents: (Date period_start, Date period_end, ?month_start: Date?, ?month_end: Date?) -> Integer
 
   private
 

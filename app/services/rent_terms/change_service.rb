@@ -1,6 +1,6 @@
 module RentTerms
   class ChangeService
-    def self.call(tenancy:, entity: nil, amount_cents: nil, effective_from: nil, due_day: nil, frequency: nil, params: nil)
+    def self.call(tenancy:, entity: nil, amount_cents: nil, effective_from: nil, due_day: nil, frequency: nil, proration_method: nil, params: nil)
       p = (params || {}).to_h.symbolize_keys
       cents = amount_cents || p[:amount_cents]
       if cents.blank? && p[:amount].present?
@@ -10,11 +10,12 @@ module RentTerms
       eff_from = effective_from || p[:effective_from]
       d_day = due_day || p[:due_day]
       freq = p[:frequency].presence || frequency.presence || "monthly"
+      proration = proration_method.presence || p[:proration_method].presence
 
-      new(tenancy: tenancy, amount_cents: cents, effective_from: eff_from, due_day: d_day, frequency: freq).call
+      new(tenancy: tenancy, amount_cents: cents, effective_from: eff_from, due_day: d_day, frequency: freq, proration_method: proration).call
     end
 
-    def initialize(tenancy:, amount_cents:, effective_from:, due_day: nil, frequency: "monthly")
+    def initialize(tenancy:, amount_cents:, effective_from:, due_day: nil, frequency: "monthly", proration_method: nil)
       @tenancy = tenancy
       @amount_cents = amount_cents
       @effective_from = if effective_from.is_a?(String)
@@ -24,6 +25,7 @@ module RentTerms
       end
       @due_day = due_day
       @frequency = frequency || "monthly"
+      @requested_proration_method = proration_method.presence
     end
 
     def call
@@ -57,7 +59,11 @@ module RentTerms
           )
         end
 
-        if effective_from != effective_from.beginning_of_month
+        current_terms = tenancy.rent_terms.order(effective_from: :asc).lock
+        previous_term = current_terms.find { |t| t.effective_until.nil? } || current_terms.last
+        effective_proration = @requested_proration_method || previous_term&.proration_method || "none"
+
+        if effective_from != effective_from.beginning_of_month && effective_proration == "none"
           return ServiceResult.failure(
             data: nil,
             error: "Rent change effective date must be the first day of a month (proration is not supported)",
@@ -65,7 +71,18 @@ module RentTerms
           )
         end
 
-        conflicting_charge = tenancy.charges.where(charge_kind: "rent").active.where("service_period_start >= ?", effective_from).order(:service_period_start).first
+        # A mid-month change splits the month between the old and the new term,
+        # so both must prorate; otherwise the old term would still charge a
+        # full month on top of the prorated new rent.
+        if effective_from != effective_from.beginning_of_month && previous_term&.proration_none?
+          return ServiceResult.failure(
+            data: nil,
+            error: "The current rent term isn't prorated, so a mid-month change would charge its full month plus the new rent. Start the change on the first of a month instead.",
+            code: :validation_error
+          )
+        end
+
+        conflicting_charge = tenancy.charges.where(charge_kind: "rent").active.where("service_period_end >= ?", effective_from).order(:service_period_start).first
         if conflicting_charge
           period_str = conflicting_charge.service_period_start&.strftime("%B %Y") || conflicting_charge.charge_date.to_s
           return ServiceResult.failure(
@@ -74,9 +91,6 @@ module RentTerms
             code: :conflict
           )
         end
-
-        current_terms = tenancy.rent_terms.order(effective_from: :asc).lock
-        previous_term = current_terms.find { |t| t.effective_until.nil? } || current_terms.last
 
         if previous_term
           if effective_from <= previous_term.effective_from
@@ -99,7 +113,8 @@ module RentTerms
           effective_from: effective_from,
           effective_until: tenancy.termination_date,
           due_day: resolved_due_day,
-          frequency: frequency
+          frequency: frequency,
+          proration_method: effective_proration
         )
 
         if effective_from <= Date.current

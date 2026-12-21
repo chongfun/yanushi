@@ -45,4 +45,31 @@ RSpec.describe SecurityDeposits::LiabilityTimeline do
     )
     expect(res3).to be_success
   end
+
+  it "counts a deposit carried in as an opening balance, until that opening balance is voided" do
+    held = user.accounts.find_by!(key: "security_deposits_held")
+    opening = Accounting::OpeningBalances::CreateService.call(
+      entity: user,
+      account: held,
+      direction: "credit",
+      occurred_on: Date.new(2026, 1, 1),
+      amount_cents: 200_000,
+      tenancy: tenancy,
+      party: party
+    ).value!.data[:opening_balance]
+
+    refund = described_class.validate(
+      security_deposit: security_deposit,
+      additions: [ { occurred_on: Date.new(2026, 2, 1), delta_cents: -150_000 } ]
+    )
+    expect(refund).to be_success
+    expect(refund.value!.data[:final_balance_cents]).to eq(50_000)
+
+    other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: property))
+    other_deposit = create(:security_deposit, tenancy: other_tenancy, required_amount_cents: 100_000)
+    expect(described_class.validate(security_deposit: other_deposit, additions: [ { occurred_on: Date.new(2026, 2, 1), delta_cents: -1 } ]).failure.code).to eq(:negative_deposit_liability)
+
+    expect(Accounting::OpeningBalances::VoidService.call(entity: user, opening_balance: opening)).to be_success
+    expect(described_class.validate(security_deposit: security_deposit, additions: [ { occurred_on: Date.new(2026, 2, 1), delta_cents: -1 } ]).failure.code).to eq(:negative_deposit_liability)
+  end
 end

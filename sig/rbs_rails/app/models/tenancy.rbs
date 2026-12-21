@@ -323,6 +323,46 @@ class ::Tenancy < ::ApplicationRecord
     def updated_at_before_type_cast: () -> ::Time
 
     def updated_at_for_database: () -> ::Time
+
+    def billing_start_date: () -> ::Date?
+
+    def billing_start_date=: (::Date?) -> ::Date?
+
+    def billing_start_date?: () -> bool
+
+    def billing_start_date_changed?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def billing_start_date_change: () -> [ ::Date?, ::Date? ]
+
+    def billing_start_date_will_change!: () -> void
+
+    def billing_start_date_was: () -> ::Date?
+
+    def billing_start_date_previously_changed?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def billing_start_date_previous_change: () -> ::Array[::Date?]?
+
+    def billing_start_date_previously_was: () -> ::Date?
+
+    def billing_start_date_before_last_save: () -> ::Date?
+
+    def billing_start_date_change_to_be_saved: () -> ::Array[::Date?]?
+
+    def billing_start_date_in_database: () -> ::Date?
+
+    def saved_change_to_billing_start_date: () -> ::Array[::Date?]?
+
+    def saved_change_to_billing_start_date?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def will_save_change_to_billing_start_date?: (?from: ::Date?, ?to: ::Date?) -> bool
+
+    def restore_billing_start_date!: () -> void
+
+    def clear_billing_start_date_change: () -> void
+
+    def billing_start_date_before_type_cast: () -> ::Date?
+
+    def billing_start_date_for_database: () -> ::Date?
   end
   include ::Tenancy::GeneratedAttributeMethods
   module ::Tenancy::GeneratedAliasAttributeMethods
