@@ -124,6 +124,17 @@ RSpec.describe "Tenant portal participation dates", type: :request do
     expect(response.body).not_to include("Autumn charge")
   end
 
+  it "shows recent activity from an earlier stay when the gap was busy" do
+    create(:tenancy_party, tenancy: tenancy, party: leaver, effective_from: Date.new(2026, 11, 1), effective_until: nil)
+    5.times { |i| charge("Gap charge #{i}", 1_000, Date.new(2026, 8, 1 + i)) }
+    sign_in_as_tenant(leaver)
+
+    get tenant_tenancy_path(tenancy)
+    expect(response.body).to include("Spring charge")
+    expect(response.body).not_to include("No account activity recorded yet")
+    expect(response.body).not_to include("Gap charge")
+  end
+
   it "leaves out a tenancy the tenant has not joined yet" do
     future = create(:party, entity: entity)
     create(:tenancy_party, tenancy: tenancy, party: future, effective_from: Date.new(2026, 12, 1), effective_until: nil)

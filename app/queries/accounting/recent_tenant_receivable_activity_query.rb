@@ -2,14 +2,17 @@ module Accounting
   class RecentTenantReceivableActivityQuery
     DEFAULT_LIMIT = 5
 
-    def self.call(tenancy:, limit: DEFAULT_LIMIT, as_of: Date.current)
-      new(tenancy: tenancy, limit: limit, as_of: as_of).call
+    # periods limits the rows to entries dated within any of the given ranges.
+    # Running balances still count the entries left out.
+    def self.call(tenancy:, limit: DEFAULT_LIMIT, as_of: Date.current, periods: nil)
+      new(tenancy: tenancy, limit: limit, as_of: as_of, periods: periods).call
     end
 
-    def initialize(tenancy:, limit: DEFAULT_LIMIT, as_of: Date.current)
+    def initialize(tenancy:, limit: DEFAULT_LIMIT, as_of: Date.current, periods: nil)
       @tenancy = tenancy
       @limit = limit
       @as_of = as_of
+      @periods = periods
     end
 
     def call
@@ -27,7 +30,9 @@ module Accounting
                           .where(tenancy_id: t.id)
       base_scope = base_scope.where("journal_entries.occurred_on <= ?", as_of) if as_of.present?
 
-      recent_postings = base_scope
+      visible_scope = periods ? base_scope.where(journal_entries: { occurred_on: periods }) : base_scope
+
+      recent_postings = visible_scope
         .includes(
           journal_entry: [
             :source,
@@ -54,9 +59,17 @@ module Accounting
         .sum(:amount_cents)
 
       running = prior_balance_cents
-      ascending_rows = recent_postings.reverse.map do |posting|
+      balances = base_scope
+        .where(
+          "(journal_entries.occurred_on, journal_entries.id, postings.id) >= (?, ?, ?)",
+          oldest_recent.journal_entry.occurred_on, oldest_recent.journal_entry_id, oldest_recent.id
+        )
+        .order("journal_entries.occurred_on ASC, journal_entries.id ASC, postings.id ASC")
+        .pluck(:id, :amount_cents)
+        .to_h { |posting_id, amount_cents| [ posting_id, running += amount_cents ] }
+
+      recent_postings.map do |posting|
         entry = posting.journal_entry
-        running += posting.amount_cents
         projected = ActivityProjector.project(entry, as_of: as_of)
 
         TenantReceivableActivityQuery::StatementRow.new(
@@ -67,7 +80,7 @@ module Accounting
           label: projected.label,
           description: projected.description,
           amount_cents: posting.amount_cents,
-          running_balance_cents: running,
+          running_balance_cents: balances.fetch(posting.id),
           party: projected.party,
           source: projected.source,
           reversal: projected.reversal,
@@ -75,12 +88,10 @@ module Accounting
           lifecycle_status: projected.lifecycle_status
         )
       end
-
-      ascending_rows.reverse
     end
 
     private
 
-      attr_reader :tenancy, :limit, :as_of
+      attr_reader :tenancy, :limit, :as_of, :periods
   end
 end

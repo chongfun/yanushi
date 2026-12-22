@@ -6,6 +6,8 @@ module TenantPortal
   # off at that edge. Deposits paid before move-in, and final payments and
   # refunds after move-out, belong to the tenants who were there.
   class ParticipationPeriods
+    attr_reader :periods
+
     def initialize(tenancy:, party_ids:)
       participations = tenancy.tenancy_parties.select { |tp| tp.tenant? && party_ids.include?(tp.party_id) }
       @periods = participations.map { |tp| period_for(tenancy, tp) }
@@ -41,8 +43,6 @@ module TenantPortal
     end
 
     private
-
-      attr_reader :periods
 
       def period_for(tenancy, participation)
         starts_on = participation.effective_from

@@ -30,8 +30,9 @@ module TenantPortal
       @recent_activity_rows = Accounting::RecentTenantReceivableActivityQuery.call(
         tenancy: @tenancy,
         limit: 5,
-        as_of: @as_of
-      ).select { |row| @periods.cover?(row.occurred_on) }
+        as_of: @as_of,
+        periods: @periods.periods
+      )
       @receipts = @tenancy.receipts.active.includes(:payer_party).order(received_on: :desc, id: :desc)
                           .select { |receipt| @periods.cover?(receipt.received_on) }
     end
