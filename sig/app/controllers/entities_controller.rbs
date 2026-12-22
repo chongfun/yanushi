@@ -12,6 +12,7 @@ class EntitiesController < ApplicationController
 
   private
 
+  def require_landlord_access: () -> void
   def set_membership_and_entity: () -> void
   def entity_params: () -> ActionController::Parameters
 end

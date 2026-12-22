@@ -20,20 +20,22 @@ module Tenancies
     ACTIVITY_COLUMNS = [ "Date", "Event", "Participant", "Notes", "Amount" ].freeze
     ACTIVITY_WIDTHS = { 0 => 74, 1 => 176, 2 => 110, 3 => 76, 4 => 80 }.freeze
 
-    def self.call(tenancy:, date_range:, statement: nil, activity_rows: nil)
+    def self.call(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)
       new(
         tenancy: tenancy,
         date_range: date_range,
         statement: statement,
-        activity_rows: activity_rows
+        activity_rows: activity_rows,
+        names_as_of: names_as_of
       ).call
     end
 
-    def initialize(tenancy:, date_range:, statement: nil, activity_rows: nil)
+    def initialize(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)
       @tenancy = tenancy
       @date_range = date_range
       @statement = statement
       @activity_rows = activity_rows || []
+      @names_as_of = names_as_of || Date.current
     end
 
     def call
@@ -55,7 +57,7 @@ module Tenancies
 
     private
 
-      attr_reader :tenancy, :date_range, :statement, :activity_rows
+      attr_reader :tenancy, :date_range, :statement, :activity_rows, :names_as_of
 
       def view_mode
         statement ? "receivable" : "all"
@@ -65,7 +67,7 @@ module Tenancies
       def draw_masthead(pdf)
         pdf.text StatementExport.title(view_mode), size: 17, style: :bold, color: INK
         pdf.move_down 8
-        pdf.text StatementExport.tenant_names(tenancy), size: 11, color: INK
+        pdf.text StatementExport.tenant_names(tenancy, names_as_of), size: 11, color: INK
         pdf.move_down 3
         pdf.text subject_line, size: 9, color: MUTED
         pdf.move_down 3

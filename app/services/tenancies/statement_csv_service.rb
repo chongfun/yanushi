@@ -19,20 +19,22 @@ module Tenancies
     # Excel and LibreOffice interpret the value afterwards.
     FORMULA_TRIGGERS = [ "=", "+", "-", "@", "\t", "\r", "\n" ].freeze
 
-    def self.call(tenancy:, date_range:, statement: nil, activity_rows: nil)
+    def self.call(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)
       new(
         tenancy: tenancy,
         date_range: date_range,
         statement: statement,
-        activity_rows: activity_rows
+        activity_rows: activity_rows,
+        names_as_of: names_as_of
       ).call
     end
 
-    def initialize(tenancy:, date_range:, statement: nil, activity_rows: nil)
+    def initialize(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)
       @tenancy = tenancy
       @date_range = date_range
       @statement = statement
       @activity_rows = activity_rows || []
+      @names_as_of = names_as_of || Date.current
     end
 
     def call
@@ -51,7 +53,7 @@ module Tenancies
 
     private
 
-      attr_reader :tenancy, :date_range, :statement, :activity_rows
+      attr_reader :tenancy, :date_range, :statement, :activity_rows, :names_as_of
 
       def view_mode
         statement ? "receivable" : "all"
@@ -59,7 +61,7 @@ module Tenancies
 
       def write_preamble(csv)
         csv << [ StatementExport.title(view_mode) ]
-        StatementExport.identity_lines(tenancy).each { |label, value| csv << [ label, csv_text(value) ] }
+        StatementExport.identity_lines(tenancy, names_as_of).each { |label, value| csv << [ label, csv_text(value) ] }
         csv << [ "Period", StatementExport.period_label(date_range) ]
 
         result = statement

@@ -1,0 +1,14 @@
+<% content_for :title, "No access" %>
+
+<div class="max-w-lg mx-auto py-12">
+  <div class="yn-surface p-6 space-y-4">
+    <h1 class="text-lg font-semibold text-stone-900 m-0">No active access</h1>
+    <p class="text-sm text-stone-600 m-0">
+      Your account (<%= Current.user&.email %>) does not currently have access to any landlord entities or tenant portals.
+      If you believe this is a mistake, ask your landlord to send a new invitation.
+    </p>
+    <div class="pt-2">
+      <%= button_to "Sign out", session_path, method: :delete, class: "yn-btn yn-btn-secondary" %>
+    </div>
+  </div>
+</div>

@@ -78,6 +78,22 @@ RSpec.describe Accounting::RecentTenantReceivableActivityQuery do
       expect(all_rows.size).to eq(2)
     end
 
+    it "applies periods before the limit and counts hidden entries in running balances" do
+      { 1 => 1_000, 2 => 2_000, 3 => 4_000, 4 => 8_000, 5 => 16_000 }.each do |month, amount_cents|
+        Charges::CreateService.call(tenancy: tenancy, charge_kind: "other", amount_cents: amount_cents, charge_date: Date.new(2026, month, 1)).value!
+      end
+      periods = [ nil..Date.new(2026, 2, 28), Date.new(2026, 5, 1)..nil ]
+      balances = ->(limit, ranges) do
+        described_class.call(tenancy: tenancy, limit: limit, as_of: Date.new(2026, 6, 1), periods: ranges)
+                       .map { |row| [ row.occurred_on.month, row.running_balance_cents ] }
+      end
+
+      expect(balances.call(2, periods)).to eq([ [ 5, 31_000 ], [ 2, 3_000 ] ])
+      expect(balances.call(5, periods)).to eq([ [ 5, 31_000 ], [ 2, 3_000 ], [ 1, 1_000 ] ])
+      expect(balances.call(2, [ nil..nil ])).to eq([ [ 5, 31_000 ], [ 4, 15_000 ] ])
+      expect(balances.call(5, [])).to eq([])
+    end
+
     it "returns empty array when tenancy is nil or unprovisioned" do
       expect(described_class.call(tenancy: nil)).to eq([])
 

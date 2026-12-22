@@ -1,0 +1,58 @@
+<% content_for :title, "Receipt ##{@receipt.id}" %>
+
+<div class="max-w-2xl space-y-6">
+  <%= render "shared/page_header",
+        eyebrow: link_to("#{@tenancy.property.address} · #{@tenancy.rentable_unit.display_name}", tenant_tenancy_path(@tenancy), class: "hover:text-stone-700 no-underline text-inherit"),
+        title: "Payment receipt ##{@receipt.id}",
+        meta: @receipt.received_on.strftime("%B %-d, %Y"),
+        actions: link_to("Download PDF", tenant_tenancy_receipt_path(@tenancy, @receipt, format: :pdf), class: "yn-btn yn-btn-primary", data: { turbo: false }) %>
+
+  <% if @receipt.superseded? %>
+    <div class="yn-alert yn-alert-warn" role="alert">
+      This receipt has been corrected and replaced by receipt #<%= @receipt.superseded_by_id %>.
+    </div>
+  <% elsif @receipt.voided? %>
+    <div class="yn-alert yn-alert-warn" role="alert">
+      This receipt has been voided and is no longer active.
+    </div>
+  <% elsif @receipt.superseded_receipt.present? %>
+    <div class="yn-alert" role="status">
+      Replacement receipt for #<%= @receipt.superseded_receipt.id %>.
+    </div>
+  <% end %>
+
+  <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
+    <div class="flex justify-between gap-6 py-3">
+      <dt class="text-stone-500">Amount</dt>
+      <dd class="m-0 font-semibold tabular-nums text-base"><%= format_money_cents(@receipt.amount_cents) %></dd>
+    </div>
+    <div class="flex justify-between gap-6 py-3">
+      <dt class="text-stone-500">Payment date</dt>
+      <dd class="m-0"><%= @receipt.received_on.strftime("%B %-d, %Y") %></dd>
+    </div>
+    <div class="flex justify-between gap-6 py-3">
+      <dt class="text-stone-500">Payer</dt>
+      <dd class="m-0"><%= @receipt.payer_party&.display_name || "—" %></dd>
+    </div>
+    <div class="flex justify-between gap-6 py-3">
+      <dt class="text-stone-500">Method</dt>
+      <dd class="m-0"><%= @receipt.payment_method.titleize %></dd>
+    </div>
+    <% if @receipt.external_reference.present? %>
+      <div class="flex justify-between gap-6 py-3">
+        <dt class="text-stone-500">Reference</dt>
+        <dd class="m-0"><%= @receipt.external_reference %></dd>
+      </div>
+    <% end %>
+    <% if @receipt.memo.present? %>
+      <div class="flex justify-between gap-6 py-3">
+        <dt class="text-stone-500">Memo</dt>
+        <dd class="m-0 text-right"><%= @receipt.memo %></dd>
+      </div>
+    <% end %>
+    <div class="flex justify-between gap-6 py-3">
+      <dt class="text-stone-500">Property / Unit</dt>
+      <dd class="m-0 text-right"><%= @tenancy.property.address %> · <%= @tenancy.rentable_unit.display_name %></dd>
+    </div>
+  </dl>
+</div>

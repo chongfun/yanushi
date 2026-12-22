@@ -40,7 +40,9 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :parties
+    resources :parties do
+      resource :portal_access, only: %i[create destroy], controller: "party_portal_accesses"
+    end
 
     resources :tenancies do
       scope module: :tenancies do
@@ -143,6 +145,19 @@ Rails.application.routes.draw do
     resource :session, only: %i[new create destroy]
     resources :entities, only: %i[index new create edit update]
     resources :passwords, param: :token, only: %i[new create edit update]
+
+    namespace :tenant, module: :tenant_portal do
+      root to: "tenancies#index"
+      resources :tenancies, only: %i[index show] do
+        member do
+          get :statement
+        end
+        resources :receipts, only: %i[show]
+      end
+      # The token travels in the query string, where the log filter covers it.
+      # A path segment would be logged as is.
+      resource :invitation, only: %i[show update]
+    end
 
     get "up" => "rails/health#show", as: :rails_health_check
   end

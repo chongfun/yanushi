@@ -1,0 +1,93 @@
+<%
+  export_params = {
+    year: @date_range.year,
+    from: (@date_range.year ? nil : @date_range.from&.iso8601),
+    through: (@date_range.year ? nil : @date_range.through&.iso8601)
+  }.compact_blank
+%>
+<% content_for :title, "Account statement · #{@tenancy.rentable_unit.display_name}" %>
+
+<div class="space-y-6">
+  <%= render "shared/page_header",
+        eyebrow: link_to("#{@tenancy.property.address} · #{@tenancy.rentable_unit.display_name}", tenant_tenancy_path(@tenancy), class: "hover:text-stone-700 no-underline text-inherit"),
+        title: "Account statement",
+        actions: capture { %>
+          <% [ [ "Download PDF", :pdf ], [ "Download CSV", :csv ] ].each do |label, extension| %>
+            <% if @date_range.valid? %>
+              <%= link_to label, statement_tenant_tenancy_path(@tenancy, export_params.merge(format: extension)),
+                    class: "yn-btn yn-btn-secondary", data: { turbo: false } %>
+            <% else %>
+              <button type="button" class="yn-btn yn-btn-secondary opacity-50 cursor-not-allowed" disabled aria-disabled="true"><%= label %></button>
+            <% end %>
+          <% end %>
+        <% } %>
+
+  <%= render "tenant_portal/tenancies/access_ended" if @as_of < @today %>
+
+  <%= form_with url: statement_tenant_tenancy_path(@tenancy), method: :get, data: { controller: "date-range-filter" }, class: "flex flex-wrap items-end gap-3" do |f| %>
+    <div>
+      <%= f.label :year, "Year", class: "yn-label", for: "stmt-year" %>
+      <%= f.select :year,
+            options_for_select(@statement_years, @date_range.year),
+            { include_blank: "Custom Range" },
+            class: "yn-select w-32", id: "stmt-year",
+            data: { date_range_filter_target: "yearSelect", action: "change->date-range-filter#yearChanged" } %>
+    </div>
+    <div>
+      <%= f.label :from, "From", class: "yn-label", for: "stmt-from" %>
+      <%= f.date_field :from, value: (@date_range.year ? nil : @date_range.from), class: "yn-input w-40", id: "stmt-from",
+            data: { date_range_filter_target: "fromInput", action: "input->date-range-filter#dateChanged" } %>
+    </div>
+    <div>
+      <%= f.label :through, "Through", class: "yn-label", for: "stmt-through" %>
+      <%= f.date_field :through, value: (@date_range.year ? nil : @date_range.through), class: "yn-input w-40", id: "stmt-through",
+            data: { date_range_filter_target: "throughInput", action: "input->date-range-filter#dateChanged" } %>
+    </div>
+    <%= f.submit "Apply", class: "yn-btn yn-btn-secondary" %>
+  <% end %>
+
+  <% if @date_range.valid? %>
+    <%
+      opening_cents = @statement.opening_balance_cents
+      closing_cents = @statement.closing_balance_cents
+      from_label = @date_range.from&.strftime("%b %-d, %Y") || "the first entry"
+      as_of_label = (@date_range.through || Date.current).strftime("%b %-d, %Y")
+    %>
+    <dl class="grid grid-cols-2 gap-x-8 gap-y-4 border-y border-stone-200 py-4 max-w-xl">
+      <div>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening Balance</dt>
+        <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= balance_phrase_cents(opening_cents) %></dd>
+        <dd class="text-xs text-stone-500 m-0">Prior to <%= from_label %></dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing Balance</dt>
+        <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= balance_phrase_cents(closing_cents) %></dd>
+        <dd class="text-xs text-stone-500 m-0">As of <%= as_of_label %></dd>
+      </div>
+    </dl>
+
+    <% if @statement.rows.any? %>
+      <%= render layout: "shared/table_scroll", locals: { label: "Account statement activity" } do %>
+        <table class="yn-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Activity</th>
+              <th scope="col" class="text-right tabular-nums">Amount</th>
+              <th scope="col" class="text-right tabular-nums">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <%= render partial: "tenant_portal/tenancies/activity_row", collection: @statement.rows, as: :row %>
+          </tbody>
+        </table>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-stone-500 m-0">No account activity in this period.</p>
+    <% end %>
+  <% else %>
+    <div class="yn-alert yn-alert-warn" role="alert">
+      <span>Unable to generate statement: <%= @date_range.errors.to_sentence.presence || "the From date cannot be after the Through date" %>. Adjust the dates above.</span>
+    </div>
+  <% end %>
+</div>

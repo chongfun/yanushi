@@ -1,0 +1,25 @@
+module TenantPortal
+  class BaseController < ApplicationController
+    @tenant_tenancies: ActiveRecord::Relation?
+    @visible_tenancies: Array[Tenancy]?
+    @portal_party_ids: Array[Integer]?
+    @tenancy: Tenancy
+    @periods: ParticipationPeriods
+    @today: Date
+    @as_of: Date
+
+    private
+
+    def default_url_options: () -> Hash[Symbol, untyped]
+    def current_tenancy: () -> Tenancy?
+    def set_time_zone: () { () -> untyped } -> untyped
+    def require_tenant_portal_access: () -> void
+    def tenant_tenancies: () -> ActiveRecord::Relation
+    def visible_tenancies: () -> Array[Tenancy]
+    def set_visible_tenancy: (untyped id) -> void
+    def latest_visible_date: (Tenancy tenancy) -> Date?
+    def participation_periods: (Tenancy tenancy) -> ParticipationPeriods
+    def portal_party_ids: () -> Array[Integer]
+    def local_date_for: (Tenancy tenancy) -> Date
+  end
+end

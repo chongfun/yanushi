@@ -1,0 +1,161 @@
+<% content_for :title, "#{@tenancy.rentable_unit.display_name} · #{@tenancy.property.address}" %>
+
+<div class="space-y-8">
+  <%= render "shared/page_header",
+        eyebrow: (visible_tenancies.size > 1 ? link_to("All tenancies", tenant_tenancies_path, class: "hover:text-stone-700 no-underline text-inherit") : @tenancy.accounting_entity&.name),
+        title: @tenancy.property.address,
+        meta: "#{@tenancy.rentable_unit.display_name} · #{@tenancy.agreement_type.humanize}",
+        actions: link_to("View statement", statement_tenant_tenancy_path(@tenancy), class: "yn-btn yn-btn-secondary") %>
+
+  <%= render "tenant_portal/tenancies/access_ended" if @as_of < @today %>
+
+  <!-- Balance + deposit summary -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 yn-surface p-5">
+    <div>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= @as_of < @today ? "Balance" : "Current balance" %></p>
+      <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= balance_phrase_cents(@balance_cents) %></p>
+      <p class="text-xs text-stone-500 mt-0.5 m-0">
+        <% if @balance_cents.positive? %>
+          Amount due as of <%= @as_of.strftime("%b %-d, %Y") %>
+        <% elsif @balance_cents.negative? %>
+          Credit balance
+        <% else %>
+          Paid in full
+        <% end %>
+      </p>
+    </div>
+    <div>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= @as_of < @today ? "Rent" : "Current rent" %></p>
+      <% if @current_rent_term %>
+        <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@current_rent_term.amount_cents) %></p>
+        <p class="text-xs text-stone-500 mt-0.5 m-0"><%= @current_rent_term.frequency.humanize %> · Due day <%= @current_rent_term.due_day %></p>
+      <% else %>
+        <p class="text-sm text-stone-500 mt-2 m-0">No rent term on record</p>
+      <% end %>
+    </div>
+    <div>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Security deposit held</p>
+      <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@security_deposit_held_cents) %></p>
+      <% if @security_deposit %>
+        <p class="text-xs text-stone-500 mt-0.5 m-0">Required: <%= format_money_cents(@security_deposit.required_amount_cents) %></p>
+      <% else %>
+        <p class="text-xs text-stone-500 mt-0.5 m-0">No deposit requirement recorded</p>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Lease summary -->
+  <section aria-labelledby="tenant-lease-heading">
+    <h2 id="tenant-lease-heading" class="text-sm font-semibold mb-3">Lease summary</h2>
+    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 text-sm border-y border-stone-200 py-4">
+      <div>
+        <dt class="text-stone-500">Agreement</dt>
+        <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.agreement_type.humanize %></dd>
+      </div>
+      <div>
+        <dt class="text-stone-500">Start date</dt>
+        <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.commencement_date.strftime("%b %-d, %Y") %></dd>
+      </div>
+      <div>
+        <dt class="text-stone-500">End date</dt>
+        <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.termination_date&.strftime("%b %-d, %Y") || "Month-to-month" %></dd>
+      </div>
+      <div>
+        <dt class="text-stone-500">Grace period</dt>
+        <dd class="m-0 mt-0.5 font-medium"><%= pluralize(@tenancy.late_period_days, "day") %></dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Recent account activity -->
+  <section aria-labelledby="tenant-recent-activity-heading">
+    <div class="flex items-baseline justify-between mb-3">
+      <h2 id="tenant-recent-activity-heading" class="text-sm font-semibold m-0">Recent activity</h2>
+      <%= link_to "Full statement →", statement_tenant_tenancy_path(@tenancy), class: "yn-link text-sm" %>
+    </div>
+    <% if @recent_activity_rows.any? %>
+      <%= render layout: "shared/table_scroll", locals: { labelledby: "tenant-recent-activity-heading" } do %>
+        <table class="yn-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Activity</th>
+              <th scope="col" class="text-right tabular-nums">Amount</th>
+              <th scope="col" class="text-right tabular-nums">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <%= render partial: "tenant_portal/tenancies/activity_row", collection: @recent_activity_rows, as: :row %>
+          </tbody>
+        </table>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-stone-500 m-0">No account activity recorded yet.</p>
+    <% end %>
+  </section>
+
+  <!-- Payments & Rent Receipts -->
+  <section aria-labelledby="tenant-payments-heading">
+    <h2 id="tenant-payments-heading" class="text-sm font-semibold mb-3">Payments &amp; rent receipts</h2>
+    <% if @receipts.any? %>
+      <%= render layout: "shared/table_scroll", locals: { labelledby: "tenant-payments-heading" } do %>
+        <table class="yn-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Payer</th>
+              <th scope="col">Method</th>
+              <th scope="col" class="text-right tabular-nums">Amount</th>
+              <th scope="col" class="text-right">Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @receipts.each do |receipt| %>
+              <tr>
+                <td class="whitespace-nowrap text-stone-500"><%= receipt.received_on.strftime("%b %-d, %Y") %></td>
+                <td><%= receipt.payer_party&.display_name || "—" %></td>
+                <td><%= receipt.payment_method.titleize %></td>
+                <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(receipt.amount_cents) %></td>
+                <td class="text-right whitespace-nowrap">
+                  <%= link_to "View", tenant_tenancy_receipt_path(@tenancy, receipt), class: "yn-link text-sm" %>
+                  <%= link_to "PDF", tenant_tenancy_receipt_path(@tenancy, receipt, format: :pdf), class: "yn-link text-sm ml-3", data: { turbo: false } %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-stone-500 m-0">No payments recorded yet.</p>
+    <% end %>
+  </section>
+
+  <!-- Security deposit activity -->
+  <% if @security_deposit && @deposit_transactions.any? %>
+    <section aria-labelledby="tenant-deposit-history-heading">
+      <h2 id="tenant-deposit-history-heading" class="text-sm font-semibold mb-3">Security deposit history</h2>
+      <%= render layout: "shared/table_scroll", locals: { labelledby: "tenant-deposit-history-heading" } do %>
+        <table class="yn-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Type</th>
+              <th scope="col">Memo</th>
+              <th scope="col" class="text-right tabular-nums">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @deposit_transactions.each do |tx| %>
+              <tr>
+                <td class="whitespace-nowrap text-stone-500"><%= tx.occurred_on.strftime("%b %-d, %Y") %></td>
+                <td><%= tx.transaction_kind.humanize %></td>
+                <td class="text-stone-500"><%= tx.memo.presence || "—" %></td>
+                <td class="text-right tabular-nums whitespace-nowrap"><%= format_money_cents(tx.amount_cents) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </section>
+  <% end %>
+</div>

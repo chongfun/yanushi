@@ -2,8 +2,8 @@ module Accounting
   class RecentTenantReceivableActivityQuery
     DEFAULT_LIMIT: Integer
 
-    def self.call: (tenancy: Tenancy?, ?limit: Integer, ?as_of: Date?) -> Array[TenantReceivableActivityQuery::StatementRow]
-    def initialize: (tenancy: Tenancy?, ?limit: Integer, ?as_of: Date?) -> void
+    def self.call: (tenancy: Tenancy?, ?limit: Integer, ?as_of: Date?, ?periods: Array[Range[Date?]]?) -> Array[TenantReceivableActivityQuery::StatementRow]
+    def initialize: (tenancy: Tenancy?, ?limit: Integer, ?as_of: Date?, ?periods: Array[Range[Date?]]?) -> void
     def call: () -> Array[TenantReceivableActivityQuery::StatementRow]
 
     private
@@ -11,5 +11,6 @@ module Accounting
     attr_reader tenancy: Tenancy?
     attr_reader limit: Integer
     attr_reader as_of: Date?
+    attr_reader periods: Array[Range[Date?]]?
   end
 end

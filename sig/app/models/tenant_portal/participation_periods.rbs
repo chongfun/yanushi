@@ -1,0 +1,18 @@
+module TenantPortal
+  class ParticipationPeriods
+    @periods: Array[Range[Date?]]
+
+    attr_reader periods: Array[Range[Date?]]
+
+    def initialize: (tenancy: Tenancy, party_ids: Array[Integer]) -> void
+    def cover?: (Date date) -> bool
+    def latest_on_or_before: (Date date) -> Date?
+    def clamp: (Accounting::DateRange date_range) -> Accounting::DateRange?
+
+    private
+
+    def period_for: (Tenancy tenancy, TenancyParty participation) -> Range[Date?]
+    def earliest_on_or_after: (Date date) -> Date?
+    def first_day: () -> Date?
+  end
+end

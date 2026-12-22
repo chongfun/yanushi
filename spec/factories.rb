@@ -16,6 +16,32 @@ FactoryBot.define do
     role { "owner" }
   end
 
+  factory :tenant_portal_access do
+    association :entity
+    party { association :party, entity: entity }
+    invited_by_user { nil }
+    sequence(:invited_email) { |n| "tenant#{n}@example.com" }
+    invited_at { Time.current }
+    expires_at { 7.days.from_now }
+    token_digest { TenantPortalAccess.digest_token(SecureRandom.urlsafe_base64(32)) }
+
+    trait :accepted do
+      user { association :user, email: invited_email, skip_default_entity_provisioning: true }
+      accepted_at { Time.current }
+      token_digest { nil }
+    end
+
+    trait :revoked do
+      revoked_at { Time.current }
+      token_digest { nil }
+    end
+
+    trait :expired do
+      invited_at { 10.days.ago }
+      expires_at { 3.days.ago }
+    end
+  end
+
   factory :session do
     association :user
     current_entity { user.default_entity }

@@ -1,6 +1,12 @@
 class User
+  attr_accessor skip_default_entity_provisioning: boolish
+
   def self.find_by_password_reset_token!: (untyped token) -> User
   def default_entity: () -> Entity?
+  def landlord?: () -> bool
+  def active_tenant_portal_accesses: () -> ActiveRecord::Relation
+  def tenant_portal_access?: () -> bool
+  def accessible_tenant_tenancies: () -> ActiveRecord::Relation
 
   private
 

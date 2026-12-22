@@ -1,6 +1,8 @@
 class ApplicationController < ActionController::Base
   include Authentication
 
+  @current_user_tenant_portal_access: bool?
+
   def self.allow_unauthenticated_access: (**untyped options) -> untyped
 
   def self.rate_limit: (**untyped options) -> untyped
@@ -13,4 +15,5 @@ class ApplicationController < ActionController::Base
   def authenticated_user: () -> User
   def current_entity: () -> Entity
   def current_membership: () -> Membership?
+  def current_user_tenant_portal_access?: () -> bool
 end

@@ -53,6 +53,8 @@ module Accounting
         rows: Array[StatementRow]
       ) -> void
 
+      def with: (rows: Array[StatementRow]) -> StatementResult
+
       def opening_balance: () -> BigDecimal
       def closing_balance: () -> BigDecimal
     end

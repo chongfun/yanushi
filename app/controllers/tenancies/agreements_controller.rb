@@ -14,7 +14,7 @@ module Tenancies
       def set_tenancy
         @tenancy = current_entity.tenancies.includes(
           { rentable_unit: :property },
-          { tenancy_parties: :party },
+          { tenancy_parties: { party: :current_tenant_portal_access } },
           :rent_terms,
           :security_deposit
         ).find(params.expect(:tenancy_id))

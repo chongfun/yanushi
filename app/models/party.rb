@@ -7,6 +7,8 @@ class Party < ApplicationRecord
   has_many :receipts_as_payer, class_name: "Receipt", foreign_key: :payer_party_id, dependent: :restrict_with_error
   has_many :security_deposit_transactions, dependent: :restrict_with_error
   has_many :imported_transactions, foreign_key: :matched_party_id, dependent: :nullify
+  has_many :tenant_portal_accesses, dependent: :destroy
+  has_one :current_tenant_portal_access, -> { where(revoked_at: nil) }, class_name: "TenantPortalAccess", inverse_of: :party
 
   PARTY_TYPES = %w[
     individual
@@ -40,5 +42,9 @@ class Party < ApplicationRecord
 
   def accounting_entity
     entity
+  end
+
+  def tenant_on_any_tenancy?
+    tenancy_parties.where(role: "tenant").exists?
   end
 end

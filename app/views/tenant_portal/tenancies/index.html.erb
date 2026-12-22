@@ -1,0 +1,45 @@
+<% content_for :title, "My tenancies" %>
+
+<div class="space-y-6">
+  <div>
+    <h1 class="text-xl font-semibold text-stone-900 m-0">My tenancies</h1>
+    <p class="text-sm text-stone-500 mt-1 m-0">Select a tenancy to view your balance, statements, and rent receipts.</p>
+  </div>
+
+  <% if @tenancies.any? %>
+    <%= render layout: "shared/table_scroll", locals: { label: "My tenancies" } do %>
+      <table class="yn-table">
+        <thead>
+          <tr>
+            <th scope="col">Property / Unit</th>
+            <th scope="col">Term</th>
+            <th scope="col" class="text-right tabular-nums">Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @tenancies.each do |tenancy| %>
+            <% balance_cents = @balances.fetch(tenancy.id, 0) %>
+            <tr>
+              <td>
+                <%= link_to tenancy.property.address, tenant_tenancy_path(tenancy), class: "yn-row-link" %>
+                <span class="block text-[13px] text-stone-500"><%= tenancy.rentable_unit.display_name %></span>
+              </td>
+              <td class="text-stone-500 whitespace-nowrap">
+                <%= tenancy.commencement_date.strftime("%b %-d, %Y") %> –
+                <%= tenancy.termination_date&.strftime("%b %-d, %Y") || "present" %>
+              </td>
+              <td class="text-right tabular-nums whitespace-nowrap font-medium">
+                <%= balance_phrase_cents(balance_cents) %>
+                <% if (ended_on = @ended_on[tenancy]) %>
+                  <span class="block text-[13px] font-normal text-stone-500">As of <%= ended_on.strftime("%b %-d, %Y") %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% else %>
+    <p class="text-sm text-stone-500">No tenancies are currently linked to your account.</p>
+  <% end %>
+</div>

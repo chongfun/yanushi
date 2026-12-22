@@ -1,0 +1,8 @@
+Hello <%= @party.display_name %>,
+
+You have been invited to access the <%= @entity.name %> tenant portal on Yanushi, where you can view your balance, account statement, payment history, and download rent receipts.
+
+Accept your invitation:
+<%= @invite_url %>
+
+This link expires on <%= @access.expires_at.strftime("%B %-d, %Y") %>.

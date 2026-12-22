@@ -28,8 +28,8 @@ module Tenancies
       view_mode.to_s == "all" ? ACTIVITY_TITLE : ACCOUNT_TITLE
     end
 
-    def tenant_names(tenancy)
-      parties = tenancy.primary_tenant_parties
+    def tenant_names(tenancy, as_of = Date.current)
+      parties = tenancy.primary_tenant_parties(as_of)
       parties = tenancy.all_tenant_parties if parties.empty?
       names = parties.filter_map { |party| party.display_name.presence }
       names.empty? ? "No tenant on record" : text(names.to_sentence)
@@ -45,9 +45,9 @@ module Tenancies
     end
 
     # Label/value pairs naming the tenancy this document belongs to.
-    def identity_lines(tenancy)
+    def identity_lines(tenancy, as_of = Date.current)
       [
-        [ "Tenants", tenant_names(tenancy) ],
+        [ "Tenants", tenant_names(tenancy, as_of) ],
         [ "Unit", unit_label(tenancy) ],
         [ "Property", property_label(tenancy) ]
       ]

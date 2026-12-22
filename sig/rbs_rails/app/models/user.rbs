@@ -261,6 +261,14 @@ class ::User < ::ApplicationRecord
   def entities=: (::Entity::ActiveRecord_Associations_CollectionProxy | ::Array[::Entity]) -> (::Entity::ActiveRecord_Associations_CollectionProxy | ::Array[::Entity])
   def entity_ids: () -> ::Array[::Integer]
   def entity_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def tenant_portal_accesses: () -> ::TenantPortalAccess::ActiveRecord_Associations_CollectionProxy
+  def tenant_portal_accesses=: (::TenantPortalAccess::ActiveRecord_Associations_CollectionProxy | ::Array[::TenantPortalAccess]) -> (::TenantPortalAccess::ActiveRecord_Associations_CollectionProxy | ::Array[::TenantPortalAccess])
+  def tenant_portal_access_ids: () -> ::Array[::Integer]
+  def tenant_portal_access_ids=: (::Array[::Integer]) -> ::Array[::Integer]
+  def sent_tenant_portal_accesses: () -> ::TenantPortalAccess::ActiveRecord_Associations_CollectionProxy
+  def sent_tenant_portal_accesses=: (::TenantPortalAccess::ActiveRecord_Associations_CollectionProxy | ::Array[::TenantPortalAccess]) -> (::TenantPortalAccess::ActiveRecord_Associations_CollectionProxy | ::Array[::TenantPortalAccess])
+  def sent_tenant_portal_access_ids: () -> ::Array[::Integer]
+  def sent_tenant_portal_access_ids=: (::Array[::Integer]) -> ::Array[::Integer]
 
   module ::User::GeneratedAssociationMethods
   end
@@ -321,4 +329,8 @@ end
 class ::Entity < ::ApplicationRecord
 end
 class ::Entity::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
+end
+class ::TenantPortalAccess < ::ApplicationRecord
+end
+class ::TenantPortalAccess::ActiveRecord_Associations_CollectionProxy < ::ActiveRecord::Associations::CollectionProxy
 end

@@ -1,0 +1,12 @@
+module TenantPortal
+  class ReceiptsController < BaseController
+    @receipt: Receipt
+
+    def show: () -> void
+
+    private
+
+    def set_tenancy: () -> void
+    def set_receipt: () -> void
+  end
+end

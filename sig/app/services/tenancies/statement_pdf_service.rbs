@@ -16,14 +16,16 @@ module Tenancies
       tenancy: Tenancy,
       date_range: Accounting::DateRange,
       ?statement: Accounting::TenantReceivableActivityQuery::StatementResult?,
-      ?activity_rows: Array[Accounting::ActivityRow]?
+      ?activity_rows: Array[Accounting::ActivityRow]?,
+      ?names_as_of: Date?
     ) -> String
 
     def initialize: (
       tenancy: Tenancy,
       date_range: Accounting::DateRange,
       ?statement: Accounting::TenantReceivableActivityQuery::StatementResult?,
-      ?activity_rows: Array[Accounting::ActivityRow]?
+      ?activity_rows: Array[Accounting::ActivityRow]?,
+      ?names_as_of: Date?
     ) -> void
 
     def call: () -> String
@@ -34,6 +36,7 @@ module Tenancies
     attr_reader date_range: Accounting::DateRange
     attr_reader statement: Accounting::TenantReceivableActivityQuery::StatementResult?
     attr_reader activity_rows: Array[Accounting::ActivityRow]
+    attr_reader names_as_of: Date
 
     def view_mode: () -> String
     def draw_masthead: (Prawn::Document pdf) -> void

@@ -15,6 +15,8 @@ class PartiesController < ApplicationController
     @tenancy_participations = @party.tenancy_parties
                                     .includes(tenancy: [ :property, :rentable_unit ])
                                     .order(effective_from: :desc, id: :desc)
+    @portal_access = @party.current_tenant_portal_access
+    @can_invite_to_portal = @party.tenant_on_any_tenancy?
   end
 
   def new

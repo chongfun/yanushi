@@ -1,8 +1,15 @@
 class EntitiesController < ApplicationController
+  before_action :require_landlord_access, only: %i[index new create edit update]
   before_action :set_membership_and_entity, only: %i[edit update]
 
   def home
-    redirect_to dashboard_path(entity_id: current_entity.id)
+    if Current.entity
+      redirect_to dashboard_path(entity_id: current_entity.id)
+    elsif authenticated_user.tenant_portal_access?
+      redirect_to tenant_root_path
+    else
+      render :no_access
+    end
   end
 
   def index
@@ -46,6 +53,13 @@ class EntitiesController < ApplicationController
   end
 
   private
+
+    def require_landlord_access
+      return if authenticated_user.landlord?
+
+      target = authenticated_user.tenant_portal_access? ? tenant_root_path : root_path
+      redirect_to target, alert: "Landlord access is required.", status: :see_other
+    end
 
     def set_membership_and_entity
       @membership = authenticated_user.memberships.includes(:entity).find_by!(entity_id: params.expect(:id))

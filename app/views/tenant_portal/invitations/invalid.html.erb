@@ -1,0 +1,12 @@
+<% content_for :title, "Invitation unavailable" %>
+
+<div class="yn-surface p-6 space-y-4">
+  <h1 class="text-lg font-semibold text-stone-900 m-0">Invitation unavailable</h1>
+  <p class="text-sm text-stone-600 m-0">
+    This tenant portal invitation link is invalid, has expired, or has already been used or revoked.
+    Please ask your landlord to send a new invitation.
+  </p>
+  <div class="pt-1">
+    <%= link_to "Sign in", new_session_path, class: "yn-btn yn-btn-secondary" %>
+  </div>
+</div>

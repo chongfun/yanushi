@@ -7,10 +7,10 @@ module Tenancies
     AUDIT_NOTE: String
 
     def self.title: (untyped view_mode) -> String
-    def self.tenant_names: (Tenancy tenancy) -> String
+    def self.tenant_names: (Tenancy tenancy, ?Date as_of) -> String
     def self.unit_label: (Tenancy tenancy) -> String
     def self.property_label: (Tenancy tenancy) -> String
-    def self.identity_lines: (Tenancy tenancy) -> Array[Array[String]]
+    def self.identity_lines: (Tenancy tenancy, ?Date as_of) -> Array[Array[String]]
     def self.period_label: (Accounting::DateRange date_range) -> String
     def self.long_date: (Date date) -> String
     def self.iso_date: (Date date) -> String
@@ -26,10 +26,10 @@ module Tenancies
     def self.text: (untyped value) -> String
 
     def title: (untyped view_mode) -> String
-    def tenant_names: (Tenancy tenancy) -> String
+    def tenant_names: (Tenancy tenancy, ?Date as_of) -> String
     def unit_label: (Tenancy tenancy) -> String
     def property_label: (Tenancy tenancy) -> String
-    def identity_lines: (Tenancy tenancy) -> Array[Array[String]]
+    def identity_lines: (Tenancy tenancy, ?Date as_of) -> Array[Array[String]]
     def period_label: (Accounting::DateRange date_range) -> String
     def long_date: (Date date) -> String
     def iso_date: (Date date) -> String

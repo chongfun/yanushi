@@ -1,0 +1,7 @@
+class TenantPortalMailer < ApplicationMailer
+  include _RbsRailsPathHelpers
+
+  def self.invitation: (TenantPortalAccess access, String raw_token) -> untyped
+
+  def invitation: (TenantPortalAccess access, String raw_token) -> untyped
+end
