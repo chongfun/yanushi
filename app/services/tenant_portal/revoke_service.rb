@@ -23,6 +23,9 @@ module TenantPortal
           raise ActiveRecord::Rollback
         end
 
+        # Accepting locks only the access row, so re-read it under its own lock
+        # to see the user of an invitation accepted a moment ago.
+        current.lock!
         revoked_user = current.user
         current.update!(revoked_at: Time.current, token_digest: nil)
         access = current

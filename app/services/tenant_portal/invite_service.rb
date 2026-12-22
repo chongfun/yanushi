@@ -26,6 +26,9 @@ module TenantPortal
 
       party.with_lock do
         current = party.current_tenant_portal_access
+        # Accepting locks only the access row, so re-read it under its own lock:
+        # an invitation accepted a moment ago must not be replaced as pending.
+        current&.lock!
         if current&.active?
           failure_result = ServiceResult.failure(
             error: "This tenant already has active portal access. Revoke access first to send a new invitation.",

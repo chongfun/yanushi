@@ -154,7 +154,9 @@ Rails.application.routes.draw do
         end
         resources :receipts, only: %i[show]
       end
-      resources :invitations, param: :token, only: %i[show update]
+      # The token travels in the query string, where the log filter covers it.
+      # A path segment would be logged as is.
+      resource :invitation, only: %i[show update]
     end
 
     get "up" => "rails/health#show", as: :rails_health_check

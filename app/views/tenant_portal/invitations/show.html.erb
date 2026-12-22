@@ -9,7 +9,7 @@
     </p>
   </div>
 
-  <%= form_with url: tenant_invitation_path(params[:token]), method: :patch, class: "space-y-4" do |form| %>
+  <%= form_with url: tenant_invitation_path(token: params[:token]), method: :patch, class: "space-y-4" do |form| %>
     <% if @signed_in_as_invited %>
       <p class="text-sm text-stone-600 m-0">
         You're already signed in as <strong><%= Current.user.email %></strong>. Confirm below to link this tenancy to your account.

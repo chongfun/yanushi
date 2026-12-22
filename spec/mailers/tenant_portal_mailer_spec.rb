@@ -11,7 +11,7 @@ RSpec.describe TenantPortalMailer, type: :mailer do
 
     expect(mail.to).to eq([ "alice@example.com" ])
     expect(mail.subject).to include("Oak Street Rentals")
-    expect(mail.body.encoded).to include("/tenant/invitations/#{raw_token}")
+    expect(mail.body.encoded).to include("/tenant/invitation?token=#{raw_token}")
     expect(mail.html_part.body.to_s).to include("Alice Tenant")
     expect(mail.text_part.body.to_s).to include("Alice Tenant")
   end

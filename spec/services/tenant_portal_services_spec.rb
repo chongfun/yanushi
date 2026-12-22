@@ -15,6 +15,18 @@ RSpec.describe "TenantPortal Services", type: :service do
     create(:tenancy_party, tenancy: tenancy, party: guarantor_party, role: "guarantor", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
   end
 
+  # Accepting an invitation locks only the access row, so it can commit between
+  # the moment a landlord action reads that row and the moment it writes to it.
+  def accept_after_loading_current_access(raw_token)
+    allow(tenant_party).to receive(:current_tenant_portal_access).and_wrap_original do |original|
+      original.call.tap do
+        TenantPortal::AcceptInvitationService.call(
+          token: raw_token, password: "tenant-password", password_confirmation: "tenant-password"
+        ).value!
+      end
+    end
+  end
+
   describe TenantPortal::InviteService do
     it "validates ownership, tenant role, email, and replaces pending invites while blocking active ones" do
       expect(described_class.call(party: tenant_party, entity: other_entity, invited_by: landlord).failure.code).to eq(:not_found)
@@ -43,6 +55,31 @@ RSpec.describe "TenantPortal Services", type: :service do
       )
       expect(accept_res).to be_success
       expect(described_class.call(party: tenant_party, entity: entity, invited_by: landlord).failure.code).to eq(:already_active)
+    end
+
+    it "keeps access the tenant accepted while the resend was in flight" do
+      raw_token = described_class.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token]
+      accept_after_loading_current_access(raw_token)
+
+      result = described_class.call(party: tenant_party, entity: entity, invited_by: landlord)
+
+      expect(result.failure.code).to eq(:already_active)
+      # Specs share one connection, so the service's rollback also undoes the
+      # acceptance here. What matters is that the row was not revoked or replaced.
+      expect(TenantPortalAccess.where(party: tenant_party).sole).not_to be_revoked
+    end
+
+    it "keeps the raw invitation token out of the job logs" do
+      log = StringIO.new
+      original_logger = ActiveJob::Base.logger
+      ActiveJob::Base.logger = ActiveSupport::Logger.new(log)
+
+      raw_token = described_class.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token]
+
+      expect(log.string).to include("Enqueued TenantPortalDeliveryJob")
+      expect(log.string).not_to include(raw_token)
+    ensure
+      ActiveJob::Base.logger = original_logger
     end
   end
 
@@ -117,6 +154,20 @@ RSpec.describe "TenantPortal Services", type: :service do
       expect(res.value!.data[:tenant_portal_access].reload).to be_revoked
       expect(tenant_user.sessions.count).to eq(0)
       expect(tenant_user.tenant_portal_access?).to be(false)
+    end
+
+    it "signs out a tenant who accepted while the revocation was in flight" do
+      raw_token = TenantPortal::InviteService.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token]
+      tenant_user = create(:user, email: "alice@example.com", password: "tenant-password", skip_default_entity_provisioning: true)
+      create(:session, user: tenant_user, current_entity: nil)
+      accept_after_loading_current_access(raw_token)
+
+      result = described_class.call(party: tenant_party, entity: entity)
+
+      expect(result).to be_success
+      expect(result.value!.data[:tenant_portal_access].user).to eq(tenant_user)
+      expect(tenant_user.tenant_portal_access?).to be(false)
+      expect(tenant_user.sessions.count).to eq(0)
     end
 
     it "keeps sessions alive when revoking portal access for a dual-role landlord user" do

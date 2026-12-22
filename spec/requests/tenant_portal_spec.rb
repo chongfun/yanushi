@@ -56,11 +56,14 @@ RSpec.describe "Tenant Portal", type: :request do
     post party_portal_access_path(tenant_party), params: { email: "alice@example.com" }
     expect(response).to redirect_to(party_path(tenant_party))
     invite_url = flash[:tenant_invite_url]
-    expect(invite_url).to include("/tenant/invitations/")
-    raw_token = URI.parse(invite_url).path.split("/").last
+    raw_token = Rack::Utils.parse_query(URI.parse(invite_url).query).fetch("token")
+    expect(invite_url).to eq(tenant_invitation_url(token: raw_token))
 
     follow_redirect!
     expect(response.body).to include("One-time invitation link")
+    toasts = Nokogiri::HTML(response.body).at_css("#flash-messages").text
+    expect(toasts).to include("Tenant portal invitation sent.")
+    expect(toasts).not_to include(raw_token)
     expect(response.body).to include("Pending")
 
     get tenancy_agreement_path(tenancy)
@@ -69,20 +72,20 @@ RSpec.describe "Tenant Portal", type: :request do
 
     # Tenant accepts invitation while signed out (session transitions to tenant user)
     delete session_path
-    get tenant_invitation_path(raw_token)
+    get tenant_invitation_path(token: raw_token)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Create a password")
 
-    patch tenant_invitation_path(raw_token), params: { password: "short", password_confirmation: "short" }
+    patch tenant_invitation_path(token: raw_token), params: { password: "short", password_confirmation: "short" }
     expect(response).to have_http_status(:unprocessable_content)
 
     overlong = "a" * (ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED + 1)
-    patch tenant_invitation_path(raw_token), params: { password: overlong, password_confirmation: overlong }
+    patch tenant_invitation_path(token: raw_token), params: { password: overlong, password_confirmation: overlong }
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("Password is too long")
     expect(TenantPortalAccess.find_by_token(raw_token)).to be_acceptable
 
-    patch tenant_invitation_path(raw_token), params: { password: "alice-secure-password", password_confirmation: "alice-secure-password" }
+    patch tenant_invitation_path(token: raw_token), params: { password: "alice-secure-password", password_confirmation: "alice-secure-password" }
     expect(response).to redirect_to(tenant_root_path)
 
     # Tenant home redirects straight to sole tenancy
@@ -170,10 +173,10 @@ RSpec.describe "Tenant Portal", type: :request do
     expect(response).to redirect_to(tenant_root_path)
 
     # Re-visiting used invite link returns 410 Gone
-    get tenant_invitation_path(raw_token)
+    get tenant_invitation_path(token: raw_token)
     expect(response).to have_http_status(:gone)
 
-    patch tenant_invitation_path(raw_token), params: { password: "new-password", password_confirmation: "new-password" }
+    patch tenant_invitation_path(token: raw_token), params: { password: "new-password", password_confirmation: "new-password" }
     expect(response).to have_http_status(:gone)
 
     # Signing in fresh as a tenant-only user redirects to tenant_root_url
@@ -201,6 +204,21 @@ RSpec.describe "Tenant Portal", type: :request do
     expect(flash[:alert]).to include("No active or pending")
   end
 
+  it "keeps the invitation token out of the request log" do
+    raw_token = TenantPortal::InviteService.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token]
+    log = StringIO.new
+    original_logger = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(log)
+
+    get tenant_invitation_path(token: raw_token)
+
+    expect(response).to have_http_status(:ok)
+    expect(log.string).to include('Started GET "/tenant/invitation?token=[FILTERED]"')
+    expect(log.string).not_to include(raw_token)
+  ensure
+    Rails.logger = original_logger
+  end
+
   it "handles multi-tenancy index, dual-role users, invalid invites, and zero-access fallback" do
     # Dual-role user with both landlord membership and tenant portal access
     invite_token = TenantPortal::InviteService.call(
@@ -216,11 +234,11 @@ RSpec.describe "Tenant Portal", type: :request do
     get tenant_root_path
     expect(response).to redirect_to(root_path)
 
-    get tenant_invitation_path(invite_token)
+    get tenant_invitation_path(token: invite_token)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Accept invitation")
 
-    patch tenant_invitation_path(invite_token)
+    patch tenant_invitation_path(token: invite_token)
     expect(response).to redirect_to(tenant_root_path)
 
     get dashboard_path(entity_id: entity.id)
@@ -258,7 +276,7 @@ RSpec.describe "Tenant Portal", type: :request do
     get entities_path
     expect(response).to redirect_to(root_path)
 
-    get tenant_invitation_path("does-not-exist")
+    get tenant_invitation_path(token: "does-not-exist")
     expect(response).to have_http_status(:gone)
   end
 
