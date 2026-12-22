@@ -24,11 +24,12 @@ module TenantPortal
       end
 
       def set_tenancy
-        @tenancy = tenant_tenancies.find(params.expect(:tenancy_id))
+        set_visible_tenancy(params.expect(:tenancy_id))
       end
 
       def set_receipt
         @receipt = @tenancy.receipts.includes(:payer_party, :superseded_receipt).find(params.expect(:id))
+        raise ActiveRecord::RecordNotFound unless @periods.cover?(@receipt.received_on)
       end
   end
 end

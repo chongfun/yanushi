@@ -4,37 +4,40 @@ module TenantPortal
     around_action :set_time_zone, only: %i[show statement]
 
     def index
-      @tenancies = tenant_tenancies.to_a
+      @tenancies = visible_tenancies
       if @tenancies.size == 1
         return redirect_to tenant_tenancy_path(@tenancies.first)
       end
 
       @balances = {} # : Hash[Integer, Integer]
-      @tenancies.group_by { |tenancy| local_date_for(tenancy) }.each do |local_date, group|
-        @balances.merge!(Accounting::TenancyBalancesQuery.call(tenancies: group, as_of: local_date))
+      @tenancies.group_by { |tenancy| latest_visible_date(tenancy) }.each do |as_of, group|
+        @balances.merge!(Accounting::TenancyBalancesQuery.call(tenancies: group, as_of: as_of))
       end
+      @ended_on = @tenancies.index_with { |tenancy| latest_visible_date(tenancy) }
+                            .select { |tenancy, as_of| as_of && as_of < local_date_for(tenancy) }
     end
 
     def show
-      @current_rent_term = @tenancy.primary_rent_term
-      @balance_cents = Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: @tenancy, as_of: Date.current)
+      @current_rent_term = @tenancy.primary_rent_term(@as_of)
+      @balance_cents = Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: @tenancy, as_of: @as_of)
       @security_deposit = @tenancy.security_deposit
-      @security_deposit_held_cents = Accounting::SecurityDepositBalanceQuery.call(tenancy: @tenancy, as_of: Date.current)
+      @security_deposit_held_cents = Accounting::SecurityDepositBalanceQuery.call(tenancy: @tenancy, as_of: @as_of)
       @deposit_transactions = if (dep = @security_deposit)
-        dep.transactions.active.order(occurred_on: :desc, id: :desc).to_a
+        dep.transactions.active.order(occurred_on: :desc, id: :desc).select { |tx| @periods.cover?(tx.occurred_on) }
       else
         []
       end
       @recent_activity_rows = Accounting::RecentTenantReceivableActivityQuery.call(
         tenancy: @tenancy,
         limit: 5,
-        as_of: Date.current
-      )
-      @receipts = @tenancy.receipts.active.includes(:payer_party).order(received_on: :desc, id: :desc).to_a
+        as_of: @as_of
+      ).select { |row| @periods.cover?(row.occurred_on) }
+      @receipts = @tenancy.receipts.active.includes(:payer_party).order(received_on: :desc, id: :desc)
+                          .select { |receipt| @periods.cover?(receipt.received_on) }
     end
 
     def statement
-      @date_range = Accounting::DateRange.parse(params)
+      @date_range = visible_date_range
       unless @date_range.valid?
         flash.now[:alert] = @date_range.errors.to_sentence
       end
@@ -43,6 +46,8 @@ module TenantPortal
         tenancy: @tenancy,
         date_range: @date_range
       )
+      @statement = @statement.with(rows: @statement.rows.select { |row| @periods.cover?(row.occurred_on) })
+      @statement_years = statement_years
 
       respond_to do |format|
         format.html
@@ -51,7 +56,8 @@ module TenantPortal
             pdf_data = ::Tenancies::StatementPdfService.call(
               tenancy: @tenancy,
               date_range: @date_range,
-              statement: @statement
+              statement: @statement,
+              names_as_of: @as_of
             )
             send_data pdf_data,
                       filename: statement_export_filename("pdf"),
@@ -64,7 +70,8 @@ module TenantPortal
             csv_data = ::Tenancies::StatementCsvService.call(
               tenancy: @tenancy,
               date_range: @date_range,
-              statement: @statement
+              statement: @statement,
+              names_as_of: @as_of
             )
             send_data csv_data,
                       filename: statement_export_filename("csv"),
@@ -81,13 +88,27 @@ module TenantPortal
         @tenancy
       end
 
-      def local_date_for(tenancy)
-        zone = ActiveSupport::TimeZone[tenancy.accounting_entity&.timezone.to_s] || Time.zone
-        zone.today
+      def set_tenancy
+        set_visible_tenancy(params.expect(:id))
       end
 
-      def set_tenancy
-        @tenancy = tenant_tenancies.find(params.expect(:id))
+      # The requested period, cut down to the days the user was a tenant.
+      def visible_date_range
+        requested = if params.values_at(:year, :from, :through).all?(&:blank?)
+          Accounting::DateRange.new(year: @as_of.year)
+        else
+          Accounting::DateRange.parse(params)
+        end
+        return requested unless requested.valid?
+
+        visible = @periods.clamp(requested)
+        requested.errors << "Statements only cover the dates you were a tenant" unless visible
+        visible || requested
+      end
+
+      def statement_years
+        Accounting::ActiveYearsQuery.call(property: @tenancy.property, additional_years: [ @date_range.year ].compact)
+                                    .select { |year| @periods.clamp(Accounting::DateRange.new(year: year)) }
       end
 
       def statement_export_blocked?

@@ -18,7 +18,7 @@
 <tr class="<%= row_class %>">
   <td class="whitespace-nowrap text-stone-500 w-24"><%= row.occurred_on.strftime("%b %-d, %Y") %></td>
   <td>
-    <% if row.source.is_a?(Receipt) %>
+    <% if row.source.is_a?(Receipt) && @periods.cover?(row.source.received_on) %>
       <%= link_to row.description, tenant_tenancy_receipt_path(@tenancy, row.source), class: "yn-row-link" %>
     <% else %>
       <%= row.description %>

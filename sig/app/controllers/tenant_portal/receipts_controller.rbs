@@ -1,6 +1,5 @@
 module TenantPortal
   class ReceiptsController < BaseController
-    @tenancy: Tenancy
     @receipt: Receipt
 
     def show: () -> void

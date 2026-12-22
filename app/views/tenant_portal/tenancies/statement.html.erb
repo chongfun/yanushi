@@ -22,11 +22,13 @@
           <% end %>
         <% } %>
 
+  <%= render "tenant_portal/tenancies/access_ended" if @as_of < @today %>
+
   <%= form_with url: statement_tenant_tenancy_path(@tenancy), method: :get, data: { controller: "date-range-filter" }, class: "flex flex-wrap items-end gap-3" do |f| %>
     <div>
       <%= f.label :year, "Year", class: "yn-label", for: "stmt-year" %>
       <%= f.select :year,
-            options_for_select(Accounting::ActiveYearsQuery.call(property: @tenancy.property, additional_years: [@date_range.year].compact), @date_range.year),
+            options_for_select(@statement_years, @date_range.year),
             { include_blank: "Custom Range" },
             class: "yn-select w-32", id: "stmt-year",
             data: { date_range_filter_target: "yearSelect", action: "change->date-range-filter#yearChanged" } %>

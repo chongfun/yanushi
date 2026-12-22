@@ -2,7 +2,7 @@ module TenantPortal
   class TenanciesController < BaseController
     @tenancies: Array[Tenancy]
     @balances: Hash[Integer, Integer]
-    @tenancy: Tenancy
+    @ended_on: Hash[Tenancy, Date?]
     @current_rent_term: RentTerm?
     @balance_cents: Integer
     @security_deposit: SecurityDeposit?
@@ -12,6 +12,7 @@ module TenantPortal
     @receipts: Array[Receipt]
     @date_range: Accounting::DateRange
     @statement: Accounting::TenantReceivableActivityQuery::StatementResult
+    @statement_years: Array[Integer]
 
     def index: () -> void
     def show: () -> void
@@ -19,8 +20,9 @@ module TenantPortal
 
     private
 
-    def local_date_for: (Tenancy tenancy) -> Date
     def set_tenancy: () -> void
+    def visible_date_range: () -> Accounting::DateRange
+    def statement_years: () -> Array[Integer]
     def statement_export_blocked?: () -> bool
     def statement_export_filename: (String extension) -> String
   end

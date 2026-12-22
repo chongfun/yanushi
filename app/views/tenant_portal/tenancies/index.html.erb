@@ -30,6 +30,9 @@
               </td>
               <td class="text-right tabular-nums whitespace-nowrap font-medium">
                 <%= balance_phrase_cents(balance_cents) %>
+                <% if (ended_on = @ended_on[tenancy]) %>
+                  <span class="block text-[13px] font-normal text-stone-500">As of <%= ended_on.strftime("%b %-d, %Y") %></span>
+                <% end %>
               </td>
             </tr>
           <% end %>

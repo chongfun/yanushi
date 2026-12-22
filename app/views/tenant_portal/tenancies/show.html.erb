@@ -2,19 +2,21 @@
 
 <div class="space-y-8">
   <%= render "shared/page_header",
-        eyebrow: (tenant_tenancies.size > 1 ? link_to("All tenancies", tenant_tenancies_path, class: "hover:text-stone-700 no-underline text-inherit") : @tenancy.accounting_entity&.name),
+        eyebrow: (visible_tenancies.size > 1 ? link_to("All tenancies", tenant_tenancies_path, class: "hover:text-stone-700 no-underline text-inherit") : @tenancy.accounting_entity&.name),
         title: @tenancy.property.address,
         meta: "#{@tenancy.rentable_unit.display_name} · #{@tenancy.agreement_type.humanize}",
         actions: link_to("View statement", statement_tenant_tenancy_path(@tenancy), class: "yn-btn yn-btn-secondary") %>
 
+  <%= render "tenant_portal/tenancies/access_ended" if @as_of < @today %>
+
   <!-- Balance + deposit summary -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 yn-surface p-5">
     <div>
-      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Current balance</p>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= @as_of < @today ? "Balance" : "Current balance" %></p>
       <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= balance_phrase_cents(@balance_cents) %></p>
       <p class="text-xs text-stone-500 mt-0.5 m-0">
         <% if @balance_cents.positive? %>
-          Amount due as of <%= Date.current.strftime("%b %-d, %Y") %>
+          Amount due as of <%= @as_of.strftime("%b %-d, %Y") %>
         <% elsif @balance_cents.negative? %>
           Credit balance
         <% else %>
@@ -23,7 +25,7 @@
       </p>
     </div>
     <div>
-      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Current rent</p>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= @as_of < @today ? "Rent" : "Current rent" %></p>
       <% if @current_rent_term %>
         <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@current_rent_term.amount_cents) %></p>
         <p class="text-xs text-stone-500 mt-0.5 m-0"><%= @current_rent_term.frequency.humanize %> · Due day <%= @current_rent_term.due_day %></p>
