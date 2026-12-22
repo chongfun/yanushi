@@ -9,7 +9,10 @@ module TenantPortal
         return redirect_to tenant_tenancy_path(@tenancies.first)
       end
 
-      @balances = Accounting::TenancyBalancesQuery.call(tenancies: @tenancies)
+      @balances = {} # : Hash[Integer, Integer]
+      @tenancies.group_by { |tenancy| local_date_for(tenancy) }.each do |local_date, group|
+        @balances.merge!(Accounting::TenancyBalancesQuery.call(tenancies: group, as_of: local_date))
+      end
     end
 
     def show
@@ -76,6 +79,11 @@ module TenantPortal
 
       def current_tenancy
         @tenancy
+      end
+
+      def local_date_for(tenancy)
+        zone = ActiveSupport::TimeZone[tenancy.accounting_entity&.timezone.to_s] || Time.zone
+        zone.today
       end
 
       def set_tenancy

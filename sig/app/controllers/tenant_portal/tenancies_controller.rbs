@@ -19,6 +19,7 @@ module TenantPortal
 
     private
 
+    def local_date_for: (Tenancy tenancy) -> Date
     def set_tenancy: () -> void
     def statement_export_blocked?: () -> bool
     def statement_export_filename: (String extension) -> String

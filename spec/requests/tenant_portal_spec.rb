@@ -261,4 +261,48 @@ RSpec.describe "Tenant Portal", type: :request do
     get tenant_invitation_path("does-not-exist")
     expect(response).to have_http_status(:gone)
   end
+
+  it "computes index balances using each tenancy entity's local date" do
+    la_entity = create(:entity, name: "LA Entity", timezone: "America/Los_Angeles")
+    la_property = create(:property, entity: la_entity, address: "400 Sunset Blvd")
+    la_unit = create(:rentable_unit, property: la_property, name: "Unit LA")
+    la_tenancy = create(:tenancy, rentable_unit: la_unit, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
+    la_party = create(:party, entity: la_entity, display_name: "Multi Tenant", email_address: "multi@example.com")
+    create(:tenancy_party, tenancy: la_tenancy, party: la_party, role: "tenant", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
+
+    utc_entity = create(:entity, name: "UTC Entity", timezone: "UTC")
+    utc_property = create(:property, entity: utc_entity, address: "500 Greenwich Rd")
+    utc_unit = create(:rentable_unit, property: utc_property, name: "Unit UTC")
+    utc_tenancy = create(:tenancy, rentable_unit: utc_unit, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
+    utc_party = create(:party, entity: utc_entity, display_name: "Multi Tenant", email_address: "multi@example.com")
+    create(:tenancy_party, tenancy: utc_tenancy, party: utc_party, role: "tenant", effective_from: Date.new(2026, 1, 1), effective_until: Date.new(2026, 12, 31))
+
+    Charges::CreateService.call(tenancy: la_tenancy, charge_kind: "other", amount_cents: 12_300, charge_date: Date.new(2026, 11, 2), description: "LA Nov 2 Charge")
+    Charges::CreateService.call(tenancy: utc_tenancy, charge_kind: "other", amount_cents: 45_600, charge_date: Date.new(2026, 11, 2), description: "UTC Nov 2 Charge")
+
+    multi_user = create(:user, email: "multi@example.com", password: "password", skip_default_entity_provisioning: true)
+    create(:tenant_portal_access, :accepted, entity: la_entity, party: la_party, user: multi_user, invited_email: multi_user.email)
+    create(:tenant_portal_access, :accepted, entity: utc_entity, party: utc_party, user: multi_user, invited_email: multi_user.email)
+
+    sign_in_as(multi_user)
+
+    travel_to(Time.utc(2026, 11, 2, 2, 0, 0)) do
+      get tenant_tenancies_path
+      expect(response).to have_http_status(:ok)
+      doc = Nokogiri::HTML(response.body)
+
+      la_row = doc.css("tbody tr").find { |tr| tr.text.include?("400 Sunset Blvd") }
+      utc_row = doc.css("tbody tr").find { |tr| tr.text.include?("500 Greenwich Rd") }
+      expect(la_row.text).to include("Settled")
+      expect(la_row.text).not_to include("$123.00")
+      expect(utc_row.text).to include("$456.00")
+
+      get tenant_tenancy_path(la_tenancy)
+      expect(response.body).to include("Settled")
+      expect(response.body).not_to include("$123.00")
+
+      get tenant_tenancy_path(utc_tenancy)
+      expect(response.body).to include("$456.00")
+    end
+  end
 end
