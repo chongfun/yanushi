@@ -52,6 +52,13 @@ RSpec.describe SecurityDepositTransactions::ReceiveService do
     expect(res2.value!.data[:transaction].amount_cents).to eq(50_000)
   end
 
+  it "reads a two-digit year as this century" do
+    res = described_class.call(security_deposit: security_deposit, party: party, amount: "100", occurred_on: "26-01-05")
+
+    expect(res).to be_success
+    expect(res.value!.data[:transaction].occurred_on).to eq(Date.new(2026, 1, 5))
+  end
+
   it "rejects string amount_cents" do
     res = described_class.call(
       security_deposit: security_deposit,

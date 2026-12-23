@@ -80,6 +80,13 @@ RSpec.describe SecurityDepositTransactions::RefundService do
     expect(result.failure.code).to eq(:negative_deposit_liability)
   end
 
+  it "reads a two-digit year as this century" do
+    res = described_class.call(security_deposit: security_deposit, party: party, amount: "100", occurred_on: "26-01-20")
+
+    expect(res).to be_success
+    expect(res.value!.data[:transaction].occurred_on).to eq(Date.new(2026, 1, 20))
+  end
+
   it "rejects future date, user mismatch, missing date, or invalid inputs" do
     expect(described_class.call(security_deposit: security_deposit, party: party, amount: "100", occurred_on: Date.tomorrow).failure.code).to eq(:invalid_date)
     expect(described_class.call(security_deposit: security_deposit, party: party, amount: "100", occurred_on: nil).failure.code).to eq(:invalid_input)
