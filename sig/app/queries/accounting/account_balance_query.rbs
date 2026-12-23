@@ -1,7 +1,7 @@
 module Accounting
   class AccountBalanceQuery
-    def self.call: (account: Account?, ?as_of: untyped, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?, ?entity: Entity?) -> Integer
-    def initialize: (account: Account?, ?as_of: untyped, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?, ?entity: Entity?) -> void
+    def self.call: (account: Account?, ?as_of: DateParser::input, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?, ?entity: Entity?) -> Integer
+    def initialize: (account: Account?, ?as_of: DateParser::input, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?, ?entity: Entity?) -> void
     def raw_balance_cents: () -> Integer
     def natural_balance_cents: () -> Integer
     def natural_balance: () -> BigDecimal

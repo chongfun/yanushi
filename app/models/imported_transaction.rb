@@ -289,22 +289,22 @@ class ImportedTransaction < ApplicationRecord
           errors.add(:confirmed_source, "occurred date must match imported transaction date") if deposit_txn.occurred_on != occurred_on
           errors.add(:confirmed_source, "external reference must match imported transaction external reference") if deposit_txn.external_reference != external_reference
         elsif expense?
-          unless confirmed_source_type == "Expense" && confirmed_source.is_a?(Expense)
+          expense = confirmed_source
+          unless confirmed_source_type == "Expense" && expense.is_a?(Expense)
             errors.add(:confirmed_source, "must reference an existing Expense")
             return
           end
 
-          expense = confirmed_source
           errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if expense.entity_id != entity_id
           errors.add(:confirmed_source, "amount must match imported transaction amount") if expense.amount_cents != amount_cents
           errors.add(:confirmed_source, "paid date must match imported transaction date") if expense.paid_on != occurred_on
         elsif transfer?
-          unless confirmed_source_type == "Transfer" && confirmed_source.is_a?(Transfer)
+          transfer = confirmed_source
+          unless confirmed_source_type == "Transfer" && transfer.is_a?(Transfer)
             errors.add(:confirmed_source, "must reference an existing Transfer")
             return
           end
 
-          transfer = confirmed_source
           errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if transfer.entity_id != entity_id
           errors.add(:confirmed_source, "amount must match imported transaction amount") if transfer.amount_cents != amount_cents
           errors.add(:confirmed_source, "occurred date must match imported transaction date") if transfer.occurred_on != occurred_on

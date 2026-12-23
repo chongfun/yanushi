@@ -16,7 +16,7 @@ module Accounting
     private
 
       def self.resolve_type(account_or_type)
-        if account_or_type.respond_to?(:account_type)
+        if account_or_type.is_a?(Account)
           account_or_type.account_type.to_s
         else
           account_or_type.to_s

@@ -2,11 +2,11 @@ module Accounting
   class NaturalBalance
     DEBIT_TYPES: Array[String]
 
-    def self.multiplier_for: (untyped) -> Integer
-    def self.convert: (untyped, Integer?) -> Integer
+    def self.multiplier_for: (Account | String | Symbol) -> Integer
+    def self.convert: (Account | String | Symbol, Integer?) -> Integer
 
     private
 
-    def self.resolve_type: (untyped) -> String
+    def self.resolve_type: (Account | String | Symbol) -> String
   end
 end

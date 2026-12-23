@@ -25,21 +25,21 @@ module Dashboards
 
     @entity: Entity?
     @date_range: Accounting::DateRange
-    @properties: untyped
-    @tenancies: untyped
-    @balances: untyped
+    @properties: (Array[Property] | Property::relation)?
+    @tenancies: (Array[Tenancy] | Tenancy::relation)?
+    @balances: Hash[Integer, Integer]?
 
-    def self.call: (entity: Entity?, ?date_range: Accounting::DateRange?, ?properties: untyped, ?tenancies: untyped, ?balances: untyped) -> PortfolioSummary
-    def initialize: (entity: Entity?, ?date_range: Accounting::DateRange?, ?properties: untyped, ?tenancies: untyped, ?balances: untyped) -> void
+    def self.call: (entity: Entity?, ?date_range: Accounting::DateRange?, ?properties: (Array[Property] | Property::relation)?, ?tenancies: (Array[Tenancy] | Tenancy::relation)?, ?balances: Hash[Integer, Integer]?) -> PortfolioSummary
+    def initialize: (entity: Entity?, ?date_range: Accounting::DateRange?, ?properties: (Array[Property] | Property::relation)?, ?tenancies: (Array[Tenancy] | Tenancy::relation)?, ?balances: Hash[Integer, Integer]?) -> void
     def call: () -> PortfolioSummary
 
     private
 
-    def entity: () -> Entity?
-    def date_range: () -> Accounting::DateRange
-    def properties: () -> untyped
-    def tenancies: () -> untyped
-    def balances: () -> untyped
+    attr_reader entity: Entity?
+    attr_reader date_range: Accounting::DateRange
+    attr_reader properties: (Array[Property] | Property::relation)?
+    attr_reader tenancies: (Array[Tenancy] | Tenancy::relation)?
+    attr_reader balances: Hash[Integer, Integer]?
     def default_date_range: () -> Accounting::DateRange
     def compute_financials: () -> { income_cents: Integer, expenses_cents: Integer, net_income_cents: Integer }
     def empty_summary: () -> PortfolioSummary

@@ -3,8 +3,8 @@ module Accounting
     @tenancies: Array[Tenancy]
     @as_of: Date
 
-    def self.call: (tenancies: (Array[Tenancy] | ActiveRecord::Relation | Enumerable[Tenancy])?, ?as_of: (Date | String | Time | untyped)?) -> Hash[Integer, Integer]
-    def initialize: (tenancies: (Array[Tenancy] | ActiveRecord::Relation | Enumerable[Tenancy])?, ?as_of: (Date | String | Time | untyped)?) -> void
+    def self.call: (tenancies: (Array[Tenancy] | Tenancy::relation)?, ?as_of: DateParser::input) -> Hash[Integer, Integer]
+    def initialize: (tenancies: (Array[Tenancy] | Tenancy::relation)?, ?as_of: DateParser::input) -> void
     def call: () -> Hash[Integer, Integer]
 
     private

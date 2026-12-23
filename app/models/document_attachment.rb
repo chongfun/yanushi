@@ -75,9 +75,9 @@ class DocumentAttachment < ApplicationRecord
   def locked_by_accounting_period?
     return false unless entity
 
-    case attachable
+    case (record = attachable)
     when Expense
-      entity.period_closed?(attachable.paid_on)
+      entity.period_closed?(record.paid_on)
     when Property
       tax_year.present? && entity.tax_year_closed?(tax_year)
     else
@@ -97,8 +97,7 @@ class DocumentAttachment < ApplicationRecord
       return unless entity && attachable
       return unless ATTACHABLE_TYPES.include?(attachable_type)
 
-      owner_entity = attachable.respond_to?(:accounting_entity) ? attachable.accounting_entity : attachable.entity
-      return if owner_entity&.id == entity.id
+      return if attachable.accounting_entity&.id == entity.id
 
       errors.add(:attachable, "must belong to the same entity")
     end

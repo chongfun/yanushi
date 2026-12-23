@@ -11,7 +11,7 @@ module Accounting
     attr_reader rentable_unit: RentableUnit?
     attr_reader tenancy: Tenancy?
     attr_reader party: Party?
-    attr_reader source: untyped
+    attr_reader source: JournalEntry::source_record?
     attr_reader reversal: bool
     attr_reader corrected: bool
     attr_reader lifecycle_status: Symbol?
@@ -28,7 +28,7 @@ module Accounting
       rentable_unit: RentableUnit?,
       tenancy: Tenancy?,
       party: Party?,
-      source: untyped,
+      source: JournalEntry::source_record?,
       reversal: bool,
       corrected: bool,
       ?lifecycle_status: Symbol?

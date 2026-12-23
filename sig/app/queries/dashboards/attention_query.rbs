@@ -18,23 +18,23 @@ module Dashboards
     end
 
     @entity: Entity?
-    @tenancies: untyped
-    @balances: untyped
+    @tenancies: (Array[Tenancy] | Tenancy::relation)?
+    @balances: Hash[Integer, Integer]?
 
-    def self.call: (entity: Entity?, ?tenancies: untyped, ?balances: untyped) -> Array[AttentionItem]
-    def initialize: (entity: Entity?, ?tenancies: untyped, ?balances: untyped) -> void
+    def self.call: (entity: Entity?, ?tenancies: (Array[Tenancy] | Tenancy::relation)?, ?balances: Hash[Integer, Integer]?) -> Array[AttentionItem]
+    def initialize: (entity: Entity?, ?tenancies: (Array[Tenancy] | Tenancy::relation)?, ?balances: Hash[Integer, Integer]?) -> void
     def call: () -> Array[AttentionItem]
 
     private
 
-    def entity: () -> Entity?
-    def tenancies: () -> untyped
-    def balances: () -> untyped
+    attr_reader entity: Entity?
+    attr_reader tenancies: (Array[Tenancy] | Tenancy::relation)?
+    attr_reader balances: Hash[Integer, Integer]?
     def inbox_review_items: () -> Array[AttentionItem]
     def import_failed_items: () -> Array[AttentionItem]
     def overdue_balance_items: () -> Array[AttentionItem]
     def schedule_e_items: () -> Array[AttentionItem]
-    def schedule_e_summary: (Entity u, Integer year) -> Hash[Symbol, Integer]
-  def filing_tax_year: (Entity u) -> Integer?
+    def schedule_e_summary: (Entity u, Integer year) -> { property_count: Integer, profile_count: Integer, review_count: Integer }
+    def filing_tax_year: (Entity u) -> Integer?
   end
 end

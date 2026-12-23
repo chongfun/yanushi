@@ -10,7 +10,7 @@ module Accounting
       attr_reader amount_cents: Integer
       attr_reader running_balance_cents: Integer
       attr_reader party: Party?
-      attr_reader source: untyped
+      attr_reader source: JournalEntry::source_record?
       attr_reader reversal: bool
       attr_reader corrected: bool
       attr_reader lifecycle_status: Symbol?
@@ -25,7 +25,7 @@ module Accounting
         amount_cents: Integer,
         running_balance_cents: Integer,
         party: Party?,
-        source: untyped,
+        source: JournalEntry::source_record?,
         reversal: bool,
         corrected: bool,
         ?lifecycle_status: Symbol?
@@ -56,8 +56,8 @@ module Accounting
 
     end
 
-    def self.call: (tenancy: Tenancy?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> StatementResult
-    def initialize: (tenancy: Tenancy?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> void
+    def self.call: (tenancy: Tenancy?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> StatementResult
+    def initialize: (tenancy: Tenancy?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> void
     def call: () -> StatementResult
 
     private

@@ -56,8 +56,8 @@ module Accounting
       ) -> void
     end
 
-    def self.call: (account: Account?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?) -> QueryResult
-    def initialize: (account: Account?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?) -> void
+    def self.call: (account: Account?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?) -> QueryResult
+    def initialize: (account: Account?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?) -> void
     def call: () -> QueryResult
 
     private

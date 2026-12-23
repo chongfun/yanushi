@@ -1,9 +1,8 @@
 module ImportedTransactions
   class ConfirmService
-    # The record that confirming a transaction creates. A dismissed transaction has none.
-    type confirmed_source = Receipt | SecurityDepositTransaction | Expense | Transfer
-    type recorded = { source: confirmed_source }
-    type data = { source: confirmed_source?, confirmed_source: confirmed_source?, transaction: ImportedTransaction }
+    # A dismissed transaction has no confirmed source.
+    type recorded = { source: ImportedTransaction::source_record }
+    type data = { source: ImportedTransaction::source_record?, confirmed_source: ImportedTransaction::source_record?, transaction: ImportedTransaction }
 
     @entity: Entity
     @transaction: ImportedTransaction
@@ -53,7 +52,7 @@ module ImportedTransactions
     def create_vendor_rule?: () -> bool
     def save_vendor_rule: () -> void
     def create_party_alias: (String? alias_name) -> void
-    def success: (confirmed_source?) -> ServiceResult::succeeded[data]
+    def success: (ImportedTransaction::source_record?) -> ServiceResult::succeeded[data]
     def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

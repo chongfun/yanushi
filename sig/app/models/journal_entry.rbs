@@ -10,9 +10,13 @@ class JournalEntry < ApplicationRecord
                      | JournalEntry
                      | OpeningBalance
                      | Receipt
+                     | SecurityDeposit
                      | SecurityDepositTransaction
                      | Transfer
 
+  def source: () -> source_record? | ...
+  # The description of the record that this entry is for, if it has one.
+  def source_description: () -> String?
   def reversed?: () -> bool
   def reversal?: () -> bool
   def accounting_entity: () -> Entity?

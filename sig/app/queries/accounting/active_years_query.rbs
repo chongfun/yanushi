@@ -1,8 +1,8 @@
 module Accounting
   class ActiveYearsQuery
-    def self.call: (?property: Property?, ?entity: Entity?, ?additional_years: Array[untyped]) -> Array[Integer]
+    def self.call: (?property: Property?, ?entity: Entity?, ?additional_years: Array[(Integer | String)?]) -> Array[Integer]
     def initialize: (?property: Property?, ?entity: Entity?) -> void
-    def call: (?additional_years: Array[untyped]) -> Array[Integer]
+    def call: (?additional_years: Array[(Integer | String)?]) -> Array[Integer]
 
     private
 

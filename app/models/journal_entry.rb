@@ -23,6 +23,12 @@ class JournalEntry < ApplicationRecord
   before_update :prevent_mutation
   before_destroy :prevent_mutation
 
+  def source_description
+    case (record = source)
+    when CapitalAsset, Charge, Expense, JournalEntry then record.description.presence
+    end
+  end
+
   def reversed?
     reversal.present?
   end

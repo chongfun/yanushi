@@ -13,6 +13,6 @@ class Entity
 
   private
 
-  def provision_chart_of_accounts: () -> untyped
+  def provision_chart_of_accounts: () -> void
   def timezone_must_be_valid: () -> void
 end

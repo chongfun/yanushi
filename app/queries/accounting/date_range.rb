@@ -3,14 +3,8 @@ module Accounting
     attr_reader :from, :through, :year, :errors
 
     def self.parse(params = nil)
-      parsed_params = if params.respond_to?(:permit)
-        params.permit(:year, :from, :through, :range_mode).to_h.symbolize_keys
-      elsif params.respond_to?(:to_h)
-        params.to_h.symbolize_keys
-      else
-        Hash.new
-      end
-      parsed_params = Hash.new unless parsed_params.is_a?(Hash)
+      params = params.permit(:year, :from, :through, :range_mode) if params.is_a?(ActionController::Parameters)
+      parsed_params = params.to_h.symbolize_keys
 
       raw_year = parsed_params[:year]
       raw_from = parsed_params[:from]
@@ -91,7 +85,7 @@ module Accounting
       def parse_date(val, field)
         return nil if val.blank?
         return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
+        return val.to_date if val && val.respond_to?(:to_date)
 
         Date.parse(val.to_s.strip)
       rescue ArgumentError, Date::Error

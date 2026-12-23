@@ -8,7 +8,7 @@ class ExpenseLine < ApplicationRecord
 
   attr_accessor raw_amount: String?
   def amount: () -> BigDecimal?
-  def amount=: (untyped val) -> void
+  def amount=: (MoneyParser::input value) -> void
   def formatted_amount: () -> String?
   def amount_cents=: (Integer?) -> Integer?
   def label: () -> String

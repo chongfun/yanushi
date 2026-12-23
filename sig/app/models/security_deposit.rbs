@@ -5,7 +5,7 @@ class SecurityDeposit < ApplicationRecord
   extend HasMoneyAttribute::ClassMethods
 
   def required_amount: () -> (BigDecimal | Float)
-  def required_amount=: (untyped) -> void
+  def required_amount=: (MoneyParser::input value) -> void
   def formatted_required_amount: () -> String?
   def accounting_entity: () -> Entity?
   def property: () -> Property?

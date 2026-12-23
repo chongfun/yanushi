@@ -17,7 +17,7 @@ module ImportedTransactions
     def call
       return failure("Imported transaction was not found.", :not_found) unless transaction.entity_id == entity.id
 
-      confirmed_source = nil # : confirmed_source?
+      confirmed_source = nil # : ImportedTransaction::source_record?
       failure_result = nil # : ServiceResult::failed?
 
       transaction.transaction do
