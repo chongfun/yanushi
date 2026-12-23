@@ -19,8 +19,8 @@ module Dashboards
     )
     end
 
-    def self.call(entity:)
-      new(entity: entity).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:)

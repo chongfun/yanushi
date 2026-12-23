@@ -1,7 +1,7 @@
 module Receipts
   class PostService
-    def self.call(receipt:)
-      new(receipt: receipt).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(receipt:)

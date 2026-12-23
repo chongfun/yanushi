@@ -1,7 +1,7 @@
 module ImportedTransactions
   class DestroyService
-    def self.call(entity:, transaction:, lock_version: nil)
-      new(entity: entity, transaction: transaction, lock_version: lock_version).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, transaction:, lock_version: nil)

@@ -1,12 +1,7 @@
 module SecurityDeposits
   class UpdateService
-    def self.call(security_deposit:, required_amount: nil, required_amount_cents: nil, due_on: nil)
-      new(
-        security_deposit: security_deposit,
-        required_amount: required_amount,
-        required_amount_cents: required_amount_cents,
-        due_on: due_on
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(security_deposit:, required_amount: nil, required_amount_cents: nil, due_on: nil)

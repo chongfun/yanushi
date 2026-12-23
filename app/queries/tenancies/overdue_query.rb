@@ -11,8 +11,8 @@ module Tenancies
   # One grouped query covers every tenancy passed in, so callers that already
   # hold the tenancies and their balances (the Overview) add no per-row queries.
   class OverdueQuery
-    def self.call(tenancies:, balances:, as_of: nil)
-      new(tenancies: tenancies, balances: balances, as_of: as_of).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancies:, balances:, as_of: nil)

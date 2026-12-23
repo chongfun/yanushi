@@ -1,37 +1,7 @@
 module Expenses
   class CorrectService
-    def self.call(
-      expense:,
-      property: nil,
-      rentable_unit: :not_set,
-      payment_account: :not_set,
-      payment_account_id: :not_set,
-      expense_kind: nil,
-      amount_cents: nil,
-      amount: nil,
-      paid_on: nil,
-      vendor_name: :not_set,
-      external_reference: :not_set,
-      description: :not_set,
-      entity: nil,
-      lines: :not_set
-    )
-      new(
-        expense: expense,
-        property: property,
-        rentable_unit: rentable_unit,
-        payment_account: payment_account,
-        payment_account_id: payment_account_id,
-        expense_kind: expense_kind,
-        amount_cents: amount_cents,
-        amount: amount,
-        paid_on: paid_on,
-        vendor_name: vendor_name,
-        external_reference: external_reference,
-        description: description,
-        entity: entity,
-        lines: lines
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

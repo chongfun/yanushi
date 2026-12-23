@@ -1,11 +1,7 @@
 module Accounting
   class ReverseEntryService
-    def self.call(journal_entry:, occurred_on:, description: nil)
-      new(
-        journal_entry: journal_entry,
-        occurred_on: occurred_on,
-        description: description
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(journal_entry:, occurred_on:, description: nil)

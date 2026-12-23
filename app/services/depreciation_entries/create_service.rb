@@ -1,15 +1,7 @@
 module DepreciationEntries
   class CreateService
-    def self.call(capital_asset:, tax_year:, amount: nil, amount_cents: nil, occurred_on: nil, memo: nil, entity: nil)
-      new(
-        capital_asset: capital_asset,
-        tax_year: tax_year,
-        amount: amount,
-        amount_cents: amount_cents,
-        occurred_on: occurred_on,
-        memo: memo,
-        entity: entity
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(capital_asset:, tax_year:, amount: nil, amount_cents: nil, occurred_on: nil, memo: nil, entity: nil)

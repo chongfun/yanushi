@@ -19,14 +19,8 @@ module Tenancies
     # Excel and LibreOffice interpret the value afterwards.
     FORMULA_TRIGGERS = [ "=", "+", "-", "@", "\t", "\r", "\n" ].freeze
 
-    def self.call(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)
-      new(
-        tenancy: tenancy,
-        date_range: date_range,
-        statement: statement,
-        activity_rows: activity_rows,
-        names_as_of: names_as_of
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)

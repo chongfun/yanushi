@@ -2,8 +2,8 @@ module Expenses
   class VoidService
     include Accounting::LifecycleSupport
 
-    def self.call(expense:, entity: nil)
-      new(expense: expense, entity: entity).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(expense:, entity: nil)

@@ -1,7 +1,7 @@
 module Transfers
   class VoidService
-    def self.call(transfer:, reason: nil)
-      new(transfer: transfer, reason: reason).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(transfer:, reason: nil)

@@ -18,8 +18,8 @@ module Reports
       end
     end
 
-    def self.call(entity:, tax_year:)
-      new(entity: entity, tax_year: tax_year).call
+    def self.call(...)
+      new(...).call
     end
 
     # Calculates Schedule E readiness status for a property

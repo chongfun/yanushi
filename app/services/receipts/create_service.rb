@@ -1,29 +1,7 @@
 module Receipts
   class CreateService
-    def self.call(
-      tenancy:,
-      payer_party:,
-      received_on:,
-      payment_method:,
-      payment_account: nil,
-      payment_account_id: nil,
-      amount_cents: nil,
-      amount: nil,
-      external_reference: nil,
-      memo: nil
-    )
-      new(
-        tenancy: tenancy,
-        payer_party: payer_party,
-        received_on: received_on,
-        payment_method: payment_method,
-        payment_account: payment_account,
-        payment_account_id: payment_account_id,
-        amount_cents: amount_cents,
-        amount: amount,
-        external_reference: external_reference,
-        memo: memo
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

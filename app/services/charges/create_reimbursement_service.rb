@@ -1,15 +1,7 @@
 module Charges
   class CreateReimbursementService
-    def self.call(expense:, tenancy:, amount_cents: nil, amount: nil, charge_date: nil, due_on: nil, description: nil)
-      new(
-        expense: expense,
-        tenancy: tenancy,
-        amount_cents: amount_cents,
-        amount: amount,
-        charge_date: charge_date,
-        due_on: due_on,
-        description: description
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(expense:, tenancy:, amount_cents: nil, amount: nil, charge_date: nil, due_on: nil, description: nil)

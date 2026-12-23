@@ -1,12 +1,7 @@
 module TenantPortal
   class AcceptInvitationService
-    def self.call(token:, password: nil, password_confirmation: nil, current_user: nil)
-      new(
-        token: token,
-        password: password,
-        password_confirmation: password_confirmation,
-        current_user: current_user
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(token:, password: nil, password_confirmation: nil, current_user: nil)

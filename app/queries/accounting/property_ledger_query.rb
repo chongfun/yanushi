@@ -1,14 +1,7 @@
 module Accounting
   class PropertyLedgerQuery
-    def self.call(property:, from: nil, through: nil, year: nil, date_range: nil, limit: nil)
-      new(
-        property: property,
-        from: from,
-        through: through,
-        year: year,
-        date_range: date_range,
-        limit: limit
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(property:, from: nil, through: nil, year: nil, date_range: nil, limit: nil)

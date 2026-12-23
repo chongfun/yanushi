@@ -1,7 +1,7 @@
 module DepreciationEntries
   class VoidService
-    def self.call(depreciation_entry:, entity: nil, reason: nil)
-      new(depreciation_entry: depreciation_entry, entity: entity, reason: reason).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(depreciation_entry:, entity: nil, reason: nil)

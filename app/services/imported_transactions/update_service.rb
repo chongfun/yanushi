@@ -1,7 +1,7 @@
 module ImportedTransactions
   class UpdateService
-    def self.call(entity:, transaction:, params:)
-      new(entity: entity, transaction: transaction, params: params).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, transaction:, params:)

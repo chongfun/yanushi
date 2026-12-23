@@ -1,13 +1,7 @@
 module Accounting
   class TenancyActivityQuery
-    def self.call(tenancy:, from: nil, through: nil, year: nil, date_range: nil)
-      new(
-        tenancy: tenancy,
-        from: from,
-        through: through,
-        year: year,
-        date_range: date_range
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy:, from: nil, through: nil, year: nil, date_range: nil)

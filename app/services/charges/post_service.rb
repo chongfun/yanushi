@@ -7,8 +7,8 @@ module Charges
       "other" => "other_tenant_income"
     }.freeze
 
-    def self.call(charge:)
-      new(charge: charge).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(charge:)

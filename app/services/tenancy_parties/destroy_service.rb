@@ -1,7 +1,7 @@
 module TenancyParties
   class DestroyService
-    def self.call(tenancy_party:)
-      new(tenancy_party: tenancy_party).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy_party:)

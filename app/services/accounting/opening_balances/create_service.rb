@@ -1,42 +1,8 @@
 module Accounting
   module OpeningBalances
     class CreateService
-      def self.call(
-        entity:,
-        account: nil,
-        account_id: nil,
-        direction:,
-        occurred_on:,
-        amount_cents: nil,
-        amount: nil,
-        property: nil,
-        property_id: nil,
-        rentable_unit: nil,
-        rentable_unit_id: nil,
-        tenancy: nil,
-        tenancy_id: nil,
-        party: nil,
-        party_id: nil,
-        memo: nil
-      )
-        new(
-          entity: entity,
-          account: account,
-          account_id: account_id,
-          direction: direction,
-          occurred_on: occurred_on,
-          amount_cents: amount_cents,
-          amount: amount,
-          property: property,
-          property_id: property_id,
-          rentable_unit: rentable_unit,
-          rentable_unit_id: rentable_unit_id,
-          tenancy: tenancy,
-          tenancy_id: tenancy_id,
-          party: party,
-          party_id: party_id,
-          memo: memo
-        ).call
+      def self.call(...)
+        new(...).call
       end
 
       def initialize(

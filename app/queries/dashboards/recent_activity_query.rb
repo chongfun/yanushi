@@ -1,7 +1,7 @@
 module Dashboards
   class RecentActivityQuery
-    def self.call(entity:, through: Date.current, limit: 8)
-      new(entity: entity, through: through, limit: limit).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, through: Date.current, limit: 8)

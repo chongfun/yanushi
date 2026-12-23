@@ -1,8 +1,8 @@
 module Accounting
   module OpeningBalances
     class VoidService
-      def self.call(entity:, opening_balance:, occurred_on: nil)
-        new(entity: entity, opening_balance: opening_balance, occurred_on: occurred_on).call
+      def self.call(...)
+        new(...).call
       end
 
       def initialize(entity:, opening_balance:, occurred_on: nil)

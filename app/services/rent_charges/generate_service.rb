@@ -2,8 +2,8 @@ module RentCharges
   class GenerateService
     # through: when given, only rent segments already due on or before this
     # date are generated, so a mid-month rent change isn't charged early.
-    def self.call(tenancy:, service_month:, through: nil)
-      new(tenancy: tenancy, service_month: service_month, through: through).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy:, service_month:, through: nil)

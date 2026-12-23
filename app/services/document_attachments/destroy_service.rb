@@ -1,7 +1,7 @@
 module DocumentAttachments
   class DestroyService
-    def self.call(entity:, document_attachment:)
-      new(entity: entity, document_attachment: document_attachment).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, document_attachment:)

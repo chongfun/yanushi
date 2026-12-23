@@ -1,43 +1,7 @@
 module CapitalAssets
   class CreateService
-    def self.call(
-      property:,
-      description:,
-      asset_class:,
-      placed_in_service_on:,
-      cost: nil,
-      cost_cents: nil,
-      land_basis: nil,
-      land_basis_cents: nil,
-      recovery_years: nil,
-      recovery_years_tenths: nil,
-      payment_account: nil,
-      payment_account_id: nil,
-      rentable_unit: nil,
-      vendor_name: nil,
-      external_reference: nil,
-      disposed_on: nil,
-      entity: nil
-    )
-      new(
-        property: property,
-        description: description,
-        asset_class: asset_class,
-        placed_in_service_on: placed_in_service_on,
-        cost: cost,
-        cost_cents: cost_cents,
-        land_basis: land_basis,
-        land_basis_cents: land_basis_cents,
-        recovery_years: recovery_years,
-        recovery_years_tenths: recovery_years_tenths,
-        payment_account: payment_account,
-        payment_account_id: payment_account_id,
-        rentable_unit: rentable_unit,
-        vendor_name: vendor_name,
-        external_reference: external_reference,
-        disposed_on: disposed_on,
-        entity: entity
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

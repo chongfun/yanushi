@@ -4,8 +4,8 @@ module Accounting
 
     # periods limits the rows to entries dated within any of the given ranges.
     # Running balances still count the entries left out.
-    def self.call(tenancy:, limit: DEFAULT_LIMIT, as_of: Date.current, periods: nil)
-      new(tenancy: tenancy, limit: limit, as_of: as_of, periods: periods).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy:, limit: DEFAULT_LIMIT, as_of: Date.current, periods: nil)

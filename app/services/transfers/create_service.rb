@@ -1,29 +1,7 @@
 module Transfers
   class CreateService
-    def self.call(
-      entity:,
-      from_account: nil,
-      from_account_id: nil,
-      to_account: nil,
-      to_account_id: nil,
-      occurred_on:,
-      amount_cents: nil,
-      amount: nil,
-      memo: nil,
-      external_reference: nil
-    )
-      new(
-        entity: entity,
-        from_account: from_account,
-        from_account_id: from_account_id,
-        to_account: to_account,
-        to_account_id: to_account_id,
-        occurred_on: occurred_on,
-        amount_cents: amount_cents,
-        amount: amount,
-        memo: memo,
-        external_reference: external_reference
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(
