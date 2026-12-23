@@ -66,7 +66,7 @@ RSpec.describe "Tenancies", type: :request do
     it "ignores rentable_unit_id belonging to another user" do
       get new_tenancy_url(rentable_unit_id: other_unit.id)
       expect(response).to be_successful
-      expect(response.body).not_to include("value=\"#{other_unit.id}\"")
+      expect_unit_not_offered(other_unit)
     end
   end
 

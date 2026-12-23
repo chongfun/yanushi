@@ -451,7 +451,7 @@ RSpec.describe "Expenses", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).not_to include("Secret Penthouse 9999")
-      expect(response.body).not_to include("value=\"#{foreign_unit.id}\"")
+      expect_unit_not_offered(foreign_unit)
     end
 
     it "preserves malformed and scientific-notation amount input on 422 create without raising ArgumentError" do
@@ -726,7 +726,7 @@ RSpec.describe "Expenses", type: :request do
       }
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).not_to include("Secret Penthouse 9999")
-      expect(response.body).not_to include("value=\"#{foreign_unit.id}\"")
+      expect_unit_not_offered(foreign_unit)
     end
 
     it "preserves malformed and scientific-notation amount input on 422 correction without raising ArgumentError" do
