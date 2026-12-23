@@ -1,0 +1,17 @@
+module SecurityDepositTransactions
+  class PostService
+    def self.call: (transaction: SecurityDepositTransaction) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    def initialize: (transaction: SecurityDepositTransaction) -> void
+
+    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+
+    private
+
+    attr_reader transaction: SecurityDepositTransaction
+    def cash_posting: (Integer amount_cents) -> Accounting::PostingSpec
+    def held_posting: (Integer amount_cents) -> Accounting::PostingSpec
+    def receivable_posting: (Integer amount_cents) -> Accounting::PostingSpec
+    def charge_description: () -> String
+  end
+end

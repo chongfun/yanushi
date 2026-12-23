@@ -47,7 +47,6 @@ module SecurityDepositTransactions
     attr_reader payment_account_id: untyped
     attr_reader external_reference: untyped
     attr_reader memo: untyped
-    def post_replacement: (SecurityDepositTransaction) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
     def resolve_cents: () -> Integer?
     def resolve_occurred_on: () -> Date?
     def format_money: (untyped cents) -> String

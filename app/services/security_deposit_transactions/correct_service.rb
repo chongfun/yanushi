@@ -2,34 +2,8 @@ module SecurityDepositTransactions
   class CorrectService
     include Accounting::LifecycleSupport
 
-    def self.call(
-      transaction:,
-      amount: :not_set,
-      amount_cents: :not_set,
-      occurred_on: :not_set,
-      party: :not_set,
-      party_id: :not_set,
-      charge: :not_set,
-      charge_id: :not_set,
-      payment_account: :not_set,
-      payment_account_id: :not_set,
-      external_reference: :not_set,
-      memo: :not_set
-    )
-      new(
-        transaction: transaction,
-        amount: amount,
-        amount_cents: amount_cents,
-        occurred_on: occurred_on,
-        party: party,
-        party_id: party_id,
-        charge: charge,
-        charge_id: charge_id,
-        payment_account: payment_account,
-        payment_account_id: payment_account_id,
-        external_reference: external_reference,
-        memo: memo
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(
@@ -309,7 +283,7 @@ module SecurityDepositTransactions
           raise ActiveRecord::Rollback
         end
 
-        post_res = post_replacement(replacement)
+        post_res = PostService.call(transaction: replacement)
         unless post_res.success?
           failure_result = post_res
           raise ActiveRecord::Rollback
@@ -333,50 +307,6 @@ module SecurityDepositTransactions
     private
 
       attr_reader :transaction, :raw_amount, :raw_cents, :raw_occurred_on, :party, :party_id, :charge, :charge_id, :payment_account, :payment_account_id, :external_reference, :memo
-
-      def post_replacement(rep)
-        case rep.transaction_kind
-        when "received"
-          postings = [
-            Accounting::PostingSpec.new(account: rep.payment_account, amount_cents: rep.amount_cents, tenancy: rep.tenancy, party: rep.party),
-            Accounting::PostingSpec.new(account_key: "security_deposits_held", amount_cents: -rep.amount_cents, tenancy: rep.tenancy, party: rep.party)
-          ]
-          Accounting::PostEntryService.call(
-            source: rep,
-            event_type: "deposit_received",
-            occurred_on: rep.occurred_on,
-            postings: postings,
-            description: rep.memo.presence || "Security deposit received"
-          )
-        when "refunded"
-          postings = [
-            Accounting::PostingSpec.new(account_key: "security_deposits_held", amount_cents: rep.amount_cents, tenancy: rep.tenancy, party: rep.party),
-            Accounting::PostingSpec.new(account: rep.payment_account, amount_cents: -rep.amount_cents, tenancy: rep.tenancy, party: rep.party)
-          ]
-          Accounting::PostEntryService.call(
-            source: rep,
-            event_type: "deposit_refunded",
-            occurred_on: rep.occurred_on,
-            postings: postings,
-            description: rep.memo.presence || "Security deposit refund"
-          )
-        when "applied"
-          postings = [
-            Accounting::PostingSpec.new(account_key: "security_deposits_held", amount_cents: rep.amount_cents, tenancy: rep.tenancy),
-            Accounting::PostingSpec.new(account_key: "tenant_receivable", amount_cents: -rep.amount_cents, tenancy: rep.tenancy)
-          ]
-          charge_desc = rep.charge&.description || rep.charge&.charge_kind&.titleize || "charge"
-          Accounting::PostEntryService.call(
-            source: rep,
-            event_type: "deposit_applied",
-            occurred_on: rep.occurred_on,
-            postings: postings,
-            description: rep.memo.presence || "Security deposit applied to #{charge_desc}"
-          )
-        else
-          ServiceResult.failure(error: "Unknown transaction kind", code: :invalid_input)
-        end
-      end
 
       def resolve_cents
         cents_arg = raw_cents == :not_set ? nil : raw_cents

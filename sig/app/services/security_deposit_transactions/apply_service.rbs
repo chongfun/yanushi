@@ -30,7 +30,6 @@ module SecurityDepositTransactions
     attr_reader raw_cents: Integer?
     attr_reader raw_occurred_on: untyped
     attr_reader memo: String?
-    def post_transaction: (SecurityDepositTransaction) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
     def resolve_charge: () -> Charge?
     def resolve_cents: () -> Integer?
     def resolve_occurred_on: () -> Date?
