@@ -4,41 +4,41 @@ module CapitalAssets
 
     def self.call: (
       property: Property?,
-      description: untyped,
-      asset_class: untyped,
-      placed_in_service_on: untyped,
-      ?cost: untyped,
-      ?cost_cents: untyped,
-      ?land_basis: untyped,
-      ?land_basis_cents: untyped,
-      ?recovery_years: untyped,
-      ?recovery_years_tenths: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
+      description: String?,
+      asset_class: String?,
+      placed_in_service_on: DateParser::input,
+      ?cost: MoneyParser::input,
+      ?cost_cents: Integer?,
+      ?land_basis: MoneyParser::input,
+      ?land_basis_cents: Integer?,
+      ?recovery_years: (Numeric | String)?,
+      ?recovery_years_tenths: Integer?,
+      ?payment_account: Account?,
+      ?payment_account_id: (Integer | String)?,
       ?rentable_unit: RentableUnit?,
-      ?vendor_name: untyped,
-      ?external_reference: untyped,
-      ?disposed_on: untyped,
+      ?vendor_name: String?,
+      ?external_reference: String?,
+      ?disposed_on: DateParser::input,
       ?entity: Entity?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       property: Property?,
-      description: untyped,
-      asset_class: untyped,
-      placed_in_service_on: untyped,
-      ?cost: untyped,
-      ?cost_cents: untyped,
-      ?land_basis: untyped,
-      ?land_basis_cents: untyped,
-      ?recovery_years: untyped,
-      ?recovery_years_tenths: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
+      description: String?,
+      asset_class: String?,
+      placed_in_service_on: DateParser::input,
+      ?cost: MoneyParser::input,
+      ?cost_cents: Integer?,
+      ?land_basis: MoneyParser::input,
+      ?land_basis_cents: Integer?,
+      ?recovery_years: (Numeric | String)?,
+      ?recovery_years_tenths: Integer?,
+      ?payment_account: Account?,
+      ?payment_account_id: (Integer | String)?,
       ?rentable_unit: RentableUnit?,
-      ?vendor_name: untyped,
-      ?external_reference: untyped,
-      ?disposed_on: untyped,
+      ?vendor_name: String?,
+      ?external_reference: String?,
+      ?disposed_on: DateParser::input,
       ?entity: Entity?
     ) -> void
 
@@ -49,22 +49,22 @@ module CapitalAssets
     attr_reader property: Property?
     attr_reader description: String
     attr_reader asset_class: String
-    attr_reader raw_placed_on: untyped
-    attr_reader raw_cost: untyped
-    attr_reader raw_cost_cents: untyped
-    attr_reader raw_land_basis: untyped
-    attr_reader raw_land_basis_cents: untyped
-    attr_reader raw_recovery_years: untyped
-    attr_reader raw_recovery_tenths: untyped
-    attr_reader payment_account: untyped
-    attr_reader payment_account_id: untyped
+    attr_reader raw_placed_on: DateParser::input
+    attr_reader raw_cost: MoneyParser::input
+    attr_reader raw_cost_cents: Integer?
+    attr_reader raw_land_basis: MoneyParser::input
+    attr_reader raw_land_basis_cents: Integer?
+    attr_reader raw_recovery_years: (Numeric | String)?
+    attr_reader raw_recovery_tenths: Integer?
+    attr_reader payment_account: Account?
+    attr_reader payment_account_id: (Integer | String)?
     attr_reader rentable_unit: RentableUnit?
     attr_reader vendor_name: String?
     attr_reader external_reference: String?
-    attr_reader raw_disposed_on: untyped
+    attr_reader raw_disposed_on: DateParser::input
     attr_reader entity: Entity?
 
     def parse_recovery_tenths: () -> Integer?
-    def parse_cents: (untyped raw_c, untyped raw_a, ?allow_zero: bool) -> Integer?
+    def parse_cents: (Integer? raw_c, MoneyParser::input raw_a, ?allow_zero: bool) -> Integer?
   end
 end

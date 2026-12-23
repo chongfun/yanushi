@@ -2,11 +2,14 @@ module ImportedTransactions
   class IngestionService
     type data = { source_document: SourceDocument, imported_transactions: Array[ImportedTransaction] }
 
+    # A file, its path, or its contents. The private methods that read one check what it responds to.
+    type upload = String | Pathname | IO | StringIO | Tempfile | ActionDispatch::Http::UploadedFile
+
     # What identifies a statement row that has no bank reference: direction, date, amount, and description.
     type statement_row = [ String, Date?, Integer?, String? ]
 
-    def self.call: (entity: Entity, pdf_path_or_io: untyped, ?source: String) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def call: (entity: Entity, pdf_path_or_io: untyped, ?source: String) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def self.call: (entity: Entity, pdf_path_or_io: SourceDocument | upload, ?source: String) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def call: (entity: Entity, pdf_path_or_io: SourceDocument | upload, ?source: String) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     def default_source_name: (String source, Parsers::Registry::source_format format) -> String

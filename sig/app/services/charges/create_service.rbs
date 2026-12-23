@@ -6,9 +6,9 @@ module Charges
       tenancy: Tenancy,
       charge_kind: String | Symbol,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
-      ?charge_date: Date?,
-      ?due_on: Date?,
+      ?amount: MoneyParser::input,
+      ?charge_date: (Date | String)?,
+      ?due_on: (Date | String)?,
       ?description: String?,
       ?rent_term: RentTerm?,
       ?source_expense: Expense?,
@@ -20,9 +20,9 @@ module Charges
       tenancy: Tenancy,
       charge_kind: String | Symbol,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
-      ?charge_date: Date?,
-      ?due_on: Date?,
+      ?amount: MoneyParser::input,
+      ?charge_date: (Date | String)?,
+      ?due_on: (Date | String)?,
       ?description: String?,
       ?rent_term: RentTerm?,
       ?source_expense: Expense?,
@@ -37,9 +37,9 @@ module Charges
     attr_reader tenancy: Tenancy
     attr_reader charge_kind: String
     attr_reader amount_cents: Integer?
-    attr_reader amount: (BigDecimal | Numeric | String)?
-    attr_reader charge_date: Date
-    attr_reader due_on: Date
+    attr_reader amount: MoneyParser::input
+    attr_reader charge_date: Date | String
+    attr_reader due_on: Date | String
     attr_reader description: String?
     attr_reader rent_term: RentTerm?
     attr_reader source_expense: Expense?

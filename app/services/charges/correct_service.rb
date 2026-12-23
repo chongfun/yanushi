@@ -79,19 +79,19 @@ module Charges
         raw_description.to_s.strip.presence
       end
 
-      resolved_source_expense = if raw_source_expense == :not_set
+      resolved_source_expense = if raw_source_expense.is_a?(Symbol)
         charge.source_expense
       else
         raw_source_expense
       end
 
-      resolved_rent_term = if raw_rent_term == :not_set
+      resolved_rent_term = if raw_rent_term.is_a?(Symbol)
         charge.rent_term
       else
         raw_rent_term
       end
 
-      resolved_service_start = if raw_service_period_start == :not_set
+      resolved_service_start = if raw_service_period_start.is_a?(Symbol)
         charge.service_period_start
       elsif raw_service_period_start.present?
         parsed = DateParser.parse(raw_service_period_start)
@@ -100,7 +100,7 @@ module Charges
         parsed
       end
 
-      resolved_service_end = if raw_service_period_end == :not_set
+      resolved_service_end = if raw_service_period_end.is_a?(Symbol)
         charge.service_period_end
       elsif raw_service_period_end.present?
         parsed = DateParser.parse(raw_service_period_end)

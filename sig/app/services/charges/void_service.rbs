@@ -4,14 +4,14 @@ module Charges
 
     include Accounting::LifecycleSupport
 
-    def self.call: (charge: Charge, ?occurred_on: (Date | String)?, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (charge: Charge, ?occurred_on: (Date | String)?, ?reason: String?) -> void
+    def self.call: (charge: Charge, ?occurred_on: DateParser::input, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (charge: Charge, ?occurred_on: DateParser::input, ?reason: String?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader charge: Charge
-    attr_reader raw_occurred_on: (Date | String)?
+    attr_reader raw_occurred_on: DateParser::input
     attr_reader reason: String?
 
   end

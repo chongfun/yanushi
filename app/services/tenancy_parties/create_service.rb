@@ -1,7 +1,7 @@
 module TenancyParties
   class CreateService
     def self.call(tenancy:, entity: nil, params: nil)
-      p = (params || {}).to_h.symbolize_keys
+      p = (params || {}).to_h.symbolize_keys # : attributes
       new(tenancy: tenancy, entity: entity, params: p).call
     end
 

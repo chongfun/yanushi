@@ -2,8 +2,8 @@ module RentTerms
   class ChangeService
     type data = { rent_term: RentTerm }
 
-    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?amount_cents: Integer?, ?effective_from: untyped, ?due_day: Integer?, ?frequency: String?, ?proration_method: String?, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (tenancy: Tenancy, amount_cents: Integer?, effective_from: untyped, ?due_day: Integer?, ?frequency: String?, ?proration_method: String?) -> void
+    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?amount_cents: Integer?, ?effective_from: (Date | String)?, ?due_day: (Integer | String)?, ?frequency: String?, ?proration_method: String?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (tenancy: Tenancy, amount_cents: Integer?, effective_from: (Date | String)?, ?due_day: (Integer | String)?, ?frequency: String?, ?proration_method: String?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     @requested_proration_method: String?
@@ -13,7 +13,7 @@ module RentTerms
     attr_reader tenancy: Tenancy
     attr_reader amount_cents: Integer?
     attr_reader effective_from: Date?
-    attr_reader due_day: Integer?
+    attr_reader due_day: (Integer | String)?
     attr_reader frequency: String
   end
 end

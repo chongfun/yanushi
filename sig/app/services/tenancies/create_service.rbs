@@ -1,16 +1,32 @@
 module Tenancies
   class CreateService
     type data = { tenancy: Tenancy, rent_term: RentTerm }
+    # Someone on the lease, given as a record or its id. The dates default to the tenancy's own.
+    type participant = {
+      ?party: Party?,
+      ?party_id: (Integer | String)?,
+      ?role: String?,
+      ?effective_from: (Date | String)?,
+      ?effective_until: (Date | String)?
+    }
+    type initial_rent = {
+      ?amount_cents: (Integer | String)?,
+      ?due_day: (Integer | String)?,
+      ?frequency: String?,
+      ?proration_method: String?,
+      ?effective_from: (Date | String)?,
+      ?effective_until: (Date | String)?
+    }
 
-    def self.call: (entity: Entity, ?tenancy_params: untyped, ?participants: untyped, ?initial_rent: untyped, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (entity: Entity, tenancy_params: Hash[Symbol, untyped], participants: Array[untyped], initial_rent: Hash[Symbol, untyped]) -> void
+    def self.call: (entity: Entity, ?tenancy_params: form_attributes?, ?participants: Array[participant | form_attributes | Integer | String]?, ?initial_rent: form_attributes?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (entity: Entity, tenancy_params: Hash[Symbol, untyped], participants: Array[participant], initial_rent: initial_rent) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader entity: Entity
     attr_reader tenancy_params: Hash[Symbol, untyped]
-    attr_reader participants: Array[untyped]
-    attr_reader initial_rent: Hash[Symbol, untyped]
+    attr_reader participants: Array[participant]
+    attr_reader initial_rent: initial_rent
   end
 end

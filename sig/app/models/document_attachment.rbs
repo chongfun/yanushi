@@ -1,6 +1,8 @@
 class DocumentAttachment < ApplicationRecord
   type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
 
+  type attachable = Expense | Tenancy | Property
+
   ATTACHABLE_TYPES: Array[String]
   CATEGORIES: Array[String]
   CATEGORIES_BY_ATTACHABLE: Hash[String, Array[String]]
@@ -8,7 +10,7 @@ class DocumentAttachment < ApplicationRecord
   ALLOWED_CONTENT_TYPES: Array[String]
   MAX_FILE_SIZE: Integer
 
-  def self.categories_for: (untyped attachable) -> Array[String]
+  def self.categories_for: (attachable? attachable) -> Array[String]
 
   def category_label: () -> String
   def locked_by_accounting_period?: () -> bool

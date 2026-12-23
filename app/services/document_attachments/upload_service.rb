@@ -15,7 +15,7 @@ module DocumentAttachments
 
     def call
       return ServiceResult.failure(error: "Attachable record was not found.", code: :invalid_attachable) unless valid_attachable_owner?
-      return ServiceResult.failure(error: "Please select a file to upload.", code: :missing_file) unless file.respond_to?(:read)
+      return ServiceResult.failure(error: "Please select a file to upload.", code: :missing_file) unless file && file.respond_to?(:read)
 
       if file.respond_to?(:size) && file.size.to_i > DocumentAttachment::MAX_FILE_SIZE
         return ServiceResult.failure(
@@ -24,7 +24,7 @@ module DocumentAttachments
         )
       end
 
-      bytes = read_file_bytes
+      bytes = read_file_bytes(file)
       return ServiceResult.failure(error: "Uploaded file is empty.", code: :invalid_file) if bytes.empty?
 
       if bytes.bytesize > DocumentAttachment::MAX_FILE_SIZE
@@ -42,7 +42,7 @@ module DocumentAttachments
         )
       end
 
-      filename = sanitize_filename
+      filename = sanitize_filename(file)
       sha256 = Digest::SHA256.hexdigest(bytes)
 
       attachment = entity.document_attachments.new(
@@ -79,8 +79,7 @@ module DocumentAttachments
         return false unless entity && attachable
         return false unless DocumentAttachment::ATTACHABLE_TYPES.include?(attachable.class.name)
 
-        owner_entity = attachable.respond_to?(:accounting_entity) ? attachable.accounting_entity : attachable.entity
-        owner_entity&.id == entity.id
+        attachable.accounting_entity&.id == entity.id
       end
 
       def default_category_for(record)
@@ -99,15 +98,15 @@ module DocumentAttachments
         nil
       end
 
-      def read_file_bytes
+      def read_file_bytes(file)
         file.rewind if file.respond_to?(:rewind)
         bytes = file.read.to_s.b
         file.rewind if file.respond_to?(:rewind)
         bytes
       end
 
-      def sanitize_filename
-        raw = file.respond_to?(:original_filename) ? file.original_filename : file.path
+      def sanitize_filename(file)
+        raw = file.try(:original_filename) || file.path
         name = File.basename(raw.to_s.strip)
         name.presence || "attachment"
       end

@@ -5,35 +5,35 @@ module Expenses
     def self.call: (
       expense: Expense,
       ?property: Property?,
-      ?rentable_unit: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
+      ?rentable_unit: (RentableUnit | :not_set)?,
+      ?payment_account: (Account | :not_set)?,
+      ?payment_account_id: (Integer | String | :not_set)?,
       ?expense_kind: (String | Symbol)?,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
-      ?paid_on: untyped,
-      ?vendor_name: untyped,
-      ?external_reference: untyped,
-      ?description: untyped,
+      ?amount: MoneyParser::input,
+      ?paid_on: DateParser::input,
+      ?vendor_name: (String | :not_set)?,
+      ?external_reference: (String | :not_set)?,
+      ?description: (String | :not_set)?,
       ?entity: Entity?,
-      ?lines: untyped
+      ?lines: (Array[split_line_input] | :not_set)?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       expense: Expense,
       ?property: Property?,
-      ?rentable_unit: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
+      ?rentable_unit: (RentableUnit | :not_set)?,
+      ?payment_account: (Account | :not_set)?,
+      ?payment_account_id: (Integer | String | :not_set)?,
       ?expense_kind: (String | Symbol)?,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
-      ?paid_on: untyped,
-      ?vendor_name: untyped,
-      ?external_reference: untyped,
-      ?description: untyped,
+      ?amount: MoneyParser::input,
+      ?paid_on: DateParser::input,
+      ?vendor_name: (String | :not_set)?,
+      ?external_reference: (String | :not_set)?,
+      ?description: (String | :not_set)?,
       ?entity: Entity?,
-      ?lines: untyped
+      ?lines: (Array[split_line_input] | :not_set)?
     ) -> void
 
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
@@ -44,25 +44,25 @@ module Expenses
     attr_reader raw_property_arg: Property?
     attr_reader raw_expense_kind_arg: (String | Symbol)?
     attr_reader target_property: Property?
-    attr_reader raw_rentable_unit: untyped
-    attr_reader raw_payment_account: untyped
-    attr_reader raw_payment_account_id: untyped
+    attr_reader raw_rentable_unit: (RentableUnit | :not_set)?
+    attr_reader raw_payment_account: (Account | :not_set)?
+    attr_reader raw_payment_account_id: (Integer | String | :not_set)?
     attr_reader target_expense_kind: (String | Symbol)?
     attr_reader raw_amount_cents: Integer?
-    attr_reader raw_amount: (Numeric | String)?
-    attr_reader raw_paid_on: untyped
-    attr_reader raw_vendor_name: untyped
-    attr_reader raw_external_reference: untyped
-    attr_reader raw_description: untyped
+    attr_reader raw_amount: MoneyParser::input
+    attr_reader raw_paid_on: DateParser::input
+    attr_reader raw_vendor_name: (String | :not_set)?
+    attr_reader raw_external_reference: (String | :not_set)?
+    attr_reader raw_description: (String | :not_set)?
     attr_reader entity: Entity?
-    attr_reader raw_lines: untyped
+    attr_reader raw_lines: (Array[split_line_input] | :not_set)?
 
     def resolve_lines_payload: (Entity owner_entity) -> (Array[split_line] | ServiceResult::failed | nil)
-    def normalize_lines: (Array[untyped] raw_items, Entity owner_entity) -> (Array[split_line] | ServiceResult::failed)
+    def normalize_lines: (Array[split_line_input] raw_items, Entity owner_entity) -> (Array[split_line] | ServiceResult::failed)
     def validate_reimbursements_for_correction: (active_reimbursements: Array[Charge], target_prop: Property?, resolved_unit: RentableUnit?, resolved_split_lines: Array[split_line]?) -> ServiceResult::failed?
-    def parse_line_cents: (untyped raw_c, untyped raw_a) -> Integer?
+    def parse_line_cents: (Integer? raw_c, MoneyParser::input raw_a) -> Integer?
     def parse_cents: () -> Integer?
-    def matches_replacement?: (Expense replacement, Property? target_prop, untyped target_kind, Integer cents, Date date, RentableUnit? unit, Account account, String? vendor, String? ref, String? desc, Array[split_line]? split_lines) -> bool
+    def matches_replacement?: (Expense replacement, Property? target_prop, (String | Symbol)? target_kind, Integer cents, Date date, RentableUnit? unit, Account account, String? vendor, String? ref, String? desc, Array[split_line]? split_lines) -> bool
     def format_money: (Integer cents) -> String
     def success: (data) -> ServiceResult::succeeded[data]
     def failure: (String error, Symbol code) -> ServiceResult::failed

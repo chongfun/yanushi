@@ -34,12 +34,12 @@ class ExpensesController < ApplicationController
 
   def create_single_expense: () -> untyped
   def create_split_expense: () -> untyped
-  def handle_create_result: (untyped result, ?split_lines: Array[Hash[Symbol, untyped]]?) -> untyped
+  def handle_create_result: (ServiceResult::succeeded[Expenses::CreateService::data] | ServiceResult::failed result, ?split_lines: Array[Expenses::split_line_input]?) -> untyped
   def correct_single_expense: () -> untyped
   def correct_split_expense: () -> untyped
-  def handle_correct_result: (untyped result, ?split_lines: Array[Hash[Symbol, untyped]]?) -> untyped
+  def handle_correct_result: (ServiceResult::succeeded[Expenses::CorrectService::data] | ServiceResult::failed result, ?split_lines: Array[Expenses::split_line_input]?) -> untyped
   def assign_expense_error: (Expense record, String error_msg) -> void
-  def build_failed_split_expense: (Array[Hash[Symbol, untyped]] lines) -> Expense
+  def build_failed_split_expense: (Array[Expenses::split_line_input] lines) -> Expense
   def filter_expense_kind: () -> String?
   def filtered_expenses: () -> Expense::relation
   def sum_filtered_cents: (Expense::relation expense_scope) -> Integer
@@ -50,6 +50,6 @@ class ExpensesController < ApplicationController
   def single_expense_attributes: () -> untyped
   def split_submission?: () -> bool
   def split_correction_submission?: () -> bool
-  def submitted_lines_from_params: () -> Array[Hash[Symbol, untyped]]
+  def submitted_lines_from_params: () -> Array[Expenses::split_line_input]
   def render_create_failure: () -> untyped
 end

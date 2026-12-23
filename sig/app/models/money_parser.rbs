@@ -8,13 +8,16 @@ class MoneyParser
     def invalid?: () -> bool
   end
 
+  # An amount in dollars, from a form field or Ruby code.
+  type input = (Numeric | String)?
+
   STRICT_NUMBER_PATTERN: Regexp
   GROUPED_COMMA_PATTERN: Regexp
 
-  def self.parse_cents: (untyped value, ?allow_negative: bool, ?allow_zero: bool) -> Result
-  def self.resolve_cents: (?amount_cents: untyped, ?amount: untyped, ?allow_negative: bool, ?allow_zero: bool, ?required: bool) -> Result
+  def self.parse_cents: (input value, ?allow_negative: bool, ?allow_zero: bool) -> Result
+  def self.resolve_cents: (?amount_cents: Integer?, ?amount: input, ?allow_negative: bool, ?allow_zero: bool, ?required: bool) -> Result
   def self.format_dollars: (Integer? cents) -> String?
-  def self.blank_value?: (untyped value) -> bool
+  def self.blank_value?: (input value) -> bool
   def self.parse_numeric: (Numeric value) -> [ Integer?, String? ]
   def self.parse_string: (String raw_input) -> [ Integer?, String? ]
   def self.validate_bounds: (Integer cents, allow_negative: bool, allow_zero: bool) -> Result

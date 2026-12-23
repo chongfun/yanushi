@@ -67,7 +67,7 @@ module CapitalAssets
 
         use_original_cost = cost.nil? && cost_cents.nil?
         use_original_land = land_basis.nil? && land_basis_cents.nil?
-        resolved_payment_account = if payment_account != :not_set
+        resolved_payment_account = if !payment_account.is_a?(Symbol)
           payment_account
         elsif payment_account_id == :not_set
           capital_asset.payment_account
@@ -80,7 +80,7 @@ module CapitalAssets
           description: description,
           asset_class: asset_class,
           placed_in_service_on: placed_in_service_on,
-          disposed_on: disposed_on == :not_set ? capital_asset.disposed_on : disposed_on,
+          disposed_on: disposed_on.is_a?(Symbol) ? capital_asset.disposed_on : disposed_on,
           cost: cost,
           cost_cents: use_original_cost ? capital_asset.cost_cents : cost_cents,
           land_basis: land_basis,
@@ -89,7 +89,7 @@ module CapitalAssets
           recovery_years_tenths: recovery_years.present? ? nil : capital_asset.recovery_years_tenths,
           payment_account: resolved_payment_account,
           payment_account_id: resolved_payment_account_id,
-          rentable_unit: rentable_unit == :not_set ? capital_asset.rentable_unit : rentable_unit,
+          rentable_unit: rentable_unit.is_a?(Symbol) ? capital_asset.rentable_unit : rentable_unit,
           vendor_name: vendor_name == :not_set ? capital_asset.vendor_name : vendor_name,
           external_reference: external_reference == :not_set ? capital_asset.external_reference : external_reference
         )

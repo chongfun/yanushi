@@ -6,9 +6,9 @@ module Charges
       expense: Expense,
       tenancy: Tenancy,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
-      ?charge_date: Date?,
-      ?due_on: Date?,
+      ?amount: MoneyParser::input,
+      ?charge_date: (Date | String)?,
+      ?due_on: (Date | String)?,
       ?description: String?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
@@ -16,9 +16,9 @@ module Charges
       expense: Expense,
       tenancy: Tenancy,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
-      ?charge_date: Date?,
-      ?due_on: Date?,
+      ?amount: MoneyParser::input,
+      ?charge_date: (Date | String)?,
+      ?due_on: (Date | String)?,
       ?description: String?
     ) -> void
 
@@ -29,9 +29,9 @@ module Charges
     attr_reader expense: Expense
     attr_reader tenancy: Tenancy
     attr_reader amount_cents: Integer?
-    attr_reader amount: (BigDecimal | Numeric | String)?
-    attr_reader charge_date: Date
-    attr_reader due_on: Date
+    attr_reader amount: MoneyParser::input
+    attr_reader charge_date: Date | String
+    attr_reader due_on: Date | String
     attr_reader description: String?
 
     def parse_cents: () -> Integer?

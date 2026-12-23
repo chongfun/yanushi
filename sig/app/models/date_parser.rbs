@@ -1,3 +1,6 @@
 class DateParser
-  def self.parse: (untyped value) -> Date?
+  # A date from a form field, a query string, or Ruby code.
+  type input = (Date | Time | ActiveSupport::TimeWithZone | String)?
+
+  def self.parse: (input value) -> Date?
 end

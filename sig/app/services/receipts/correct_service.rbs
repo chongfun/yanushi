@@ -11,8 +11,8 @@ module Receipts
       ?payment_account: Account?,
       ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
-      ?received_on: (Date | String | Object)?,
+      ?amount: MoneyParser::input,
+      ?received_on: DateParser::input,
       ?payment_method: (String | Symbol)?,
       ?external_reference: String?,
       ?memo: String?
@@ -25,8 +25,8 @@ module Receipts
       ?payment_account: Account?,
       ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
-      ?received_on: (Date | String | Object)?,
+      ?amount: MoneyParser::input,
+      ?received_on: DateParser::input,
       ?payment_method: (String | Symbol)?,
       ?external_reference: String?,
       ?memo: String?
@@ -42,8 +42,8 @@ module Receipts
     attr_reader payment_account: Account?
     attr_reader payment_account_id: (Integer | String)?
     attr_reader amount_cents: Integer?
-    attr_reader amount: (BigDecimal | Numeric | String)?
-    attr_reader raw_received_on: untyped
+    attr_reader amount: MoneyParser::input
+    attr_reader raw_received_on: DateParser::input
     attr_reader received_on: Date?
     attr_reader payment_method: (String | Symbol)?
     attr_reader external_reference: String?

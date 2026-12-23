@@ -2,17 +2,17 @@ module Accounting
   class PostEntryService
     type data = { journal_entry: JournalEntry }
 
-    def self.call: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?entity: Entity?, ?description: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?entity: Entity?, ?description: String?) -> void
+    def self.call: (source: JournalEntry::source_record, event_type: String, occurred_on: DateParser::input, postings: Array[PostingSpec], ?entity: Entity?, ?description: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (source: JournalEntry::source_record, event_type: String, occurred_on: DateParser::input, postings: Array[PostingSpec], ?entity: Entity?, ?description: String?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader entity: Entity?
-    attr_reader source: untyped
+    attr_reader source: JournalEntry::source_record
     attr_reader event_type: String
-    attr_reader raw_occurred_on: untyped
-    attr_reader postings: Array[PostingSpec] | untyped
+    attr_reader raw_occurred_on: DateParser::input
+    attr_reader postings: Array[PostingSpec]
     attr_reader description: String?
 
     def period_closed_failure: (Entity target_entity) -> ServiceResult::failed

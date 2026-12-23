@@ -2,14 +2,14 @@ module Accounting
   class ReverseEntryService
     type data = { journal_entry: JournalEntry }
 
-    def self.call: (journal_entry: JournalEntry, occurred_on: Date | String | untyped, ?description: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (journal_entry: JournalEntry, occurred_on: Date | String | untyped, ?description: String?) -> void
+    def self.call: (journal_entry: JournalEntry, occurred_on: DateParser::input, ?description: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (journal_entry: JournalEntry, occurred_on: DateParser::input, ?description: String?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader journal_entry: JournalEntry
-    attr_reader raw_occurred_on: untyped
+    attr_reader raw_occurred_on: DateParser::input
     attr_reader description: String?
 
     def verify_idempotency: (JournalEntry existing, Date resolved_occurred_on, String resolved_desc) -> (ServiceResult::succeeded[data] | ServiceResult::failed)

@@ -1,15 +1,21 @@
 module TenancyParties
   class CreateService
     type data = { tenancy_party: TenancyParty }
+    type attributes = {
+      ?party_id: (Integer | String)?,
+      ?role: String?,
+      ?effective_from: (Date | String)?,
+      ?effective_until: (Date | String)?
+    }
 
-    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (tenancy: Tenancy, entity: Entity?, params: Hash[Symbol, untyped]) -> void
+    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (tenancy: Tenancy, entity: Entity?, params: attributes) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader tenancy: Tenancy
     attr_reader entity: Entity?
-    attr_reader params: Hash[Symbol, untyped]
+    attr_reader params: attributes
   end
 end

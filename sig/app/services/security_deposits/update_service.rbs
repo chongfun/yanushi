@@ -2,15 +2,15 @@ module SecurityDeposits
   class UpdateService
     type data = { security_deposit: SecurityDeposit }
 
-    def self.call: (security_deposit: SecurityDeposit, ?required_amount: untyped, ?required_amount_cents: Integer?, ?due_on: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (security_deposit: SecurityDeposit, ?required_amount: untyped, ?required_amount_cents: Integer?, ?due_on: untyped) -> void
+    def self.call: (security_deposit: SecurityDeposit, ?required_amount: MoneyParser::input, ?required_amount_cents: Integer?, ?due_on: DateParser::input) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (security_deposit: SecurityDeposit, ?required_amount: MoneyParser::input, ?required_amount_cents: Integer?, ?due_on: DateParser::input) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader security_deposit: SecurityDeposit
-    attr_reader raw_amount: untyped
+    attr_reader raw_amount: MoneyParser::input
     attr_reader raw_cents: Integer?
-    attr_reader raw_due_on: untyped
+    attr_reader raw_due_on: DateParser::input
     def resolve_cents: () -> Integer?
   end
 end

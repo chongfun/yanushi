@@ -5,39 +5,39 @@ module CapitalAssets
     def self.call: (
       capital_asset: CapitalAsset?,
       ?entity: Entity?,
-      ?description: untyped,
-      ?asset_class: untyped,
-      ?placed_in_service_on: untyped,
-      ?disposed_on: untyped,
-      ?cost: untyped,
-      ?cost_cents: untyped,
-      ?land_basis: untyped,
-      ?land_basis_cents: untyped,
-      ?recovery_years: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
-      ?rentable_unit: untyped,
-      ?vendor_name: untyped,
-      ?external_reference: untyped
+      ?description: String?,
+      ?asset_class: String?,
+      ?placed_in_service_on: DateParser::input,
+      ?disposed_on: (DateParser::input | :not_set),
+      ?cost: MoneyParser::input,
+      ?cost_cents: Integer?,
+      ?land_basis: MoneyParser::input,
+      ?land_basis_cents: Integer?,
+      ?recovery_years: (Numeric | String)?,
+      ?payment_account: (Account | :not_set)?,
+      ?payment_account_id: (Integer | String | :not_set)?,
+      ?rentable_unit: (RentableUnit | :not_set)?,
+      ?vendor_name: (String | :not_set)?,
+      ?external_reference: (String | :not_set)?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       capital_asset: CapitalAsset?,
       ?entity: Entity?,
-      ?description: untyped,
-      ?asset_class: untyped,
-      ?placed_in_service_on: untyped,
-      ?disposed_on: untyped,
-      ?cost: untyped,
-      ?cost_cents: untyped,
-      ?land_basis: untyped,
-      ?land_basis_cents: untyped,
-      ?recovery_years: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
-      ?rentable_unit: untyped,
-      ?vendor_name: untyped,
-      ?external_reference: untyped
+      ?description: String?,
+      ?asset_class: String?,
+      ?placed_in_service_on: DateParser::input,
+      ?disposed_on: (DateParser::input | :not_set),
+      ?cost: MoneyParser::input,
+      ?cost_cents: Integer?,
+      ?land_basis: MoneyParser::input,
+      ?land_basis_cents: Integer?,
+      ?recovery_years: (Numeric | String)?,
+      ?payment_account: (Account | :not_set)?,
+      ?payment_account_id: (Integer | String | :not_set)?,
+      ?rentable_unit: (RentableUnit | :not_set)?,
+      ?vendor_name: (String | :not_set)?,
+      ?external_reference: (String | :not_set)?
     ) -> void
 
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
@@ -46,19 +46,19 @@ module CapitalAssets
 
     attr_reader capital_asset: CapitalAsset?
     attr_reader entity: Entity?
-    attr_reader description: untyped
-    attr_reader asset_class: untyped
-    attr_reader placed_in_service_on: untyped
-    attr_reader disposed_on: untyped
-    attr_reader cost: untyped
-    attr_reader cost_cents: untyped
-    attr_reader land_basis: untyped
-    attr_reader land_basis_cents: untyped
-    attr_reader recovery_years: untyped
-    attr_reader payment_account: untyped
-    attr_reader payment_account_id: untyped
-    attr_reader rentable_unit: untyped
-    attr_reader vendor_name: untyped
-    attr_reader external_reference: untyped
+    attr_reader description: String?
+    attr_reader asset_class: String?
+    attr_reader placed_in_service_on: DateParser::input
+    attr_reader disposed_on: (DateParser::input | :not_set)
+    attr_reader cost: MoneyParser::input
+    attr_reader cost_cents: Integer?
+    attr_reader land_basis: MoneyParser::input
+    attr_reader land_basis_cents: Integer?
+    attr_reader recovery_years: (Numeric | String)?
+    attr_reader payment_account: (Account | :not_set)?
+    attr_reader payment_account_id: (Integer | String | :not_set)?
+    attr_reader rentable_unit: (RentableUnit | :not_set)?
+    attr_reader vendor_name: (String | :not_set)?
+    attr_reader external_reference: (String | :not_set)?
   end
 end

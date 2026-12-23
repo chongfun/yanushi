@@ -7,32 +7,32 @@ module Expenses
       ?entity: Entity?,
       ?property: Property?,
       ?expense_kind: (String | Symbol)?,
-      paid_on: untyped,
+      paid_on: DateParser::input,
       ?payment_account: Account?,
       ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
+      ?amount: MoneyParser::input,
       ?rentable_unit: RentableUnit?,
       ?vendor_name: String?,
       ?external_reference: String?,
       ?description: String?,
-      ?lines: Array[untyped]?
+      ?lines: Array[split_line_input]?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       ?entity: Entity?,
       ?property: Property?,
       ?expense_kind: (String | Symbol)?,
-      paid_on: untyped,
+      paid_on: DateParser::input,
       ?payment_account: Account?,
       ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
+      ?amount: MoneyParser::input,
       ?rentable_unit: RentableUnit?,
       ?vendor_name: String?,
       ?external_reference: String?,
       ?description: String?,
-      ?lines: Array[untyped]?
+      ?lines: Array[split_line_input]?
     ) -> void
 
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
@@ -46,16 +46,16 @@ module Expenses
     attr_reader payment_account_id: (Integer | String)?
     attr_reader expense_kind: (String | Symbol)?
     attr_reader raw_amount_cents: Integer?
-    attr_reader raw_amount: (Numeric | String)?
-    attr_reader raw_paid_on: untyped
+    attr_reader raw_amount: MoneyParser::input
+    attr_reader raw_paid_on: DateParser::input
     attr_reader raw_vendor_name: String?
     attr_reader raw_external_reference: String?
     attr_reader raw_description: String?
-    attr_reader raw_lines: Array[untyped]?
+    attr_reader raw_lines: Array[split_line_input]?
 
     def build_split_lines: () -> (ServiceResult::succeeded[split_lines] | ServiceResult::failed)
     def resolve_payment_account: (Entity target_entity) -> (Account | :not_found | nil)
-    def parse_cents: (amount_cents: untyped, amount: untyped) -> Integer?
+    def parse_cents: (amount_cents: Integer?, amount: MoneyParser::input) -> Integer?
     def success: (data) -> ServiceResult::succeeded[data]
     def failure: (String error, Symbol code, ?ServiceResult::failure_data data) -> ServiceResult::failed
   end

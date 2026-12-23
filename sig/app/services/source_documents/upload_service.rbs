@@ -6,16 +6,16 @@ module SourceDocuments
     MAX_FILE_SIZE: Integer
     SAMPLE_BYTES: Integer
     @entity: Entity
-    @pdf_param: untyped
-    @payment_account_id: untyped
+    @pdf_param: ActionDispatch::Http::UploadedFile?
+    @payment_account_id: (Integer | String)?
 
-    def self.call: (entity: Entity, pdf_param: untyped, ?payment_account_id: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (entity: Entity, pdf_param: untyped, ?payment_account_id: untyped) -> void
+    def self.call: (entity: Entity, pdf_param: ActionDispatch::Http::UploadedFile?, ?payment_account_id: (Integer | String)?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (entity: Entity, pdf_param: ActionDispatch::Http::UploadedFile?, ?payment_account_id: (Integer | String)?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader entity: Entity
-    attr_reader pdf_param: untyped
+    attr_reader pdf_param: ActionDispatch::Http::UploadedFile?
     def resolve_payment_account: () -> Account?
     def existing_result: (SourceDocument existing) -> ServiceResult::succeeded[data]
     def existing_upload_status: (SourceDocument existing) -> upload_status

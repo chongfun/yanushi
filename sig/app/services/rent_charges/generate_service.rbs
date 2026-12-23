@@ -2,8 +2,8 @@ module RentCharges
   class GenerateService
     type data = { charge: Charge, charges: Array[Charge], journal_entry: JournalEntry? }?
 
-    def self.call: (tenancy: Tenancy, service_month: Date | String | untyped, ?through: Date?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (tenancy: Tenancy, service_month: Date | String | untyped, ?through: Date?) -> void
+    def self.call: (tenancy: Tenancy, service_month: DateParser::input, ?through: Date?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (tenancy: Tenancy, service_month: DateParser::input, ?through: Date?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
@@ -11,6 +11,6 @@ module RentCharges
     attr_reader tenancy: Tenancy
     attr_reader service_month: Date?
     attr_reader through: Date?
-    def parse_month: (untyped val) -> Date?
+    def parse_month: (DateParser::input val) -> Date?
   end
 end

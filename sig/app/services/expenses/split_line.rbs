@@ -7,4 +7,16 @@ module Expenses
     amount_cents: Integer,
     memo: String?
   }
+
+  # One line as a caller gives it. A record and its id both work, and so do cents and dollars.
+  type split_line_input = {
+    ?property: Property?,
+    ?property_id: (Integer | String)?,
+    ?rentable_unit: RentableUnit?,
+    ?rentable_unit_id: (Integer | String)?,
+    ?line_kind: String?,
+    ?amount_cents: Integer?,
+    ?amount: MoneyParser::input,
+    ?memo: String?
+  }
 end

@@ -1,17 +1,22 @@
 module Tenancies
   class UpdateService
     type data = { tenancy: Tenancy }
+    type attributes = {
+      ?termination_date: (Date | String)?,
+      ?agreement_type: String?,
+      ?late_period_days: (Integer | String)?
+    }
 
     ALLOWED_ATTRIBUTES: Array[Symbol]
 
-    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?attributes: untyped, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?attributes: form_attributes?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (tenancy: Tenancy, attributes: Hash[Symbol, untyped]) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader tenancy: Tenancy
-    attr_reader attributes: Hash[Symbol, untyped]
-    def extends_past_prorated_final_month?: (Date? old_term_date, untyped new_term_date, bool has_new_term_key) -> bool
+    attr_reader attributes: attributes
+    def extends_past_prorated_final_month?: (Date? old_term_date, Date? new_term_date, bool has_new_term_key) -> bool
   end
 end

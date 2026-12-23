@@ -29,9 +29,9 @@ module Charges
       @service_period_end = service_period_end
 
       if @charge_kind == "rent"
-        period_start = @service_period_start || @charge_date.beginning_of_month
+        period_start = @service_period_start || DateParser.parse(@charge_date)&.beginning_of_month
         @service_period_start = period_start
-        @service_period_end ||= period_start.end_of_month
+        @service_period_end ||= period_start&.end_of_month
         @rent_term = rent_term || default_rent_term
       else
         @rent_term = rent_term
