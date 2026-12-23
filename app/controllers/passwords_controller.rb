@@ -27,21 +27,34 @@ class PasswordsController < ApplicationController
   end
 
   def update
-    if @user.update(params.permit(:password, :password_confirmation))
+    if reset_password
       @user.sessions.destroy_all
       redirect_to new_session_path, notice: "Password has been reset."
     else
+      message = "#{@user.errors.full_messages.to_sentence}."
       respond_to do |format|
         format.turbo_stream do
-          flash.now[:alert] = "Passwords did not match."
+          flash.now[:alert] = message
           render turbo_stream: turbo_stream.append("flash-messages", partial: "shared/toast", locals: { type: "alert", message: flash.now[:alert] })
         end
-        format.html { redirect_to edit_password_path(params[:token]), alert: "Passwords did not match." }
+        format.html { redirect_to edit_password_path(params[:token]), alert: message }
       end
     end
   end
 
   private
+    # has_secure_password ignores an empty password, so the update would succeed
+    # without changing anything.
+    def reset_password
+      attributes = params.permit(:password, :password_confirmation)
+      if attributes[:password].blank?
+        @user.errors.add(:password, :blank)
+        return false
+      end
+
+      @user.update(password: attributes[:password], password_confirmation: attributes[:password_confirmation].to_s)
+    end
+
     def set_user_by_token
       @user = User.find_by_password_reset_token!(params[:token])
     rescue ActiveSupport::MessageVerifier::InvalidSignature

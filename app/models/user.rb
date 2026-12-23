@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  MIN_PASSWORD_LENGTH = 8
+
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :memberships, dependent: :destroy
@@ -10,6 +12,9 @@ class User < ApplicationRecord
 
   validates :email, presence: true, uniqueness: true
   validates :password_digest, presence: true
+  # password is nil unless one is being set, so accounts with shorter
+  # passwords from before this rule can still be updated.
+  validates :password, length: { minimum: MIN_PASSWORD_LENGTH, message: "must be at least %{count} characters" }, allow_nil: true
 
   normalizes :email, with: ->(e) { e.strip.downcase }
 

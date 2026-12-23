@@ -15,6 +15,22 @@ RSpec.describe User, type: :model do
     it { is_expected.to validate_presence_of(:password_digest) }
   end
 
+  describe "password length" do
+    it "applies the minimum only when a password is set" do
+      expect(build(:user, password: "short12")).not_to be_valid
+      expect(build(:user, password: "exactly8")).to be_valid
+
+      user = create(:user)
+      user.update_column(:password_digest, BCrypt::Password.create("short"))
+      existing = User.find(user.id)
+
+      expect(User.authenticate_by(email: existing.email, password: "short")).to eq(existing)
+      expect(existing.update(email: "renamed@example.com")).to be(true)
+      expect(existing.update(password: "tiny")).to be(false)
+      expect(existing.errors.full_messages).to eq([ "Password must be at least 8 characters" ])
+    end
+  end
+
   describe "email normalization" do
     it "downcases and strips email" do
       user = User.new(email: " DOWNCASED@EXAMPLE.COM ")
