@@ -1,18 +1,20 @@
 module ImportedTransactions
   class DestroyService
+    type data = { transaction: ImportedTransaction }
+
     @entity: Entity
     @transaction: ImportedTransaction
     @lock_version: (Integer | String)?
 
-    def self.call: (entity: Entity, transaction: ImportedTransaction, ?lock_version: (Integer | String)?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def self.call: (entity: Entity, transaction: ImportedTransaction, ?lock_version: (Integer | String)?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (entity: Entity, transaction: ImportedTransaction, ?lock_version: (Integer | String)?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader entity: Entity
     attr_reader transaction: ImportedTransaction
     attr_reader lock_version: (Integer | String)?
-    def success: (untyped data) -> Dry::Monads::Result::Success
-    def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
+    def success: (ImportedTransaction) -> ServiceResult::succeeded[data]
+    def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

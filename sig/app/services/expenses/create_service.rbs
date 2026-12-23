@@ -1,5 +1,8 @@
 module Expenses
   class CreateService
+    type data = { expense: Expense, journal_entry: JournalEntry }
+    type split_lines = { entity: Entity, lines: Array[split_line], total_cents: Integer }
+
     def self.call: (
       ?entity: Entity?,
       ?property: Property?,
@@ -14,7 +17,7 @@ module Expenses
       ?external_reference: String?,
       ?description: String?,
       ?lines: Array[untyped]?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       ?entity: Entity?,
@@ -32,7 +35,7 @@ module Expenses
       ?lines: Array[untyped]?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
@@ -50,10 +53,10 @@ module Expenses
     attr_reader raw_description: String?
     attr_reader raw_lines: Array[untyped]?
 
-    def build_split_lines: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def build_split_lines: () -> (ServiceResult::succeeded[split_lines] | ServiceResult::failed)
     def resolve_payment_account: (Entity target_entity) -> (Account | :not_found | nil)
     def parse_cents: (amount_cents: untyped, amount: untyped) -> Integer?
-    def success: (untyped data) -> Dry::Monads::Result::Success
-    def failure: (String error, Symbol code, ?Hash[Symbol, untyped] data) -> Dry::Monads::Result::Failure
+    def success: (data) -> ServiceResult::succeeded[data]
+    def failure: (String error, Symbol code, ?ServiceResult::failure_data data) -> ServiceResult::failed
   end
 end

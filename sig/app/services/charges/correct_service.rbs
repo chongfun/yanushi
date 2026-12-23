@@ -1,5 +1,7 @@
 module Charges
   class CorrectService
+    type data = { charge: Charge, original_charge: Charge, replacement: Charge }
+
     def self.call: (
       charge: Charge,
       ?amount_cents: Integer?,
@@ -13,7 +15,7 @@ module Charges
       ?service_period_start: untyped,
       ?service_period_end: untyped,
       ?entity: Entity?
-    ) -> untyped
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       charge: Charge,
@@ -30,7 +32,7 @@ module Charges
       ?entity: Entity?
     ) -> void
 
-    def call: () -> untyped
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
@@ -49,7 +51,7 @@ module Charges
 
     def parse_cents: () -> Integer?
     def matches_replacement?: (Charge rep, Tenancy t_tenancy, Integer cents, Date date, Date due, String? desc, Expense? exp, RentTerm? term, Date? start_date, Date? end_date) -> bool
-    def success: (untyped data) -> untyped
-    def failure: (String error, Symbol code, ?untyped data) -> untyped
+    def success: (data) -> ServiceResult::succeeded[data]
+    def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

@@ -50,7 +50,7 @@ class ExpenseReimbursementsController < ApplicationController
     if result.success?
       redirect_to @expense, notice: "Reimbursement charge was successfully created and posted."
     else
-      @charge = result.failure.data&.dig(:charge) || Charge.new(reimbursement_params)
+      @charge = result.failure.data&.fetch(:charge, nil) || Charge.new(reimbursement_params)
       @charge.errors.add(:base, result.failure.error) if @charge.errors.empty?
       @selected_remaining_cents = @tenancy_remaining_cents.fetch(tenancy.id, @expense.remaining_reimbursable_cents)
       render :new, status: :unprocessable_content

@@ -1,5 +1,7 @@
 module CapitalAssets
   class CorrectService
+    type data = { original: CapitalAsset, replacement: CapitalAsset, capital_asset: CapitalAsset, journal_entry: JournalEntry }
+
     def self.call: (
       capital_asset: CapitalAsset?,
       ?entity: Entity?,
@@ -17,7 +19,7 @@ module CapitalAssets
       ?rentable_unit: untyped,
       ?vendor_name: untyped,
       ?external_reference: untyped
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       capital_asset: CapitalAsset?,
@@ -38,7 +40,7 @@ module CapitalAssets
       ?external_reference: untyped
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

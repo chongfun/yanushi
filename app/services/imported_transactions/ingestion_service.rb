@@ -17,7 +17,7 @@ module ImportedTransactions
 
           if source_document.success?
             existing = source_document.imported_transactions.to_a
-            return ServiceResult.success(source_document: source_document, imported_transactions: existing)
+            return ServiceResult.success(source_document: source_document, imported_transactions: existing) #$ data
           end
 
           Time.use_zone(entity.timezone) do
@@ -52,7 +52,7 @@ module ImportedTransactions
 
             if source_document.success?
               existing = source_document.imported_transactions.to_a
-              return ServiceResult.success(source_document: source_document, imported_transactions: existing)
+              return ServiceResult.success(source_document: source_document, imported_transactions: existing) #$ data
             end
 
             effective_source = default_source_name(source, format)
@@ -99,7 +99,7 @@ module ImportedTransactions
         end
 
         parser = Parsers::Registry.parser_for(doc_type)
-        empty_results = [] # : Array[untyped]
+        empty_results = [] # : Array[IngestionResult::parsed | IngestionResult::unparsed]
         res = parser ? parser.parse(raw_text) : empty_results
         parser_results = res.is_a?(Array) ? res : [ res ]
 
@@ -113,8 +113,8 @@ module ImportedTransactions
         )
 
         if doc_type.in?(%w[csv_statement ofx_statement]) && transactions.empty? && parser_results.any?(&:failure?)
-          failed = parser_results.find(&:failure?)
-          err = failed ? failed.failure.error_message : "Could not parse statement file"
+          failed = parser_results.filter_map(&:failure).first
+          err = failed ? failed.error_message : "Could not parse statement file"
           source_document.status = "failed"
           source_document.error_message = err
           source_document.save!
@@ -151,7 +151,7 @@ module ImportedTransactions
         source_document.save!
         entity.increment_inbox_revision!
 
-        ServiceResult.success(source_document: source_document, imported_transactions: persisted_transactions)
+        ServiceResult.success(source_document: source_document, imported_transactions: persisted_transactions) #$ data
       end
 
       def extract_source_data(path_or_io, entity)
@@ -243,13 +243,13 @@ module ImportedTransactions
 
       def build_transactions(entity:, source:, document_type:, parser_results:, raw_text:, source_document:)
         transactions = [] # : Array[ImportedTransaction]
-        seen_keys = Set.new
+        seen_keys = Set.new # : Set[[ String, String?, String? ]]
         # Rows without a bank reference are counted, not collapsed: two
         # genuine payments can share a date, amount and description. A row is
         # skipped only as an overlap with earlier statements for the same
         # account, and only as many times as those statements already hold it.
-        statement_row_occurrences = Hash.new(0) # : Hash[untyped, Integer]
-        prior_statement_row_counts = {} # : Hash[untyped, Integer]
+        statement_row_occurrences = Hash.new(0) # : Hash[statement_row, Integer]
+        prior_statement_row_counts = {} # : Hash[statement_row, Integer]
 
         parser_results.each do |parser_result|
           if parser_result.success?
@@ -257,7 +257,7 @@ module ImportedTransactions
             direction = result.direction || "inflow"
 
             if result.external_reference.present? && result.payment_method.present?
-              ext_key = [ source, result.payment_method, result.external_reference ]
+              ext_key = [ source, result.payment_method, result.external_reference ] # : [ String, String?, String? ]
               next if seen_keys.include?(ext_key)
 
               seen_keys.add(ext_key)
@@ -273,7 +273,7 @@ module ImportedTransactions
               end
               next if existing_scope.exists?
             elsif document_type.in?(%w[csv_statement ofx_statement]) && result.occurred_on.present? && result.amount_cents.present? && result.description.present?
-              row_key = [ direction, result.occurred_on, result.amount_cents, result.description ]
+              row_key = [ direction, result.occurred_on, result.amount_cents, result.description ] # : statement_row
               statement_row_occurrences[row_key] += 1
 
               prior_count = prior_statement_row_counts[row_key] ||= entity.imported_transactions

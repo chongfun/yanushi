@@ -43,7 +43,7 @@ class ChargesController < ApplicationController
         end
       end
     else
-      @charge = result.failure.data&.dig(:charge) || @tenancy.charges.new(charge_params)
+      @charge = result.failure.data&.fetch(:charge, nil) || @tenancy.charges.new(charge_params)
       if @charge.errors.empty?
         error_msg = result.failure.error.to_s
         err_lower = error_msg.downcase

@@ -9,7 +9,7 @@ module ImportedTransactions
           blocks = text.split(/<STMTTRN>/i).drop(1).map { |chunk| chunk.split(/<\/?BANKTRANLIST|<\/?LEDGERBAL|<\/?AVAILBAL/i).first.to_s }
         end
 
-        results = [] # : Array[untyped]
+        results = [] # : Array[IngestionResult::parsed | IngestionResult::unparsed]
         blocks.each do |block|
           amount_str = extract_tag(block, "TRNAMT")
           next if amount_str.blank?

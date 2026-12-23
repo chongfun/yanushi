@@ -23,7 +23,7 @@ module ChargeWaivers
       return failure("Journal entry not found for forgiveness", :not_found) unless journal_entry
 
       description = reason&.strip.presence || "Void forgiveness ##{waiver.id}"
-      result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      result = nil # : (ServiceResult::succeeded[data] | ServiceResult::failed)?
 
       Charge.transaction do
         # Lock in the same order as ChargeWaivers::CreateService: tenancy, charge, then waiver.
@@ -34,7 +34,7 @@ module ChargeWaivers
         if waiver.voided?
           existing = journal_entry.reload.reversal
           result = if existing && existing.description.to_s.strip == description.to_s.strip
-            ServiceResult.success(waiver: waiver, journal_entry: existing)
+            ServiceResult.success(waiver: waiver, journal_entry: existing) #$ data
           else
             failure("This forgiveness was already voided", :already_voided)
           end
@@ -46,13 +46,13 @@ module ChargeWaivers
           occurred_on: waiver.occurred_on,
           description: description
         )
-        if reverse_failure
+        unless reversal_entry
           result = reverse_failure
           raise ActiveRecord::Rollback
         end
 
         waiver.mark_voided!
-        result = ServiceResult.success(waiver: waiver, journal_entry: reversal_entry)
+        result = ServiceResult.success(waiver: waiver, journal_entry: reversal_entry) #$ data
       end
 
       result || failure("Failed to void forgiveness", :void_failed)

@@ -60,7 +60,7 @@ module SecurityDepositTransactions
 
       created_txn = nil # : SecurityDepositTransaction?
       journal_entry = nil # : JournalEntry?
-      failure_res = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      failure_res = nil # : ServiceResult::failed?
 
       SecurityDeposit.transaction do
         # Enforce lock order: Tenancy -> SecurityDeposit
@@ -98,8 +98,8 @@ module SecurityDepositTransactions
 
       if (f = failure_res)
         f
-      elsif (t = created_txn)
-        ServiceResult.success(transaction: t, journal_entry: journal_entry)
+      elsif (t = created_txn) && journal_entry
+        ServiceResult.success(transaction: t, journal_entry: journal_entry) #$ data
       else
         unrecorded_failure
       end

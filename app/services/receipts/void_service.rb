@@ -22,7 +22,7 @@ module Receipts
       end
 
       reversal_entry = nil # : JournalEntry?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       Receipt.transaction do
         receipt.lock!
@@ -61,7 +61,7 @@ module Receipts
       if (f = failure_result)
         f
       elsif reversal_entry
-        ServiceResult.success(receipt: receipt, journal_entry: reversal_entry)
+        ServiceResult.success(receipt: receipt, journal_entry: reversal_entry) #$ data
       else
         ServiceResult.failure(error: "Failed to void receipt", code: :void_failed)
       end

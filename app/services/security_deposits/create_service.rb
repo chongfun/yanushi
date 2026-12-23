@@ -26,7 +26,7 @@ module SecurityDeposits
         existing = tenancy.security_deposit
         if existing
           if existing.required_amount_cents == cents && existing.due_on == due_date
-            return ServiceResult.success(security_deposit: existing)
+            return ServiceResult.success(security_deposit: existing) #$ data
           else
             return ServiceResult.failure(
               error: "A security deposit requirement already exists for this tenancy with different terms",
@@ -42,7 +42,7 @@ module SecurityDeposits
         )
 
         if deposit.save
-          ServiceResult.success(security_deposit: deposit)
+          ServiceResult.success(security_deposit: deposit) #$ data
         else
           ServiceResult.failure(error: deposit.errors.full_messages.join(", "), code: :validation_error)
         end

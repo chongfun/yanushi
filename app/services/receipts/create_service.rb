@@ -62,7 +62,7 @@ module Receipts
 
       created_receipt = nil # : Receipt?
       created_entry = nil # : JournalEntry?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       begin
         Receipt.transaction do
@@ -113,7 +113,7 @@ module Receipts
       if (f = failure_result)
         f
       elsif created_receipt && created_entry
-        ServiceResult.success(receipt: created_receipt, journal_entry: created_entry)
+        ServiceResult.success(receipt: created_receipt, journal_entry: created_entry) #$ data
       else
         ServiceResult.failure(error: "Failed to create and post receipt", code: :creation_failed)
       end

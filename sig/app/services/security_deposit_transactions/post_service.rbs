@@ -1,10 +1,12 @@
 module SecurityDepositTransactions
   class PostService
-    def self.call: (transaction: SecurityDepositTransaction) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = Accounting::PostEntryService::data
+
+    def self.call: (transaction: SecurityDepositTransaction) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (transaction: SecurityDepositTransaction) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

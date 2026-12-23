@@ -1,9 +1,11 @@
 module Accounting
   module OpeningBalances
     class VoidService
-      def self.call: (entity: Entity, opening_balance: OpeningBalance?, ?occurred_on: untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+      type data = { opening_balance: OpeningBalance, reversal_entry: JournalEntry? }
+
+      def self.call: (entity: Entity, opening_balance: OpeningBalance?, ?occurred_on: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
       def initialize: (entity: Entity, opening_balance: OpeningBalance?, ?occurred_on: untyped) -> void
-      def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+      def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
       private
 
@@ -11,7 +13,7 @@ module Accounting
       attr_reader opening_balance: OpeningBalance?
       attr_reader occurred_on: untyped
       def held_deposit: () -> SecurityDeposit?
-      @failure_result: (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      @failure_result: ServiceResult::failed?
     end
   end
 end

@@ -106,7 +106,7 @@ module CapitalAssets
 
       posted_asset = nil # : CapitalAsset?
       journal_entry = nil # : JournalEntry?
-      post_failure = nil # : Dry::Monads::Result::Failure?
+      post_failure = nil # : ServiceResult::failed?
 
       CapitalAsset.transaction do
         asset.save!
@@ -138,7 +138,7 @@ module CapitalAssets
           raise ActiveRecord::Rollback
         end
 
-        entry = post_res.value!.data[:journal_entry] # : JournalEntry
+        entry = post_res.value!.data[:journal_entry]
         journal_entry = entry
         asset.update_columns(posted_at: entry.posted_at)
         posted_asset = asset
@@ -146,8 +146,8 @@ module CapitalAssets
 
       return post_failure if post_failure
 
-      if (pa = posted_asset) && pa.posted?
-        ServiceResult.success({ capital_asset: pa, journal_entry: journal_entry })
+      if (pa = posted_asset) && pa.posted? && journal_entry
+        ServiceResult.success({ capital_asset: pa, journal_entry: journal_entry }) #$ data
       else
         ServiceResult.failure(error: "Failed to post capital asset acquisition", code: :posting_failed, data: { capital_asset: asset })
       end

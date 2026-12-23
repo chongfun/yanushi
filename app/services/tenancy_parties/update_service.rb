@@ -34,7 +34,7 @@ module TenancyParties
         end
       end
 
-      ServiceResult.success({ tenancy_party: tenancy_party })
+      ServiceResult.success({ tenancy_party: tenancy_party }) #$ data
     rescue ActiveRecord::RecordInvalid => e
       failed_record = e.record || tenancy_party
       ServiceResult.failure(

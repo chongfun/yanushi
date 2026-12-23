@@ -140,8 +140,8 @@ module SecurityDepositTransactions
                   nil
       end
 
-      failure_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
-      success_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      failure_result = nil # : ServiceResult::failed?
+      success_result = nil # : ServiceResult::succeeded[data]?
 
       SecurityDeposit.transaction do
         # Enforce lock order: Tenancy -> SecurityDeposit -> Charge(s) -> SecurityDepositTransaction
@@ -170,7 +170,7 @@ module SecurityDepositTransactions
              replacement.payment_account_id == res_account&.id &&
              replacement.memo.to_s.strip == res_memo.to_s.strip &&
              replacement.external_reference.to_s.strip == res_ext.to_s.strip
-            success_result = ServiceResult.success(original: transaction, replacement: replacement, reversal: reversal)
+            success_result = ServiceResult.success(original: transaction, replacement: replacement, reversal: reversal) #$ data
           else
             failure_result = ServiceResult.failure(
               error: "Cannot correct an already superseded transaction with different parameters",
@@ -292,7 +292,7 @@ module SecurityDepositTransactions
         replacement.mark_posted!
         transaction.mark_superseded!(replacement)
 
-        success_result = ServiceResult.success(original: transaction, replacement: replacement, reversal: reversal)
+        success_result = ServiceResult.success(original: transaction, replacement: replacement, reversal: reversal) #$ data
       end
 
       if (s = success_result)

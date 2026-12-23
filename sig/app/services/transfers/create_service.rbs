@@ -1,5 +1,7 @@
 module Transfers
   class CreateService
+    type data = { transfer: Transfer, journal_entry: JournalEntry }
+
     def self.call: (
       entity: Entity,
       occurred_on: untyped,
@@ -11,7 +13,7 @@ module Transfers
       ?amount: (Numeric | String)?,
       ?memo: String?,
       ?external_reference: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       entity: Entity,
@@ -26,7 +28,7 @@ module Transfers
       ?external_reference: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

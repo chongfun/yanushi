@@ -20,7 +20,7 @@ module Transfers
       end
 
       reversal_entry = nil # : JournalEntry?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       transfer.with_lock do
         if transfer.superseded?
@@ -52,7 +52,7 @@ module Transfers
       if (f = failure_result)
         f
       elsif reversal_entry
-        ServiceResult.success(transfer: transfer, journal_entry: reversal_entry)
+        ServiceResult.success(transfer: transfer, journal_entry: reversal_entry) #$ data
       else
         ServiceResult.failure(error: "Failed to void transfer", code: :void_failed)
       end

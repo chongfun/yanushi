@@ -1,7 +1,7 @@
 module ImportedTransactions
   module Parsers
     class Ofx < Base
-      def parse: (String raw_content) -> Array[untyped]
+      def parse: (String raw_content) -> Array[IngestionResult::parsed | IngestionResult::unparsed]
 
       private
 
@@ -22,7 +22,7 @@ module ImportedTransactions
       TYPE_HEADERS: Array[String]
       CHECK_NUMBER_HEADERS: Array[String]
 
-      def parse: (String raw_content) -> Array[untyped]
+      def parse: (String raw_content) -> Array[IngestionResult::parsed | IngestionResult::unparsed]
 
       private
 
@@ -35,9 +35,11 @@ module ImportedTransactions
     end
 
     class Registry
+      type source_format = :pdf | :csv | :ofx
+
       def self.parser_for: (String? document_type) -> Base?
       def self.detect_pdf_type: (String? raw_text) -> String
-      def self.detect_source_format: (source_document: SourceDocument, filename: String?, bytes: String?) -> Symbol
+      def self.detect_source_format: (source_document: SourceDocument, filename: String?, bytes: String?) -> source_format
     end
   end
 end

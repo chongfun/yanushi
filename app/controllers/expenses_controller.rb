@@ -186,7 +186,7 @@ class ExpensesController < ApplicationController
           format.json { render :show, status: :created, location: @expense }
         end
       else
-        @expense = result.failure.data&.dig(:expense) || (split_lines ? build_failed_split_expense(split_lines) : Expense.new(single_expense_attributes.merge(entity: current_entity)))
+        @expense = result.failure.data&.fetch(:expense, nil) || (split_lines ? build_failed_split_expense(split_lines) : Expense.new(single_expense_attributes.merge(entity: current_entity)))
         @expense.valid?
         assign_expense_error(@expense, result.failure.error.to_s)
         flash.now[:alert] = result.failure.error

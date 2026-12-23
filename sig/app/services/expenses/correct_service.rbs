@@ -1,5 +1,7 @@
 module Expenses
   class CorrectService
+    type data = { original: Expense, replacement: Expense, expense: Expense, ?journal_entry: JournalEntry }
+
     def self.call: (
       expense: Expense,
       ?property: Property?,
@@ -15,7 +17,7 @@ module Expenses
       ?description: untyped,
       ?entity: Entity?,
       ?lines: untyped
-    ) -> untyped
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       expense: Expense,
@@ -34,7 +36,7 @@ module Expenses
       ?lines: untyped
     ) -> void
 
-    def call: () -> untyped
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
@@ -55,14 +57,14 @@ module Expenses
     attr_reader entity: Entity?
     attr_reader raw_lines: untyped
 
-    def resolve_lines_payload: (Entity owner_entity) -> (Array[split_line] | Dry::Monads::Result::Failure | nil)
-    def normalize_lines: (Array[untyped] raw_items, Entity owner_entity) -> (Array[split_line] | Dry::Monads::Result::Failure)
-    def validate_reimbursements_for_correction: (active_reimbursements: Array[Charge], target_prop: Property?, resolved_unit: RentableUnit?, resolved_split_lines: Array[split_line]?) -> Dry::Monads::Result::Failure?
+    def resolve_lines_payload: (Entity owner_entity) -> (Array[split_line] | ServiceResult::failed | nil)
+    def normalize_lines: (Array[untyped] raw_items, Entity owner_entity) -> (Array[split_line] | ServiceResult::failed)
+    def validate_reimbursements_for_correction: (active_reimbursements: Array[Charge], target_prop: Property?, resolved_unit: RentableUnit?, resolved_split_lines: Array[split_line]?) -> ServiceResult::failed?
     def parse_line_cents: (untyped raw_c, untyped raw_a) -> Integer?
     def parse_cents: () -> Integer?
-    def matches_replacement?: (Expense? replacement, Property? target_prop, untyped target_kind, Integer cents, Date date, RentableUnit? unit, Account account, String? vendor, String? ref, String? desc, Array[split_line]? split_lines) -> bool
+    def matches_replacement?: (Expense replacement, Property? target_prop, untyped target_kind, Integer cents, Date date, RentableUnit? unit, Account account, String? vendor, String? ref, String? desc, Array[split_line]? split_lines) -> bool
     def format_money: (Integer cents) -> String
-    def success: (untyped data) -> Dry::Monads::Result::Success
-    def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
+    def success: (data) -> ServiceResult::succeeded[data]
+    def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

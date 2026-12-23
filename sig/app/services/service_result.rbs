@@ -1,16 +1,40 @@
-class ServiceResult < Dry::Struct
-  def self.success: (?untyped data) -> Dry::Monads::Result::Success
+# What a service returns. `data` is a different shape for each service, so each
+# service class names its own:
+#
+#     type data = { charge: Charge, journal_entry: JournalEntry }
+#
+#     def self.call: (...) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+#
+# Write the union out where it's returned. Steep doesn't narrow a type alias
+# after `success?` or `failure?`, so naming the pair would lose that.
+class ServiceResult[out Data = untyped, out Error = String?, out Code = Symbol?] < Dry::Struct
+  type succeeded[Data] = Dry::Monads::Result::Success[ServiceResult[Data, nil, nil]]
+  type failed = Dry::Monads::Result::Failure[ServiceResult[failure_data?, String, Symbol]]
 
-  def self.failure: (error: untyped, code: Symbol, ?data: untyped) -> Dry::Monads::Result::Failure
+  # A failure can hand back the records it got to, so that a form can show them
+  # again. One service passes on the failure of another, so they share one shape.
+  type failure_data = {
+    ?capital_asset: CapitalAsset?,
+    ?charge: Charge?,
+    ?depreciation_entry: DepreciationEntry?,
+    ?expense: Expense?,
+    ?journal_entry: JournalEntry?,
+    ?property: Property?,
+    ?receipt: Receipt?,
+    ?rent_term: RentTerm?,
+    ?tenancy: Tenancy?,
+    ?tenancy_party: TenancyParty?,
+    ?transfer: Transfer?,
+    ?as_of: Date,
+    ?balance_cents: Integer
+  }
 
-  # Inherited from Dry::Struct via extend Dry::Monads[:result]
-  def self.Success: (untyped value) -> Dry::Monads::Result::Success
+  def self.success: () -> succeeded[nil]
+                  | [Data] (Data data) -> succeeded[Data]
 
-  def self.Failure: (untyped value) -> Dry::Monads::Result::Failure
+  def self.failure: (error: String, code: Symbol, ?data: failure_data?) -> failed
 
-  def data: () -> untyped
-
-  def error: () -> String?
-
-  def code: () -> Symbol?
+  def data: %a{pure} () -> Data
+  def error: %a{pure} () -> Error
+  def code: %a{pure} () -> Code
 end

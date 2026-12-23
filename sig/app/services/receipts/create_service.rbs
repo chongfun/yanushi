@@ -1,5 +1,7 @@
 module Receipts
   class CreateService
+    type data = { receipt: Receipt, journal_entry: JournalEntry }
+
     def self.call: (
       tenancy: Tenancy?,
       payer_party: Party?,
@@ -11,7 +13,7 @@ module Receipts
       ?amount: (BigDecimal | Numeric | String)?,
       ?external_reference: String?,
       ?memo: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       tenancy: Tenancy?,
@@ -26,7 +28,7 @@ module Receipts
       ?memo: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

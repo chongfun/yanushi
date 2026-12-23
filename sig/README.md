@@ -61,6 +61,19 @@ Prototyped signatures are a starting point, not a finished product. Review and r
 - Declare every instance variable that the class assigns
 - Add nilability annotations where appropriate
 
+A service class names the data that it hands back, and its methods return the union of the two results:
+
+```ruby
+type data = { charge: Charge, journal_entry: JournalEntry }
+
+def self.call: (...) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+```
+
+- After `success?` or `failure?`, Steep knows which one it has, so `result.value!.data[:charge]` is a `Charge` and `result.failure.error` is a `String`.
+- Write the union out each time. Steep doesn't narrow a type alias.
+- In the Ruby code, end the first line of `ServiceResult.success(...)` with `#$ data` when it's given a hash literal. Without it, Steep reads the hash as `Hash[Symbol, Charge | JournalEntry]`.
+- A failure's data is always a `ServiceResult::failure_data`, because one service can pass on another's failure. Add a key there when a service starts to return a new record with its failure.
+
 ### 3. Add to Steepfile
 
 Add the new source file to the `check` list in `Steepfile`:

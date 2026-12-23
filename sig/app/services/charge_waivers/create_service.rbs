@@ -1,12 +1,14 @@
 module ChargeWaivers
   class CreateService
+    type data = { waiver: ChargeWaiver, journal_entry: JournalEntry }
+
     def self.call: (
       charge: Charge,
       ?amount: untyped,
       ?amount_cents: Integer?,
       ?occurred_on: untyped,
       ?memo: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       charge: Charge,
@@ -16,7 +18,7 @@ module ChargeWaivers
       ?memo: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader charge: Charge
@@ -24,10 +26,10 @@ module ChargeWaivers
     attr_reader raw_cents: Integer?
     attr_reader raw_occurred_on: untyped
     attr_reader memo: String?
-    def post: (ChargeWaiver waiver) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def post: (ChargeWaiver waiver) -> (ServiceResult::succeeded[Accounting::PostEntryService::data] | ServiceResult::failed)
     def charge_name: () -> String
     def resolve_cents: () -> Integer?
     def format_money: (Integer cents) -> String
-    def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
+    def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

@@ -68,7 +68,7 @@ module Accounting
         failure_result = @failure_result
         return failure_result if failure_result
 
-        ServiceResult.success(opening_balance: opening_balance, reversal_entry: reversal_entry)
+        ServiceResult.success(opening_balance: opening_balance, reversal_entry: reversal_entry) #$ data
       end
 
       private

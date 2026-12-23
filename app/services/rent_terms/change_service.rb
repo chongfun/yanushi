@@ -39,7 +39,7 @@ module RentTerms
 
       new_term = nil # : RentTerm?
 
-      Tenancy.transaction do
+      rent_term = Tenancy.transaction do
         tenancy.reload
         tenancy.lock!
 
@@ -108,7 +108,7 @@ module RentTerms
 
         resolved_due_day = due_day || previous_term&.due_day || 1
 
-        new_term = tenancy.rent_terms.create!(
+        created = tenancy.rent_terms.create!(
           amount_cents: amount_cents,
           effective_from: effective_from,
           effective_until: tenancy.termination_date,
@@ -116,16 +116,19 @@ module RentTerms
           frequency: frequency,
           proration_method: effective_proration
         )
+        new_term = created
 
         if effective_from <= Date.current
           gen_result = RentCharges::GenerateThroughService.call(tenancy: tenancy, through: Date.current)
           unless gen_result.success?
-            raise ActiveRecord::RecordInvalid, new_term
+            raise ActiveRecord::RecordInvalid, created
           end
         end
+
+        created
       end
 
-      ServiceResult.success({ rent_term: new_term })
+      ServiceResult.success({ rent_term: rent_term }) #$ data
     rescue ActiveRecord::RecordInvalid => e
       ServiceResult.failure(data: { rent_term: new_term }, error: e.record.errors.full_messages.to_sentence, code: :validation_error)
     end

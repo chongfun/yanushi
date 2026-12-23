@@ -4,7 +4,8 @@
 #
 # Success and Failure carry the type of the value they wrap. Their predicates
 # return literal types, so Steep narrows a `Success[S] | Failure[F]` local
-# variable after `success?` or `failure?`.
+# variable after `success?` or `failure?`. It has to be the union itself, not an
+# alias of it.
 
 module Dry
   module Monads
@@ -16,8 +17,8 @@ module Dry
 
       class Success[out S = untyped] < Result
         def initialize: (S value) -> void
-        def value!: () -> S
-        def success: () -> S
+        %a{pure} def value!: () -> S
+        %a{pure} def success: () -> S
         def failure: () -> nil
         def success?: () -> true
         def failure?: () -> false
@@ -28,7 +29,7 @@ module Dry
         # Raises Dry::Monads::UnwrapError.
         def value!: () -> bot
         def success: () -> nil
-        def failure: () -> F
+        %a{pure} def failure: () -> F
         def success?: () -> false
         def failure?: () -> true
       end

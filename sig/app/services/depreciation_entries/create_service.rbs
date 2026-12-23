@@ -1,5 +1,7 @@
 module DepreciationEntries
   class CreateService
+    type data = { depreciation_entry: DepreciationEntry, journal_entry: JournalEntry }
+
     def self.call: (
       capital_asset: CapitalAsset?,
       tax_year: (Integer | String),
@@ -8,7 +10,7 @@ module DepreciationEntries
       ?occurred_on: untyped,
       ?memo: untyped,
       ?entity: Entity?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       capital_asset: CapitalAsset?,
@@ -20,7 +22,7 @@ module DepreciationEntries
       ?entity: Entity?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

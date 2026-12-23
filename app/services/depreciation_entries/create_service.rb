@@ -32,7 +32,7 @@ module DepreciationEntries
 
       posted_record = nil # : DepreciationEntry?
       journal_entry = nil # : JournalEntry?
-      failure_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      failure_result = nil # : ServiceResult::failed?
 
       DepreciationEntry.transaction do
         capital_asset.lock!("FOR NO KEY UPDATE")
@@ -84,7 +84,7 @@ module DepreciationEntries
           raise ActiveRecord::Rollback
         end
 
-        je = post_res.value!.data[:journal_entry] # : JournalEntry
+        je = post_res.value!.data[:journal_entry]
         journal_entry = je
         entry_record.update_columns(posted_at: je.posted_at)
         posted_record = entry_record
@@ -92,8 +92,8 @@ module DepreciationEntries
 
       return failure_result if failure_result
 
-      if (pr = posted_record) && pr.posted?
-        ServiceResult.success({ depreciation_entry: pr, journal_entry: journal_entry })
+      if (pr = posted_record) && pr.posted? && journal_entry
+        ServiceResult.success({ depreciation_entry: pr, journal_entry: journal_entry }) #$ data
       else
         ServiceResult.failure(error: "Failed to post depreciation entry", code: :posting_failed)
       end

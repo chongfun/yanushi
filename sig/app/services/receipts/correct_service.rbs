@@ -1,5 +1,7 @@
 module Receipts
   class CorrectService
+    type data = { receipt: Receipt, original_receipt: Receipt }
+
     include Accounting::LifecycleSupport
 
     def self.call: (
@@ -14,7 +16,7 @@ module Receipts
       ?payment_method: (String | Symbol)?,
       ?external_reference: String?,
       ?memo: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       receipt: Receipt,
@@ -30,7 +32,7 @@ module Receipts
       ?memo: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

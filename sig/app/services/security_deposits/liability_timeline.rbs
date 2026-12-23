@@ -1,8 +1,10 @@
 module SecurityDeposits
   class LiabilityTimeline
-    def self.validate: (security_deposit: SecurityDeposit, ?additions: Array[Hash[Symbol, untyped]], ?removing_ids: Array[Integer] | Integer, ?removing_opening_balance_ids: Array[Integer]) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { final_balance_cents: Integer }
+
+    def self.validate: (security_deposit: SecurityDeposit, ?additions: Array[Hash[Symbol, untyped]], ?removing_ids: Array[Integer] | Integer, ?removing_opening_balance_ids: Array[Integer]) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (security_deposit: SecurityDeposit, ?additions: Array[Hash[Symbol, untyped]], ?removing_ids: Array[Integer] | Integer, ?removing_opening_balance_ids: Array[Integer]) -> void
-    def validate: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def validate: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader security_deposit: SecurityDeposit

@@ -47,7 +47,7 @@ module ImportedTransactions
       attr_reader :entity, :transaction, :lock_version
 
       def success(data)
-        ServiceResult.success(transaction: data)
+        ServiceResult.success(transaction: data) #$ data
       end
 
       def failure(error, code)

@@ -32,11 +32,9 @@ module ChargeWaivers
       return failure("Invalid date", :invalid_input) unless occurred_on
       return failure("Date cannot be in the future", :invalid_date) if occurred_on > Date.current
 
-      created = nil # : ChargeWaiver?
-      journal_entry = nil # : JournalEntry?
-      failure_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      failure_result = nil # : ServiceResult::failed?
 
-      Charge.transaction do
+      result = Charge.transaction do
         # Lock the tenancy with FOR NO KEY UPDATE before the charge so
         # concurrent balance/deposit writers serialize while remaining
         # compatible with PostgreSQL FK FOR KEY SHARE locks from postings.
@@ -87,13 +85,10 @@ module ChargeWaivers
         end
 
         waiver.mark_posted!
-        created = waiver
-        journal_entry = post_result.value!.data[:journal_entry]
+        ServiceResult.success(waiver: waiver, journal_entry: post_result.value!.data[:journal_entry]) #$ data
       end
 
-      return failure_result if failure_result
-
-      ServiceResult.success(waiver: created, journal_entry: journal_entry)
+      failure_result || result
     end
 
     private

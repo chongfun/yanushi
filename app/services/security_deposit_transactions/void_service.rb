@@ -28,8 +28,8 @@ module SecurityDepositTransactions
       end
 
       reversal_entry = nil # : JournalEntry?
-      failure_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
-      success_result = nil # : (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      failure_result = nil # : ServiceResult::failed?
+      success_result = nil # : ServiceResult::succeeded[data]?
 
       SecurityDeposit.transaction do
         # Enforce lock order: Tenancy -> SecurityDeposit -> SecurityDepositTransaction
@@ -52,7 +52,7 @@ module SecurityDepositTransactions
           if existing_reversal &&
              existing_reversal.occurred_on == transaction.occurred_on &&
              existing_reversal.description.to_s.strip == description.to_s.strip
-            success_result = ServiceResult.success(transaction: transaction, journal_entry: existing_reversal)
+            success_result = ServiceResult.success(transaction: transaction, journal_entry: existing_reversal) #$ data
           else
             failure_result = ServiceResult.failure(
               error: "Cannot void an already voided transaction with different parameters",
@@ -90,7 +90,7 @@ module SecurityDepositTransactions
       elsif (f = failure_result)
         f
       elsif (r = reversal_entry)
-        ServiceResult.success(transaction: transaction, journal_entry: r)
+        ServiceResult.success(transaction: transaction, journal_entry: r) #$ data
       else
         ServiceResult.failure(error: "Failed to void deposit transaction", code: :void_failed)
       end

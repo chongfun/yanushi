@@ -1,15 +1,18 @@
 module ImportedTransactions
   class PartyResolver
     class ResolveResult < Dry::Struct
-      def self.matched: (party: Party, ?parties: Array[Party]) -> untyped
-      def self.ambiguous: (?parties: Array[Party]) -> untyped
-      def self.unmatched: () -> untyped
+      type matched = Dry::Monads::Result::Success[ResolveResult]
+      type unresolved = Dry::Monads::Result::Failure[ResolveResult]
+
+      def self.matched: (party: Party, ?parties: Array[Party]) -> matched
+      def self.ambiguous: (?parties: Array[Party]) -> unresolved
+      def self.unmatched: () -> unresolved
       def party: () -> Party?
       def parties: () -> Array[Party]?
-      def status: () -> Symbol
+      def status: () -> (:matched | :ambiguous | :unmatched)
     end
 
-    def resolve: (Entity entity, String? display_name, String? username) -> untyped
+    def resolve: (Entity entity, String? display_name, String? username) -> (ResolveResult::matched | ResolveResult::unresolved)
 
     private
     def find_candidates: (Entity entity, String? display_name, String? username) -> Array[Party]

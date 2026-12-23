@@ -33,7 +33,7 @@ module Properties
         end
       end
 
-      ServiceResult.success({ property: property })
+      ServiceResult.success({ property: property }) #$ data
     rescue ActiveRecord::RecordInvalid => e
       failed_record = e.record || property
       ServiceResult.failure(data: { property: property }, error: failed_record.errors.full_messages.to_sentence, code: :validation_error)

@@ -96,10 +96,11 @@ module RentCharges
           last_entry = res.value!.data[:journal_entry]
         end
 
-        return ServiceResult.success(nil) if generated_charges.empty?
+        last_charge = generated_charges.last
+        return ServiceResult.success(nil) unless last_charge
 
-        ServiceResult.success(
-          charge: generated_charges.last,
+        ServiceResult.success( #$ data
+          charge: last_charge,
           charges: generated_charges,
           journal_entry: last_entry
         )
@@ -112,7 +113,7 @@ module RentCharges
 
       if existing_charge
         entry = existing_charge.journal_entries.find_by(event_type: "charge_posted")
-        ServiceResult.success(charge: existing_charge, charges: [ existing_charge ], journal_entry: entry)
+        ServiceResult.success(charge: existing_charge, charges: [ existing_charge ], journal_entry: entry) #$ data
       else
         ServiceResult.failure(error: "Rent charge generation race occurred", code: :conflict)
       end

@@ -51,7 +51,7 @@ module Accounting
           reason: reason
         )
 
-        ServiceResult.success(entity: entity, event: event)
+        ServiceResult.success(entity: entity, event: event) #$ data
       end
     rescue ActiveRecord::RecordInvalid => e
       ServiceResult.failure(error: e.record.errors.full_messages.to_sentence, code: :validation_error)

@@ -1,8 +1,10 @@
 module RentCharges
   class GenerateService
-    def self.call: (tenancy: Tenancy, service_month: Date | String | untyped, ?through: Date?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { charge: Charge, charges: Array[Charge], journal_entry: JournalEntry? }?
+
+    def self.call: (tenancy: Tenancy, service_month: Date | String | untyped, ?through: Date?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (tenancy: Tenancy, service_month: Date | String | untyped, ?through: Date?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

@@ -62,7 +62,7 @@ module DocumentAttachments
       )
 
       if attachment.save
-        ServiceResult.success(document_attachment: attachment)
+        ServiceResult.success(document_attachment: attachment) #$ data
       else
         ServiceResult.failure(
           error: "Upload failed: #{attachment.errors.full_messages.to_sentence}",

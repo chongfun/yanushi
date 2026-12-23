@@ -22,7 +22,7 @@ module TenantPortal
 
       access = nil # : TenantPortalAccess?
       raw_token = nil # : String?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       party.with_lock do
         current = party.current_tenant_portal_access
@@ -60,7 +60,7 @@ module TenantPortal
 
       if (created_access = access) && (token = raw_token)
         TenantPortalMailer.invitation(created_access, token).deliver_later
-        ServiceResult.success({ tenant_portal_access: created_access, raw_token: token })
+        ServiceResult.success({ tenant_portal_access: created_access, raw_token: token }) #$ data
       else
         ServiceResult.failure(error: "Failed to create tenant portal invitation.", code: :invite_failed)
       end

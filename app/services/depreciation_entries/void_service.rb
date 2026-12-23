@@ -14,7 +14,7 @@ module DepreciationEntries
       return ServiceResult.failure(error: "Depreciation entry is required", code: :invalid_input) unless depreciation_entry.is_a?(DepreciationEntry) && depreciation_entry.persisted?
       return ServiceResult.failure(error: "Depreciation entry was not found", code: :not_found) if entity && depreciation_entry.accounting_entity != entity
 
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       depreciation_entry.with_lock do
         return ServiceResult.success(depreciation_entry) if depreciation_entry.voided?

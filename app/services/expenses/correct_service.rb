@@ -121,12 +121,12 @@ module Expenses
       ref = raw_external_reference == :not_set ? expense.external_reference : raw_external_reference.to_s.strip.presence
       desc = raw_description == :not_set ? expense.description : raw_description.to_s.strip.presence
 
-      creation_failure = nil # : Dry::Monads::Result::Failure?
+      creation_failure = nil # : ServiceResult::failed?
 
       result = expense.with_lock do
         if expense.superseded?
           replacement = expense.superseded_by
-          if matches_replacement?(replacement, target_prop, target_kind, resolved_cents, paid_on_date, resolved_unit, target_account, vendor, ref, desc, resolved_split_lines)
+          if replacement && matches_replacement?(replacement, target_prop, target_kind, resolved_cents, paid_on_date, resolved_unit, target_account, vendor, ref, desc, resolved_split_lines)
             return success({ original: expense, replacement: replacement, expense: replacement })
           else
             return failure("Expense has already been corrected with different attributes", :idempotency_conflict)
@@ -449,7 +449,6 @@ module Expenses
       end
 
       def matches_replacement?(replacement, target_prop, target_kind, cents, date, unit, account, vendor, ref, desc, split_lines)
-        return false unless replacement
         return false unless replacement.payment_account_id == account.id &&
                             replacement.amount_cents == cents &&
                             replacement.paid_on == date &&

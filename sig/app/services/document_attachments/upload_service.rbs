@@ -1,5 +1,7 @@
 module DocumentAttachments
   class UploadService
+    type data = { document_attachment: DocumentAttachment }
+
     @entity: Entity
     @attachable: untyped
     @file: untyped
@@ -14,7 +16,7 @@ module DocumentAttachments
       ?category: String?,
       ?description: String?,
       ?tax_year: untyped
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       entity: Entity,
@@ -25,7 +27,7 @@ module DocumentAttachments
       ?tax_year: untyped
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

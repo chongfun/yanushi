@@ -45,7 +45,7 @@ module Transfers
 
       created_transfer = nil # : Transfer?
       journal_entry = nil # : JournalEntry?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       Transfer.transaction do
         transfer = entity.transfers.build(
@@ -111,7 +111,7 @@ module Transfers
       if (f = failure_result)
         f
       elsif created_transfer && journal_entry
-        ServiceResult.success(transfer: created_transfer, journal_entry: journal_entry)
+        ServiceResult.success(transfer: created_transfer, journal_entry: journal_entry) #$ data
       else
         ServiceResult.failure(error: "Failed to create transfer", code: :creation_failed)
       end

@@ -29,7 +29,7 @@ module ImportedTransactions
         headers = raw_headers.map { |h| h.to_s.strip.downcase }
         return [] if headers.all?(&:empty?)
 
-        results = [] # : Array[untyped]
+        results = [] # : Array[IngestionResult::parsed | IngestionResult::unparsed]
         rows.drop(1).each do |row|
           row_hash = {} # : Hash[String, String]
           headers.each_with_index do |header, idx|
@@ -39,7 +39,7 @@ module ImportedTransactions
           end
 
           direction, cents = extract_direction_and_cents(row_hash)
-          next if cents.nil? || cents.zero?
+          next if direction.nil? || cents.nil? || cents.zero?
 
           occurred_on = extract_date(row_hash)
           raw_desc = first_present(row_hash, DESCRIPTION_HEADERS)

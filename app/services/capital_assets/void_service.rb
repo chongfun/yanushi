@@ -14,7 +14,7 @@ module CapitalAssets
       return ServiceResult.failure(error: "Capital asset is required", code: :invalid_input) unless capital_asset.is_a?(CapitalAsset) && capital_asset.persisted?
       return ServiceResult.failure(error: "Capital asset was not found", code: :not_found) if entity && capital_asset.accounting_entity != entity
 
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       capital_asset.with_lock do
         return ServiceResult.success(capital_asset) if capital_asset.voided?

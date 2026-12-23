@@ -1,10 +1,12 @@
 module Tenancies
   class UpdateService
+    type data = { tenancy: Tenancy }
+
     ALLOWED_ATTRIBUTES: Array[Symbol]
 
-    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?attributes: untyped, ?params: untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?attributes: untyped, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (tenancy: Tenancy, attributes: Hash[Symbol, untyped]) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

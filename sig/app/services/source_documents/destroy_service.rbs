@@ -1,16 +1,18 @@
 module SourceDocuments
   class DestroyService
+    type data = SourceDocument
+
     @entity: Entity
     @document: SourceDocument
 
-    def self.call: (entity: Entity, document: SourceDocument) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def self.call: (entity: Entity, document: SourceDocument) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (entity: Entity, document: SourceDocument) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader entity: Entity
     attr_reader document: SourceDocument
-    def success: (untyped data) -> Dry::Monads::Result::Success
-    def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
+    def success: (data) -> ServiceResult::succeeded[data]
+    def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

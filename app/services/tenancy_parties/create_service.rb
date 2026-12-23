@@ -23,8 +23,7 @@ module TenancyParties
         )
       end
 
-      created_party = nil # : TenancyParty?
-      Tenancy.transaction do
+      created_party = Tenancy.transaction do
         rentable_unit = tenancy.rentable_unit
         rentable_unit.lock! if rentable_unit
 
@@ -48,10 +47,11 @@ module TenancyParties
             code: :validation_error
           )
         end
-        created_party = tp
+
+        tp
       end
 
-      ServiceResult.success({ tenancy_party: created_party })
+      ServiceResult.success({ tenancy_party: created_party }) #$ data
     end
 
     private

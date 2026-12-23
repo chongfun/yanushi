@@ -1,8 +1,10 @@
 module Transfers
   class VoidService
-    def self.call: (transfer: Transfer, ?reason: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { transfer: Transfer, journal_entry: JournalEntry }
+
+    def self.call: (transfer: Transfer, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (transfer: Transfer, ?reason: String?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

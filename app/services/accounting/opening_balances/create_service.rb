@@ -67,10 +67,7 @@ module Accounting
         equity_account = entity.accounts.find_by(key: "opening_balance_equity")
         return ServiceResult.failure(error: "Opening Balance Equity account not found", code: :missing_account) unless equity_account
 
-        opening_balance = nil # : OpeningBalance?
-        journal_entry = nil # : JournalEntry?
-
-        OpeningBalance.transaction do
+        result = OpeningBalance.transaction do
           deposit = target_account.key == "security_deposits_held" ? resolved_tenancy&.security_deposit : nil
           if deposit
             # Same lock order and check as deposit refunds and applications: a
@@ -98,7 +95,6 @@ module Accounting
             party: resolved_party,
             memo: memo
           )
-          opening_balance = record
 
           target_signed = direction == "debit" ? cents : -cents
           equity_signed = -target_signed
@@ -134,14 +130,11 @@ module Accounting
             raise ActiveRecord::Rollback
           end
 
-          journal_entry = post_res.value!.data[:journal_entry]
           record.update!(posted_at: Time.zone.now)
+          ServiceResult.success(opening_balance: record, journal_entry: post_res.value!.data[:journal_entry]) #$ data
         end
 
-        failure_result = @failure_result
-        return failure_result if failure_result
-
-        ServiceResult.success(opening_balance: opening_balance, journal_entry: journal_entry)
+        @failure_result || result
       rescue ActiveRecord::RecordInvalid => e
         ServiceResult.failure(error: e.record.errors.full_messages.to_sentence, code: :validation_error)
       end

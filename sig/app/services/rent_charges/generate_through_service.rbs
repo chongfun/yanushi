@@ -1,8 +1,10 @@
 module RentCharges
   class GenerateThroughService
-    def self.call: (tenancy: Tenancy, ?through: Date | String | untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { charges: Array[Charge] }
+
+    def self.call: (tenancy: Tenancy, ?through: Date | String | untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (tenancy: Tenancy, ?through: Date | String | untyped) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

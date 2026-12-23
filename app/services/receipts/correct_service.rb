@@ -90,7 +90,7 @@ module Receipts
       end
 
       replacement_receipt = nil # : Receipt?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       Receipt.transaction do
         receipt.lock!
@@ -98,7 +98,7 @@ module Receipts
         if receipt.superseded?
           existing_rep = receipt.superseded_by
           if existing_rep && identical_replacement?(existing_rep, target_tenancy, target_payer, target_payment_account, resolved_cents, target_received_on, target_method, target_external_ref, target_memo)
-            return ServiceResult.success(receipt: existing_rep, original_receipt: receipt)
+            return ServiceResult.success(receipt: existing_rep, original_receipt: receipt) #$ data
           else
             failure_result = ServiceResult.failure(
               error: "Cannot correct an already superseded receipt",
@@ -153,7 +153,7 @@ module Receipts
       if (f = failure_result)
         f
       elsif replacement_receipt
-        ServiceResult.success(receipt: replacement_receipt, original_receipt: receipt)
+        ServiceResult.success(receipt: replacement_receipt, original_receipt: receipt) #$ data
       else
         ServiceResult.failure(error: "Failed to correct receipt", code: :correction_failed)
       end

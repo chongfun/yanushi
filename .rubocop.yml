@@ -6,3 +6,7 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 # # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
 # Layout/SpaceInsideArrayLiteralBrackets:
 #   Enabled: false
+
+# Steep reads `#$ Type` after a call as the call's type argument.
+Layout/LeadingCommentSpace:
+  AllowSteepAnnotation: true

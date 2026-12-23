@@ -16,7 +16,7 @@ module TenantPortal
       return ServiceResult.failure(error: "This invitation link is invalid or has expired.", code: :invalid_or_expired) unless access
 
       target_user = nil # : User?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       access.with_lock do
         unless access.acceptable?
@@ -89,7 +89,7 @@ module TenantPortal
       return failure_result if failure_result
 
       if target_user
-        ServiceResult.success({ tenant_portal_access: access, user: target_user })
+        ServiceResult.success({ tenant_portal_access: access, user: target_user }) #$ data
       else
         ServiceResult.failure(error: "Could not accept invitation.", code: :accept_failed)
       end
