@@ -76,7 +76,7 @@ RSpec.describe "Tenancies", type: :system do
     expect(page).to have_select("Payer")
     page.execute_script("document.querySelector('button.modal-close').click()")
     expect(page).to have_no_css("dialog#modal[open]")
-    expect(page.evaluate_script("document.activeElement.textContent.trim()")).to eq("Record receipt")
+    expect(page).to have_css(":focus", exact_text: "Record receipt")
     expect(page).to have_current_path(tenancy_path(tenancy))
 
     # 1. Open Record Receipt dialog
@@ -96,7 +96,7 @@ RSpec.describe "Tenancies", type: :system do
     expect(page).to have_content("Payer party is required")
     expect(page).to have_css("dialog#modal[open]")
     expect(page).to have_css("turbo-frame#modal-frame")
-    expect(page.evaluate_script("document.activeElement.id")).to eq("receipt-payer")
+    expect(page).to have_css("#receipt-payer:focus")
     expect(find("#receipt-amount").value.to_f).to eq(500.0)
 
     # 4. Correct data (selecting payer and adding method, preserving amount) and resubmit
@@ -111,7 +111,7 @@ RSpec.describe "Tenancies", type: :system do
     expect(page).to have_css("#tenancy_balance", text: "credit")
     expect(page).to have_css("#tenancy_activity", text: "Payment received")
     expect(page).to have_css("#flash-messages", text: "Payment recorded successfully.")
-    expect(page.evaluate_script("document.activeElement.textContent.trim()")).to eq("Record receipt")
+    expect(page).to have_css(":focus", exact_text: "Record receipt")
     expect(page).to have_current_path(tenancy_path(tenancy))
 
     find("summary", text: "More").click
@@ -136,7 +136,7 @@ RSpec.describe "Tenancies", type: :system do
     expect(page).to have_no_css("dialog#modal[open]")
     expect(page).to have_css("#tenancy_activity", text: "Late fee")
     expect(page).to have_css("#flash-messages", text: "Charge posted successfully.")
-    expect(page.evaluate_script("document.activeElement.textContent.trim()")).to eq("Add charge")
+    expect(page).to have_css(":focus", exact_text: "Add charge")
     expect(page).to have_current_path(tenancy_path(tenancy))
 
     # 9. Verify URL remains Tenancy Activity, then refresh page and verify persisted balance and activity are identical
@@ -333,7 +333,7 @@ RSpec.describe "Tenancies", type: :system do
       expect(page).to have_content("due")
     end
     expect(page).to have_link("Record receipt")
-    expect(page.evaluate_script("document.activeElement.textContent.trim()")).to eq("Record receipt")
+    expect(page).to have_css(":focus", exact_text: "Record receipt")
 
     # 2. Full payoff: record remaining $300 -> $0.00 settled, Record receipt is removed via Turbo Stream without reload
     page.execute_script("document.querySelectorAll('#flash-messages .yn-alert').forEach(el => el.remove())")
