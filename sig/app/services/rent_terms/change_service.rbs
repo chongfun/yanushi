@@ -4,6 +4,8 @@ module RentTerms
     def initialize: (tenancy: Tenancy, amount_cents: Integer?, effective_from: untyped, ?due_day: Integer?, ?frequency: String?, ?proration_method: String?) -> void
     def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
 
+    @requested_proration_method: String?
+
     private
 
     attr_reader tenancy: Tenancy

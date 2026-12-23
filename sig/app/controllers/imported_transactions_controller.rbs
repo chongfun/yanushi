@@ -6,6 +6,7 @@ class ImportedTransactionsController < ApplicationController
   @confirmed_transactions: Array[ImportedTransaction]
   @processing_documents: Array[SourceDocument]
   @failed_documents: Array[SourceDocument]
+  @inbox_revision: Integer
   @review_count: Integer
   @processing_count: Integer
   @failed_count: Integer

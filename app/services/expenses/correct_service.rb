@@ -266,7 +266,7 @@ module Expenses
       def normalize_lines(raw_items, owner_entity)
         return failure("At least one split line is required", :invalid_input) if raw_items.empty?
 
-        normalized = [] # : Array[Hash[Symbol, untyped]]
+        normalized = [] # : Array[split_line]
         raw_items.each do |raw|
           return failure("Split line format is invalid", :invalid_input) unless raw.respond_to?(:to_h)
 

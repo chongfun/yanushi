@@ -1,5 +1,5 @@
 class PropertiesController < ApplicationController
-  @properties: Property::ActiveRecord_Relation
+  @properties: Property::relation
   @property: Property
   @tenancies: Array[Tenancy]
   @balances: Hash[Integer, Integer]

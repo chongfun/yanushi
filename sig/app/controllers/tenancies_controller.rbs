@@ -3,8 +3,8 @@ class TenanciesController < ApplicationController
   @tenancies: Array[Tenancy]
   @balances: Hash[Integer, Integer]
   @tenancy: Tenancy
-  @properties: Property::ActiveRecord_Relation
-  @parties: Party::ActiveRecord_Relation
+  @properties: Property::relation
+  @parties: Party::relation
   @recent_statement: Accounting::TenantReceivableActivityQuery::StatementResult
   @recent_activity_rows: Array[Accounting::TenantReceivableActivityQuery::StatementRow]
   @current_rent_term: RentTerm?

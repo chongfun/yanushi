@@ -1,4 +1,6 @@
 class JournalEntry < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   def reversed?: () -> bool
   def reversal?: () -> bool
   def accounting_entity: () -> Entity?

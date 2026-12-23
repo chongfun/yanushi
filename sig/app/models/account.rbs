@@ -1,4 +1,6 @@
 class Account < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   ACCOUNT_TYPES: Array[String]
   SUBTYPES: Array[String]
   FINANCIAL_SUBTYPES: Array[String]

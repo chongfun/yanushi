@@ -1,4 +1,6 @@
 class PropertyTaxReviewResolution < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   TREATMENTS: Array[String]
 
   private

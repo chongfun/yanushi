@@ -2,6 +2,6 @@ module Accounting
   module LifecycleSupport
     private
 
-    def reverse_entry!: (journal_entry: JournalEntry, occurred_on: Date, ?description: String?) -> [ JournalEntry?, (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)? ]
+    def reverse_entry!: (journal_entry: JournalEntry, occurred_on: Date, ?description: String?) -> ([ JournalEntry, nil ] | [ nil, Dry::Monads::Result::Failure ])
   end
 end

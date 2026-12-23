@@ -2,13 +2,14 @@ class ExpensesController < ApplicationController
   include IndexFilters
   include Pagination
   @expense: Expense
-  @expenses: Expense::ActiveRecord_Relation
+  @replacement_expense: Expense
+  @expenses: Expense::relation
   @expense_lines: Array[ExpenseLine]
-  @reimbursements: Charge::ActiveRecord_Relation
+  @reimbursements: Charge::relation
   @document_attachments: Array[DocumentAttachment]
   @nested_property: Property?
-  @properties: Property::ActiveRecord_Relation
-  @payment_accounts: Account::ActiveRecord_Relation
+  @properties: Property::relation
+  @payment_accounts: Account::relation
   @active_years: Array[Integer]
   @filter_range: Accounting::DateRange?
   @filters: Hash[Symbol, untyped]
@@ -40,8 +41,8 @@ class ExpensesController < ApplicationController
   def assign_expense_error: (Expense record, String error_msg) -> void
   def build_failed_split_expense: (Array[Hash[Symbol, untyped]] lines) -> Expense
   def filter_expense_kind: () -> String?
-  def filtered_expenses: () -> untyped
-  def sum_filtered_cents: (untyped expense_scope) -> Integer
+  def filtered_expenses: () -> Expense::relation
+  def sum_filtered_cents: (Expense::relation expense_scope) -> Integer
   def set_expense: () -> untyped
   def set_nested_property: () -> untyped
   def set_form_data: () -> untyped

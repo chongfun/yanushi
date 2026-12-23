@@ -1,6 +1,6 @@
 module Expenses
   class AccountMap
-    UnknownExpenseKindError = Class.new(StandardError)
+    class UnknownExpenseKindError < StandardError; end
 
     MAPPING = {
       "advertising" => "expense_advertising",

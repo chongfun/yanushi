@@ -65,10 +65,10 @@ module Accounting
     attr_reader tenancy: Tenancy?
     attr_reader date_range: DateRange
 
-    def base_scope: (Account) -> untyped
+    def base_scope: (Account) -> Posting::relation
     def compute_opening_balance: (Account) -> Integer
-    def scoped_postings: (Account) -> untyped
+    def scoped_postings: (Account) -> Posting::relation
     def empty_result: () -> StatementResult
-    def build_rows: (untyped, Integer) -> Array[StatementRow]
+    def build_rows: (Posting::relation, Integer) -> Array[StatementRow]
   end
 end

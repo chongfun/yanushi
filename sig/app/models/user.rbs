@@ -1,4 +1,6 @@
 class User
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   MIN_PASSWORD_LENGTH: Integer
 
   attr_accessor skip_default_entity_provisioning: boolish

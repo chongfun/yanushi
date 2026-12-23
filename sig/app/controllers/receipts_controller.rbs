@@ -7,7 +7,7 @@ class ReceiptsController < ApplicationController
   @tenancy: Tenancy?
   @tenancies: ActiveRecord::Relation
   @parties: ActiveRecord::Relation
-  @properties: Property::ActiveRecord_Relation
+  @properties: Property::relation
   @active_years: Array[Integer]
   @filter_range: Accounting::DateRange?
   @filters: Hash[Symbol, untyped]

@@ -12,7 +12,7 @@ class PropertiesController < ApplicationController
     @property = current_entity.properties.includes(
       rentable_units: { tenancies: [ :parties, :tenancy_parties, :rent_terms ] }
     ).find(params.expect(:id))
-    @tenancies = @property.rentable_units.flat_map(&:tenancies)
+    @tenancies = @property.rentable_units.flat_map { |unit| unit.tenancies.to_a }
     @balances = Accounting::TenancyBalancesQuery.call(tenancies: @tenancies)
     @security_deposits_held_cents = Accounting::SecurityDepositBalanceQuery.call(property: @property)
     ytd_range = Accounting::DateRange.new(

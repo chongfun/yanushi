@@ -65,7 +65,7 @@ class ScheduleEGenerator
     doc = HexaPDF::Document.open(template_path)
     doc.acro_form.delete(:XFA)
 
-    statement_entries = [] # : Array[Hash[Symbol, untyped]]
+    statement_entries = [] # : Array[statement_entry]
 
     chunks.each_with_index do |chunk, chunk_idx|
       target_doc = if chunk_idx.zero?
@@ -111,7 +111,7 @@ class ScheduleEGenerator
     def fill_page_chunk(form, chunk, chunk_idx, include_portfolio_totals:, statement_entries:)
       summary_map = TaxReporting::ScheduleEPdfFieldMap.summary_for(@year)
       other_type_descriptions = [] # : Array[String]
-      page_line19_items = [] # : Array[Hash[Symbol, untyped]]
+      page_line19_items = [] # : Array[line_19_item]
 
       chunk.each_with_index do |prop, col_idx|
         global_idx = (chunk_idx * 3) + col_idx

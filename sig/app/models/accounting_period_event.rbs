@@ -1,3 +1,5 @@
 class AccountingPeriodEvent < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   ACTIONS: Array[String]
 end

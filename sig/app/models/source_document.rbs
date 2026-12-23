@@ -1,4 +1,6 @@
 class SourceDocument < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   SAFE_DOWNLOAD_CONTENT_TYPES: Array[String]
   MAX_FILE_SIZE: Integer
 

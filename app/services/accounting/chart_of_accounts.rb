@@ -1,6 +1,6 @@
 module Accounting
   class ChartOfAccounts
-    AccountTypeMismatchError = Class.new(StandardError)
+    class AccountTypeMismatchError < StandardError; end
 
     SYSTEM_ACCOUNTS = [
       { key: "cash", name: "Cash", account_type: "asset", account_subtype: "operating_cash" }.freeze,

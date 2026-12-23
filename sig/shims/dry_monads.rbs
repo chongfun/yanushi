@@ -1,6 +1,10 @@
 # Minimal shim for Dry::Monads used by ServiceResult and IngestionResult.
 # Covers the Result monad returned by extend Dry::Monads[:result].
 # dry-monads defines Success and Failure under Dry::Monads::Result at runtime.
+#
+# Success and Failure carry the type of the value they wrap. Their predicates
+# return literal types, so Steep narrows a `Success[S] | Failure[F]` local
+# variable after `success?` or `failure?`.
 
 module Dry
   module Monads
@@ -9,26 +13,24 @@ module Dry
     class Result
       def success?: () -> bool
       def failure?: () -> bool
-      def value!: () -> untyped
-      def success: () -> untyped
-      def failure: () -> untyped
 
-      class Success < Result
-        def initialize: (untyped value) -> void
-        def value!: () -> untyped
-        def success: () -> untyped
+      class Success[out S = untyped] < Result
+        def initialize: (S value) -> void
+        def value!: () -> S
+        def success: () -> S
         def failure: () -> nil
-        def success?: () -> bool
-        def failure?: () -> bool
+        def success?: () -> true
+        def failure?: () -> false
       end
 
-      class Failure < Result
-        def initialize: (untyped value) -> void
-        def value!: () -> untyped
+      class Failure[out F = untyped] < Result
+        def initialize: (F value) -> void
+        # Raises Dry::Monads::UnwrapError.
+        def value!: () -> bot
         def success: () -> nil
-        def failure: () -> untyped
-        def success?: () -> bool
-        def failure?: () -> bool
+        def failure: () -> F
+        def success?: () -> false
+        def failure?: () -> true
       end
     end
   end

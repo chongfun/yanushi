@@ -59,14 +59,14 @@ module Accounting
         .sum(:amount_cents)
 
       running = prior_balance_cents
-      balances = base_scope
+      amounts = base_scope
         .where(
           "(journal_entries.occurred_on, journal_entries.id, postings.id) >= (?, ?, ?)",
           oldest_recent.journal_entry.occurred_on, oldest_recent.journal_entry_id, oldest_recent.id
         )
         .order("journal_entries.occurred_on ASC, journal_entries.id ASC, postings.id ASC")
-        .pluck(:id, :amount_cents)
-        .to_h { |posting_id, amount_cents| [ posting_id, running += amount_cents ] }
+        .pluck(:id, :amount_cents) # : Array[[ Integer, Integer ]]
+      balances = amounts.to_h { |posting_id, amount_cents| [ posting_id, running += amount_cents ] }
 
       recent_postings.map do |posting|
         entry = posting.journal_entry

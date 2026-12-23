@@ -3,6 +3,8 @@ module HasMoneyAttribute : ActiveRecord::Base
     def money_attribute: (Symbol name, ?column: Symbol, ?allow_negative: bool, ?allow_zero: bool, ?zero_as_nil: bool, ?nil_default: BigDecimal | Float | Integer | nil) -> void
   end
 
+  @money_parse_errors_map: Hash[Symbol, String?]
+
   def self.included: (untyped base) -> void
 
   private

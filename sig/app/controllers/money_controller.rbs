@@ -1,5 +1,5 @@
 class MoneyController < ApplicationController
-  @properties: Property::ActiveRecord_Relation
+  @properties: Property::relation
   @selected_property_id: Integer?
   @active_years: Array[Integer]
   @date_range: Accounting::DateRange

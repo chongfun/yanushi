@@ -1,4 +1,6 @@
 class Party < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   PARTY_TYPES: Array[String]
 
   def alias_candidate?: (String? alias_name) -> bool

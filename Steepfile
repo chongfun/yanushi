@@ -1,4 +1,8 @@
+D = Steep::Diagnostic
+
 target :app do
+  configure_code_diagnostics(D::Ruby.strict)
+
   signature "sig/app"
   signature "sig/rbs_rails"
   signature "sig/shims"

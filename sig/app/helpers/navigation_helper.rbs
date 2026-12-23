@@ -1,6 +1,8 @@
 module NavigationHelper
   PRIMARY_ITEMS: Array[{ key: Symbol, label: String, path_helper: Symbol }]
 
+  @inbox_reviewable_count: Integer
+
   def request: () -> ActionDispatch::Request
 
   def active_primary_navigation_key: () -> Symbol?

@@ -7,6 +7,8 @@ module TaxReporting
     EXPENSE_LINE_BASES_2016_2018: Hash[Symbol, [ Integer, Integer ]]
     EXPENSE_COLS_2011_2015: Hash[Symbol, [ Integer, Array[String] ]]
 
+    @year: Integer
+
     def self.for: (Integer | String year, ?column: Integer) -> Hash[Symbol, String]
     def self.summary_for: (Integer | String year) -> Hash[Symbol, String]
     def self.column_label: (Integer index) -> String

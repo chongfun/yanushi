@@ -50,7 +50,7 @@ module Accounting
 
     attr_reader property: Property?
     attr_reader date_range: DateRange
-    def scoped_period_postings: (Property prop) -> untyped
+    def scoped_period_postings: (Property prop) -> Posting::relation
     def empty_summary: () -> SummaryResult
   end
 end

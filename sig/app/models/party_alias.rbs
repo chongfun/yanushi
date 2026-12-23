@@ -1,3 +1,5 @@
 class PartyAlias < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   def accounting_entity: () -> Entity?
 end

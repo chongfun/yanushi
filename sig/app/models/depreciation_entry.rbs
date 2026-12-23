@@ -1,4 +1,6 @@
 class DepreciationEntry < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
 
   def accounting_entity: () -> Entity?

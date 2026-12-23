@@ -1,4 +1,6 @@
 class TenancyParty < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   ROLES: Array[String]
 
   def active?: (?Date date, ?as_of: untyped) -> bool
