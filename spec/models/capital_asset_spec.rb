@@ -168,4 +168,22 @@ RSpec.describe CapitalAsset, type: :model do
     expect(land_only.reload.description).to eq("Draft Lot Purchase")
     expect { land_only.destroy! }.to change(CapitalAsset, :count).by(-1)
   end
+
+  it "leaves voided entries out of accumulated depreciation, loaded or not" do
+    asset = CapitalAssets::CreateService.call(
+      property: property, description: "Water heater", asset_class: "appliance_equipment",
+      placed_in_service_on: Date.new(2024, 1, 10), cost: "1000.00"
+    ).value!.data[:capital_asset]
+    voided, _active = [ 2024, 2025 ].map do |year|
+      DepreciationEntries::CreateService.call(capital_asset: asset, tax_year: year, amount_cents: 20_000).value!.data[:depreciation_entry]
+    end
+    expect(DepreciationEntries::VoidService.call(depreciation_entry: voided)).to be_success
+
+    unloaded = CapitalAsset.find(asset.id)
+    loaded = CapitalAsset.includes(:depreciation_entries).find(asset.id)
+
+    expect(loaded.depreciation_entries).to be_loaded
+    expect([ unloaded, loaded ].map(&:accumulated_depreciation_cents)).to eq([ 20_000, 20_000 ])
+    expect([ unloaded, loaded ].map(&:remaining_basis_cents)).to eq([ 80_000, 80_000 ])
+  end
 end

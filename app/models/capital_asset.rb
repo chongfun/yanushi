@@ -102,7 +102,11 @@ class CapitalAsset < ApplicationRecord
   end
 
   def accumulated_depreciation_cents
-    depreciation_entries.active.sum(:amount_cents).to_i
+    if depreciation_entries.loaded?
+      depreciation_entries.select(&:active?).sum(&:amount_cents)
+    else
+      depreciation_entries.active.sum(:amount_cents).to_i
+    end
   end
 
   def remaining_basis_cents
