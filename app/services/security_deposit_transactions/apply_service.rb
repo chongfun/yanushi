@@ -1,15 +1,7 @@
 module SecurityDepositTransactions
   class ApplyService
-    def self.call(security_deposit:, charge: nil, charge_id: nil, amount: nil, amount_cents: nil, occurred_on: nil, memo: nil)
-      new(
-        security_deposit: security_deposit,
-        charge: charge,
-        charge_id: charge_id,
-        amount: amount,
-        amount_cents: amount_cents,
-        occurred_on: occurred_on,
-        memo: memo
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(security_deposit:, charge: nil, charge_id: nil, amount: nil, amount_cents: nil, occurred_on: nil, memo: nil)
@@ -114,7 +106,7 @@ module SecurityDepositTransactions
           memo: memo
         )
 
-        post_res = post_transaction(txn)
+        post_res = PostService.call(transaction: txn)
         unless post_res.success?
           failure_res = post_res
           raise ActiveRecord::Rollback
@@ -137,32 +129,6 @@ module SecurityDepositTransactions
     private
 
       attr_reader :security_deposit, :charge, :charge_id, :raw_amount, :raw_cents, :raw_occurred_on, :memo
-
-      def post_transaction(txn)
-        postings = [
-          Accounting::PostingSpec.new(
-            account_key: "security_deposits_held",
-            amount_cents: txn.amount_cents,
-            tenancy: txn.tenancy
-          ),
-          Accounting::PostingSpec.new(
-            account_key: "tenant_receivable",
-            amount_cents: -txn.amount_cents,
-            tenancy: txn.tenancy
-          )
-        ]
-
-        charge_desc = txn.charge&.description || txn.charge&.charge_kind&.titleize || "charge"
-        default_desc = "Security deposit applied to #{charge_desc}"
-
-        Accounting::PostEntryService.call(
-          source: txn,
-          event_type: "deposit_applied",
-          occurred_on: txn.occurred_on,
-          postings: postings,
-          description: txn.memo.presence || default_desc
-        )
-      end
 
       def resolve_charge
         return charge if charge.is_a?(Charge)
