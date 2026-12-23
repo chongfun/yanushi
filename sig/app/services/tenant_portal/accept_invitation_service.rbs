@@ -1,7 +1,5 @@
 module TenantPortal
   class AcceptInvitationService
-    MIN_PASSWORD_LENGTH: Integer
-
     def self.call: (
       token: untyped,
       ?password: String?,

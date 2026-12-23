@@ -1,7 +1,5 @@
 module TenantPortal
   class AcceptInvitationService
-    MIN_PASSWORD_LENGTH = 8
-
     def self.call(token:, password: nil, password_confirmation: nil, current_user: nil)
       new(
         token: token,
@@ -49,9 +47,9 @@ module TenantPortal
         else
           pw = password.to_s
           pw_conf = password_confirmation.to_s
-          if pw.length < MIN_PASSWORD_LENGTH
+          if pw.length < User::MIN_PASSWORD_LENGTH
             failure_result = ServiceResult.failure(
-              error: "Password must be at least #{MIN_PASSWORD_LENGTH} characters.",
+              error: "Password must be at least #{User::MIN_PASSWORD_LENGTH} characters.",
               code: :invalid_password
             )
             raise ActiveRecord::Rollback

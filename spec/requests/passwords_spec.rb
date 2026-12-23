@@ -49,6 +49,7 @@ RSpec.describe "Passwords", type: :request do
       token = user.password_reset_token
       get edit_password_path(token)
       expect(response).to be_successful
+      expect(response.body).to include("Use at least 8 characters.", 'minlength="8"')
     end
 
     it "redirects to new password path with invalid token" do
@@ -87,7 +88,36 @@ RSpec.describe "Passwords", type: :request do
 
       expect(response).to redirect_to(edit_password_path(token))
       follow_redirect!
-      expect(response.body).to include("Passwords did not match")
+      expect(response.body).to include(ERB::Util.html_escape("Password confirmation doesn't match Password."))
+    end
+
+    {
+      "a short password" => [ { password: "short12", password_confirmation: "short12" }, "Password must be at least 8 characters." ],
+      "an empty password" => [ { password: "", password_confirmation: "" }, "Password can't be blank." ],
+      "a missing password" => [ {}, "Password can't be blank." ],
+      "a missing confirmation" => [ { password: "newpassword" }, "Password confirmation doesn't match Password." ]
+    }.each do |description, (params, message)|
+      it "rejects #{description}, says why, and keeps sessions" do
+        create(:session, user: user)
+        token = user.password_reset_token
+        expect {
+          put password_path(token), params: params
+        }.not_to change { [ user.reload.password_digest, user.sessions.count ] }
+
+        expect(response).to redirect_to(edit_password_path(token))
+        follow_redirect!
+        expect(response.body).to include(ERB::Util.html_escape(message))
+
+        put password_path(token), params: params, as: :turbo_stream
+        expect(response.body).to include(ERB::Util.html_escape(message))
+      end
+    end
+
+    it "accepts a password of exactly the minimum length" do
+      put password_path(user.password_reset_token), params: { password: "newpass8", password_confirmation: "newpass8" }
+
+      expect(response).to redirect_to(new_session_path)
+      expect(user.reload.authenticate("newpass8")).to be_truthy
     end
 
     it "does not reset password and renders turbo_stream error on mismatch" do
