@@ -45,6 +45,5 @@ module SecurityDepositTransactions
     def resolve_party: () -> Party?
     def resolve_payment_account: () -> Account?
     def resolve_cents: () -> Integer?
-    def resolve_occurred_on: () -> Date?
   end
 end

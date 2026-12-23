@@ -703,6 +703,13 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
       expect(res2.value!.data[:replacement].amount_cents).to eq(15000)
     end
 
+    it "reads a two-digit year as this century" do
+      res = described_class.call(transaction: receive_txn, occurred_on: "26-01-02")
+
+      expect(res).to be_success
+      expect(res.value!.data[:replacement].occurred_on).to eq(Date.new(2026, 1, 2))
+    end
+
     it "rejects invalid dates or negative amounts" do
       res1 = described_class.call(transaction: receive_txn, occurred_on: "not-a-date")
       expect(res1).to be_failure

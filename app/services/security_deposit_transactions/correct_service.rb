@@ -57,7 +57,7 @@ module SecurityDepositTransactions
       occ_date = if raw_occurred_on == :not_set
                    transaction.occurred_on
       else
-                   resolve_occurred_on
+                   DateParser.parse(raw_occurred_on)
       end
 
       unless occ_date
@@ -312,16 +312,6 @@ module SecurityDepositTransactions
         cents_arg = raw_cents == :not_set ? nil : raw_cents
         amt_arg = raw_amount == :not_set ? nil : raw_amount
         MoneyParser.resolve_cents(amount_cents: cents_arg, amount: amt_arg, allow_zero: false).cents
-      end
-
-      def resolve_occurred_on
-        return raw_occurred_on if raw_occurred_on.is_a?(Date)
-        return raw_occurred_on.to_date if raw_occurred_on.respond_to?(:to_date)
-        return nil if raw_occurred_on.blank? || raw_occurred_on == :not_set
-
-        Date.parse(raw_occurred_on.to_s)
-      rescue ArgumentError, Date::Error
-        nil
       end
 
       def format_money(cents)

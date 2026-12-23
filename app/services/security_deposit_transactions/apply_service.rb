@@ -37,7 +37,7 @@ module SecurityDepositTransactions
         return ServiceResult.failure(error: "Occurred on date is required", code: :invalid_input)
       end
 
-      occ_date = resolve_occurred_on
+      occ_date = DateParser.parse(raw_occurred_on)
       unless occ_date
         return ServiceResult.failure(error: "Invalid occurred on date", code: :invalid_input)
       end
@@ -139,16 +139,6 @@ module SecurityDepositTransactions
 
       def resolve_cents
         MoneyParser.resolve_cents(amount_cents: raw_cents, amount: raw_amount, allow_zero: false).cents
-      end
-
-      def resolve_occurred_on
-        return nil if raw_occurred_on.blank?
-        return raw_occurred_on if raw_occurred_on.is_a?(Date)
-        return raw_occurred_on.to_date if raw_occurred_on.respond_to?(:to_date)
-
-        Date.parse(raw_occurred_on.to_s)
-      rescue ArgumentError, Date::Error
-        nil
       end
 
       def format_money(cents)

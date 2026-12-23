@@ -32,7 +32,6 @@ module SecurityDepositTransactions
     attr_reader memo: String?
     def resolve_charge: () -> Charge?
     def resolve_cents: () -> Integer?
-    def resolve_occurred_on: () -> Date?
     def format_money: (untyped cents) -> String
   end
 end

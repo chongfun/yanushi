@@ -193,6 +193,13 @@ RSpec.describe SecurityDepositTransactions::ApplyService do
     expect(res2.failure.code).to eq(:invalid_charge_state)
   end
 
+  it "reads a two-digit year as this century" do
+    res = described_class.call(security_deposit: security_deposit, charge: charge, amount: "100", occurred_on: "26-01-12")
+
+    expect(res).to be_success
+    expect(res.value!.data[:transaction].occurred_on).to eq(Date.new(2026, 1, 12))
+  end
+
   it "rejects future date, missing date, or invalid inputs" do
     expect(described_class.call(security_deposit: security_deposit, charge: charge, amount: "100", occurred_on: Date.tomorrow).failure.code).to eq(:invalid_date)
     expect(described_class.call(security_deposit: security_deposit, charge: charge, amount: "100", occurred_on: nil).failure.code).to eq(:invalid_input)
