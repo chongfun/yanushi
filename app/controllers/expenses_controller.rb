@@ -1,5 +1,6 @@
 class ExpensesController < ApplicationController
   include IndexFilters
+  include Pagination
 
   before_action :set_expense, only: %i[show correction correct void]
   before_action :set_nested_property, only: %i[new create]
@@ -16,23 +17,15 @@ class ExpensesController < ApplicationController
       search: params[:search].to_s.strip.presence
     }.compact
 
-    page = [ params[:page].to_i, 1 ].max
-    @per_page = 25
     scope = filtered_expenses
-
-    @total_count = scope.count
-    @total_pages = @total_count.zero? ? 0 : (@total_count.to_f / @per_page).ceil
-    @page = @total_pages > 0 ? [ page, @total_pages ].min : page
 
     # Aggregates, so the totals do not depend on the page that is displayed.
     @paid_total_cents = sum_filtered_cents(scope.active)
     @voided_total_cents = sum_filtered_cents(scope.voided)
 
-    @expenses = scope
+    @expenses = paginate(scope)
       .includes(:property, :rentable_unit, :superseded_by, :superseded_expense, :reimbursement_charges, expense_lines: [ :property, :rentable_unit ])
       .order(paid_on: :desc, created_at: :desc)
-      .limit(@per_page)
-      .offset((@page - 1) * @per_page)
   end
 
   def show
