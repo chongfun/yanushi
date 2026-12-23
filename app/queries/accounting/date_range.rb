@@ -4,7 +4,8 @@ module Accounting
 
     def self.parse(params = nil)
       params = params.permit(:year, :from, :through, :range_mode) if params.is_a?(ActionController::Parameters)
-      parsed_params = params.to_h.symbolize_keys
+      empty_params = {} # : Hash[Symbol, untyped]
+      parsed_params = params.respond_to?(:to_h) ? params.to_h.symbolize_keys : empty_params
 
       raw_year = parsed_params[:year]
       raw_from = parsed_params[:from]
