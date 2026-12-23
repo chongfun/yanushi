@@ -136,7 +136,9 @@ class SecurityDepositsController < ApplicationController
     end
 
     def set_tenancy
-      @tenancy = current_entity.tenancies.find(params[:tenancy_id])
+      @tenancy = current_entity.tenancies
+                               .includes({ tenancy_parties: :party }, { rentable_unit: :property })
+                               .find(params[:tenancy_id])
     end
 
     def set_security_deposit

@@ -67,6 +67,7 @@ class SecurityDepositTransactionsController < ApplicationController
     def set_transaction
       @transaction = SecurityDepositTransaction.joins(security_deposit: { tenancy: { rentable_unit: :property } })
                                               .where(properties: { entity_id: current_entity.id })
+                                              .preload(security_deposit: { tenancy: [ { tenancy_parties: :party }, { rentable_unit: :property } ] })
                                               .find(params[:id])
     end
 

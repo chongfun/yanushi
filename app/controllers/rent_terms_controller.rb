@@ -45,7 +45,9 @@ class RentTermsController < ApplicationController
   private
 
     def set_tenancy
-      @tenancy = current_entity.tenancies.find(params.expect(:tenancy_id))
+      @tenancy = current_entity.tenancies
+                               .includes({ tenancy_parties: :party }, { rentable_unit: :property })
+                               .find(params.expect(:tenancy_id))
     end
 
     def rent_term_params
