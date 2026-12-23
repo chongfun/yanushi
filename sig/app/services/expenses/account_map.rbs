@@ -10,8 +10,6 @@ module Expenses
     LINE_LABELS: Hash[String, String]
 
     def self.account_key_for: (String | Symbol expense_kind) -> String
-    def self.supported_kinds: () -> Array[String]
-    def self.supported_line_kinds: () -> Array[String]
     def self.line_kind_label: (String | Symbol line_kind) -> String
   end
 end

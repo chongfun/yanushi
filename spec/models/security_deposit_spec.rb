@@ -100,28 +100,15 @@ RSpec.describe SecurityDeposit, type: :model do
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
       allow(deposit).to receive(:held_cents).and_return(0)
       expect(deposit.funding_status).to eq("not_funded")
-      expect(deposit.held_amount).to eq(0.0)
-      expect(deposit.remaining_required_cents).to eq(200_000)
-      expect(deposit.fully_funded?).to be false
-      expect(deposit.overfunded?).to be false
 
       allow(deposit).to receive(:held_cents).and_return(100_000)
       expect(deposit.funding_status).to eq("partially_funded")
-      expect(deposit.held_amount).to eq(1000.0)
-      expect(deposit.remaining_required_cents).to eq(100_000)
-      expect(deposit.remaining_required_amount).to eq(1000.0)
 
       allow(deposit).to receive(:held_cents).and_return(200_000)
       expect(deposit.funding_status).to eq("funded")
-      expect(deposit.remaining_required_cents).to eq(0)
-      expect(deposit.fully_funded?).to be true
-      expect(deposit.overfunded?).to be false
 
       allow(deposit).to receive(:held_cents).and_return(250_000)
       expect(deposit.funding_status).to eq("overfunded")
-      expect(deposit.remaining_required_cents).to eq(0)
-      expect(deposit.fully_funded?).to be true
-      expect(deposit.overfunded?).to be true
     end
   end
 end

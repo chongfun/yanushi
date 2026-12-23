@@ -42,19 +42,19 @@ RSpec.describe PropertyTaxProfile, type: :model do
     end
   end
 
-  describe "#schedule_e_code and #schedule_e_code_description" do
+  describe "#schedule_e_code" do
     it "maps semantic property types to IRS codes" do
       mappings = {
-        "single_family_residence" => [ 1, "1 — Single-Family Residence" ],
-        "multi_family_residence" => [ 2, "2 — Multi-Family Residence" ],
-        "vacation_short_term_rental" => [ 3, "3 — Vacation / Short-Term Rental" ],
-        "commercial" => [ 4, "4 — Commercial" ],
-        "land" => [ 5, "5 — Land" ],
-        "self_rental" => [ 7, "7 — Self-Rental" ],
-        "other" => [ 8, "8 — Other: Storage facility" ]
+        "single_family_residence" => 1,
+        "multi_family_residence" => 2,
+        "vacation_short_term_rental" => 3,
+        "commercial" => 4,
+        "land" => 5,
+        "self_rental" => 7,
+        "other" => 8
       }
 
-      mappings.each do |kind, (expected_code, expected_desc)|
+      mappings.each do |kind, expected_code|
         profile = build(
           :property_tax_profile,
           property: property,
@@ -62,7 +62,6 @@ RSpec.describe PropertyTaxProfile, type: :model do
           other_description: (kind == "other" ? "Storage facility" : nil)
         )
         expect(profile.schedule_e_code).to eq(expected_code)
-        expect(profile.schedule_e_code_description).to eq(expected_desc)
       end
     end
 
@@ -72,13 +71,9 @@ RSpec.describe PropertyTaxProfile, type: :model do
       expect(profile.errors[:schedule_e_property_type]).to be_present
     end
 
-    it "provides fallback code and description when type is unrecognized or description blank" do
+    it "falls back to the Other code when the type is missing" do
       profile = build(:property_tax_profile, property: property, schedule_e_property_type: nil)
       expect(profile.schedule_e_code).to eq(8)
-      expect(profile.schedule_e_code_description).to eq("8 — Other")
-
-      profile_other = build(:property_tax_profile, property: property, schedule_e_property_type: "other", other_description: nil)
-      expect(profile_other.schedule_e_code_description).to eq("8 — Other")
     end
 
     it "returns accounting_entity from associated property" do

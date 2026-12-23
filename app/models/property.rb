@@ -35,14 +35,6 @@ class Property < ApplicationRecord
     Accounting::ActiveYearsQuery.call(property: self, additional_years: additional_years)
   end
 
-  def accounting_activity(from: nil, through: nil, year: nil)
-    Accounting::PropertyLedgerQuery.call(property: self, from: from, through: through, year: year)
-  end
-
-  def accounting_summary(from: nil, through: nil, year: nil)
-    Accounting::PropertySummaryQuery.call(property: self, from: from, through: through, year: year)
-  end
-
   def schedule_e_summary(*args, year: nil)
     target_year = year || args.first || Date.current.year
     TaxReporting::ScheduleEQuery.call(property: self, tax_year: target_year)

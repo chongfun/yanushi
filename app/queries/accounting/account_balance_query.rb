@@ -41,10 +41,6 @@ module Accounting
       NaturalBalance.convert(account, raw_balance_cents)
     end
 
-    def raw_balance
-      BigDecimal(raw_balance_cents.to_s) / 100
-    end
-
     def natural_balance
       BigDecimal(natural_balance_cents.to_s) / 100
     end

@@ -144,6 +144,6 @@ RSpec.describe "Double-Entry Accounting Operational Invariants", type: :model do
     # 3. Replacement Charge ($1,800) -> running balance: $1,800
     # 4. Payment (-$1,200) -> running balance: $600
     expect(statement.closing_balance_cents).to eq(60_000) # $1,800 - $1,200 = $600
-    expect(statement.closing_balance).to eq(BigDecimal("600.00"))
+    expect(statement.closing_balance_cents).to eq(60_000)
   end
 end

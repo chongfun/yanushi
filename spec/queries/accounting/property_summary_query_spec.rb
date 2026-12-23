@@ -54,7 +54,7 @@ RSpec.describe Accounting::PropertySummaryQuery do
 
       # Cash movement
       expect(summary.net_cash_movement_cents).to eq(220_000) # $1,500 rent + $1,000 deposit - $300 repairs
-      expect(summary.net_cash_movement).to eq(BigDecimal("2200.00"))
+      expect(summary.net_cash_movement_cents).to eq(220_000)
 
       # Accrual income & expense
       expect(summary.income_recognized_cents).to eq(200_000) # Only $2,000 rent charge, NOT deposit!
@@ -64,11 +64,11 @@ RSpec.describe Accounting::PropertySummaryQuery do
       # Closing balances
       expect(summary.tenant_receivable_cents).to eq(50_000) # $2,000 charge - $1,500 payment = $500
       expect(summary.security_deposits_held_cents).to eq(100_000) # $1,000 deposit held
-      expect(summary.income_recognized).to eq(BigDecimal("2000.00"))
-      expect(summary.operating_expenses).to eq(BigDecimal("300.00"))
-      expect(summary.net_operating_income).to eq(BigDecimal("1700.00"))
-      expect(summary.tenant_receivable).to eq(BigDecimal("500.00"))
-      expect(summary.security_deposits_held).to eq(BigDecimal("1000.00"))
+      expect(summary.income_recognized_cents).to eq(200_000)
+      expect(summary.operating_expenses_cents).to eq(30_000)
+      expect(summary.net_operating_income_cents).to eq(170_000)
+      expect(summary.tenant_receivable_cents).to eq(50_000)
+      expect(summary.security_deposits_held_cents).to eq(100_000)
     end
 
     it "calculates exact net cash when receipt corrections occur without gross reversal distortion" do
@@ -92,7 +92,7 @@ RSpec.describe Accounting::PropertySummaryQuery do
 
       summary = described_class.call(property: property, year: 2026)
       expect(summary.net_cash_movement_cents).to eq(160_000)
-      expect(summary.net_cash_movement).to eq(BigDecimal("1600.00"))
+      expect(summary.net_cash_movement_cents).to eq(160_000)
     end
 
     it "bounds from-only queries to today so future-dated entries are excluded and reconcile with closing balances" do
@@ -147,7 +147,7 @@ RSpec.describe Accounting::PropertySummaryQuery do
 
       summary_2026 = described_class.call(property: property, year: 2026)
       expect(summary_2026.income_recognized_cents).to eq(-5_000)
-      expect(summary_2026.income_recognized).to eq(BigDecimal("-50.00"))
+      expect(summary_2026.income_recognized_cents).to eq(-5000)
     end
 
     it "handles reversals correctly without double counting" do
@@ -271,12 +271,12 @@ RSpec.describe Accounting::PropertySummaryQuery do
       expect(summary.total_expenses_cents).to eq(150_000)
       expect(summary.net_income_cents).to eq(50_000)
 
-      expect(summary.income_recognized).to eq(BigDecimal("2000.00"))
-      expect(summary.operating_expenses).to eq(BigDecimal("300.00"))
-      expect(summary.interest_expenses).to eq(BigDecimal("1200.00"))
-      expect(summary.net_operating_income).to eq(BigDecimal("1700.00"))
-      expect(summary.total_expenses).to eq(BigDecimal("1500.00"))
-      expect(summary.net_income).to eq(BigDecimal("500.00"))
+      expect(summary.income_recognized_cents).to eq(200_000)
+      expect(summary.operating_expenses_cents).to eq(30_000)
+      expect(summary.interest_expenses_cents).to eq(120_000)
+      expect(summary.net_operating_income_cents).to eq(170_000)
+      expect(summary.total_expenses_cents).to eq(150_000)
+      expect(summary.net_income_cents).to eq(50_000)
     end
 
     it "handles other asset/liability account keys, missing accounts, and empty summaries safely" do

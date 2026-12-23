@@ -40,15 +40,6 @@ module Accounting
         income_by_account: Hash[String, Integer]
       ) -> void
 
-      def net_cash_movement: () -> BigDecimal
-      def income_recognized: () -> BigDecimal
-      def operating_expenses: () -> BigDecimal
-      def interest_expenses: () -> BigDecimal
-      def net_operating_income: () -> BigDecimal
-      def total_expenses: () -> BigDecimal
-      def net_income: () -> BigDecimal
-      def tenant_receivable: () -> BigDecimal
-      def security_deposits_held: () -> BigDecimal
     end
 
     def self.call: (property: Property?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> SummaryResult

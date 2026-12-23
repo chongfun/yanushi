@@ -173,7 +173,6 @@ RSpec.describe "Accounting Database Constraints", type: :model do
           tenancy.destroy
         }.not_to change(Tenancy, :count)
         expect(tenancy.errors[:base]).to be_present
-        expect(tenancy.financial_history?).to be(true)
       end
 
       it "prevents deleting Party when referenced by postings" do

@@ -93,9 +93,7 @@ module TaxReporting
     def has_unresolved_reviews?: () -> bool
     def tax_profile_configured?: () -> bool
     def cents_for: (Symbol | String) -> Integer
-    def expense_for: (Symbol | String) -> BigDecimal
     def rents_received: () -> BigDecimal
-    def total_income: () -> BigDecimal
     def total_expenses: () -> BigDecimal
     def net_income: () -> BigDecimal
   end

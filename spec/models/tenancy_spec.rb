@@ -221,7 +221,7 @@ RSpec.describe Tenancy, type: :model do
       end
     end
 
-    describe "#financial_history? and current_balance" do
+    describe "#current_balance" do
       let(:party) { create(:party, entity: unit.property.entity) }
       let(:tenancy) { create(:tenancy, rentable_unit: unit, commencement_date: Date.current.beginning_of_month) }
       let!(:tenancy_party) { create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant") }
@@ -232,18 +232,6 @@ RSpec.describe Tenancy, type: :model do
           effective_from: tenancy.commencement_date,
           effective_until: tenancy.termination_date
         )
-      end
-
-      it "identifies presence of financial history" do
-        expect(tenancy.financial_history?).to be false
-        Receipts::CreateService.call(
-          tenancy: tenancy,
-          payer_party: party,
-          amount: 1500.0,
-          received_on: Date.current,
-          payment_method: "other"
-        )
-        expect(tenancy.financial_history?).to be true
       end
 
       it "computes balance via ledger postings" do

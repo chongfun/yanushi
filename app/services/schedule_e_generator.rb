@@ -5,8 +5,6 @@
 #   pdf_bytes = ScheduleEGenerator.new(property, 2025).call
 #   pdf_bytes = ScheduleEGenerator.for_portfolio(entity, 2025).call
 class ScheduleEGenerator
-  MAP_2023_PRESENT = TaxReporting::ScheduleEPdfFieldMap.for(2023, column: 0).freeze
-
   # Maps Expense model categories to Schedule E line item keys.
   CATEGORY_TO_FIELD = {
     "advertising"              => :advertising,

@@ -34,26 +34,6 @@ class SecurityDeposit < ApplicationRecord
     Accounting::SecurityDepositBalanceQuery.call(tenancy: tenancy, as_of: as_of)
   end
 
-  def held_amount(as_of: Date.current)
-    held_cents(as_of: as_of) / 100.0
-  end
-
-  def remaining_required_cents(as_of: Date.current)
-    [ required_amount_cents - held_cents(as_of: as_of), 0 ].max
-  end
-
-  def remaining_required_amount(as_of: Date.current)
-    remaining_required_cents(as_of: as_of) / 100.0
-  end
-
-  def fully_funded?(as_of: Date.current)
-    held_cents(as_of: as_of) >= required_amount_cents
-  end
-
-  def overfunded?(as_of: Date.current)
-    held_cents(as_of: as_of) > required_amount_cents
-  end
-
   def funding_status(as_of: Date.current)
     held = held_cents(as_of: as_of)
     if held == 0

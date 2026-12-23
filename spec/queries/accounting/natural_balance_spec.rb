@@ -48,24 +48,4 @@ RSpec.describe Accounting::NaturalBalance do
       expect(described_class.convert("liability", nil)).to eq(0)
     end
   end
-
-  describe ".to_raw" do
-    it "converts natural balance to raw balance" do
-      expect(described_class.to_raw("asset", 50_000)).to eq(50_000)
-      expect(described_class.to_raw("liability", 200_000)).to eq(-200_000)
-      expect(described_class.to_raw("liability", nil)).to eq(0)
-    end
-  end
-
-  describe ".debit_normal? and .credit_normal?" do
-    it "correctly identifies normal debit and credit accounts" do
-      expect(described_class.debit_normal?("asset")).to be true
-      expect(described_class.debit_normal?("expense")).to be true
-      expect(described_class.debit_normal?("liability")).to be false
-
-      expect(described_class.credit_normal?("liability")).to be true
-      expect(described_class.credit_normal?("income")).to be true
-      expect(described_class.credit_normal?("asset")).to be false
-    end
-  end
 end

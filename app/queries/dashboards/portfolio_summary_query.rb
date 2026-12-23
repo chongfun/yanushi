@@ -1,6 +1,6 @@
 module Dashboards
   class PortfolioSummaryQuery
-    class PortfolioSummary < Data.define(
+    PortfolioSummary = Data.define(
       :properties_count,
       :occupied_units_count,
       :total_units_count,
@@ -10,22 +10,6 @@ module Dashboards
       :income_cents,
       :expenses_cents
     )
-      def outstanding_balances
-        BigDecimal(outstanding_balances_cents.to_s) / 100
-      end
-
-      def net_income
-        BigDecimal(net_income_cents.to_s) / 100
-      end
-
-      def income
-        BigDecimal(income_cents.to_s) / 100
-      end
-
-      def expenses
-        BigDecimal(expenses_cents.to_s) / 100
-      end
-    end
 
     def self.call(entity:, date_range: nil, properties: nil, tenancies: nil, balances: nil)
       new(entity: entity, date_range: date_range, properties: properties, tenancies: tenancies, balances: balances).call

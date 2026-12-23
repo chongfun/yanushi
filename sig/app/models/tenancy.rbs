@@ -14,7 +14,6 @@ class Tenancy < ApplicationRecord
   def non_tenant_parties_as_of: (?Date date, ?as_of: untyped) -> Array[Party]
   def most_recent_rent_term: () -> RentTerm?
   def deletable?: () -> bool
-  def financial_history?: () -> bool
   def balance_cents: (?as_of: Date) -> Integer
   def current_balance_cents: () -> Integer
   def balance_as_of: (?Date date) -> BigDecimal

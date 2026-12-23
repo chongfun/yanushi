@@ -6,7 +6,7 @@ RSpec.describe TaxReporting::ScheduleEAccountMap do
       .select { |acct| acct[:account_type] == "expense" }
       .map { |acct| acct[:key] }
 
-    expect(described_class.supported_keys).to contain_exactly(*system_expense_keys)
+    expect(described_class::MAPPING.keys).to contain_exactly(*system_expense_keys)
   end
 
   it "returns the correct category for known account keys" do

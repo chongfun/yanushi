@@ -21,10 +21,6 @@ module Dashboards
         expenses_cents: Integer
       ) -> void
 
-      def outstanding_balances: () -> BigDecimal
-      def net_income: () -> BigDecimal
-      def income: () -> BigDecimal
-      def expenses: () -> BigDecimal
     end
 
     @entity: Entity?

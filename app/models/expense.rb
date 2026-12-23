@@ -95,10 +95,6 @@ class Expense < ApplicationRecord
     remaining_reimbursable_cents_for_property(tenancy.property&.id, tenancy.rentable_unit_id)
   end
 
-  def remaining_reimbursable_amount
-    BigDecimal(remaining_reimbursable_cents.to_s) / 100
-  end
-
   def reimbursed?
     reimbursement_charges.exists?
   end
@@ -125,10 +121,6 @@ class Expense < ApplicationRecord
     else
       []
     end
-  end
-
-  def multi_property?
-    property_ids.size > 1
   end
 
   def covers_property?(target_property_id)

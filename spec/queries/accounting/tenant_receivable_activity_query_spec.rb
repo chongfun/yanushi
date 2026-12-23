@@ -77,7 +77,7 @@ RSpec.describe Accounting::TenantReceivableActivityQuery do
       )
 
       expect(statement.opening_balance_cents).to eq(200_000) # $2,000 from 2025
-      expect(statement.opening_balance).to eq(BigDecimal("2000.00"))
+      expect(statement.opening_balance_cents).to eq(200_000)
 
       # Row 1: Jan 1 Rent (+200_000) -> 400_000
       expect(statement.rows[0].occurred_on).to eq(Date.new(2026, 1, 1))
@@ -109,9 +109,9 @@ RSpec.describe Accounting::TenantReceivableActivityQuery do
       expect(statement.rows[4].running_balance_cents).to eq(155_000)
 
       expect(statement.closing_balance_cents).to eq(155_000)
-      expect(statement.closing_balance).to eq(BigDecimal("1550.00"))
+      expect(statement.closing_balance_cents).to eq(155_000)
       expect(statement.rows[0].amount).to eq(BigDecimal("2000.00"))
-      expect(statement.rows[0].running_balance).to eq(BigDecimal("4000.00"))
+      expect(statement.rows[0].running_balance_cents).to eq(400_000)
     end
 
     it "handles nil tenancy, missing account, and partial date ranges" do
