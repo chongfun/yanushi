@@ -1,5 +1,7 @@
 module ImportedTransactions
   class HistoryQuery
+    include ConsistentRead
+
     class HistoryResult < Data
       attr_reader confirmed_transactions: Array[ImportedTransaction]
       attr_reader page: Integer

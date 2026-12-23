@@ -1,5 +1,7 @@
 module ImportedTransactions
   class ProcessingQuery
+    include ConsistentRead
+
     ProcessingResult = Data.define(
       :processing_documents,
       :failed_documents,
@@ -15,44 +17,17 @@ module ImportedTransactions
     end
 
     def call
-      5.times do
-        before_revision = entity.reload.inbox_revision
-
-        proc_docs = entity.source_documents.processing.order(created_at: :desc).to_a
-        fail_docs = entity.source_documents.failed.order(created_at: :desc).to_a
-        rev_count = entity.imported_transactions.reviewable.count
-        hist_count = entity.imported_transactions.confirmed.count
-
-        after_revision = entity.reload.inbox_revision
-        next unless before_revision == after_revision
-
-        return ProcessingResult.new(
-          processing_documents: proc_docs,
-          failed_documents: fail_docs,
-          processing_count: proc_docs.size,
-          failed_count: fail_docs.size,
-          review_count: rev_count,
-          history_count: hist_count,
-          inbox_revision: after_revision
-        )
-      end
-
-      Entity.transaction do
-        entity.lock!
-
-        proc_docs = entity.source_documents.processing.order(created_at: :desc).to_a
-        fail_docs = entity.source_documents.failed.order(created_at: :desc).to_a
-        rev_count = entity.imported_transactions.reviewable.count
-        hist_count = entity.imported_transactions.confirmed.count
-        revision = entity.inbox_revision
+      read_consistently(entity) do |revision|
+        processing_documents = entity.source_documents.processing.order(created_at: :desc).to_a
+        failed_documents = entity.source_documents.failed.order(created_at: :desc).to_a
 
         ProcessingResult.new(
-          processing_documents: proc_docs,
-          failed_documents: fail_docs,
-          processing_count: proc_docs.size,
-          failed_count: fail_docs.size,
-          review_count: rev_count,
-          history_count: hist_count,
+          processing_documents: processing_documents,
+          failed_documents: failed_documents,
+          processing_count: processing_documents.size,
+          failed_count: failed_documents.size,
+          review_count: entity.imported_transactions.reviewable.count,
+          history_count: entity.imported_transactions.confirmed.count,
           inbox_revision: revision
         )
       end

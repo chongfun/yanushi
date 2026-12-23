@@ -1,0 +1,17 @@
+<%# Moves the workspace on after an item leaves the queue. Reads the ivars set by
+    ImportedTransactionsController#set_counts_and_form_data. %>
+<% if @next_transaction.present? %>
+  <%= turbo_stream.replace "inbox_review_queue_list",
+                           partial: "imported_transactions/review_list",
+                           locals: { transactions: @reviewable_transactions, selected_transaction: @next_transaction, total_count: @review_count } %>
+
+  <%= turbo_stream.replace "inbox_review",
+                           partial: "imported_transactions/review_detail",
+                           locals: review_detail_locals(@next_transaction) %>
+<% else %>
+  <%# The user's own broadcast may already have swapped the workspace for the
+      caught-up state; target both ids so this focusing version wins either way. %>
+  <%= render "imported_transactions/caught_up_streams",
+             processing_count: @processing_count,
+             failed_count: @failed_count %>
+<% end %>

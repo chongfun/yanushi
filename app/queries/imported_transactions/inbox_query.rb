@@ -1,5 +1,7 @@
 module ImportedTransactions
   class InboxQuery
+    include ConsistentRead
+
     # Most reviewable items the Needs review queue renders at once.
     QUEUE_LIMIT = 50
 
@@ -24,57 +26,21 @@ module ImportedTransactions
     end
 
     def call
-      5.times do
-        before_revision = entity.reload.inbox_revision
-
-        reviewables, rev_count, next_txn = fetch_reviewables
-        proc_count = processing_count
-        fail_count = failed_count
-        hist_count = history_count
-        updated_txn = fetch_updated_transaction
-        position = fetch_updated_transaction_position(updated_txn)
-
-        after_revision = entity.reload.inbox_revision
-        next unless before_revision == after_revision
-
-        return InboxResult.new(
-          reviewable_transactions: reviewables,
-          review_count: rev_count,
-          processing_documents: [],
-          failed_documents: [],
-          processing_count: proc_count,
-          failed_count: fail_count,
-          history_count: hist_count,
-          updated_transaction: updated_txn,
-          updated_transaction_position: position,
-          next_transaction: next_txn,
-          inbox_revision: after_revision
-        )
-      end
-
-      # Fallback under row lock if retry limit reached
-      Entity.transaction do
-        entity.lock!
-
-        reviewables, rev_count, next_txn = fetch_reviewables
-        proc_count = processing_count
-        fail_count = failed_count
-        hist_count = history_count
-        updated_txn = fetch_updated_transaction
-        position = fetch_updated_transaction_position(updated_txn)
-        revision = entity.inbox_revision
+      read_consistently(entity) do |revision|
+        reviewables, review_count, next_transaction = fetch_reviewables
+        updated_transaction = fetch_updated_transaction
 
         InboxResult.new(
           reviewable_transactions: reviewables,
-          review_count: rev_count,
+          review_count: review_count,
           processing_documents: [],
           failed_documents: [],
-          processing_count: proc_count,
-          failed_count: fail_count,
-          history_count: hist_count,
-          updated_transaction: updated_txn,
-          updated_transaction_position: position,
-          next_transaction: next_txn,
+          processing_count: processing_count,
+          failed_count: failed_count,
+          history_count: history_count,
+          updated_transaction: updated_transaction,
+          updated_transaction_position: fetch_updated_transaction_position(updated_transaction),
+          next_transaction: next_transaction,
           inbox_revision: revision
         )
       end

@@ -1,0 +1,9 @@
+module ImportedTransactions
+  module ConsistentRead
+    MAX_ATTEMPTS: Integer
+
+    private
+
+    def read_consistently: [T] (Entity entity) { (Integer revision) -> T } -> T
+  end
+end

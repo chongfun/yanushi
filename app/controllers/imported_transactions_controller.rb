@@ -1,5 +1,6 @@
 class ImportedTransactionsController < ApplicationController
   before_action :set_transaction, only: %i[update destroy confirm]
+  helper_method :review_detail_locals
 
   def index
     @view = params[:view].presence || "review"
@@ -140,16 +141,7 @@ class ImportedTransactionsController < ApplicationController
         txn.assign_attributes(imported_transaction_params) if params[:imported_transaction].present?
         @transaction = txn
         format.html { render :show, status: :unprocessable_content }
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace(
-              "inbox_review",
-              partial: "imported_transactions/review_detail",
-              locals: review_detail_locals(txn, focus_on_connect: true)
-            ),
-            turbo_stream.action("inbox_settle", "imported_transaction_#{txn.id}")
-          ], status: :unprocessable_content
-        end
+        format.turbo_stream { render_review_failure(txn) }
       end
     end
   end
@@ -193,16 +185,7 @@ class ImportedTransactionsController < ApplicationController
         @transaction = txn
         flash.now[:alert] = result.failure.error
         format.html { render :show, status: :unprocessable_content }
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace(
-              "inbox_review",
-              partial: "imported_transactions/review_detail",
-              locals: review_detail_locals(txn, focus_on_connect: true)
-            ),
-            turbo_stream.action("inbox_settle", "imported_transaction_#{txn.id}")
-          ], status: :unprocessable_content
-        end
+        format.turbo_stream { render_review_failure(txn) }
       end
     end
   end
@@ -237,16 +220,7 @@ class ImportedTransactionsController < ApplicationController
         @transaction = txn
         flash.now[:alert] = result.failure.error
         format.html { render :show, status: :unprocessable_content }
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace(
-              "inbox_review",
-              partial: "imported_transactions/review_detail",
-              locals: review_detail_locals(txn, focus_on_connect: true)
-            ),
-            turbo_stream.action("inbox_settle", "imported_transaction_#{txn.id}")
-          ], status: :unprocessable_content
-        end
+        format.turbo_stream { render_review_failure(txn) }
       end
     end
   end
@@ -270,6 +244,18 @@ class ImportedTransactionsController < ApplicationController
         inbox_revision: @inbox_revision,
         focus_on_connect: focus_on_connect
       }
+    end
+
+    # Shows the rejected item again, then tells the tab the mutation is settled.
+    def render_review_failure(txn)
+      render turbo_stream: [
+        turbo_stream.replace(
+          "inbox_review",
+          partial: "imported_transactions/review_detail",
+          locals: review_detail_locals(txn)
+        ),
+        turbo_stream.action("inbox_settle", "imported_transaction_#{txn.id}")
+      ], status: :unprocessable_content
     end
 
     def set_transaction
