@@ -53,7 +53,6 @@ module Expenses
     def build_split_lines: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
     def resolve_payment_account: (Entity target_entity) -> (Account | :not_found | nil)
     def parse_cents: (amount_cents: untyped, amount: untyped) -> Integer?
-    def parse_date: (untyped val) -> Date?
     def success: (untyped data) -> Dry::Monads::Result::Success
     def failure: (String error, Symbol code, ?Hash[Symbol, untyped] data) -> Dry::Monads::Result::Failure
   end

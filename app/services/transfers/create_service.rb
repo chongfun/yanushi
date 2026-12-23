@@ -44,7 +44,7 @@ module Transfers
       @to_account = to_account
       @to_account_id = to_account_id
       @raw_occurred_on = occurred_on
-      @occurred_on = parse_date(occurred_on)
+      @occurred_on = DateParser.parse(occurred_on)
       @raw_amount_cents = amount_cents
       @raw_amount = amount
       @memo = memo.to_s.strip.presence
@@ -148,16 +148,6 @@ module Transfers
         return account_obj if account_obj.is_a?(Account)
         return entity.accounts.find_by(id: account_id_val) if account_id_val.present?
 
-        nil
-      end
-
-      def parse_date(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
         nil
       end
 

@@ -63,7 +63,6 @@ module CapitalAssets
     attr_reader entity: Entity?
 
     def parse_recovery_tenths: () -> Integer?
-    def parse_date: (untyped val) -> Date?
     def parse_cents: (untyped raw_c, untyped raw_a, ?allow_zero: bool) -> Integer?
   end
 end

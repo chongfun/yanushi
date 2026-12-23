@@ -46,7 +46,7 @@ module Transfers
       @raw_amount = amount
       @raw_amount_cents = amount_cents
       @raw_occurred_on = occurred_on
-      @occurred_on = parse_date(occurred_on)
+      @occurred_on = DateParser.parse(occurred_on)
       @raw_memo = memo
       @raw_external_reference = external_reference
     end
@@ -165,16 +165,6 @@ module Transfers
         end
 
         fallback
-      end
-
-      def parse_date(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
-        nil
       end
 
       def resolve_amount_cents

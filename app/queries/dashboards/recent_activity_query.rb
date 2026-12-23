@@ -6,7 +6,7 @@ module Dashboards
 
     def initialize(entity:, through: Date.current, limit: 8)
       @entity = entity
-      @through = parse_through(through) || Date.current
+      @through = DateParser.parse(through) || Date.current
       @limit = limit
     end
 
@@ -37,15 +37,5 @@ module Dashboards
     private
 
       attr_reader :entity, :through, :limit
-
-      def parse_through(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s.strip)
-      rescue ArgumentError, Date::Error
-        nil
-      end
   end
 end

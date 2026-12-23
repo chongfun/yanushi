@@ -12,6 +12,5 @@ module Charges
     attr_reader raw_occurred_on: (Date | String)?
     attr_reader reason: String?
 
-    def parse_date: (untyped val) -> Date?
   end
 end

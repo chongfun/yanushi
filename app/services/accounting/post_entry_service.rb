@@ -44,7 +44,7 @@ module Accounting
         return ServiceResult.failure(error: "Event type is required", code: :invalid_input)
       end
 
-      occurred_on = parse_date(raw_occurred_on)
+      occurred_on = DateParser.parse(raw_occurred_on)
       unless occurred_on
         return ServiceResult.failure(error: "Occurred on must be a valid date", code: :invalid_input)
       end
@@ -129,16 +129,6 @@ module Accounting
           error: "Accounting period is closed through #{target_entity.books_closed_through}. Reopen the period to post entries on or before that date.",
           code: :period_closed
         )
-      end
-
-      def parse_date(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
-        nil
       end
 
       def verify_idempotency(entry, resolved_occurred_on, requested_postings)

@@ -42,7 +42,6 @@ module Receipts
     attr_reader external_reference: String?
     attr_reader memo: String?
 
-    def parse_date: (untyped val) -> Date?
     def resolve_amount_cents: () -> [ Integer, String? ]
     def resolve_payment_account: (Entity? target_entity) -> Account?
   end

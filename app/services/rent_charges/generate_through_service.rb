@@ -6,7 +6,7 @@ module RentCharges
 
     def initialize(tenancy:, through: nil)
       @tenancy = tenancy
-      @through = parse_date(through) || Date.current
+      @through = DateParser.parse(through) || Date.current
     end
 
     def call
@@ -64,14 +64,5 @@ module RentCharges
     private
 
       attr_reader :tenancy, :through
-
-      def parse_date(val)
-        return nil if val.blank?
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
-        nil
-      end
   end
 end

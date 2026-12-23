@@ -32,7 +32,7 @@ module SecurityDeposits
       end
 
       due_date = if raw_due_on.present?
-                   resolve_due_on
+                   DateParser.parse(raw_due_on)
       else
                    security_deposit.due_on
       end
@@ -69,16 +69,6 @@ module SecurityDeposits
 
       def resolve_cents
         MoneyParser.resolve_cents(amount_cents: raw_cents, amount: raw_amount, allow_zero: false).cents
-      end
-
-      def resolve_due_on
-        return raw_due_on if raw_due_on.is_a?(Date)
-        return raw_due_on.to_date if raw_due_on.respond_to?(:to_date)
-        return nil if raw_due_on.blank?
-
-        Date.parse(raw_due_on.to_s)
-      rescue ArgumentError, Date::Error
-        nil
       end
   end
 end

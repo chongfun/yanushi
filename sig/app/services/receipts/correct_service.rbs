@@ -47,7 +47,6 @@ module Receipts
     attr_reader external_reference: String?
     attr_reader memo: String?
 
-    def parse_date: (untyped val) -> Date?
     def resolve_amount_cents: () -> [ Integer, String? ]
     def identical_replacement?: (Receipt rep, Tenancy t_tenancy, Party t_payer, Account t_account, Integer t_cents, Date t_date, (String | Symbol)? t_method, String? t_ref, String? t_memo) -> bool
   end

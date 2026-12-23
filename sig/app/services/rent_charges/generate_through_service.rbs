@@ -8,6 +8,5 @@ module RentCharges
 
     attr_reader tenancy: Tenancy
     attr_reader through: Date
-    def parse_date: (untyped val) -> Date?
   end
 end

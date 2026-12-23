@@ -85,10 +85,10 @@ module CapitalAssets
       target_entity = entity || property.entity
       return ServiceResult.failure(error: "Property does not belong to entity", code: :ownership_mismatch) if property.entity_id != target_entity.id
 
-      placed_date = parse_date(raw_placed_on)
+      placed_date = DateParser.parse(raw_placed_on)
       return ServiceResult.failure(error: "Placed-in-service date must be valid", code: :invalid_input) unless placed_date
 
-      disp_date = raw_disposed_on.present? ? parse_date(raw_disposed_on) : nil
+      disp_date = raw_disposed_on.present? ? DateParser.parse(raw_disposed_on) : nil
       if raw_disposed_on.present? && disp_date.nil?
         return ServiceResult.failure(error: "Disposal date must be valid", code: :invalid_input)
       end
@@ -208,13 +208,6 @@ module CapitalAssets
         else
           CapitalAsset::DEFAULT_RECOVERY_TENTHS[asset_class]
         end
-      end
-
-      def parse_date(val)
-        return val if val.is_a?(Date)
-        Date.parse(val.to_s)
-      rescue Date::Error, ArgumentError
-        nil
       end
 
       def parse_cents(raw_c, raw_a, allow_zero: false)

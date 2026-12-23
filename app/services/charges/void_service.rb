@@ -23,7 +23,7 @@ module Charges
       end
 
       resolved_occurred_on = if @raw_occurred_on.present?
-        parsed = parse_date(@raw_occurred_on)
+        parsed = DateParser.parse(@raw_occurred_on)
         return ServiceResult.failure(error: "Invalid occurred on date", code: :invalid_input) unless parsed
 
         parsed
@@ -111,14 +111,5 @@ module Charges
     private
 
       attr_reader :charge, :raw_occurred_on, :reason
-
-      def parse_date(val)
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
-        nil
-      end
   end
 end

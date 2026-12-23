@@ -27,7 +27,6 @@ module ChargeWaivers
     def post: (ChargeWaiver waiver) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
     def charge_name: () -> String
     def resolve_cents: () -> Integer?
-    def resolve_occurred_on: () -> Date?
     def format_money: (Integer cents) -> String
     def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
   end

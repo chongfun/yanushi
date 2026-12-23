@@ -11,6 +11,5 @@ module Accounting
     attr_reader performed_by: User?
     attr_reader reason: String?
 
-    def parse_date: (untyped val) -> Date?
   end
 end

@@ -13,6 +13,5 @@ module Dashboards
     def entity: () -> Entity?
     def through: () -> Date
     def limit: () -> Integer
-    def parse_through: (untyped val) -> Date?
   end
 end

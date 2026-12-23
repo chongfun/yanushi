@@ -81,14 +81,14 @@ module Charges
       end
 
       resolved_charge_date = if raw_charge_date.present?
-        parse_date(raw_charge_date)
+        DateParser.parse(raw_charge_date)
       else
         charge.charge_date
       end
       return failure("Invalid charge date", :invalid_input) unless resolved_charge_date
 
       resolved_due_on = if raw_due_on.present?
-        parse_date(raw_due_on)
+        DateParser.parse(raw_due_on)
       else
         charge.due_on || resolved_charge_date
       end
@@ -120,7 +120,7 @@ module Charges
       resolved_service_start = if raw_service_period_start == :not_set
         charge.service_period_start
       elsif raw_service_period_start.present?
-        parsed = parse_date(raw_service_period_start)
+        parsed = DateParser.parse(raw_service_period_start)
         return failure("Invalid service period start date", :invalid_input) unless parsed
 
         parsed
@@ -129,7 +129,7 @@ module Charges
       resolved_service_end = if raw_service_period_end == :not_set
         charge.service_period_end
       elsif raw_service_period_end.present?
-        parsed = parse_date(raw_service_period_end)
+        parsed = DateParser.parse(raw_service_period_end)
         return failure("Invalid service period end date", :invalid_input) unless parsed
 
         parsed
@@ -268,16 +268,6 @@ module Charges
       attr_reader :charge, :raw_amount_cents, :raw_amount, :raw_charge_date, :raw_due_on,
                   :raw_description, :target_tenancy, :raw_source_expense, :raw_rent_term,
                   :raw_service_period_start, :raw_service_period_end, :entity
-
-      def parse_date(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
-        nil
-      end
 
       def parse_cents
         if raw_amount_cents.present? || raw_amount.present?

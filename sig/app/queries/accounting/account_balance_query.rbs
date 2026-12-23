@@ -19,6 +19,5 @@ module Accounting
     attr_reader party: Party?
     attr_reader entity: Entity?
 
-    def parse_as_of: (untyped) -> Date?
   end
 end
