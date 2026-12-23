@@ -15,7 +15,7 @@ RSpec.describe "PropertyTaxProfiles", type: :request do
       get new_property_tax_profile_path(property, tax_year: 2026)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Configure tax profile (2026)")
-      expect(response.body).to include("Choose Schedule E property type...")
+      expect(response.body).to include("Select property type")
       # Must not preselect multi_family_residence or any type from physical property type
       expect(response.body).not_to include('selected="selected"')
 

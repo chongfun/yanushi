@@ -10,7 +10,7 @@
       <% error_for = ->(*attrs) { attrs.flat_map { |a| @rent_term.errors[a] }.first } %>
       <% if @rent_term.errors.any? %>
         <div class="yn-alert yn-alert-danger" role="alert">
-          Rent couldn't be changed — <%= pluralize(@rent_term.errors.count, "field") %> needs a fix.
+          <%= form_error_summary("Rent couldn't be changed", @rent_term.errors) %>
           <ul class="list-disc pl-5 mt-1 text-sm">
             <% @rent_term.errors.each do |error| %>
               <li><%= error.full_message %></li>
@@ -22,12 +22,15 @@
       <div>
         <% amount_error = error_for.call(:amount, :amount_cents) %>
         <%= form.label :amount, "New monthly rent", class: "yn-label", for: "rent-term-amount" %>
-        <%= form.number_field :amount, value: (@rent_term.amount_cents ? sprintf("%.2f", @rent_term.amount_cents / 100.0) : nil),
-              step: 0.01, min: 0, placeholder: "2150.00", inputmode: "decimal",
-              class: "yn-input tabular-nums #{'yn-field-invalid' if amount_error}", id: "rent-term-amount",
-              autofocus: (@rent_term.errors.empty? ? true : nil),
-              "aria-invalid": amount_error ? "true" : nil,
-              "aria-describedby": amount_error ? "rent-term-amount-error" : nil %>
+        <div class="yn-money">
+          <span aria-hidden="true">$</span>
+          <%= form.number_field :amount, value: (@rent_term.amount_cents ? sprintf("%.2f", @rent_term.amount_cents / 100.0) : nil),
+                step: 0.01, min: 0, placeholder: "0.00", inputmode: "decimal",
+                class: "yn-input #{'yn-field-invalid' if amount_error}", id: "rent-term-amount",
+                autofocus: (@rent_term.errors.empty? ? true : nil),
+                "aria-invalid": amount_error ? "true" : nil,
+                "aria-describedby": amount_error ? "rent-term-amount-error" : nil %>
+        </div>
         <% if amount_error %>
           <p id="rent-term-amount-error" class="yn-error-text"><%= amount_error %></p>
         <% end %>
@@ -68,7 +71,7 @@
         <% end %>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="yn-form-actions">
         <%= link_to "Cancel", tenancy_agreement_path(@tenancy), class: "yn-btn yn-btn-ghost" %>
         <%= form.submit "Apply rent change", class: "yn-btn yn-btn-primary" %>
       </div>

@@ -26,7 +26,7 @@
         meta: capture { %>
           <span class="tabular-nums <%= 'line-through' if receipt.voided? %>"><%= format_money_cents(receipt.amount_cents) %></span> &middot;
           <%= receipt.received_on.strftime("%b %-d, %Y") %> &middot;
-          <%= receipt.payment_method.titleize %> &middot;
+          <%= payment_method_label(receipt.payment_method) %> &middot;
           <%= render "shared/status", text: status_text, tone: status_tone, size: :sm %>
         <% },
         actions: capture { %>
@@ -76,7 +76,7 @@
         </div>
         <div class="flex justify-between gap-6 py-2.5">
           <dt class="text-stone-500">Payment method</dt>
-          <dd class="m-0"><%= receipt.payment_method.titleize %></dd>
+          <dd class="m-0"><%= payment_method_label(receipt.payment_method) %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
           <dt class="text-stone-500">Payer</dt>

@@ -45,10 +45,10 @@ RSpec.describe "Tenancies", type: :system do
 
     click_on "New tenancy"
 
-    select vacant_unit.name, from: "Rentable unit"
+    select vacant_unit.name, from: "Unit"
     check party.display_name
 
-    select "Month To Month", from: "Agreement type"
+    select "Month to month", from: "Agreement type"
     fill_in "Commencement date", with: Date.today.to_s
     fill_in "Monthly rent", with: "1000"
     fill_in "Grace period (days)", with: "5"
@@ -103,7 +103,7 @@ RSpec.describe "Tenancies", type: :system do
     within("form#receipt-form") do
       select party.display_name, from: "receipt-payer"
     end
-    page.execute_script("document.getElementById('receipt-method').value = 'Zelle'")
+    select "Zelle", from: "receipt-method"
     page.execute_script("document.querySelector('form#receipt-form').requestSubmit()")
 
     # 5. Verify modal closes, balance updates, toast appears, focus is restored to trigger, and Delete is immediately suppressed
@@ -323,7 +323,7 @@ RSpec.describe "Tenancies", type: :system do
       select "Final Tenant", from: "receipt-payer"
     end
     page.execute_script("document.getElementById('receipt-amount').value = '100.00'")
-    page.execute_script("document.getElementById('receipt-method').value = 'Zelle'")
+    select "Zelle", from: "receipt-method"
     page.execute_script("document.querySelector('form#receipt-form').requestSubmit()")
 
     expect(page).to have_no_css("dialog#modal[open]")
@@ -343,7 +343,7 @@ RSpec.describe "Tenancies", type: :system do
     within("form#receipt-form") do
       select "Final Tenant", from: "receipt-payer"
     end
-    page.execute_script("document.getElementById('receipt-method').value = 'Zelle'")
+    select "Zelle", from: "receipt-method"
     page.execute_script("document.querySelector('form#receipt-form').requestSubmit()")
 
     expect(page).to have_no_css("dialog#modal[open]")

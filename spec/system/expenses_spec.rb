@@ -28,7 +28,7 @@ RSpec.describe "Expenses", type: :system do
     fill_in "Vendor", with: "Roof Repair Pro"
     fill_in "Description", with: "Fixed the leaky roof"
 
-    click_on "Record Expense"
+    click_on "Record expense"
 
     expect(page).to have_text("Expense was successfully created")
     expect(page).to have_text("Repairs")
@@ -105,7 +105,8 @@ RSpec.describe "Expenses", type: :system do
     visit new_expense_path
 
     select property.address, from: "Property"
-    click_on "PITI template"
+    check "Split this expense"
+    click_on "Mortgage payment"
 
     set_field_value(find_field("Paid on"), Date.today.iso8601)
     set_field_value(find_field("Amount"), "2500.00")
@@ -114,12 +115,16 @@ RSpec.describe "Expenses", type: :system do
     expect(page).to have_css("[data-split-line-row]", count: 3)
     rows = all("[data-split-line-row]")
     amounts = [ "800.00", "1200.00", "500.00" ]
+    # Each row needs its own index, or Rails would merge two rows into one line.
+    # The indexes start after the one used by the row that ticking the box
+    # added, which the template replaced.
+    indexes = rows.map { |row| row.find("input[data-split-role='amount']")[:name][/\[(\d+)\]\[amount\]\z/, 1] }
+    expect(indexes.compact.uniq.size).to eq(3)
     rows.each_with_index do |row, idx|
-      expect(row.find("input[data-split-role='amount']")[:name]).to match(/\[#{idx}\]\[amount\]\z/)
       set_field_value(row.find("input[data-split-role='amount']"), amounts[idx])
     end
 
-    click_on "Record Expense"
+    click_on "Record expense"
 
     expect(page).to have_text("Expense was successfully created")
     created = Expense.last
@@ -144,7 +149,7 @@ RSpec.describe "Expenses", type: :system do
     set_field_value(last_row.find("input[data-split-role='amount']"), "100.00")
     set_field_value(last_row.find("input[data-split-role='memo']"), "Inspection fee")
     set_field_value(find_field("expense_amount"), "2600.00")
-    expect(page).to have_content("Allocated: $2600.00")
+    expect(page).to have_content("Allocated $2,600.00")
     click_on "Save correction"
 
     expect(page).to have_content("Expense was successfully corrected.")

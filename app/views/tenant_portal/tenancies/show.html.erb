@@ -114,7 +114,7 @@
               <tr>
                 <td class="whitespace-nowrap text-stone-500"><%= receipt.received_on.strftime("%b %-d, %Y") %></td>
                 <td><%= receipt.payer_party&.display_name || "—" %></td>
-                <td><%= receipt.payment_method.titleize %></td>
+                <td><%= payment_method_label(receipt.payment_method) %></td>
                 <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(receipt.amount_cents) %></td>
                 <td class="text-right whitespace-nowrap">
                   <%= link_to "View", tenant_tenancy_receipt_path(@tenancy, receipt), class: "yn-link text-sm" %>
