@@ -17,8 +17,8 @@ module Accounting
       end
     end
 
-    def self.call(entity:, as_of: Date.current)
-      new(entity: entity, as_of: as_of).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, as_of: Date.current)

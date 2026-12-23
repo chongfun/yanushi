@@ -58,14 +58,8 @@ module Accounting
       end
     end
 
-    def self.call(property:, from: nil, through: nil, year: nil, date_range: nil)
-      new(
-        property: property,
-        from: from,
-        through: through,
-        year: year,
-        date_range: date_range
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(property:, from: nil, through: nil, year: nil, date_range: nil)

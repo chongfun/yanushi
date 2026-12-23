@@ -1,12 +1,7 @@
 module SecurityDeposits
   class CreateService
-    def self.call(tenancy:, required_amount: nil, required_amount_cents: nil, due_on: nil)
-      new(
-        tenancy: tenancy,
-        required_amount: required_amount,
-        required_amount_cents: required_amount_cents,
-        due_on: due_on
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy:, required_amount: nil, required_amount_cents: nil, due_on: nil)

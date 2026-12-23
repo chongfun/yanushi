@@ -2,32 +2,8 @@ module Receipts
   class CorrectService
     include Accounting::LifecycleSupport
 
-    def self.call(
-      receipt:,
-      tenancy: nil,
-      payer_party: nil,
-      payment_account: nil,
-      payment_account_id: nil,
-      amount_cents: nil,
-      amount: nil,
-      received_on: nil,
-      payment_method: nil,
-      external_reference: nil,
-      memo: nil
-    )
-      new(
-        receipt: receipt,
-        tenancy: tenancy,
-        payer_party: payer_party,
-        payment_account: payment_account,
-        payment_account_id: payment_account_id,
-        amount_cents: amount_cents,
-        amount: amount,
-        received_on: received_on,
-        payment_method: payment_method,
-        external_reference: external_reference,
-        memo: memo
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

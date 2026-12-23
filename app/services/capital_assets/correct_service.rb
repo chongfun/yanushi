@@ -1,41 +1,7 @@
 module CapitalAssets
   class CorrectService
-    def self.call(
-      capital_asset:,
-      entity: nil,
-      description: nil,
-      asset_class: nil,
-      placed_in_service_on: nil,
-      disposed_on: :not_set,
-      cost: nil,
-      cost_cents: nil,
-      land_basis: nil,
-      land_basis_cents: nil,
-      recovery_years: nil,
-      payment_account: :not_set,
-      payment_account_id: :not_set,
-      rentable_unit: :not_set,
-      vendor_name: :not_set,
-      external_reference: :not_set
-    )
-      new(
-        capital_asset: capital_asset,
-        entity: entity,
-        description: description,
-        asset_class: asset_class,
-        placed_in_service_on: placed_in_service_on,
-        disposed_on: disposed_on,
-        cost: cost,
-        cost_cents: cost_cents,
-        land_basis: land_basis,
-        land_basis_cents: land_basis_cents,
-        recovery_years: recovery_years,
-        payment_account: payment_account,
-        payment_account_id: payment_account_id,
-        rentable_unit: rentable_unit,
-        vendor_name: vendor_name,
-        external_reference: external_reference
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

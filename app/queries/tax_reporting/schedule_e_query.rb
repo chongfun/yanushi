@@ -1,13 +1,7 @@
 module TaxReporting
   class ScheduleEQuery
-    def self.call(property:, tax_year: nil, preloaded_tax_profile: :not_loaded, preloaded_resolutions: nil, preloaded_postings: nil)
-      new(
-        property: property,
-        tax_year: tax_year,
-        preloaded_tax_profile: preloaded_tax_profile,
-        preloaded_resolutions: preloaded_resolutions,
-        preloaded_postings: preloaded_postings
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(property:, tax_year: nil, preloaded_tax_profile: :not_loaded, preloaded_resolutions: nil, preloaded_postings: nil)

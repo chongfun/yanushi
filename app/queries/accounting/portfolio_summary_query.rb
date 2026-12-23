@@ -18,15 +18,8 @@ module Accounting
       :net_income_cents
     )
 
-    def self.call(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil)
-      new(
-        entity: entity,
-        date_range: date_range,
-        from: from,
-        through: through,
-        year: year,
-        property_id: property_id
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil)

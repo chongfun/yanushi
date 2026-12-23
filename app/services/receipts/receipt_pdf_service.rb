@@ -1,7 +1,7 @@
 module Receipts
   class ReceiptPdfService
-    def self.call(receipt:, view_context:)
-      new(receipt: receipt, view_context: view_context).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(receipt:, view_context:)

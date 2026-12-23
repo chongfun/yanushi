@@ -1,7 +1,7 @@
 module Accounting
   class TenancyBalancesQuery
-    def self.call(tenancies:, as_of: nil)
-      new(tenancies: tenancies, as_of: as_of).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancies:, as_of: nil)

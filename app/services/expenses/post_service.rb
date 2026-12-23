@@ -1,7 +1,7 @@
 module Expenses
   class PostService
-    def self.call(expense:)
-      new(expense:).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(expense:)

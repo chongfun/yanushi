@@ -5,8 +5,8 @@ module ChargeWaivers
   class VoidService
     include Accounting::LifecycleSupport
 
-    def self.call(waiver:, reason: nil)
-      new(waiver: waiver, reason: reason).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(waiver:, reason: nil)

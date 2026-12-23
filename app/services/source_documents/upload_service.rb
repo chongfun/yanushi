@@ -3,8 +3,8 @@ module SourceDocuments
     MAX_FILE_SIZE = 10.megabytes
     SAMPLE_BYTES = 512
 
-    def self.call(entity:, pdf_param:, payment_account_id: nil)
-      new(entity: entity, pdf_param: pdf_param, payment_account_id: payment_account_id).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, pdf_param:, payment_account_id: nil)

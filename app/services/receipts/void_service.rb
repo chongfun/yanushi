@@ -2,8 +2,8 @@ module Receipts
   class VoidService
     include Accounting::LifecycleSupport
 
-    def self.call(receipt:, reason: nil)
-      new(receipt: receipt, reason: reason).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(receipt:, reason: nil)

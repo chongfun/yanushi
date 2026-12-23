@@ -3,8 +3,8 @@ module ChargeWaivers
   # debits the charge's income account and credits tenant_receivable. No cash
   # moves, so TaxReporting::ScheduleEEventMap leaves it off Schedule E.
   class CreateService
-    def self.call(charge:, amount: nil, amount_cents: nil, occurred_on: nil, memo: nil)
-      new(charge: charge, amount: amount, amount_cents: amount_cents, occurred_on: occurred_on, memo: memo).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(charge:, amount: nil, amount_cents: nil, occurred_on: nil, memo: nil)

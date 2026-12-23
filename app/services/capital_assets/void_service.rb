@@ -1,7 +1,7 @@
 module CapitalAssets
   class VoidService
-    def self.call(capital_asset:, entity: nil, reason: nil)
-      new(capital_asset: capital_asset, entity: entity, reason: reason).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(capital_asset:, entity: nil, reason: nil)

@@ -1,29 +1,7 @@
 module Transfers
   class CorrectService
-    def self.call(
-      transfer:,
-      from_account: nil,
-      from_account_id: nil,
-      to_account: nil,
-      to_account_id: nil,
-      amount: nil,
-      amount_cents: nil,
-      occurred_on: nil,
-      memo: :not_set,
-      external_reference: :not_set
-    )
-      new(
-        transfer: transfer,
-        from_account: from_account,
-        from_account_id: from_account_id,
-        to_account: to_account,
-        to_account_id: to_account_id,
-        amount: amount,
-        amount_cents: amount_cents,
-        occurred_on: occurred_on,
-        memo: memo,
-        external_reference: external_reference
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

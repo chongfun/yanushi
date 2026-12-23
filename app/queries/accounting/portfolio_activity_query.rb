@@ -10,17 +10,8 @@ module Accounting
       :property_id
     )
 
-    def self.call(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil, page: 1, per_page: 25)
-      new(
-        entity: entity,
-        date_range: date_range,
-        from: from,
-        through: through,
-        year: year,
-        property_id: property_id,
-        page: page,
-        per_page: per_page
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, date_range: nil, from: nil, through: nil, year: nil, property_id: nil, page: 1, per_page: 25)

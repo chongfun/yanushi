@@ -1,7 +1,7 @@
 module Accounting
   class PostingBuilder
-    def self.call(entity:, postings:)
-      new(entity: entity, postings: postings).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, postings:)

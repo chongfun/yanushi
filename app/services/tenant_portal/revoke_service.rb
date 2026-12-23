@@ -1,7 +1,7 @@
 module TenantPortal
   class RevokeService
-    def self.call(party:, entity:)
-      new(party: party, entity: entity).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(party:, entity:)

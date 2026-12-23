@@ -1,13 +1,7 @@
 module ImportedTransactions
   class InboxBroadcastService
-    def self.call(entity:, document: nil, deleted_document_id: nil, deleted_transaction_ids: [], updated_transaction_id: nil)
-      new(
-        entity: entity,
-        document: document,
-        deleted_document_id: deleted_document_id,
-        deleted_transaction_ids: deleted_transaction_ids,
-        updated_transaction_id: updated_transaction_id
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, document: nil, deleted_document_id: nil, deleted_transaction_ids: [], updated_transaction_id: nil)

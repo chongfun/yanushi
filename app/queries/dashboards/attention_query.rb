@@ -3,8 +3,8 @@ module Dashboards
     class AttentionItem < Data.define(:kind, :title, :description, :path, :severity)
     end
 
-    def self.call(entity:, tenancies: nil, balances: nil)
-      new(entity: entity, tenancies: tenancies, balances: balances).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, tenancies: nil, balances: nil)

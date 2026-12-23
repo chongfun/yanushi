@@ -27,8 +27,8 @@ module Dashboards
       end
     end
 
-    def self.call(entity:, date_range: nil, properties: nil, tenancies: nil, balances: nil)
-      new(entity: entity, date_range: date_range, properties: properties, tenancies: tenancies, balances: balances).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, date_range: nil, properties: nil, tenancies: nil, balances: nil)

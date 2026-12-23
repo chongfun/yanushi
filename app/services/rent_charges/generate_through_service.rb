@@ -1,7 +1,7 @@
 module RentCharges
   class GenerateThroughService
-    def self.call(tenancy:, through: nil)
-      new(tenancy: tenancy, through: through).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy:, through: nil)

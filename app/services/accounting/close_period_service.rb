@@ -1,12 +1,7 @@
 module Accounting
   class ClosePeriodService
-    def self.call(entity:, closed_through:, performed_by:, reason: nil)
-      new(
-        entity: entity,
-        closed_through: closed_through,
-        performed_by: performed_by,
-        reason: reason
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, closed_through:, performed_by:, reason: nil)

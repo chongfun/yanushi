@@ -1,35 +1,7 @@
 module Expenses
   class CreateService
-    def self.call(
-      entity: nil,
-      property: nil,
-      expense_kind: nil,
-      paid_on:,
-      payment_account: nil,
-      payment_account_id: nil,
-      amount_cents: nil,
-      amount: nil,
-      rentable_unit: nil,
-      vendor_name: nil,
-      external_reference: nil,
-      description: nil,
-      lines: nil
-    )
-      new(
-        entity: entity,
-        property: property,
-        expense_kind: expense_kind,
-        paid_on: paid_on,
-        payment_account: payment_account,
-        payment_account_id: payment_account_id,
-        amount_cents: amount_cents,
-        amount: amount,
-        rentable_unit: rentable_unit,
-        vendor_name: vendor_name,
-        external_reference: external_reference,
-        description: description,
-        lines: lines
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

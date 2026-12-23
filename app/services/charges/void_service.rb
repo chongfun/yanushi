@@ -2,8 +2,8 @@ module Charges
   class VoidService
     include Accounting::LifecycleSupport
 
-    def self.call(charge:, occurred_on: nil, reason: nil)
-      new(charge: charge, occurred_on: occurred_on, reason: reason).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(charge:, occurred_on: nil, reason: nil)

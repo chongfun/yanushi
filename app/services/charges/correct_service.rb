@@ -1,33 +1,7 @@
 module Charges
   class CorrectService
-    def self.call(
-      charge:,
-      amount_cents: nil,
-      amount: nil,
-      charge_date: nil,
-      due_on: nil,
-      description: :not_set,
-      tenancy: nil,
-      source_expense: :not_set,
-      rent_term: :not_set,
-      service_period_start: :not_set,
-      service_period_end: :not_set,
-      entity: nil
-    )
-      new(
-        charge: charge,
-        amount_cents: amount_cents,
-        amount: amount,
-        charge_date: charge_date,
-        due_on: due_on,
-        description: description,
-        tenancy: tenancy,
-        source_expense: source_expense,
-        rent_term: rent_term,
-        service_period_start: service_period_start,
-        service_period_end: service_period_end,
-        entity: entity
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(

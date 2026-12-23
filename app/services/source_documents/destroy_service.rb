@@ -1,7 +1,7 @@
 module SourceDocuments
   class DestroyService
-    def self.call(entity:, document:)
-      new(entity: entity, document: document).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, document:)

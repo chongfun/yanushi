@@ -30,18 +30,8 @@ module Accounting
     )
     end
 
-    def self.call(account:, from: nil, through: nil, year: nil, date_range: nil, property: nil, rentable_unit: nil, tenancy: nil, party: nil)
-      new(
-        account: account,
-        from: from,
-        through: through,
-        year: year,
-        date_range: date_range,
-        property: property,
-        rentable_unit: rentable_unit,
-        tenancy: tenancy,
-        party: party
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(account:, from: nil, through: nil, year: nil, date_range: nil, property: nil, rentable_unit: nil, tenancy: nil, party: nil)

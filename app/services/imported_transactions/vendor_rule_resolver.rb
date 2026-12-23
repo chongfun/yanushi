@@ -2,8 +2,8 @@ module ImportedTransactions
   class VendorRuleResolver
     Result = Data.define(:rule, :vendor_name, :matched_property_id, :matched_rentable_unit_id, :suggested_expense_kind, :status)
 
-    def self.call(entity:, text:)
-      new(entity: entity, text: text).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, text:)

@@ -1,14 +1,7 @@
 module DocumentAttachments
   class UploadService
-    def self.call(entity:, attachable:, file:, category: nil, description: nil, tax_year: nil)
-      new(
-        entity: entity,
-        attachable: attachable,
-        file: file,
-        category: category,
-        description: description,
-        tax_year: tax_year
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, attachable:, file:, category: nil, description: nil, tax_year: nil)

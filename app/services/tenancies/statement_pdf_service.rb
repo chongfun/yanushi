@@ -20,14 +20,8 @@ module Tenancies
     ACTIVITY_COLUMNS = [ "Date", "Event", "Participant", "Notes", "Amount" ].freeze
     ACTIVITY_WIDTHS = { 0 => 74, 1 => 176, 2 => 110, 3 => 76, 4 => 80 }.freeze
 
-    def self.call(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)
-      new(
-        tenancy: tenancy,
-        date_range: date_range,
-        statement: statement,
-        activity_rows: activity_rows,
-        names_as_of: names_as_of
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(tenancy:, date_range:, statement: nil, activity_rows: nil, names_as_of: nil)

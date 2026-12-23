@@ -1,7 +1,7 @@
 module TenantPortal
   class InviteService
-    def self.call(party:, entity:, invited_by:, email: nil)
-      new(party: party, entity: entity, invited_by: invited_by, email: email).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(party:, entity:, invited_by:, email: nil)

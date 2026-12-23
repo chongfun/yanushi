@@ -1,14 +1,7 @@
 module Accounting
   class PostEntryService
-    def self.call(source:, event_type:, occurred_on:, postings:, entity: nil, description: nil)
-      new(
-        entity: entity,
-        source: source,
-        event_type: event_type,
-        occurred_on: occurred_on,
-        postings: postings,
-        description: description
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(source:, event_type:, occurred_on:, postings:, entity: nil, description: nil)

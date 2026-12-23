@@ -1,15 +1,7 @@
 module ImportedTransactions
   class ConfirmService
-    def self.call(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil, create_vendor_rule: false, vendor_rule_pattern: nil)
-      new(
-        entity: entity,
-        transaction: transaction,
-        params: params,
-        create_alias: create_alias,
-        requested_alias: requested_alias,
-        create_vendor_rule: create_vendor_rule,
-        vendor_rule_pattern: vendor_rule_pattern
-      ).call
+    def self.call(...)
+      new(...).call
     end
 
     def initialize(entity:, transaction:, params: {}, create_alias: false, requested_alias: nil, create_vendor_rule: false, vendor_rule_pattern: nil)
