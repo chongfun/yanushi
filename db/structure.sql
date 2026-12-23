@@ -2177,24 +2177,10 @@ CREATE INDEX idx_transfers_entity_occurred_on ON public.transfers USING btree (e
 
 
 --
--- Name: index_accounting_period_events_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_accounting_period_events_on_entity_id ON public.accounting_period_events USING btree (entity_id);
-
-
---
 -- Name: index_accounting_period_events_on_performed_by_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_accounting_period_events_on_performed_by_id ON public.accounting_period_events USING btree (performed_by_id);
-
-
---
--- Name: index_accounts_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_accounts_on_entity_id ON public.accounts USING btree (entity_id);
 
 
 --
@@ -2240,13 +2226,6 @@ CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.ac
 
 
 --
--- Name: index_capital_assets_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_capital_assets_on_entity_id ON public.capital_assets USING btree (entity_id);
-
-
---
 -- Name: index_capital_assets_on_entity_id_and_placed_in_service_on; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2258,13 +2237,6 @@ CREATE INDEX index_capital_assets_on_entity_id_and_placed_in_service_on ON publi
 --
 
 CREATE INDEX index_capital_assets_on_payment_account_id ON public.capital_assets USING btree (payment_account_id);
-
-
---
--- Name: index_capital_assets_on_property_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_capital_assets_on_property_id ON public.capital_assets USING btree (property_id);
 
 
 --
@@ -2415,20 +2387,6 @@ CREATE INDEX index_document_attachments_on_entity_and_attachable ON public.docum
 
 
 --
--- Name: index_document_attachments_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_document_attachments_on_entity_id ON public.document_attachments USING btree (entity_id);
-
-
---
--- Name: index_expense_lines_on_expense_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_expense_lines_on_expense_id ON public.expense_lines USING btree (expense_id);
-
-
---
 -- Name: index_expense_lines_on_expense_id_and_position; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2478,13 +2436,6 @@ CREATE INDEX index_expenses_on_payment_account_id ON public.expenses USING btree
 
 
 --
--- Name: index_expenses_on_property_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_expenses_on_property_id ON public.expenses USING btree (property_id);
-
-
---
 -- Name: index_expenses_on_property_id_and_paid_on; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2496,13 +2447,6 @@ CREATE INDEX index_expenses_on_property_id_and_paid_on ON public.expenses USING 
 --
 
 CREATE INDEX index_expenses_on_rentable_unit_id ON public.expenses USING btree (rentable_unit_id);
-
-
---
--- Name: index_expenses_on_superseded_by_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_expenses_on_superseded_by_id ON public.expenses USING btree (superseded_by_id);
 
 
 --
@@ -2576,13 +2520,6 @@ CREATE INDEX index_imported_transactions_on_source_document_id ON public.importe
 
 
 --
--- Name: index_journal_entries_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_journal_entries_on_entity_id ON public.journal_entries USING btree (entity_id);
-
-
---
 -- Name: index_journal_entries_on_entity_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2608,13 +2545,6 @@ CREATE INDEX index_journal_entries_on_occurred_on ON public.journal_entries USIN
 --
 
 CREATE INDEX index_memberships_on_entity_id ON public.memberships USING btree (entity_id);
-
-
---
--- Name: index_memberships_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_memberships_on_user_id ON public.memberships USING btree (user_id);
 
 
 --
@@ -2667,31 +2597,10 @@ CREATE INDEX index_opening_balances_on_tenancy_id ON public.opening_balances USI
 
 
 --
--- Name: index_parties_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_parties_on_entity_id ON public.parties USING btree (entity_id);
-
-
---
--- Name: index_party_aliases_on_party_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_party_aliases_on_party_id ON public.party_aliases USING btree (party_id);
-
-
---
 -- Name: index_party_aliases_on_party_id_and_lower_alias_name; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_party_aliases_on_party_id_and_lower_alias_name ON public.party_aliases USING btree (party_id, lower((alias_name)::text));
-
-
---
--- Name: index_postings_on_account_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_postings_on_account_id ON public.postings USING btree (account_id);
 
 
 --
@@ -2737,13 +2646,6 @@ CREATE INDEX index_postings_on_party_id ON public.postings USING btree (party_id
 
 
 --
--- Name: index_postings_on_property_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_postings_on_property_id ON public.postings USING btree (property_id);
-
-
---
 -- Name: index_postings_on_property_id_and_journal_entry_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2755,13 +2657,6 @@ CREATE INDEX index_postings_on_property_id_and_journal_entry_id ON public.postin
 --
 
 CREATE INDEX index_postings_on_rentable_unit_id ON public.postings USING btree (rentable_unit_id);
-
-
---
--- Name: index_postings_on_tenancy_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_postings_on_tenancy_id ON public.postings USING btree (tenancy_id);
 
 
 --
@@ -2779,13 +2674,6 @@ CREATE INDEX index_properties_on_entity_id ON public.properties USING btree (ent
 
 
 --
--- Name: index_property_tax_profiles_on_property_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_property_tax_profiles_on_property_id ON public.property_tax_profiles USING btree (property_id);
-
-
---
 -- Name: index_property_tax_profiles_on_property_id_and_tax_year; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2797,13 +2685,6 @@ CREATE UNIQUE INDEX index_property_tax_profiles_on_property_id_and_tax_year ON p
 --
 
 CREATE INDEX index_property_tax_review_resolutions_on_journal_entry_id ON public.property_tax_review_resolutions USING btree (journal_entry_id);
-
-
---
--- Name: index_property_tax_review_resolutions_on_property_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_property_tax_review_resolutions_on_property_id ON public.property_tax_review_resolutions USING btree (property_id);
 
 
 --
@@ -2842,13 +2723,6 @@ CREATE INDEX index_receipts_on_received_on ON public.receipts USING btree (recei
 
 
 --
--- Name: index_receipts_on_superseded_by_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_receipts_on_superseded_by_id ON public.receipts USING btree (superseded_by_id);
-
-
---
 -- Name: index_receipts_on_superseded_by_id_unique; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2867,13 +2741,6 @@ CREATE INDEX index_receipts_on_tenancy_id ON public.receipts USING btree (tenanc
 --
 
 CREATE INDEX index_receipts_on_voided_at ON public.receipts USING btree (voided_at);
-
-
---
--- Name: index_rent_terms_on_tenancy_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_rent_terms_on_tenancy_id ON public.rent_terms USING btree (tenancy_id);
 
 
 --
@@ -2940,20 +2807,6 @@ CREATE INDEX index_security_deposit_transactions_on_payment_account_id ON public
 
 
 --
--- Name: index_security_deposit_transactions_on_security_deposit_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_security_deposit_transactions_on_security_deposit_id ON public.security_deposit_transactions USING btree (security_deposit_id);
-
-
---
--- Name: index_security_deposit_transactions_on_superseded_by_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_security_deposit_transactions_on_superseded_by_id ON public.security_deposit_transactions USING btree (superseded_by_id);
-
-
---
 -- Name: index_security_deposit_transactions_on_voided_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2989,13 +2842,6 @@ CREATE INDEX index_sessions_on_user_id ON public.sessions USING btree (user_id);
 
 
 --
--- Name: index_source_documents_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_source_documents_on_entity_id ON public.source_documents USING btree (entity_id);
-
-
---
 -- Name: index_source_documents_on_payment_account_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3017,13 +2863,6 @@ CREATE INDEX index_tenancy_parties_on_party_id ON public.tenancy_parties USING b
 
 
 --
--- Name: index_tenancy_parties_on_tenancy_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_tenancy_parties_on_tenancy_id ON public.tenancy_parties USING btree (tenancy_id);
-
-
---
 -- Name: index_tenant_portal_accesses_on_entity_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3042,20 +2881,6 @@ CREATE INDEX index_tenant_portal_accesses_on_invited_by_user_id ON public.tenant
 --
 
 CREATE INDEX index_tenant_portal_accesses_on_party_id ON public.tenant_portal_accesses USING btree (party_id);
-
-
---
--- Name: index_tenant_portal_accesses_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_tenant_portal_accesses_on_user_id ON public.tenant_portal_accesses USING btree (user_id);
-
-
---
--- Name: index_transfers_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_transfers_on_entity_id ON public.transfers USING btree (entity_id);
 
 
 --
@@ -3084,13 +2909,6 @@ CREATE INDEX index_transfers_on_to_account_id ON public.transfers USING btree (t
 --
 
 CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
-
-
---
--- Name: index_vendor_rules_on_entity_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_vendor_rules_on_entity_id ON public.vendor_rules USING btree (entity_id);
 
 
 --
@@ -3885,6 +3703,7 @@ ALTER TABLE ONLY public.tenant_portal_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222000001'),
 ('20261221000002'),
 ('20261221000001'),
 ('20261219000011'),
