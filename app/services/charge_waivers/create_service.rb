@@ -28,7 +28,7 @@ module ChargeWaivers
 
       return failure("Date is required", :invalid_input) if raw_occurred_on.blank?
 
-      occurred_on = resolve_occurred_on
+      occurred_on = DateParser.parse(raw_occurred_on)
       return failure("Invalid date", :invalid_input) unless occurred_on
       return failure("Date cannot be in the future", :invalid_date) if occurred_on > Date.current
 
@@ -127,16 +127,6 @@ module ChargeWaivers
 
       def resolve_cents
         MoneyParser.resolve_cents(amount_cents: raw_cents, amount: raw_amount, allow_zero: false).cents
-      end
-
-      def resolve_occurred_on
-        value = raw_occurred_on
-        return value if value.instance_of?(Date)
-        return value.to_date if value.respond_to?(:to_date)
-
-        Date.parse(value.to_s)
-      rescue ArgumentError, Date::Error
-        nil
       end
 
       def format_money(cents)

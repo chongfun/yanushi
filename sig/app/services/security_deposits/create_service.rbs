@@ -10,6 +10,5 @@ module SecurityDeposits
     attr_reader raw_cents: Integer?
     attr_reader raw_due_on: untyped
     def resolve_cents: () -> Integer?
-    def resolve_due_on: () -> Date?
   end
 end

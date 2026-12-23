@@ -43,7 +43,6 @@ module Transfers
     attr_reader external_reference: String?
 
     def resolve_account: (Account? account_obj, (Integer | String)? account_id_val) -> Account?
-    def parse_date: (untyped val) -> Date?
     def resolve_amount_cents: () -> Integer?
   end
 end

@@ -54,7 +54,6 @@ module Accounting
       def resolve_unit: () -> RentableUnit?
       def resolve_property: () -> Property?
       def resolve_party: () -> Party?
-      def parse_date: (untyped val) -> Date?
       def parse_cents: () -> Integer?
     end
   end

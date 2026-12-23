@@ -22,7 +22,7 @@ module Accounting
         )
       end
 
-      occurred_on = parse_date(raw_occurred_on)
+      occurred_on = DateParser.parse(raw_occurred_on)
       unless occurred_on
         return ServiceResult.failure(
           error: "Occurred on must be a valid date",
@@ -109,16 +109,6 @@ module Accounting
     private
 
       attr_reader :journal_entry, :raw_occurred_on, :description
-
-      def parse_date(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
-        nil
-      end
 
       def verify_idempotency(existing, resolved_occurred_on, resolved_desc)
         if existing.occurred_on == resolved_occurred_on && existing.description.to_s.strip == resolved_desc.strip

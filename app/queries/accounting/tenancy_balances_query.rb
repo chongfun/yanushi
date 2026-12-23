@@ -6,7 +6,7 @@ module Accounting
 
     def initialize(tenancies:, as_of: nil)
       @tenancies = Array(tenancies).compact
-      @as_of = parse_as_of(as_of) || Date.current
+      @as_of = DateParser.parse(as_of) || Date.current
     end
 
     def call
@@ -32,15 +32,5 @@ module Accounting
     private
 
       attr_reader :tenancies, :as_of
-
-      def parse_as_of(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s.strip)
-      rescue ArgumentError, Date::Error
-        nil
-      end
   end
 end

@@ -130,7 +130,7 @@ module Expenses
         return failure("Cannot assign payment account belonging to another entity", :ownership_mismatch)
       end
 
-      paid_on_date = parse_date(raw_paid_on)
+      paid_on_date = DateParser.parse(raw_paid_on)
       return failure("Invalid paid_on date", :invalid_input) unless paid_on_date
 
       resolved_cents = if resolved_split_lines && raw_amount_cents.nil? && raw_amount.nil?
@@ -467,13 +467,6 @@ module Expenses
           (dec * 100).round
         end
       rescue ArgumentError
-        nil
-      end
-
-      def parse_date(val)
-        return val if val.is_a?(Date)
-        Date.parse(val.to_s)
-      rescue Date::Error, ArgumentError
         nil
       end
 

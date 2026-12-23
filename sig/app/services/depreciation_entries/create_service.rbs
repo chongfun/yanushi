@@ -32,7 +32,6 @@ module DepreciationEntries
     attr_reader memo: String?
     attr_reader entity: Entity?
 
-    def parse_date: (untyped val) -> Date?
     def parse_cents: () -> Integer?
   end
 end

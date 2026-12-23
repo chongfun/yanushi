@@ -45,7 +45,7 @@ module Receipts
       @amount_cents = amount_cents
       @amount = amount
       @raw_received_on = received_on
-      @received_on = parse_date(received_on)
+      @received_on = DateParser.parse(received_on)
       @payment_method = payment_method.to_s.strip.downcase.presence
       @external_reference = external_reference.to_s.strip.presence
       @memo = memo.to_s.strip.presence
@@ -150,16 +150,6 @@ module Receipts
         return payment_account if payment_account.is_a?(Account)
         return target_entity&.accounts&.find_by(id: payment_account_id) if payment_account_id.present?
 
-        nil
-      end
-
-      def parse_date(val)
-        return nil if val.blank?
-        return val if val.is_a?(Date)
-        return val.to_date if val.respond_to?(:to_date)
-
-        Date.parse(val.to_s)
-      rescue ArgumentError, Date::Error
         nil
       end
 

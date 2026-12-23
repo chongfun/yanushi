@@ -65,7 +65,7 @@ module Expenses
     def call
       return failure("Date paid is required", :invalid_input) unless raw_paid_on.present?
 
-      paid_on_date = parse_date(raw_paid_on)
+      paid_on_date = DateParser.parse(raw_paid_on)
       return failure("Invalid paid_on date", :invalid_input) unless paid_on_date
 
       if raw_lines.present?
@@ -249,13 +249,6 @@ module Expenses
           account = target_entity.accounts.find_by(id: payment_account_id)
           account.nil? ? :not_found : account
         end
-      end
-
-      def parse_date(val)
-        return val if val.is_a?(Date)
-        Date.parse(val.to_s)
-      rescue Date::Error, ArgumentError
-        nil
       end
 
       def parse_cents(amount_cents:, amount:)

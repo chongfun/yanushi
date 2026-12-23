@@ -11,6 +11,5 @@ module Accounting
 
     def tenancies: () -> Array[Tenancy]
     def as_of: () -> Date
-    def parse_as_of: (untyped val) -> Date?
   end
 end

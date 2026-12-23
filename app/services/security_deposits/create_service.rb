@@ -24,7 +24,7 @@ module SecurityDeposits
       cents = resolve_cents
       return ServiceResult.failure(error: "Required amount must be greater than zero", code: :invalid_input) unless cents&.positive?
 
-      due_date = resolve_due_on
+      due_date = DateParser.parse(raw_due_on)
       return ServiceResult.failure(error: "Due date is required", code: :invalid_input) unless due_date
 
       tenancy.with_lock do
@@ -60,16 +60,6 @@ module SecurityDeposits
 
       def resolve_cents
         MoneyParser.resolve_cents(amount_cents: raw_cents, amount: raw_amount, allow_zero: false).cents
-      end
-
-      def resolve_due_on
-        return raw_due_on if raw_due_on.is_a?(Date)
-        return raw_due_on.to_date if raw_due_on.respond_to?(:to_date)
-        return nil if raw_due_on.blank?
-
-        Date.parse(raw_due_on.to_s)
-      rescue ArgumentError, Date::Error
-        nil
       end
   end
 end

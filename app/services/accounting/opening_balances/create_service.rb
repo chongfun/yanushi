@@ -61,7 +61,7 @@ module Accounting
         @account = account
         @account_id = account_id.presence
         @direction = direction.to_s
-        @occurred_on = parse_date(occurred_on)
+        @occurred_on = DateParser.parse(occurred_on)
         @raw_cents = amount_cents
         @raw_amount = amount
         @property = property
@@ -217,15 +217,6 @@ module Accounting
           return nil if @party_id.blank?
 
           entity.parties.find_by(id: @party_id)
-        end
-
-        def parse_date(val)
-          return nil if val.blank?
-          return val.to_date if val.respond_to?(:to_date)
-
-          Date.parse(val.to_s)
-        rescue ArgumentError, Date::Error
-          nil
         end
 
         def parse_cents

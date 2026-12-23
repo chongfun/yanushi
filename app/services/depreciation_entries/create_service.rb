@@ -32,7 +32,7 @@ module DepreciationEntries
       return ServiceResult.failure(error: "Depreciation amount must be greater than zero", code: :invalid_amount) if resolved_cents.nil? || resolved_cents <= 0
 
       occ_date = if raw_occurred_on.present?
-        parse_date(raw_occurred_on)
+        DateParser.parse(raw_occurred_on)
       else
         Date.new(tax_year, 12, 31)
       end
@@ -110,13 +110,6 @@ module DepreciationEntries
     private
 
       attr_reader :capital_asset, :tax_year, :raw_amount, :raw_cents, :raw_occurred_on, :memo, :entity
-
-      def parse_date(val)
-        return val if val.is_a?(Date)
-        Date.parse(val.to_s)
-      rescue Date::Error, ArgumentError
-        nil
-      end
 
       def parse_cents
         MoneyParser.resolve_cents(amount_cents: raw_cents, amount: raw_amount, allow_zero: false).cents

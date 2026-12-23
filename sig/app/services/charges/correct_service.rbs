@@ -47,7 +47,6 @@ module Charges
     attr_reader raw_service_period_end: untyped
     attr_reader entity: Entity?
 
-    def parse_date: (untyped val) -> Date?
     def parse_cents: () -> Integer?
     def matches_replacement?: (Charge rep, Tenancy t_tenancy, Integer cents, Date date, Date due, String? desc, Expense? exp, RentTerm? term, Date? start_date, Date? end_date) -> bool
     def success: (untyped data) -> untyped
