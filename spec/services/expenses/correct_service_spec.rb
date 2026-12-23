@@ -276,43 +276,41 @@ RSpec.describe Expenses::CorrectService do
       expect(original.reload.superseded_by).to be_present
     end
 
-    it "serializes concurrent void vs correct, with exactly one terminal outcome" do
-      create_res = Expenses::CreateService.call(
-        property: property,
-        expense_kind: "utilities",
-        paid_on: Date.current,
-        amount_cents: 10_000
-      )
-      original = create_res.value!.data[:expense]
-
-      void_res = nil
-      correct_res = nil
-
-      t1 = Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          void_res = Expenses::VoidService.call(expense: Expense.find(original.id))
-        end
+    describe "when a void and a correction both start from the active expense" do
+      let(:original) do
+        Expenses::CreateService.call(
+          property: property,
+          expense_kind: "utilities",
+          paid_on: Date.current,
+          amount_cents: 10_000
+        ).value!.data[:expense]
       end
+      # Each request loads its own copy before either one changes the expense.
+      let!(:copy_to_void) { Expense.find(original.id) }
+      let!(:copy_to_correct) { Expense.find(original.id) }
 
-      t2 = Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          correct_res = described_class.call(expense: Expense.find(original.id), amount_cents: 15_000)
-        end
-      end
+      it "rejects the correction when the void runs first" do
+        void_res = Expenses::VoidService.call(expense: copy_to_void)
+        correct_res = described_class.call(expense: copy_to_correct, amount_cents: 15_000)
 
-      [ t1, t2 ].each(&:join)
-
-      # Exactly one operation succeeds
-      results = [ void_res, correct_res ]
-      expect(results.count(&:success?)).to eq(1)
-
-      if void_res.success?
-        # Void won, correct should be rejected as already_voided
+        expect(void_res).to be_success
         expect(correct_res).to be_failure
         expect(correct_res.failure.code).to eq(:already_voided)
-      else
-        # Correct won (which voids+supersedes), void sees it as already voided and returns success (idempotent)
+        expect(original.reload).to be_voided
+        expect(original.superseded_by).to be_nil
+      end
+
+      it "keeps the correction and changes nothing more when the void runs second" do
+        correct_res = described_class.call(expense: copy_to_correct, amount_cents: 15_000)
         expect(correct_res).to be_success
+        replacement = correct_res.value!.data[:replacement]
+
+        expect {
+          expect(Expenses::VoidService.call(expense: copy_to_void)).to be_success
+        }.not_to change(JournalEntry, :count)
+
+        expect(original.reload.superseded_by).to eq(replacement)
+        expect(replacement.reload).not_to be_voided
       end
     end
 
