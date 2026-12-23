@@ -32,7 +32,6 @@ module Accounting
       ) -> void
 
       def amount: () -> BigDecimal
-      def running_balance: () -> BigDecimal
       def corrected?: () -> bool
       def voided?: () -> bool
       def active?: () -> bool
@@ -55,8 +54,6 @@ module Accounting
 
       def with: (rows: Array[StatementRow]) -> StatementResult
 
-      def opening_balance: () -> BigDecimal
-      def closing_balance: () -> BigDecimal
     end
 
     def self.call: (tenancy: Tenancy?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> StatementResult

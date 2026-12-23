@@ -60,14 +60,6 @@ class ImportedTransaction < ApplicationRecord
     status == "matched"
   end
 
-  def unmatched?
-    status == "unmatched"
-  end
-
-  def ambiguous?
-    status == "ambiguous"
-  end
-
   def confirmed?
     status == "confirmed"
   end

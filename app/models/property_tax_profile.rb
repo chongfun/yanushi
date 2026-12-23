@@ -45,28 +45,8 @@ class PropertyTaxProfile < ApplicationRecord
     "other" => 8
   }.freeze
 
-  IRS_LABEL_MAP = {
-    "single_family_residence" => "Single-Family Residence",
-    "multi_family_residence" => "Multi-Family Residence",
-    "vacation_short_term_rental" => "Vacation / Short-Term Rental",
-    "commercial" => "Commercial",
-    "land" => "Land",
-    "self_rental" => "Self-Rental",
-    "other" => "Other"
-  }.freeze
-
   def schedule_e_code
     IRS_CODE_MAP[schedule_e_property_type.to_s] || 8
-  end
-
-  def schedule_e_code_description
-    code = schedule_e_code
-    label = IRS_LABEL_MAP[schedule_e_property_type.to_s] || "Other"
-    if other? && other_description.present?
-      "#{code} — #{label}: #{other_description}"
-    else
-      "#{code} — #{label}"
-    end
   end
 
   def accounting_entity

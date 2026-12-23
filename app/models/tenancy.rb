@@ -182,10 +182,6 @@ class Tenancy < ApplicationRecord
     !charges.exists? && !receipts.exists? && !accounting_postings.exists? && security_deposit.nil?
   end
 
-  def financial_history?
-    charges.exists? || receipts.exists? || accounting_postings.exists? || security_deposit_transactions.exists?
-  end
-
   def balance_cents(as_of: Date.current)
     balance_query.balance_cents_as_of(as_of)
   end

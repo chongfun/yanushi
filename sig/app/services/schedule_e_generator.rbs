@@ -1,5 +1,4 @@
 class ScheduleEGenerator
-  MAP_2023_PRESENT: Hash[Symbol, String]
   CATEGORY_TO_FIELD: Hash[String, Symbol]
 
   class TemplateMissingError < StandardError

@@ -39,14 +39,6 @@ module Expenses
       end
     end
 
-    def self.supported_kinds
-      MAPPING.keys
-    end
-
-    def self.supported_line_kinds
-      LINE_KINDS
-    end
-
     def self.line_kind_label(line_kind)
       key = line_kind.to_s
       LINE_LABELS[key] || key.titleize

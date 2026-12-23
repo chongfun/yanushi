@@ -43,18 +43,6 @@ RSpec.describe TaxReporting::TaxYear do
     end
   end
 
-  describe ".parse!" do
-    it "returns parsed TaxYear when valid" do
-      expect(described_class.parse!("2025").to_i).to eq(2025)
-    end
-
-    it "raises InvalidTaxYearError when invalid" do
-      expect {
-        described_class.parse!("garbage")
-      }.to raise_error(TaxReporting::InvalidTaxYearError, /Invalid tax year/)
-    end
-  end
-
   describe "equality and hashing" do
     it "equals other TaxYear with same integer value" do
       y1 = described_class.new(2025)

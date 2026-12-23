@@ -4,7 +4,6 @@ module Accounting
     def initialize: (account: Account?, ?as_of: untyped, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?, ?entity: Entity?) -> void
     def raw_balance_cents: () -> Integer
     def natural_balance_cents: () -> Integer
-    def raw_balance: () -> BigDecimal
     def natural_balance: () -> BigDecimal
     def balance_cents: () -> Integer
     def balance: () -> BigDecimal

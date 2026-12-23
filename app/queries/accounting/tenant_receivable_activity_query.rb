@@ -19,10 +19,6 @@ module Accounting
         BigDecimal(amount_cents.to_s) / 100
       end
 
-      def running_balance
-        BigDecimal(running_balance_cents.to_s) / 100
-      end
-
       def corrected?
         lifecycle_status == :corrected || corrected == true
       end
@@ -36,21 +32,13 @@ module Accounting
       end
     end
 
-    class StatementResult < Data.define(
+    StatementResult = Data.define(
       :tenancy,
       :date_range,
       :opening_balance_cents,
       :closing_balance_cents,
       :rows
     )
-      def opening_balance
-        BigDecimal(opening_balance_cents.to_s) / 100
-      end
-
-      def closing_balance
-        BigDecimal(closing_balance_cents.to_s) / 100
-      end
-    end
 
     def self.call(tenancy:, from: nil, through: nil, year: nil, date_range: nil)
       new(

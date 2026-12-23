@@ -22,10 +22,6 @@ module TaxReporting
       MAPPING[account_key.to_s]
     end
 
-    def self.supported_keys
-      MAPPING.keys
-    end
-
     def self.supported_categories
       MAPPING.values.uniq
     end

@@ -72,9 +72,7 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(result.unresolved_review_items).to eq([ item_unresolved ])
       expect(result.resolved_review_items).to eq([ item_resolved ])
       expect(result.cents_for(:repairs)).to eq(30_000)
-      expect(result.expense_for(:repairs)).to eq(300.0)
       expect(result.rents_received).to eq(1200.0)
-      expect(result.total_income).to eq(1200.0)
       expect(result.total_expenses).to eq(400.0)
       expect(result.net_income).to eq(800.0)
     end
@@ -257,7 +255,6 @@ RSpec.describe TaxReporting::ScheduleEResult, type: :query do
       expect(res.tax_profile_configured?).to be false
       expect(res.has_unresolved_reviews?).to be false
       expect(res.cents_for(:repairs)).to eq(0)
-      expect(res.expense_for("repairs")).to eq(0.0)
       expect(res.other_expense_details).to eq([ other_detail ])
       expect(res.rents_received_drilldown).to eq([ inc_drilldown ])
       expect(res.expense_drilldown_by_category[:repairs]).to eq([ exp_drilldown ])

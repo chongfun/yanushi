@@ -496,7 +496,7 @@ RSpec.describe ScheduleEGenerator do
     it "covers the field_map fallback when year does not match any range" do
       create(:property_tax_profile, property: property, tax_year: 2010, schedule_e_property_type: "single_family_residence")
       generator = described_class.new(property, 2010)
-      expect(generator.send(:field_map)).to eq(ScheduleEGenerator::MAP_2023_PRESENT)
+      expect(generator.send(:field_map)).to eq(TaxReporting::ScheduleEPdfFieldMap.for(2023, column: 0))
 
       # set_field with an unmapped key
       dummy_doc = HexaPDF::Document.new

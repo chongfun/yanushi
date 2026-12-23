@@ -3,7 +3,7 @@ module Accounting
     NON_OPERATING_EXPENSE_KEYS = %w[expense_mortgage_interest expense_other_interest].freeze
     DEPRECIATION_EXPENSE_KEY = "expense_depreciation".freeze
 
-    class SummaryResult < Data.define(
+    SummaryResult = Data.define(
       :property,
       :date_range,
       :net_cash_movement_cents,
@@ -21,42 +21,6 @@ module Accounting
       :expenses_by_account,
       :income_by_account
     )
-      def net_cash_movement
-        BigDecimal(net_cash_movement_cents.to_s) / 100
-      end
-
-      def income_recognized
-        BigDecimal(income_recognized_cents.to_s) / 100
-      end
-
-      def operating_expenses
-        BigDecimal(operating_expenses_cents.to_s) / 100
-      end
-
-      def interest_expenses
-        BigDecimal(interest_expenses_cents.to_s) / 100
-      end
-
-      def net_operating_income
-        BigDecimal(net_operating_income_cents.to_s) / 100
-      end
-
-      def total_expenses
-        BigDecimal(total_expenses_cents.to_s) / 100
-      end
-
-      def net_income
-        BigDecimal(net_income_cents.to_s) / 100
-      end
-
-      def tenant_receivable
-        BigDecimal(tenant_receivable_cents.to_s) / 100
-      end
-
-      def security_deposits_held
-        BigDecimal(security_deposits_held_cents.to_s) / 100
-      end
-    end
 
     def self.call(property:, from: nil, through: nil, year: nil, date_range: nil)
       new(

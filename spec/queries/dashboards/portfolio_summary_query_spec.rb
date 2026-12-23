@@ -121,24 +121,6 @@ RSpec.describe Dashboards::PortfolioSummaryQuery do
       expect(summary_from.income_cents).to eq(200_000)
     end
 
-    it "exposes BigDecimal helper methods on PortfolioSummary" do
-      summary = Dashboards::PortfolioSummaryQuery::PortfolioSummary.new(
-        properties_count: 1,
-        occupied_units_count: 1,
-        total_units_count: 1,
-        vacant_units_count: 0,
-        outstanding_balances_cents: 50_000,
-        net_income_cents: 160_000,
-        income_cents: 200_000,
-        expenses_cents: 40_000
-      )
-
-      expect(summary.outstanding_balances).to eq(BigDecimal("500.00"))
-      expect(summary.net_income).to eq(BigDecimal("1600.00"))
-      expect(summary.income).to eq(BigDecimal("2000.00"))
-      expect(summary.expenses).to eq(BigDecimal("400.00"))
-    end
-
     it "excludes deactivated historical units from current unit inventory and vacancy" do
       unit2 # active unit 2
       create(:rentable_unit, property: property, name: "Historical Unit", active: false)

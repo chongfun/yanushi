@@ -130,14 +130,9 @@ module TaxReporting
       expenses_by_category_cents[category.to_sym].to_i
     end
 
-    def expense_for(category)
-      BigDecimal(cents_for(category)) / 100
-    end
-
     def rents_received
       BigDecimal(rents_received_cents) / 100
     end
-    alias_method :total_income, :rents_received
 
     def total_expenses
       BigDecimal(total_expenses_cents) / 100

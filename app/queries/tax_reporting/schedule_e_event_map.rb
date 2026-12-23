@@ -1,18 +1,5 @@
 module TaxReporting
   class ScheduleEEventMap
-    KNOWN_EXCLUDED_EVENT_TYPES = %w[
-      charge_posted
-      charge_waived
-      charge_waiver
-      deposit_received
-      deposit_refunded
-      expense_posted
-      transfer_posted
-      capital_asset_acquired
-      depreciation_posted
-      opening_balance_posted
-    ].freeze
-
     def self.classify_income_event(journal_entry)
       source_type = journal_entry.source_type
       event_type = journal_entry.event_type

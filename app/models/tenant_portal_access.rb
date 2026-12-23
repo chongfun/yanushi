@@ -15,7 +15,6 @@ class TenantPortalAccess < ApplicationRecord
   validate :expires_after_invited
   validate :accepted_requires_user
 
-  scope :not_revoked, -> { where(revoked_at: nil) }
   scope :active, -> { where(revoked_at: nil).where.not(accepted_at: nil) }
   scope :pending, -> { where(revoked_at: nil, accepted_at: nil) }
 

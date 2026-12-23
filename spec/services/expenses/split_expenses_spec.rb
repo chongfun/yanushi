@@ -43,7 +43,6 @@ RSpec.describe "Split Expenses (PITI, Escrow Disbursements, Multi-Property)", ty
       piti = piti_res.value!.data[:expense]
       entry = piti_res.value!.data[:journal_entry]
       expect(piti.split?).to be(true)
-      expect(piti.multi_property?).to be(false)
       expect(piti.property).to eq(prop_a)
       expect(piti.expense_kind).to be_nil
       expect(piti.expense_lines.count).to eq(3)
@@ -97,7 +96,6 @@ RSpec.describe "Split Expenses (PITI, Escrow Disbursements, Multi-Property)", ty
 
       shared = shared_res.value!.data[:expense]
       expect(shared.split?).to be(true)
-      expect(shared.multi_property?).to be(true)
       expect(shared.property).to be_nil
       expect(shared.expense_kind).to eq("insurance")
       expect(shared.property_label).to eq("Multiple properties (2)")

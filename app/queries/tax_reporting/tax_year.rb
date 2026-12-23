@@ -24,13 +24,6 @@ module TaxReporting
       new(int_val)
     end
 
-    def self.parse!(raw_value, default: Date.current.year)
-      parsed = parse(raw_value, default: default)
-      return parsed if parsed
-
-      raise InvalidTaxYearError, "Invalid tax year: #{raw_value.inspect}. Expected 4-digit year between #{MIN_YEAR} and #{MAX_YEAR}."
-    end
-
     def initialize(year)
       @year = year.to_i
     end
@@ -58,6 +51,4 @@ module TaxReporting
       year.hash
     end
   end
-
-  class InvalidTaxYearError < ArgumentError; end
 end

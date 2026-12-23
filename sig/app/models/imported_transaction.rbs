@@ -16,8 +16,6 @@ class ImportedTransaction < ApplicationRecord
   def statement_source?: () -> bool
   def pending?: () -> bool
   def matched?: () -> bool
-  def unmatched?: () -> bool
-  def ambiguous?: () -> bool
   def confirmed?: () -> bool
   def failed?: () -> bool
   def amount: () -> BigDecimal?
