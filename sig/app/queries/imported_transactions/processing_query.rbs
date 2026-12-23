@@ -1,5 +1,7 @@
 module ImportedTransactions
   class ProcessingQuery
+    include ConsistentRead
+
     class ProcessingResult < Data
       attr_reader processing_documents: Array[SourceDocument]
       attr_reader failed_documents: Array[SourceDocument]

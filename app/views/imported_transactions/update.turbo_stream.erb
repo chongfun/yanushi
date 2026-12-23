@@ -12,42 +12,9 @@
 
   <%= turbo_stream.replace "inbox_review",
                            partial: "imported_transactions/review_detail",
-                           locals: {
-                             transaction: @transaction,
-                             review_context: :inbox,
-                             parties: @parties,
-                             tenancies: @tenancies,
-                             party_tenancies_map: @party_tenancies_map,
-                             tenancy_parties_map: @tenancy_parties_map,
-                             processing_count: @processing_count,
-                             failed_count: @failed_count,
-                             inbox_revision: @inbox_revision,
-                             review_count: @review_count
-                           } %>
-<% elsif @next_transaction.present? %>
-  <%= turbo_stream.replace "inbox_review_queue_list",
-                           partial: "imported_transactions/review_list",
-                           locals: { transactions: @reviewable_transactions, selected_transaction: @next_transaction, total_count: @review_count } %>
-
-  <%= turbo_stream.replace "inbox_review",
-                           partial: "imported_transactions/review_detail",
-                           locals: {
-                             transaction: @next_transaction,
-                             review_context: :inbox,
-                             parties: @parties,
-                             tenancies: @tenancies,
-                             party_tenancies_map: @party_tenancies_map,
-                             tenancy_parties_map: @tenancy_parties_map,
-                             processing_count: @processing_count,
-                             failed_count: @failed_count,
-                             inbox_revision: @inbox_revision,
-                             review_count: @review_count,
-                             focus_on_connect: true
-                           } %>
+                           locals: review_detail_locals(@transaction, focus_on_connect: false) %>
 <% else %>
-  <%= render "imported_transactions/caught_up_streams",
-             processing_count: @processing_count,
-             failed_count: @failed_count %>
+  <%= render "imported_transactions/next_item_streams" %>
 <% end %>
 
 <%= turbo_stream.append "flash-messages",

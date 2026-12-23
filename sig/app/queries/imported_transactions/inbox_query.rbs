@@ -1,5 +1,7 @@
 module ImportedTransactions
   class InboxQuery
+    include ConsistentRead
+
     QUEUE_LIMIT: Integer
     class InboxResult < Data
       attr_reader reviewable_transactions: Array[ImportedTransaction]

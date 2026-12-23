@@ -1,5 +1,7 @@
 module ImportedTransactions
   class HistoryQuery
+    include ConsistentRead
+
     HistoryResult = Data.define(
       :confirmed_transactions,
       :page,
@@ -23,9 +25,7 @@ module ImportedTransactions
       per_page = [ per_page.to_i, 1 ].max
       active_filters = normalize_filters(filters)
 
-      5.times do
-        before_revision = entity.reload.inbox_revision
-
+      read_consistently(entity) do |revision|
         confirmed_scope = apply_filters(confirmed_transactions_scope, active_filters)
         total_confirmed_count = confirmed_scope.count
         total_pages = total_confirmed_count.zero? ? 0 : (total_confirmed_count.to_f / per_page).ceil
@@ -33,46 +33,6 @@ module ImportedTransactions
 
         transactions = confirmed_scope.order(occurred_on: :desc, created_at: :desc).limit(per_page).offset((current_page - 1) * per_page).to_a
         preload_confirmed_sources(transactions)
-
-        rev_count = entity.imported_transactions.reviewable.count
-        proc_count = entity.source_documents.processing.count
-        fail_count = entity.source_documents.failed.count
-        hist_count = entity.imported_transactions.confirmed.count
-
-        after_revision = entity.reload.inbox_revision
-        next unless before_revision == after_revision
-
-        return HistoryResult.new(
-          confirmed_transactions: transactions,
-          page: current_page,
-          per_page: per_page,
-          total_pages: total_pages,
-          total_confirmed_count: total_confirmed_count,
-          review_count: rev_count,
-          processing_count: proc_count,
-          failed_count: fail_count,
-          history_count: hist_count,
-          inbox_revision: after_revision,
-          filters: active_filters
-        )
-      end
-
-      Entity.transaction do
-        entity.lock!
-
-        confirmed_scope = apply_filters(confirmed_transactions_scope, active_filters)
-        total_confirmed_count = confirmed_scope.count
-        total_pages = total_confirmed_count.zero? ? 0 : (total_confirmed_count.to_f / per_page).ceil
-        current_page = total_pages > 0 ? [ page, total_pages ].min : page
-
-        transactions = confirmed_scope.order(occurred_on: :desc, created_at: :desc).limit(per_page).offset((current_page - 1) * per_page).to_a
-        preload_confirmed_sources(transactions)
-
-        rev_count = entity.imported_transactions.reviewable.count
-        proc_count = entity.source_documents.processing.count
-        fail_count = entity.source_documents.failed.count
-        hist_count = entity.imported_transactions.confirmed.count
-        revision = entity.inbox_revision
 
         HistoryResult.new(
           confirmed_transactions: transactions,
@@ -80,10 +40,10 @@ module ImportedTransactions
           per_page: per_page,
           total_pages: total_pages,
           total_confirmed_count: total_confirmed_count,
-          review_count: rev_count,
-          processing_count: proc_count,
-          failed_count: fail_count,
-          history_count: hist_count,
+          review_count: entity.imported_transactions.reviewable.count,
+          processing_count: entity.source_documents.processing.count,
+          failed_count: entity.source_documents.failed.count,
+          history_count: entity.imported_transactions.confirmed.count,
           inbox_revision: revision,
           filters: active_filters
         )
