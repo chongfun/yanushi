@@ -1,17 +1,14 @@
 class TenanciesController < ApplicationController
+  include Pagination
+
   before_action :set_tenancy, only: %i[show edit update destroy statement]
   before_action :set_form_data, only: %i[new edit create update]
 
   def index
-    page = [ params[:page].to_i, 1 ].max
-    @per_page = 25
     scope = current_entity.tenancies
                               .includes({ rentable_unit: :property }, { tenancy_parties: :party }, :rent_terms)
                               .order(commencement_date: :desc, id: :desc)
-    @total_count = scope.count
-    @total_pages = @total_count.zero? ? 0 : (@total_count.to_f / @per_page).ceil
-    @page = @total_pages > 0 ? [ page, @total_pages ].min : page
-    @tenancies = scope.limit(@per_page).offset((@page - 1) * @per_page).to_a
+    @tenancies = paginate(scope).to_a
     @balances = Accounting::TenancyBalancesQuery.call(tenancies: @tenancies)
   end
 

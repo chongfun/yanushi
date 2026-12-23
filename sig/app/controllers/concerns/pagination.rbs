@@ -1,0 +1,16 @@
+module Pagination
+  extend ActiveSupport::Concern
+
+  PER_PAGE: Integer
+
+  @per_page: Integer
+  @total_count: Integer
+  @total_pages: Integer
+  @page: Integer
+
+  def params: () -> ActionController::Parameters
+
+  private
+
+  def paginate: (untyped scope) -> untyped
+end

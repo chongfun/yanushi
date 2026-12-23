@@ -1,5 +1,6 @@
 class ReceiptsController < ApplicationController
   include IndexFilters
+  include Pagination
 
   before_action :set_tenancy, only: %i[new create]
   before_action :set_receipt, only: %i[show correction correct void]
@@ -14,23 +15,15 @@ class ReceiptsController < ApplicationController
       search: params[:search].to_s.strip.presence
     }.compact
 
-    page = [ params[:page].to_i, 1 ].max
-    @per_page = 25
     scope = filtered_receipts
-
-    @total_count = scope.count
-    @total_pages = @total_count.zero? ? 0 : (@total_count.to_f / @per_page).ceil
-    @page = @total_pages > 0 ? [ page, @total_pages ].min : page
 
     # Aggregates, so the totals do not depend on the page that is displayed.
     @received_total_cents = scope.active.sum(:amount_cents).to_i
     @voided_total_cents = scope.voided.sum(:amount_cents).to_i
 
-    @receipts = scope
+    @receipts = paginate(scope)
       .includes(:payer_party, :superseded_by, :superseded_receipt, :imported_transaction, tenancy: [ :property, :rentable_unit ])
       .order(received_on: :desc, created_at: :desc)
-      .limit(@per_page)
-      .offset((@page - 1) * @per_page)
   end
 
   def show

@@ -1,9 +1,6 @@
 class PartiesController < ApplicationController
+  include Pagination
   @parties: Array[Party]
-  @page: Integer
-  @per_page: Integer
-  @total_count: Integer
-  @total_pages: Integer
   @party: Party
   @tenancy_participations: TenancyParty::ActiveRecord_Relation
   @portal_access: TenantPortalAccess?
