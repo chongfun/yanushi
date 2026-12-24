@@ -149,8 +149,6 @@ module Expenses
 
       def build_split_lines
         raw_items = Array(raw_lines)
-        return failure("At least one split line is required", :invalid_input) if raw_items.empty?
-
         inferred_entity = entity || property&.entity || raw_items.filter_map { |i| i[:property]&.entity }.first
         unless inferred_entity
           first_prop_id = raw_items.filter_map { |i| i[:property_id].presence }.first

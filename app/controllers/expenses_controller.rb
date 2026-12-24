@@ -165,19 +165,15 @@ class ExpensesController < ApplicationController
           if (nested = @nested_property)
             format.html { redirect_to property_activity_path(nested), notice: "Expense was successfully created." }
             format.turbo_stream do
-              if params[:format] != "html"
-                ytd_range = Accounting::DateRange.new(
-                  from: Date.current.beginning_of_year,
-                  through: Date.current
-                )
-                @ytd_summary = Accounting::PropertySummaryQuery.call(property: nested, date_range: ytd_range)
-                recent_range = Accounting::DateRange.new(through: Date.current)
-                @recent_activity = Accounting::PropertyLedgerQuery.call(property: nested, date_range: recent_range, limit: 5)
-                @security_deposits_held_cents = Accounting::SecurityDepositBalanceQuery.call(property: nested)
-                render "expenses/create", formats: [ :turbo_stream ]
-              else
-                redirect_to property_activity_path(nested), notice: "Expense was successfully created.", status: :see_other
-              end
+              ytd_range = Accounting::DateRange.new(
+                from: Date.current.beginning_of_year,
+                through: Date.current
+              )
+              @ytd_summary = Accounting::PropertySummaryQuery.call(property: nested, date_range: ytd_range)
+              recent_range = Accounting::DateRange.new(through: Date.current)
+              @recent_activity = Accounting::PropertyLedgerQuery.call(property: nested, date_range: recent_range, limit: 5)
+              @security_deposits_held_cents = Accounting::SecurityDepositBalanceQuery.call(property: nested)
+              render "expenses/create", formats: [ :turbo_stream ]
             end
           else
             format.html { redirect_to @expense, notice: "Expense was successfully created." }
@@ -468,7 +464,7 @@ class ExpensesController < ApplicationController
       respond_to do |format|
         format.html { render :new, status: :unprocessable_content }
         format.turbo_stream do
-          if @nested_property && params[:format] != "html"
+          if @nested_property
             render turbo_stream: turbo_stream.update(
               "modal-frame",
               partial: "expenses/form",

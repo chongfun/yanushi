@@ -47,7 +47,6 @@ class ScheduleEGenerator
       @portfolio_mode = true
       @properties = properties_or_property.to_a
     end
-    @property = @properties.first
     @tax_year_obj = TaxReporting::TaxYear.parse(year, default: Date.current.year) || TaxReporting::TaxYear.new(Date.current.year)
     @year = @tax_year_obj.to_i
     @results_by_property_id = {} # : Hash[Integer, TaxReporting::ScheduleEResult]
@@ -379,17 +378,11 @@ class ScheduleEGenerator
     end
 
     def result_for(prop)
-      return schedule_e_result if prop.id == @property&.id && instance_variable_defined?(:@schedule_e_result)
-
       @results_by_property_id[prop.id] ||= TaxReporting::ScheduleEQuery.call(property: prop, tax_year: @year)
     end
 
-    def schedule_e_result
-      @schedule_e_result ||= TaxReporting::ScheduleEQuery.call(property: @property, tax_year: @year)
-    end
-
     def expenses_by_category_for(prop)
-      return expenses_by_category if prop.id == @property&.id && !@portfolio_mode
+      return expenses_by_category unless @portfolio_mode
 
       @expenses_by_property_id[prop.id] ||= result_for(prop).expenses_by_category_cents.transform_keys(&:to_s).transform_values do |cents|
         BigDecimal(cents.to_s) / 100
@@ -397,7 +390,7 @@ class ScheduleEGenerator
     end
 
     def expenses_by_category
-      @expenses_by_category ||= schedule_e_result.expenses_by_category_cents.transform_keys(&:to_s).transform_values do |cents|
+      @expenses_by_category ||= result_for(@properties.first).expenses_by_category_cents.transform_keys(&:to_s).transform_values do |cents|
         BigDecimal(cents.to_s) / 100
       end
     end

@@ -34,7 +34,7 @@ class AccountsController < ApplicationController
     if @selected_property && @selected_tenancy
       sel_prop = @selected_property
       sel_ten = @selected_tenancy
-      if sel_prop && sel_ten && sel_ten.property&.id != sel_prop.id
+      if sel_prop && sel_ten && sel_ten.rentable_unit.property_id != sel_prop.id
         return head :not_found
       end
     end

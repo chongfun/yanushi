@@ -19,9 +19,9 @@ module Receipts
       elsif receipt.voided?
         pdf.move_down 5
         pdf.text "[VOIDED - INACTIVE RECORD]", size: 12, style: :bold, color: "CC0000"
-      elsif receipt.superseded_receipt.present?
+      elsif (original = receipt.superseded_receipt)
         pdf.move_down 5
-        pdf.text "[REPLACEMENT FOR RECEIPT ##{receipt.superseded_receipt&.id}]", size: 12, style: :bold, color: "008800"
+        pdf.text "[REPLACEMENT FOR RECEIPT ##{original.id}]", size: 12, style: :bold, color: "008800"
       end
 
       pdf.move_down 20

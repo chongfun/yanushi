@@ -103,11 +103,6 @@ module Transfers
         end
 
         created_replacement = create_res.value!.data[:transfer]
-        unless created_replacement
-          failure_result = ServiceResult.failure(error: "Failed to create replacement transfer", code: :correction_failed)
-          raise ActiveRecord::Rollback
-        end
-
         replacement = created_replacement
         transfer.update_columns(superseded_by_id: created_replacement.id)
       end

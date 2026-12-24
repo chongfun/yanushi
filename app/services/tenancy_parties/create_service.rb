@@ -24,9 +24,7 @@ module TenancyParties
       end
 
       created_party = Tenancy.transaction do
-        rentable_unit = tenancy.rentable_unit
-        rentable_unit.lock! if rentable_unit
-
+        tenancy.rentable_unit.lock!
         tenancy.lock!
 
         role = params[:role].presence || "tenant"

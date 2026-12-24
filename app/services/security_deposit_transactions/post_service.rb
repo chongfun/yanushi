@@ -70,7 +70,9 @@ module SecurityDepositTransactions
 
       def charge_description
         charge = transaction.charge
-        charge&.description || charge&.charge_kind&.titleize || "charge"
+        return "charge" unless charge
+
+        charge.description || charge.charge_kind.titleize
       end
   end
 end

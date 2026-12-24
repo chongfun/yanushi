@@ -79,7 +79,7 @@ module Accounting
         # deposit into the deposit liability account.
         def held_deposit
           ob = opening_balance
-          return nil unless ob && ob.account&.key == "security_deposits_held"
+          return nil unless ob && ob.account.key == "security_deposits_held"
 
           ob.tenancy&.security_deposit
         end

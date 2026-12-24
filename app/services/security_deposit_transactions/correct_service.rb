@@ -40,9 +40,6 @@ module SecurityDepositTransactions
       end
 
       deposit = transaction.security_deposit
-      unless deposit
-        return ServiceResult.failure(error: "Security deposit not found", code: :not_found)
-      end
 
       cents = if raw_cents == :not_set && raw_amount == :not_set
                 transaction.amount_cents

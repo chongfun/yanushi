@@ -56,12 +56,7 @@ class SecurityDepositTransactionsController < ApplicationController
   private
 
     def load_active_charges
-      tenancy = @transaction.tenancy
-      if tenancy
-        tenancy.charges.posted.active.order(charge_date: :desc)
-      else
-        Charge.none
-      end
+      @transaction.security_deposit.tenancy.charges.posted.active.order(charge_date: :desc)
     end
 
     def set_transaction

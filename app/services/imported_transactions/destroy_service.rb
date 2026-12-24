@@ -25,13 +25,11 @@ module ImportedTransactions
         success(transaction)
       end
 
-      if res.success?
-        EntityInboxChannel.broadcast_remove_to(
-          entity,
-          target: "imported_transaction_#{transaction.id}"
-        )
-        ImportedTransactions::InboxBroadcastService.call(entity: entity)
-      end
+      EntityInboxChannel.broadcast_remove_to(
+        entity,
+        target: "imported_transaction_#{transaction.id}"
+      )
+      ImportedTransactions::InboxBroadcastService.call(entity: entity)
 
       res
     rescue ActiveRecord::RecordNotFound

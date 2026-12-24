@@ -27,7 +27,7 @@ module ChargeWaivers
 
       Charge.transaction do
         # Lock in the same order as ChargeWaivers::CreateService: tenancy, charge, then waiver.
-        waiver.charge.tenancy&.lock!("FOR NO KEY UPDATE")
+        waiver.charge.tenancy.lock!("FOR NO KEY UPDATE")
         waiver.charge.lock!
         waiver.lock!
 

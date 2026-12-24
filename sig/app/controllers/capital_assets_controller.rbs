@@ -5,8 +5,6 @@ class CapitalAssetsController < ApplicationController
   @journal_entries: JournalEntry::relation
   @rentable_units: RentableUnit::relation
   @payment_accounts: Array[Account]
-  @tax_year: Integer
-  @estimated_cents: Integer
 
   def show: () -> void
   def new: () -> void
