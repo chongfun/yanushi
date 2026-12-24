@@ -24,7 +24,7 @@ module Charges
       @raw_charge_date = charge_date
       @raw_due_on = due_on
       @raw_description = description
-      @target_tenancy = tenancy || charge&.tenancy
+      @tenancy = tenancy
       @raw_source_expense = source_expense
       @raw_rent_term = rent_term
       @raw_service_period_start = service_period_start
@@ -42,15 +42,12 @@ module Charges
         return failure("Journal entry not found for charge", :not_found)
       end
 
-      if entity && charge.tenancy&.accounting_entity != entity
+      if entity && charge.tenancy.accounting_entity != entity
         return failure("Charge was not found", :not_found)
       end
 
-      unless target_tenancy
-        return failure("Tenancy is required", :invalid_input)
-      end
-
-      if charge.tenancy&.accounting_entity != target_tenancy.accounting_entity
+      target_tenancy = tenancy || charge.tenancy
+      if charge.tenancy.accounting_entity != target_tenancy.accounting_entity
         return failure("Cannot transfer charge to another entity's tenancy", :ownership_mismatch)
       end
 
@@ -174,12 +171,13 @@ module Charges
             raise ActiveRecord::Rollback
           end
 
-          unless resolved_source_expense.covers_property?(target_tenancy.property&.id)
+          target_property_id = target_tenancy.rentable_unit.property_id
+          unless resolved_source_expense.covers_property?(target_property_id)
             failure_result = failure("Expense property does not match tenancy property", :property_mismatch)
             raise ActiveRecord::Rollback
           end
 
-          prop_cap_cents = resolved_source_expense.reimbursable_cents_for_property(target_tenancy.property&.id, target_tenancy.rentable_unit_id)
+          prop_cap_cents = resolved_source_expense.reimbursable_cents_for_property(target_property_id, target_tenancy.rentable_unit_id)
           if prop_cap_cents.zero?
             failure_result = failure("Unit-scoped expense can only be reimbursed by tenancies in the same unit", :unit_mismatch)
             raise ActiveRecord::Rollback
@@ -187,7 +185,7 @@ module Charges
 
           # Active reimbursements on target expense excluding the charge being superseded
           remaining = resolved_source_expense.remaining_reimbursable_cents_for_property(
-            target_tenancy.property&.id,
+            target_property_id,
             target_tenancy.rentable_unit_id,
             excluding_charge_id: charge.id
           )
@@ -240,13 +238,13 @@ module Charges
     private
 
       attr_reader :charge, :raw_amount_cents, :raw_amount, :raw_charge_date, :raw_due_on,
-                  :raw_description, :target_tenancy, :raw_source_expense, :raw_rent_term,
+                  :raw_description, :tenancy, :raw_source_expense, :raw_rent_term,
                   :raw_service_period_start, :raw_service_period_end, :entity
 
       def parse_cents
         if raw_amount_cents.present? || raw_amount.present?
           MoneyParser.resolve_cents(amount_cents: raw_amount_cents, amount: raw_amount, allow_zero: false).cents
-        elsif charge
+        else
           charge.amount_cents
         end
       end

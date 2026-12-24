@@ -41,12 +41,10 @@ module Expenses
     def call
       return failure("Expense is required", :invalid_input) unless expense
 
-      owner_entity = entity || expense.accounting_entity
+      owner_entity = entity || expense.entity
       if entity && expense.accounting_entity != entity
         return failure("Expense was not found", :not_found)
       end
-
-      return failure("Expense entity is required", :invalid_input) unless owner_entity
 
       split_lines_payload = resolve_lines_payload(owner_entity)
       return split_lines_payload if split_lines_payload.is_a?(Dry::Monads::Result::Failure)
@@ -326,7 +324,7 @@ module Expenses
             end
           end
 
-          active_reimbursements.group_by { |r| r.tenancy&.property&.id }.each do |prop_id, prop_reimbs|
+          active_reimbursements.group_by { |r| r.tenancy.rentable_unit.property_id }.each do |prop_id, prop_reimbs|
             matching_lines = resolved_split_lines.select do |l|
               l[:property].id == prop_id && Expense::EXPENSE_KINDS.include?(l[:line_kind])
             end
@@ -338,7 +336,7 @@ module Expenses
             end
 
             prop_reimbs.each do |reimb|
-              reimb_unit_id = reimb.tenancy&.rentable_unit_id
+              reimb_unit_id = reimb.tenancy.rentable_unit_id
               eligible_cents = matching_lines.select do |l|
                 l[:rentable_unit].nil? || l[:rentable_unit].id == reimb_unit_id
               end.sum { |l| l[:amount_cents] }
@@ -362,9 +360,9 @@ module Expenses
               end
             end
 
-            reimbs_by_unit = prop_reimbs.group_by { |r| r.tenancy&.rentable_unit_id }.transform_values { |rs| rs.sum(&:amount_cents) }
+            reimbs_by_unit = prop_reimbs.group_by { |r| r.tenancy.rentable_unit_id }.transform_values { |rs| rs.sum(&:amount_cents) }
             reimbs_by_unit.each do |reimb_unit_id, unit_reimb_cents|
-              eligible_cap = (reimb_unit_id ? (unit_caps[reimb_unit_id] || 0) : 0) + shared_cap
+              eligible_cap = unit_caps.fetch(reimb_unit_id, 0) + shared_cap
               if unit_reimb_cents > eligible_cap
                 return failure(
                   "Corrected allocation (#{format_money(eligible_cap)}) is less than active reimbursements (#{format_money(unit_reimb_cents)})",
@@ -374,7 +372,7 @@ module Expenses
             end
 
             shared_overflow = reimbs_by_unit.sum do |reimb_unit_id, unit_reimb_cents|
-              own_cap = reimb_unit_id ? (unit_caps[reimb_unit_id] || 0) : 0
+              own_cap = unit_caps.fetch(reimb_unit_id, 0)
               [ unit_reimb_cents - own_cap, 0 ].max
             end
             if shared_overflow > shared_cap
@@ -405,14 +403,14 @@ module Expenses
           end
 
           reimb_tenancy = reimb.tenancy
-          if target_prop && reimb_tenancy&.property&.id != target_prop.id
+          if target_prop && reimb_tenancy.rentable_unit.property_id != target_prop.id
             return failure(
               "Active reimbursement charge ##{reimb.id} belongs to a tenancy on the original property and cannot be transferred to a different property",
               :property_mismatch
             )
           end
 
-          if resolved_unit.present? && reimb_tenancy&.rentable_unit_id != resolved_unit.id
+          if resolved_unit.present? && reimb_tenancy.rentable_unit_id != resolved_unit.id
             return failure(
               "Active reimbursement charge ##{reimb.id} belongs to a tenancy on a different unit than the corrected unit-scoped expense",
               :unit_mismatch
@@ -443,7 +441,7 @@ module Expenses
       def parse_cents
         if raw_amount_cents.present? || raw_amount.present?
           MoneyParser.resolve_cents(amount_cents: raw_amount_cents, amount: raw_amount, allow_zero: false).cents
-        elsif expense
+        else
           expense.amount_cents
         end
       end

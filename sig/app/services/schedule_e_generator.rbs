@@ -9,12 +9,10 @@ class ScheduleEGenerator
 
   @portfolio_mode: bool
   @properties: Array[Property]
-  @property: Property?
   @tax_year_obj: TaxReporting::TaxYear
   @year: Integer
   @results_by_property_id: Hash[Integer, TaxReporting::ScheduleEResult]
   @expenses_by_property_id: Hash[Integer, Hash[String, BigDecimal]]
-  @schedule_e_result: TaxReporting::ScheduleEResult?
   @expenses_by_category: Hash[String, BigDecimal]?
   @field_map: Hash[Symbol, String]?
 
@@ -53,7 +51,6 @@ class ScheduleEGenerator
   def template_path: () -> Pathname
   def round_dollars: (BigDecimal | Integer | Float amount) -> Integer
   def result_for: (Property prop) -> TaxReporting::ScheduleEResult
-  def schedule_e_result: () -> TaxReporting::ScheduleEResult
   def expenses_by_category_for: (Property prop) -> Hash[String, BigDecimal]
   def expenses_by_category: () -> Hash[String, BigDecimal]
 end

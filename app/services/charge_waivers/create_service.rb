@@ -21,7 +21,6 @@ module ChargeWaivers
       end
 
       tenancy = charge.tenancy
-      return failure("Charge must belong to a tenancy", :invalid_charge) unless tenancy
 
       cents = resolve_cents
       return failure("Amount must be greater than zero", :invalid_input) unless cents&.positive?

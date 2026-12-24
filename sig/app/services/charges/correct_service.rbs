@@ -42,7 +42,7 @@ module Charges
     attr_reader raw_charge_date: DateParser::input
     attr_reader raw_due_on: DateParser::input
     attr_reader raw_description: (String | :not_set)?
-    attr_reader target_tenancy: Tenancy?
+    attr_reader tenancy: Tenancy?
     attr_reader raw_source_expense: (Expense | :not_set)?
     attr_reader raw_rent_term: (RentTerm | :not_set)?
     attr_reader raw_service_period_start: (DateParser::input | :not_set)

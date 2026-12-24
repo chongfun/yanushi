@@ -69,10 +69,8 @@ class DocumentAttachmentsController < ApplicationController
         current_entity.expenses.find(params.expect(:expense_id))
       elsif params[:tenancy_id].present?
         current_entity.tenancies.find(params.expect(:tenancy_id))
-      elsif params[:property_id].present?
-        current_entity.properties.find(params.expect(:property_id))
       else
-        raise ActiveRecord::RecordNotFound
+        current_entity.properties.find(params.expect(:property_id))
       end
     end
 

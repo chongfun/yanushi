@@ -26,7 +26,8 @@ module Charges
         )
       end
 
-      unless expense.covers_property?(tenancy.property&.id)
+      property_id = tenancy.rentable_unit.property_id
+      unless expense.covers_property?(property_id)
         return ServiceResult.failure(
           error: "Expense property does not match tenancy property",
           code: :property_mismatch
@@ -49,7 +50,7 @@ module Charges
           )
         end
 
-        prop_cap_cents = expense.reimbursable_cents_for_property(tenancy.property&.id, tenancy.rentable_unit_id)
+        prop_cap_cents = expense.reimbursable_cents_for_property(property_id, tenancy.rentable_unit_id)
         if prop_cap_cents.zero?
           return ServiceResult.failure(
             error: "Unit-scoped expense can only be reimbursed by tenancies in the same unit",
@@ -57,7 +58,7 @@ module Charges
           )
         end
 
-        remaining_cents = expense.remaining_reimbursable_cents_for_property(tenancy.property&.id, tenancy.rentable_unit_id)
+        remaining_cents = expense.remaining_reimbursable_cents_for_property(property_id, tenancy.rentable_unit_id)
 
         if resolved_cents > remaining_cents
           remaining_dollars = sprintf("%.2f", [ remaining_cents, 0 ].max / 100.0)

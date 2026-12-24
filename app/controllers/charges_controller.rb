@@ -103,14 +103,10 @@ class ChargesController < ApplicationController
       respond_to do |format|
         format.html { render :new, status: :unprocessable_content }
         format.turbo_stream do
-          if params[:format] != "html"
-            render turbo_stream: turbo_stream.update("modal-frame",
-                     partial: "charges/form",
-                     locals: { charge: @charge, tenancy: @tenancy, form_context: :dialog }),
-                   status: :unprocessable_content
-          else
-            render :new, formats: [ :html ], status: :unprocessable_content
-          end
+          render turbo_stream: turbo_stream.update("modal-frame",
+                   partial: "charges/form",
+                   locals: { charge: @charge, tenancy: @tenancy, form_context: :dialog }),
+                 status: :unprocessable_content
         end
       end
     end

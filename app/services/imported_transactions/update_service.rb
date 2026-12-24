@@ -50,8 +50,6 @@ module ImportedTransactions
       attr_reader :entity, :transaction, :params
 
       def recompute_matching_status
-        return if transaction.confirmed?
-
         if (transaction.matched_party_id.present? && transaction.matched_tenancy_id.present?) ||
            (transaction.expense? && transaction.matched_property_id.present? && transaction.suggested_expense_kind.present?) ||
            (transaction.transfer? && transaction.effective_payment_account_id.present? && transaction.counterparty_account_id.present?) ||

@@ -17,9 +17,6 @@ module SecurityDepositTransactions
       end
 
       deposit = transaction.security_deposit
-      unless deposit
-        return ServiceResult.failure(error: "Security deposit not found", code: :not_found)
-      end
 
       entry_event = "deposit_#{transaction.transaction_kind}"
       journal_entry = transaction.journal_entries.find_by(event_type: entry_event)

@@ -98,11 +98,6 @@ module Transfers
         end
 
         posted_entry = post_res.value!.data[:journal_entry]
-        unless posted_entry
-          failure_result = ServiceResult.failure(error: "Failed to post transfer journal entry", code: :creation_failed)
-          raise ActiveRecord::Rollback
-        end
-
         journal_entry = posted_entry
         transfer.update_columns(posted_at: posted_entry.posted_at)
         created_transfer = transfer

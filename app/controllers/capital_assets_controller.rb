@@ -6,8 +6,6 @@ class CapitalAssetsController < ApplicationController
   def show
     @depreciation_entries = @capital_asset.depreciation_entries.order(tax_year: :desc, id: :desc)
     @journal_entries = @capital_asset.journal_entries.includes(postings: :account).order(:occurred_on, :id)
-    @tax_year = params[:year].present? ? params[:year].to_i : Date.current.year
-    @estimated_cents = @capital_asset.estimated_annual_depreciation_cents(@tax_year)
   end
 
   def new
