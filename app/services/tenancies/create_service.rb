@@ -2,12 +2,8 @@ module Tenancies
   class CreateService
     def self.call(entity:, tenancy_params: nil, participants: nil, initial_rent: nil, params: nil)
       p = (tenancy_params || params || {}).to_h.symbolize_keys
-      parts = participants || p.delete(:participants) || p.delete(:party_ids) || []
+      parts = participants || p.delete(:participants) || p.delete(:party_ids) || [] # : Array[participant | form_attributes | Integer | String]
       rent = (initial_rent || p.delete(:rent_term) || p.delete(:initial_rent) || {}).to_h.symbolize_keys
-
-      if parts.is_a?(Array) && (parts.first.is_a?(Numeric) || parts.first.is_a?(String))
-        parts = parts.reject(&:blank?).map { |pid| { party_id: pid.to_i, role: "tenant" } }
-      end
 
       if p[:rent_amount].present? && rent[:amount_cents].blank?
         dollars = BigDecimal(p.delete(:rent_amount).to_s)
@@ -23,14 +19,20 @@ module Tenancies
         rent[:proration_method] = p.delete(:proration_method).to_s
       end
 
-      new(entity: entity, tenancy_params: p, participants: parts, initial_rent: rent).call
+      participants = parts.filter_map do |part|
+        case part
+        when Integer, String then { party_id: part.to_i, role: "tenant" } if part.present?
+        else part.to_h.symbolize_keys
+        end
+      end # : Array[participant]
+      new(entity: entity, tenancy_params: p, participants: participants, initial_rent: rent).call
     end
 
     def initialize(entity:, tenancy_params:, participants:, initial_rent:)
       @entity = entity
       @tenancy_params = tenancy_params
-      @participants = Array(participants)
-      @initial_rent = initial_rent || {}
+      @participants = participants
+      @initial_rent = initial_rent
     end
 
     def call
@@ -46,10 +48,7 @@ module Tenancies
 
       tenancy = unit.tenancies.new(tenancy_params)
 
-      has_tenant_role = participants.any? do |p|
-        role = p[:role] || p["role"]
-        role.to_s == "tenant"
-      end
+      has_tenant_role = participants.any? { |p| p[:role].to_s == "tenant" }
 
       unless has_tenant_role
         tenancy.errors.add(:base, "At least one tenant participant is required")
@@ -65,19 +64,18 @@ module Tenancies
         tenancy.save!
 
         participants.each do |p|
-          party_id = p[:party_id] || p["party_id"] || (p[:party]&.id || p["party"]&.id)
+          party_id = p[:party_id] || p[:party]&.id
           party = entity.parties.find_by(id: party_id)
           unless party
             raise ActiveRecord::RecordNotFound, "Party #{party_id} not found or not owned by entity"
           end
 
-          role = p[:role] || p["role"]
-          effective_from = p[:effective_from] || p["effective_from"] || tenancy.commencement_date
-          effective_until = p[:effective_until] || p["effective_until"] || tenancy.termination_date
+          effective_from = p[:effective_from] || tenancy.commencement_date
+          effective_until = p[:effective_until] || tenancy.termination_date
 
           tenancy.tenancy_parties.create!(
             party: party,
-            role: role,
+            role: p[:role],
             effective_from: effective_from,
             effective_until: effective_until
           )
@@ -88,12 +86,12 @@ module Tenancies
           raise ActiveRecord::RecordInvalid, tenancy
         end
 
-        amount_cents = initial_rent[:amount_cents] || initial_rent["amount_cents"]
-        due_day = initial_rent[:due_day] || initial_rent["due_day"] || 1
-        frequency = initial_rent[:frequency] || initial_rent["frequency"] || "monthly"
-        proration_method = initial_rent[:proration_method] || initial_rent["proration_method"] || "none"
-        effective_from = initial_rent[:effective_from] || initial_rent["effective_from"] || tenancy.commencement_date
-        effective_until = initial_rent[:effective_until] || initial_rent["effective_until"] || tenancy.termination_date
+        amount_cents = initial_rent[:amount_cents]
+        due_day = initial_rent[:due_day] || 1
+        frequency = initial_rent[:frequency] || "monthly"
+        proration_method = initial_rent[:proration_method] || "none"
+        effective_from = initial_rent[:effective_from] || tenancy.commencement_date
+        effective_until = initial_rent[:effective_until] || tenancy.termination_date
 
         rent_term = tenancy.rent_terms.create!(
           amount_cents: amount_cents,

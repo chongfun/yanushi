@@ -4,16 +4,16 @@ module ImportedTransactions
 
     @entity: Entity
     @transaction: ImportedTransaction
-    @params: untyped
+    @params: form_attributes
 
-    def self.call: (entity: Entity, transaction: ImportedTransaction, params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (entity: Entity, transaction: ImportedTransaction, params: untyped) -> void
+    def self.call: (entity: Entity, transaction: ImportedTransaction, params: form_attributes) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (entity: Entity, transaction: ImportedTransaction, params: form_attributes) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader entity: Entity
     attr_reader transaction: ImportedTransaction
-    attr_reader params: untyped
+    attr_reader params: form_attributes
 
     def recompute_matching_status: () -> void
     def matching_fields_changed?: () -> bool

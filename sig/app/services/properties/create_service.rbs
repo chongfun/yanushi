@@ -2,7 +2,7 @@ module Properties
   class CreateService
     type data = { property: Property }
 
-    def self.call: (entity: Entity, ?property_params: untyped, ?unit_params: untyped, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def self.call: (entity: Entity, ?property_params: form_attributes?, ?unit_params: form_attributes?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (entity: Entity, property_params: Hash[Symbol, untyped], ?unit_params: Hash[Symbol, untyped]?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 

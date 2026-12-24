@@ -10,6 +10,6 @@ module Accounting
     attr_reader party: Party?
     attr_reader memo: String?
 
-    def initialize: (amount_cents: Integer, ?account_key: untyped, ?account: Account?, ?account_id: (Integer | String)?, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?, ?memo: String?) -> void
+    def initialize: (amount_cents: Integer, ?account_key: (String | Symbol)?, ?account: Account?, ?account_id: (Integer | String)?, ?property: Property?, ?rentable_unit: RentableUnit?, ?tenancy: Tenancy?, ?party: Party?, ?memo: String?) -> void
   end
 end

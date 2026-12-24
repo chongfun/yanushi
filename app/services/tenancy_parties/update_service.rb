@@ -11,7 +11,7 @@ module TenancyParties
 
     def initialize(tenancy_party:, attributes:)
       @tenancy_party = tenancy_party
-      @attributes = attributes.to_h.symbolize_keys.slice(*ALLOWED_ATTRIBUTES)
+      @attributes = attributes.to_h.symbolize_keys.slice(*ALLOWED_ATTRIBUTES) # : attributes
     end
 
     def call

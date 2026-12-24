@@ -3,14 +3,14 @@ module TenantPortal
     type data = { tenant_portal_access: TenantPortalAccess, user: User }
 
     def self.call: (
-      token: untyped,
+      token: String?,
       ?password: String?,
       ?password_confirmation: String?,
       ?current_user: User?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
-      token: untyped,
+      token: String?,
       ?password: String?,
       ?password_confirmation: String?,
       ?current_user: User?
@@ -20,7 +20,7 @@ module TenantPortal
 
     private
 
-    attr_reader token: untyped
+    attr_reader token: String?
     attr_reader password: String?
     attr_reader password_confirmation: String?
     attr_reader current_user: User?

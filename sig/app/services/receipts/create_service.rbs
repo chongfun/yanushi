@@ -5,12 +5,12 @@ module Receipts
     def self.call: (
       tenancy: Tenancy?,
       payer_party: Party?,
-      received_on: (Date | String | Object)?,
+      received_on: DateParser::input,
       payment_method: (String | Symbol)?,
       ?payment_account: Account?,
       ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
+      ?amount: MoneyParser::input,
       ?external_reference: String?,
       ?memo: String?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
@@ -18,12 +18,12 @@ module Receipts
     def initialize: (
       tenancy: Tenancy?,
       payer_party: Party?,
-      received_on: (Date | String | Object)?,
+      received_on: DateParser::input,
       payment_method: (String | Symbol)?,
       ?payment_account: Account?,
       ?payment_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (BigDecimal | Numeric | String)?,
+      ?amount: MoneyParser::input,
       ?external_reference: String?,
       ?memo: String?
     ) -> void
@@ -37,8 +37,8 @@ module Receipts
     attr_reader payment_account: Account?
     attr_reader payment_account_id: (Integer | String)?
     attr_reader amount_cents: Integer?
-    attr_reader amount: (BigDecimal | Numeric | String)?
-    attr_reader raw_received_on: untyped
+    attr_reader amount: MoneyParser::input
+    attr_reader raw_received_on: DateParser::input
     attr_reader received_on: Date?
     attr_reader payment_method: String?
     attr_reader external_reference: String?

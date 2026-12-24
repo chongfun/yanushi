@@ -164,7 +164,7 @@ module Expenses
         raw_items.each do |raw|
           return failure("Split line format is invalid", :invalid_input) unless raw.respond_to?(:to_h)
 
-          item = raw.to_h.symbolize_keys
+          item = raw.to_h.symbolize_keys # : split_line_input
           line_prop = if item[:property].is_a?(Property)
             item[:property]
           elsif item[:property_id].present?

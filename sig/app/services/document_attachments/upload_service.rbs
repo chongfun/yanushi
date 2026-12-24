@@ -3,28 +3,28 @@ module DocumentAttachments
     type data = { document_attachment: DocumentAttachment }
 
     @entity: Entity
-    @attachable: untyped
-    @file: untyped
+    @attachable: DocumentAttachment::attachable?
+    @file: (ActionDispatch::Http::UploadedFile | File)?
     @category: String?
     @description: String?
-    @tax_year: untyped
+    @tax_year: (Integer | String)?
 
     def self.call: (
       entity: Entity,
-      attachable: untyped,
-      file: untyped,
+      attachable: DocumentAttachment::attachable?,
+      file: (ActionDispatch::Http::UploadedFile | File)?,
       ?category: String?,
       ?description: String?,
-      ?tax_year: untyped
+      ?tax_year: (Integer | String)?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       entity: Entity,
-      attachable: untyped,
-      file: untyped,
+      attachable: DocumentAttachment::attachable?,
+      file: (ActionDispatch::Http::UploadedFile | File)?,
       ?category: String?,
       ?description: String?,
-      ?tax_year: untyped
+      ?tax_year: (Integer | String)?
     ) -> void
 
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
@@ -32,17 +32,17 @@ module DocumentAttachments
     private
 
     attr_reader entity: Entity
-    attr_reader attachable: untyped
-    attr_reader file: untyped
+    attr_reader attachable: DocumentAttachment::attachable?
+    attr_reader file: (ActionDispatch::Http::UploadedFile | File)?
     attr_reader category: String?
     attr_reader description: String?
-    attr_reader tax_year: untyped
+    attr_reader tax_year: (Integer | String)?
 
     def valid_attachable_owner?: () -> bool
-    def default_category_for: (untyped record) -> String
+    def default_category_for: (DocumentAttachment::attachable? record) -> String
     def parsed_tax_year: () -> Integer?
-    def read_file_bytes: () -> String
-    def sanitize_filename: () -> String
+    def read_file_bytes: (ActionDispatch::Http::UploadedFile | File file) -> String
+    def sanitize_filename: (ActionDispatch::Http::UploadedFile | File file) -> String
     def detect_content_type: (String bytes) -> String?
   end
 end

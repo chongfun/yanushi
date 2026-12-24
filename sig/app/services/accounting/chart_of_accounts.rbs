@@ -6,9 +6,9 @@ module Accounting
     SYSTEM_ACCOUNTS: Array[Hash[Symbol, String]]
     SYSTEM_KEYS: Array[String]
 
-    def self.ensure_for: (Entity entity) -> untyped
+    def self.ensure_for: (Entity entity) -> Account::relation
     def initialize: (Entity entity) -> void
-    def ensure_accounts: () -> untyped
+    def ensure_accounts: () -> Account::relation
 
     private
 

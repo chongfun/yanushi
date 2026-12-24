@@ -6,9 +6,9 @@ module SecurityDepositTransactions
       security_deposit: SecurityDeposit,
       ?charge: Charge?,
       ?charge_id: Integer?,
-      ?amount: untyped,
+      ?amount: MoneyParser::input,
       ?amount_cents: Integer?,
-      ?occurred_on: untyped,
+      ?occurred_on: DateParser::input,
       ?memo: String?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
@@ -16,9 +16,9 @@ module SecurityDepositTransactions
       security_deposit: SecurityDeposit,
       ?charge: Charge?,
       ?charge_id: Integer?,
-      ?amount: untyped,
+      ?amount: MoneyParser::input,
       ?amount_cents: Integer?,
-      ?occurred_on: untyped,
+      ?occurred_on: DateParser::input,
       ?memo: String?
     ) -> void
 
@@ -28,12 +28,12 @@ module SecurityDepositTransactions
     attr_reader security_deposit: SecurityDeposit
     attr_reader charge: Charge?
     attr_reader charge_id: Integer?
-    attr_reader raw_amount: untyped
+    attr_reader raw_amount: MoneyParser::input
     attr_reader raw_cents: Integer?
-    attr_reader raw_occurred_on: untyped
+    attr_reader raw_occurred_on: DateParser::input
     attr_reader memo: String?
     def resolve_charge: () -> Charge?
     def resolve_cents: () -> Integer?
-    def format_money: (untyped cents) -> String
+    def format_money: (Integer cents) -> String
   end
 end

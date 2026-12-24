@@ -13,7 +13,7 @@ module Tenancies
 
     def initialize(tenancy:, attributes:)
       @tenancy = tenancy
-      @attributes = attributes.to_h.symbolize_keys.slice(*ALLOWED_ATTRIBUTES)
+      @attributes = attributes.to_h.symbolize_keys.slice(*ALLOWED_ATTRIBUTES) # : attributes
     end
 
     def call

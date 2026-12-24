@@ -6,55 +6,55 @@ module Accounting
       def self.call: (
         entity: Entity,
         ?account: Account?,
-        ?account_id: untyped,
+        ?account_id: (Integer | String)?,
         direction: String,
-        occurred_on: untyped,
-        ?amount_cents: untyped,
-        ?amount: untyped,
+        occurred_on: DateParser::input,
+        ?amount_cents: Integer?,
+        ?amount: MoneyParser::input,
         ?property: Property?,
-        ?property_id: untyped,
+        ?property_id: (Integer | String)?,
         ?rentable_unit: RentableUnit?,
-        ?rentable_unit_id: untyped,
+        ?rentable_unit_id: (Integer | String)?,
         ?tenancy: Tenancy?,
-        ?tenancy_id: untyped,
+        ?tenancy_id: (Integer | String)?,
         ?party: Party?,
-        ?party_id: untyped,
+        ?party_id: (Integer | String)?,
         ?memo: String?
       ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
       def initialize: (
         entity: Entity,
         ?account: Account?,
-        ?account_id: untyped,
+        ?account_id: (Integer | String)?,
         direction: String,
-        occurred_on: untyped,
-        ?amount_cents: untyped,
-        ?amount: untyped,
+        occurred_on: DateParser::input,
+        ?amount_cents: Integer?,
+        ?amount: MoneyParser::input,
         ?property: Property?,
-        ?property_id: untyped,
+        ?property_id: (Integer | String)?,
         ?rentable_unit: RentableUnit?,
-        ?rentable_unit_id: untyped,
+        ?rentable_unit_id: (Integer | String)?,
         ?tenancy: Tenancy?,
-        ?tenancy_id: untyped,
+        ?tenancy_id: (Integer | String)?,
         ?party: Party?,
-        ?party_id: untyped,
+        ?party_id: (Integer | String)?,
         ?memo: String?
       ) -> void
 
       def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
       @account: Account?
-      @account_id: untyped
-      @raw_cents: untyped
-      @raw_amount: untyped
+      @account_id: (Integer | String)?
+      @raw_cents: Integer?
+      @raw_amount: MoneyParser::input
       @property: Property?
-      @property_id: untyped
+      @property_id: (Integer | String)?
       @rentable_unit: RentableUnit?
-      @rentable_unit_id: untyped
+      @rentable_unit_id: (Integer | String)?
       @tenancy: Tenancy?
-      @tenancy_id: untyped
+      @tenancy_id: (Integer | String)?
       @party: Party?
-      @party_id: untyped
+      @party_id: (Integer | String)?
       @failure_result: ServiceResult::failed?
 
       private

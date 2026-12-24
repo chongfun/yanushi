@@ -1,16 +1,18 @@
 module SecurityDeposits
   class LiabilityTimeline
     type data = { final_balance_cents: Integer }
+    # A change to the deposit held that isn\'t saved yet.
+    type addition = { occurred_on: Date, delta_cents: Integer }
 
-    def self.validate: (security_deposit: SecurityDeposit, ?additions: Array[Hash[Symbol, untyped]], ?removing_ids: Array[Integer] | Integer, ?removing_opening_balance_ids: Array[Integer]) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (security_deposit: SecurityDeposit, ?additions: Array[Hash[Symbol, untyped]], ?removing_ids: Array[Integer] | Integer, ?removing_opening_balance_ids: Array[Integer]) -> void
+    def self.validate: (security_deposit: SecurityDeposit, ?additions: Array[addition], ?removing_ids: Array[Integer] | Integer, ?removing_opening_balance_ids: Array[Integer]) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (security_deposit: SecurityDeposit, ?additions: Array[addition], ?removing_ids: Array[Integer] | Integer, ?removing_opening_balance_ids: Array[Integer]) -> void
     def validate: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader security_deposit: SecurityDeposit
-    attr_reader additions: Array[Hash[Symbol, untyped]]
+    attr_reader additions: Array[addition]
     attr_reader removing_ids: Array[Integer]
     attr_reader removing_opening_balance_ids: Array[Integer]
-    def format_money: (untyped cents) -> String
+    def format_money: (Integer cents) -> String
   end
 end

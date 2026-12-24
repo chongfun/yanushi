@@ -4,26 +4,26 @@ module Transfers
 
     def self.call: (
       entity: Entity,
-      occurred_on: untyped,
+      occurred_on: DateParser::input,
       ?from_account: Account?,
       ?from_account_id: (Integer | String)?,
       ?to_account: Account?,
       ?to_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
+      ?amount: MoneyParser::input,
       ?memo: String?,
       ?external_reference: String?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       entity: Entity,
-      occurred_on: untyped,
+      occurred_on: DateParser::input,
       ?from_account: Account?,
       ?from_account_id: (Integer | String)?,
       ?to_account: Account?,
       ?to_account_id: (Integer | String)?,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
+      ?amount: MoneyParser::input,
       ?memo: String?,
       ?external_reference: String?
     ) -> void
@@ -37,10 +37,10 @@ module Transfers
     attr_reader from_account_id: (Integer | String)?
     attr_reader to_account: Account?
     attr_reader to_account_id: (Integer | String)?
-    attr_reader raw_occurred_on: untyped
+    attr_reader raw_occurred_on: DateParser::input
     attr_reader occurred_on: Date?
     attr_reader raw_amount_cents: Integer?
-    attr_reader raw_amount: (Numeric | String)?
+    attr_reader raw_amount: MoneyParser::input
     attr_reader memo: String?
     attr_reader external_reference: String?
 

@@ -2,14 +2,14 @@ module Accounting
   class ClosePeriodService
     type data = { entity: Entity, event: AccountingPeriodEvent }
 
-    def self.call: (entity: Entity, closed_through: Date | String | untyped, performed_by: User?, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (entity: Entity, closed_through: Date | String | untyped, performed_by: User?, ?reason: String?) -> void
+    def self.call: (entity: Entity, closed_through: DateParser::input, performed_by: User?, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (entity: Entity, closed_through: DateParser::input, performed_by: User?, ?reason: String?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader entity: Entity
-    attr_reader raw_closed_through: untyped
+    attr_reader raw_closed_through: DateParser::input
     attr_reader performed_by: User?
     attr_reader reason: String?
 

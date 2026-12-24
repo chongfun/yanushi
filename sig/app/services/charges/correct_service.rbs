@@ -5,30 +5,30 @@ module Charges
     def self.call: (
       charge: Charge,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
-      ?charge_date: (Date | String)?,
-      ?due_on: (Date | String)?,
-      ?description: untyped,
+      ?amount: MoneyParser::input,
+      ?charge_date: DateParser::input,
+      ?due_on: DateParser::input,
+      ?description: (String | :not_set)?,
       ?tenancy: Tenancy?,
-      ?source_expense: untyped,
-      ?rent_term: untyped,
-      ?service_period_start: untyped,
-      ?service_period_end: untyped,
+      ?source_expense: (Expense | :not_set)?,
+      ?rent_term: (RentTerm | :not_set)?,
+      ?service_period_start: (DateParser::input | :not_set),
+      ?service_period_end: (DateParser::input | :not_set),
       ?entity: Entity?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       charge: Charge,
       ?amount_cents: Integer?,
-      ?amount: (Numeric | String)?,
-      ?charge_date: (Date | String)?,
-      ?due_on: (Date | String)?,
-      ?description: untyped,
+      ?amount: MoneyParser::input,
+      ?charge_date: DateParser::input,
+      ?due_on: DateParser::input,
+      ?description: (String | :not_set)?,
       ?tenancy: Tenancy?,
-      ?source_expense: untyped,
-      ?rent_term: untyped,
-      ?service_period_start: untyped,
-      ?service_period_end: untyped,
+      ?source_expense: (Expense | :not_set)?,
+      ?rent_term: (RentTerm | :not_set)?,
+      ?service_period_start: (DateParser::input | :not_set),
+      ?service_period_end: (DateParser::input | :not_set),
       ?entity: Entity?
     ) -> void
 
@@ -38,15 +38,15 @@ module Charges
 
     attr_reader charge: Charge
     attr_reader raw_amount_cents: Integer?
-    attr_reader raw_amount: (Numeric | String)?
-    attr_reader raw_charge_date: (Date | String)?
-    attr_reader raw_due_on: (Date | String)?
-    attr_reader raw_description: untyped
+    attr_reader raw_amount: MoneyParser::input
+    attr_reader raw_charge_date: DateParser::input
+    attr_reader raw_due_on: DateParser::input
+    attr_reader raw_description: (String | :not_set)?
     attr_reader target_tenancy: Tenancy?
-    attr_reader raw_source_expense: untyped
-    attr_reader raw_rent_term: untyped
-    attr_reader raw_service_period_start: untyped
-    attr_reader raw_service_period_end: untyped
+    attr_reader raw_source_expense: (Expense | :not_set)?
+    attr_reader raw_rent_term: (RentTerm | :not_set)?
+    attr_reader raw_service_period_start: (DateParser::input | :not_set)
+    attr_reader raw_service_period_end: (DateParser::input | :not_set)
     attr_reader entity: Entity?
 
     def parse_cents: () -> Integer?

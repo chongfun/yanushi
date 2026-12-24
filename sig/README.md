@@ -74,6 +74,12 @@ def self.call: (...) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 - In the Ruby code, end the first line of `ServiceResult.success(...)` with `#$ data` when it's given a hash literal. Without it, Steep reads the hash as `Hash[Symbol, Charge | JournalEntry]`.
 - A failure's data is always a `ServiceResult::failure_data`, because one service can pass on another's failure. Add a key there when a service starts to return a new record with its failure.
 
+Type what a service accepts by what its callers send it:
+
+- A date is a `DateParser::input` and a dollar amount is a `MoneyParser::input`. Both cover a form field's string as well as a Ruby value.
+- An argument that defaults to `:not_set` says so, like `?memo: (String | :not_set)?`. Check it with `raw_memo == :not_set`. Where Steep doesn't narrow that, because the other type defines its own `==`, use `raw_unit.is_a?(Symbol)`.
+- Attributes that go straight to a record are `form_attributes`. When the service reads them itself, name the keys as a record type and assign the symbolized hash to it with `# : attributes`.
+
 ### 3. Add to Steepfile
 
 Add the new source file to the `check` list in `Steepfile`:

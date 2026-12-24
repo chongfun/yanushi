@@ -69,7 +69,7 @@ module Expenses
           return failure("Cannot transfer expense to another entity's property", :ownership_mismatch)
         end
 
-        resolved_unit = if raw_rentable_unit == :not_set
+        resolved_unit = if raw_rentable_unit.is_a?(Symbol)
           expense.rentable_unit
         else
           raw_rentable_unit
@@ -242,7 +242,7 @@ module Expenses
                   :entity, :raw_lines
 
       def resolve_lines_payload(owner_entity)
-        if raw_lines != :not_set
+        unless raw_lines.is_a?(Symbol)
           return nil if raw_lines.nil?
 
           return normalize_lines(Array(raw_lines), owner_entity)
@@ -270,7 +270,7 @@ module Expenses
         raw_items.each do |raw|
           return failure("Split line format is invalid", :invalid_input) unless raw.respond_to?(:to_h)
 
-          item = raw.to_h.symbolize_keys
+          item = raw.to_h.symbolize_keys # : split_line_input
           prop = item[:property].is_a?(Property) ? item[:property] : owner_entity.properties.find_by(id: item[:property_id])
           return failure("Split line property was not found", :invalid_input) unless prop
           return failure("Split line property must belong to entity", :ownership_mismatch) if prop.entity_id != owner_entity.id

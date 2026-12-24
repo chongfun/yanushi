@@ -54,7 +54,7 @@ module SecurityDepositTransactions
         return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_input)
       end
 
-      occ_date = if raw_occurred_on == :not_set
+      occ_date = if raw_occurred_on.is_a?(Symbol)
                    transaction.occurred_on
       else
                    DateParser.parse(raw_occurred_on)
@@ -310,7 +310,7 @@ module SecurityDepositTransactions
 
       def resolve_cents
         cents_arg = raw_cents == :not_set ? nil : raw_cents
-        amt_arg = raw_amount == :not_set ? nil : raw_amount
+        amt_arg = raw_amount.is_a?(Symbol) ? nil : raw_amount
         MoneyParser.resolve_cents(amount_cents: cents_arg, amount: amt_arg, allow_zero: false).cents
       end
 

@@ -1,6 +1,18 @@
 class JournalEntry < ApplicationRecord
   type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
 
+  # What an entry records. A reversal is recorded against the entry that it reverses.
+  type source_record = CapitalAsset
+                     | Charge
+                     | ChargeWaiver
+                     | DepreciationEntry
+                     | Expense
+                     | JournalEntry
+                     | OpeningBalance
+                     | Receipt
+                     | SecurityDepositTransaction
+                     | Transfer
+
   def reversed?: () -> bool
   def reversal?: () -> bool
   def accounting_entity: () -> Entity?

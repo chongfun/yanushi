@@ -6,50 +6,50 @@ module SecurityDepositTransactions
 
     def self.call: (
       transaction: SecurityDepositTransaction,
-      ?amount: untyped,
+      ?amount: (MoneyParser::input | :not_set),
       ?amount_cents: (Integer | :not_set)?,
-      ?occurred_on: untyped,
-      ?party: untyped,
-      ?party_id: untyped,
-      ?charge: untyped,
-      ?charge_id: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
-      ?external_reference: untyped,
-      ?memo: untyped
+      ?occurred_on: (DateParser::input | :not_set),
+      ?party: (Party | :not_set)?,
+      ?party_id: (Integer | String | :not_set)?,
+      ?charge: (Charge | :not_set)?,
+      ?charge_id: (Integer | String | :not_set)?,
+      ?payment_account: (Account | :not_set)?,
+      ?payment_account_id: (Integer | String | :not_set)?,
+      ?external_reference: (String | :not_set)?,
+      ?memo: (String | :not_set)?
     ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       transaction: SecurityDepositTransaction,
-      ?amount: untyped,
+      ?amount: (MoneyParser::input | :not_set),
       ?amount_cents: (Integer | :not_set)?,
-      ?occurred_on: untyped,
-      ?party: untyped,
-      ?party_id: untyped,
-      ?charge: untyped,
-      ?charge_id: untyped,
-      ?payment_account: untyped,
-      ?payment_account_id: untyped,
-      ?external_reference: untyped,
-      ?memo: untyped
+      ?occurred_on: (DateParser::input | :not_set),
+      ?party: (Party | :not_set)?,
+      ?party_id: (Integer | String | :not_set)?,
+      ?charge: (Charge | :not_set)?,
+      ?charge_id: (Integer | String | :not_set)?,
+      ?payment_account: (Account | :not_set)?,
+      ?payment_account_id: (Integer | String | :not_set)?,
+      ?external_reference: (String | :not_set)?,
+      ?memo: (String | :not_set)?
     ) -> void
 
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader transaction: SecurityDepositTransaction
-    attr_reader raw_amount: untyped
+    attr_reader raw_amount: (MoneyParser::input | :not_set)
     attr_reader raw_cents: (Integer | :not_set)?
-    attr_reader raw_occurred_on: untyped
-    attr_reader party: untyped
-    attr_reader party_id: untyped
-    attr_reader charge: untyped
-    attr_reader charge_id: untyped
-    attr_reader payment_account: untyped
-    attr_reader payment_account_id: untyped
-    attr_reader external_reference: untyped
-    attr_reader memo: untyped
+    attr_reader raw_occurred_on: (DateParser::input | :not_set)
+    attr_reader party: (Party | :not_set)?
+    attr_reader party_id: (Integer | String | :not_set)?
+    attr_reader charge: (Charge | :not_set)?
+    attr_reader charge_id: (Integer | String | :not_set)?
+    attr_reader payment_account: (Account | :not_set)?
+    attr_reader payment_account_id: (Integer | String | :not_set)?
+    attr_reader external_reference: (String | :not_set)?
+    attr_reader memo: (String | :not_set)?
     def resolve_cents: () -> Integer?
-    def format_money: (untyped cents) -> String
+    def format_money: (Integer cents) -> String
   end
 end
