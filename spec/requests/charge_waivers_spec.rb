@@ -35,7 +35,7 @@ RSpec.describe "Charge forgiveness", type: :request do
       expect(response.body).to include("Forgive part of this charge")
       expect(response.body).to include(%(value="100.00"))
       expect(response.body).to include(%(min="2026-11-01"))
-      expect(response.body).not_to include(%(<details class="yn-surface p-4" open))
+      expect(response.body).not_to include(%(<details class="yn-disclosure yn-surface p-4" open))
     end
 
     it "lists forgiveness on the charge with its total" do
@@ -124,7 +124,7 @@ RSpec.describe "Charge forgiveness", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("exceeds what is left of this charge")
-      expect(response.body).to include(%(<details class="yn-surface p-4" open))
+      expect(response.body).to include(%(<details class="yn-disclosure yn-surface p-4" open))
       expect(response.body).to include(%(value="200.00"))
       expect(response.body).to include(%(value="Too much"))
       expect(response.body).to include(%(aria-invalid="true"))

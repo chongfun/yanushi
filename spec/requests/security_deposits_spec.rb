@@ -54,7 +54,46 @@ RSpec.describe "SecurityDeposits", type: :request do
       get tenancy_security_deposit_path(tenancy)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Security deposit")
-      expect(response.body).to include("Record Deposit Payment")
+      expect(response.body).to include("Record a deposit payment")
+    end
+
+    it "opens the deposit payment form, and only that, while money is still to collect" do
+      create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
+      get tenancy_security_deposit_path(tenancy)
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("details[open] summary").map { |s| s.text.squish }).to contain_exactly(start_with("Record a deposit payment"))
+      expect(page.at_css("#receive_amount")["value"]).to eq("2000.00")
+      expect(response.body).to include("Nothing is held yet, so there is nothing to refund.")
+      expect(page.at_css("#refund_amount")).to be_nil
+    end
+
+    it "preselects the tenant, ahead of every other party" do
+      tenant = create(:party, entity: user.default_entity, display_name: "Zed Tenant")
+      create(:party, entity: user.default_entity, display_name: "Aardvark Plumbing")
+      create(:tenancy_party, tenancy: tenancy, party: tenant, role: "tenant")
+      create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
+
+      get tenancy_security_deposit_path(tenancy)
+
+      select = Nokogiri::HTML(response.body).at_css("select#receive_party_id")
+      expect(select.css("optgroup").first["label"]).to eq("On this tenancy")
+      expect(select.at_css("option[selected]").text).to eq("Zed Tenant")
+    end
+
+    it "folds every action away once the deposit is fully funded, with no made-up amount" do
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
+      post receive_tenancy_security_deposit_path(tenancy), params: {
+        party_id: party.id, amount: "2000.00", occurred_on: Date.current
+      }
+      expect(deposit.reload.held_cents).to eq(200_000)
+
+      get tenancy_security_deposit_path(tenancy)
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("details[open]")).to be_empty
+      expect(page.at_css("#receive_amount")["value"]).to be_nil
+      expect(page.at_css("#refund_amount")["value"]).to eq("2000.00")
     end
 
     it "redirects to new if no deposit exists yet" do
@@ -131,7 +170,7 @@ RSpec.describe "SecurityDeposits", type: :request do
       }
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include('role="alert"')
-      expect(response.body).to include("Record Deposit Payment")
+      expect(response.body).to include("Record a deposit payment")
     end
   end
 
@@ -164,7 +203,7 @@ RSpec.describe "SecurityDeposits", type: :request do
       }
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include('role="alert"')
-      expect(response.body).to include("Record Deposit Payment")
+      expect(response.body).to include("Record a deposit payment")
     end
   end
 
@@ -207,7 +246,7 @@ RSpec.describe "SecurityDeposits", type: :request do
       }
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include('role="alert"')
-      expect(response.body).to include("Record Deposit Payment")
+      expect(response.body).to include("Record a deposit payment")
     end
   end
 end

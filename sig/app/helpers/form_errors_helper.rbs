@@ -1,0 +1,3 @@
+module FormErrorsHelper
+  def form_error_summary: (String lead, ActiveModel::Errors errors) -> String
+end

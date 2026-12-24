@@ -1,4 +1,4 @@
-<% content_for :title, "Review Imported Transaction - Yanushi" %>
+<% content_for :title, "Review imported transaction - Yanushi" %>
 
 <div class="max-w-2xl">
   <header class="mb-6">
@@ -10,14 +10,18 @@
     <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div class="min-w-0">
         <h1 class="text-2xl font-semibold tracking-tight">
-          <%= [@transaction.payment_method&.titleize || "Imported payment", @transaction.occurred_on&.strftime("%b %d, %Y")].compact.join(" · ") %>
+          <%= imported_transaction_primary_label(@transaction) %>
         </h1>
         <p class="mt-1 text-sm text-stone-500">
-          <%= [@transaction.payer_name ? "“#{@transaction.payer_name}”" : nil, @transaction.source_document ? "from #{@transaction.source_document.attachment_filename}" : nil].compact.join(" · ") %>
+          <%= [
+                imported_transaction_source_description(@transaction).presence,
+                @transaction.occurred_on&.strftime("%b %-d, %Y"),
+                @transaction.source_document ? "from #{@transaction.source_document.attachment_filename}" : nil
+              ].compact.join(" · ") %>
         </p>
       </div>
-      <p class="text-xl font-semibold tabular-nums whitespace-nowrap m-0">
-        <%= format_money_cents(@transaction.amount_cents) %>
+      <p class="text-xl font-semibold tabular-nums whitespace-nowrap m-0 <%= 'text-red-700' if @transaction.outflow? %>">
+        <%= "-" if @transaction.outflow? %><%= format_money_cents(@transaction.amount_cents) %>
       </p>
     </div>
     <% if @reviewable_count && @reviewable_count > 0 %>

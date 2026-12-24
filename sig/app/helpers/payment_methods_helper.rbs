@@ -1,0 +1,9 @@
+module PaymentMethodsHelper
+  PAYMENT_METHOD_LABELS: Hash[String, String]
+
+  def self.payment_method_label: (String? value) -> String?
+  def payment_method_label: (String? value) -> String?
+
+  def self.payment_method_options: (?String? current) -> Array[Array[String]]
+  def payment_method_options: (?String? current) -> Array[Array[String]]
+end

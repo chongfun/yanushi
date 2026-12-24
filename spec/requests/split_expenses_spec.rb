@@ -13,7 +13,7 @@ RSpec.describe "Split Expenses Workflows", type: :request do
   it "creates, renders, filters, corrects, and voids PITI and multi-property split expenses" do
     get new_expense_path
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Split transaction (PITI mortgage or multiple properties)")
+    expect(response.body).to include("Split this expense")
 
     # 1. Create PITI mortgage split via HTTP
     post expenses_path, params: {

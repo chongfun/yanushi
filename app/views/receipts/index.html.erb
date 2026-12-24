@@ -86,7 +86,7 @@
                 <%= receipt.tenancy.property.address %> — <%= receipt.tenancy.rentable_unit&.name || "Tenancy" %>
               </td>
               <td class="text-stone-500">
-                <%= receipt.payment_method.titleize %>
+                <%= payment_method_label(receipt.payment_method) %>
                 <% if receipt.imported_transaction.present? %>
                   <span class="text-stone-500">· imported</span>
                 <% end %>
