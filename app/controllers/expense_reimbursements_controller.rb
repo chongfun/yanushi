@@ -48,7 +48,7 @@ class ExpenseReimbursementsController < ApplicationController
     )
 
     if result.success?
-      redirect_to @expense, notice: "Reimbursement charge was successfully created and posted."
+      redirect_to @expense, notice: "Reimbursement charge posted."
     else
       @charge = result.failure.data&.fetch(:charge, nil) || Charge.new(reimbursement_params)
       @charge.errors.add(:base, result.failure.error) if @charge.errors.empty?

@@ -120,7 +120,7 @@ class ReceiptsController < ApplicationController
       respond_to do |format|
         format.html do
           redirect_path = @tenancy ? tenancy_path(@tenancy) : receipt_path(created_receipt)
-          redirect_to redirect_path, notice: "Payment recorded successfully.", status: :see_other
+          redirect_to redirect_path, notice: "Payment recorded.", status: :see_other
         end
         format.turbo_stream do
           if (t = @tenancy)
@@ -128,7 +128,7 @@ class ReceiptsController < ApplicationController
             @recent_activity_rows = Accounting::RecentTenantReceivableActivityQuery.call(tenancy: t)
             render "receipts/create", formats: [ :turbo_stream ]
           else
-            redirect_to receipt_path(created_receipt), notice: "Payment recorded successfully.", status: :see_other
+            redirect_to receipt_path(created_receipt), notice: "Payment recorded.", status: :see_other
           end
         end
       end
@@ -267,7 +267,7 @@ class ReceiptsController < ApplicationController
 
     if result.success?
       replacement = result.value!.data[:receipt]
-      redirect_to receipt_path(replacement), notice: "Payment corrected successfully. Original payment ##{@receipt.id} has been reversed.", status: :see_other
+      redirect_to receipt_path(replacement), notice: "Payment corrected. Original payment ##{@receipt.id} has been reversed.", status: :see_other
     else
       @replacement_receipt.valid?
       error_msg = result.failure.error.to_s

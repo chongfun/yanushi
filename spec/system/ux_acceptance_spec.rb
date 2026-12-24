@@ -405,7 +405,7 @@ RSpec.describe "UX Acceptance", type: :system do
         click_button "Record receipt"
       end
 
-      expect(page).to have_text("Payment recorded successfully.")
+      expect(page).to have_text("Payment recorded.")
       expect(page).to have_text(/settled/i)
 
       # Return to Overview and verify attention item is cleared
@@ -422,7 +422,7 @@ RSpec.describe "UX Acceptance", type: :system do
       click_on "Add property"
 
       # Expect flash toast with role="status" and message
-      expect(page).to have_css("div[role='status'].yn-alert", text: "Property was successfully created.")
+      expect(page).to have_css("div[role='status'].yn-alert", text: "Property created.")
     end
   end
 
@@ -477,7 +477,7 @@ RSpec.describe "UX Acceptance", type: :system do
       page.execute_script("document.getElementById('charge-desc').value = 'Mobile late fee'")
       page.execute_script("document.querySelector('form#charge-form').requestSubmit()")
 
-      expect(page).to have_text("Charge was successfully created.")
+      expect(page).to have_text("Charge added.")
       expect(page).to have_current_path(tenancy_path(tenancy))
       expect(page).to have_text("Mobile late fee")
     end

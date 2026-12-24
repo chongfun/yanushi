@@ -102,7 +102,7 @@ RSpec.describe "Dashboards", type: :system, js: true do
     select "Zelle", from: "receipt-method"
     page.execute_script("document.querySelector('form#receipt-form').requestSubmit()")
 
-    expect(page).to have_text("Payment recorded successfully.")
+    expect(page).to have_text("Payment recorded.")
     expect(page).to have_text(/settled/i)
     expect(page).to have_no_css("dialog#modal[open]")
 

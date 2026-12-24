@@ -47,7 +47,7 @@ class PropertyTaxReviewResolutionsController < ApplicationController
         @action_verb = is_update ? "updated" : "recorded"
         format.html do
           redirect_to schedule_e_property_path(@property, year: @year),
-                      notice: "Tax treatment for journal entry ##{@resolution.journal_entry_id} was successfully #{@action_verb}."
+                      notice: "Tax treatment for journal entry ##{@resolution.journal_entry_id} #{@action_verb}."
         end
         format.turbo_stream
       else

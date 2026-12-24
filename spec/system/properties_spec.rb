@@ -140,7 +140,7 @@ RSpec.describe "Properties", type: :system do
     click_on "Record expense"
 
     expect(page).to have_current_path(property_activity_path(property))
-    expect(page).to have_text("Expense was successfully created.")
+    expect(page).to have_text("Expense recorded.")
     expect(page).to have_text("Fix bathroom pipe leak")
     expect(page).to have_text("−$250.00")
   end

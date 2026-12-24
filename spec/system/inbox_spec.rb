@@ -102,7 +102,7 @@ RSpec.describe "Inbox", type: :system do
       # Confirm txn3 (Item A) -> stream removes txn3, stream-replaces txn2 (Item B) with selected: true
       page.execute_script("document.querySelector('#review_form_#{txn3.id}').requestSubmit()")
 
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
       expect(page).to have_no_css("#imported_transaction_#{txn3.id}")
       expect(page).to have_css("#sidebar_inbox_badge", text: "2")
       expect(page).to have_css("#imported_transaction_#{txn2.id}[aria-current='true']")
@@ -130,7 +130,7 @@ RSpec.describe "Inbox", type: :system do
       # Confirm txn2
       page.execute_script("document.querySelector('#review_form_#{txn2.id}').requestSubmit()")
 
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
       expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
       expect(page).to have_css("#sidebar_inbox_badge", text: "1")
       expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
@@ -215,7 +215,7 @@ RSpec.describe "Inbox", type: :system do
       # c confirms the open item, exactly as its primary button does
       within("#inbox_review") { expect(page).to have_button("Confirm receipt") }
       press_shortcut("c")
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
       expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
       expect(page).to have_css("#sidebar_inbox_badge", text: "2")
 
@@ -253,7 +253,7 @@ RSpec.describe "Inbox", type: :system do
       # Single click on Confirm receipt applies fields and confirms atomically
       page.execute_script("document.querySelector('#review_form_#{unmatched_txn.id}').requestSubmit(document.querySelector('#confirm_btn_#{unmatched_txn.id}'))")
 
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
       expect(page).to have_content("You’re caught up")
 
       unmatched_txn.reload
@@ -304,7 +304,7 @@ RSpec.describe "Inbox", type: :system do
       # Confirm transaction
       page.execute_script("document.querySelector('#review_form_#{txn.id}').requestSubmit(document.querySelector('#confirm_btn_#{txn.id}'))")
 
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
 
       # Verify PartyAlias is created for Bob Belcher (party_bob), NOT Homer Simpson
       expect(PartyAlias.find_by(party: party_bob, alias_name: "HOMER_SIMPSON_99")).to be_present
@@ -350,7 +350,7 @@ RSpec.describe "Inbox", type: :system do
       # Confirm transaction
       click_button "Confirm receipt"
 
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
 
       # Verify @homersimpson alias was created for party_bob
       expect(PartyAlias.find_by(party: party_bob, alias_name: "@homersimpson")).to be_present
@@ -444,7 +444,7 @@ RSpec.describe "Inbox", type: :system do
       select "Security deposit", from: "rev-kind-#{txn.id}"
       click_button "Confirm deposit"
 
-      expect(page).to have_content("Transaction confirmed and recorded successfully.", wait: 10)
+      expect(page).to have_content("Transaction confirmed and recorded.", wait: 10)
       expect(page).to have_content("You’re caught up", wait: 10)
 
       txn.reload
@@ -843,7 +843,7 @@ RSpec.describe "Inbox", type: :system do
       page.execute_script("document.querySelector('#review_form_#{txn1.id}').requestSubmit(document.querySelector('#confirm_btn_#{txn1.id}'))")
 
       # Item A is removed from the queue, newly arrived Item B (txn2) is cleanly rendered and selected
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
       expect(page).to have_no_css("#imported_transaction_#{txn1.id}")
       expect(page).to have_css("#sidebar_inbox_badge", text: "1")
 
@@ -991,7 +991,7 @@ RSpec.describe "Inbox", type: :system do
       page.execute_script("document.querySelector('#review_form_#{txn2.id}').requestSubmit(document.querySelector('#confirm_btn_#{txn2.id}'))")
 
       # Transaction confirmed, queue list updates, and next transaction (txn1) is selected
-      expect(page).to have_content("Transaction confirmed and recorded successfully.")
+      expect(page).to have_content("Transaction confirmed and recorded.")
       expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
       expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
       expect(page).to have_css("#imported_transaction_#{txn1.id}.border-stone-900.bg-stone-100")
@@ -1062,7 +1062,7 @@ RSpec.describe "Inbox", type: :system do
       # An ordinary local save; A stays reviewable and the response settles
       fill_in "rev-ref-#{txn_a.id}", with: "REF-A"
       click_button "Save without confirming"
-      expect(page).to have_content("Transaction record updated successfully.", wait: 10)
+      expect(page).to have_content("Transaction updated.", wait: 10)
       expect(page).to have_css("#review_form_#{txn_a.id}")
       expect(page).to have_field("rev-ref-#{txn_a.id}", with: "REF-A")
 
@@ -1624,7 +1624,7 @@ RSpec.describe "Inbox", type: :system do
 
       click_button "Save without confirming"
 
-      expect(page).to have_content("Transaction record updated successfully.")
+      expect(page).to have_content("Transaction updated.")
       expect(page).to have_css("#review_form_#{txn2.id}")
       expect(page).not_to have_css("#imported_transaction_#{txn1.id}")
     end

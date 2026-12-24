@@ -28,7 +28,7 @@ class PartiesController < ApplicationController
 
     respond_to do |format|
       if @party.save
-        format.html { redirect_to @party, notice: "Party was successfully created." }
+        format.html { redirect_to @party, notice: "Party created." }
         format.json { render :show, status: :created, location: @party }
       else
         format.html { render :new, status: :unprocessable_content }
@@ -40,7 +40,7 @@ class PartiesController < ApplicationController
   def update
     respond_to do |format|
       if @party.update(party_params)
-        format.html { redirect_to @party, notice: "Party was successfully updated.", status: :see_other }
+        format.html { redirect_to @party, notice: "Party updated.", status: :see_other }
         format.json { render :show, status: :ok, location: @party }
       else
         format.html { render :edit, status: :unprocessable_content }
@@ -52,7 +52,7 @@ class PartiesController < ApplicationController
   def destroy
     if @party.destroy
       respond_to do |format|
-        format.html { redirect_to parties_path, notice: "Party was successfully destroyed.", status: :see_other }
+        format.html { redirect_to parties_path, notice: "Party deleted.", status: :see_other }
         format.json { head :no_content }
       end
     else
