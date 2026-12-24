@@ -7,6 +7,8 @@ class ExpensesController < ApplicationController
           | (Symbol key) -> String?
   end
 
+  EXPENSE_ERROR_KEYS: Hash[Symbol, Array[Symbol]]
+
   include IndexFilters
   include Pagination
   @expense: Expense
@@ -47,6 +49,7 @@ class ExpensesController < ApplicationController
   def correct_split_expense: () -> void
   def handle_correct_result: (ServiceResult::succeeded[Expenses::CorrectService::data] | ServiceResult::failed result, ?split_lines: Array[Expenses::split_line_input]?) -> void
   def assign_expense_error: (Expense record, String error_msg) -> void
+  def expense_error_field: (String err_lower) -> Symbol
   def build_failed_split_expense: (Array[Expenses::split_line_input] lines) -> Expense
   def filter_expense_kind: () -> String?
   def filtered_expenses: () -> Expense::relation

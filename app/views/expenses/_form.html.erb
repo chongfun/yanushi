@@ -22,20 +22,14 @@
                 expense_split_enabled_value: split_enabled,
                 expense_split_properties_value: props_payload
               }) do |form| %>
-  <% if expense.errors.any? || flash[:alert].present? %>
+  <% if expense.errors.any? %>
     <div class="yn-alert yn-alert-danger" role="alert">
-      <% if flash[:alert].present? %>
-        <%= flash[:alert] %>
-      <% else %>
-        <%= form_error_summary("Expense couldn't be recorded", expense.errors) %>
-      <% end %>
-      <% if expense.errors.any? %>
-        <ul class="list-disc pl-5 mt-1 text-sm">
-          <% form_error_messages(expense.errors).each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      <% end %>
+      <%= form_error_summary("Expense couldn't be recorded", expense.errors) %>
+      <ul class="list-disc pl-5 mt-1 text-sm">
+        <% form_error_messages(expense.errors).each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
     </div>
   <% end %>
 

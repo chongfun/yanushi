@@ -10,8 +10,8 @@ class ExpenseLine < ApplicationRecord
   normalizes :memo, with: ->(m) { m.to_s.strip.presence }
 
   validates :line_kind, presence: true, inclusion: { in: LINE_KINDS }
-  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
-  validates :position, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
+  validates :position, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0, allow_nil: true }
 
   validate :validate_unit_belongs_to_property
   validate :validate_property_belongs_to_expense_entity

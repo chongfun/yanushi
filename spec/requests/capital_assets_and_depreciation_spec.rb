@@ -23,6 +23,9 @@ RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
       capital_asset: { description: "", asset_class: "appliance_equipment", cost: "0", placed_in_service_on: "2025-05-01" }
     }
     expect(response).to have_http_status(:unprocessable_content)
+    failed_page = Nokogiri::HTML(response.body)
+    expect(failed_page.css("form [role=alert]").size).to eq(1)
+    expect(failed_page.css("#flash-messages [role=alert]")).to be_empty
 
     # Create Capital Asset
     unit = create(:rentable_unit, property: property, name: "Unit 1")

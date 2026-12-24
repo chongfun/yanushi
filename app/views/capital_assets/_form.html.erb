@@ -2,9 +2,9 @@
 <% action_url = is_correction ? correct_property_capital_asset_path(@property, @capital_asset) : property_capital_assets_path(@property) %>
 
 <%= form_with(model: @capital_asset, url: action_url, method: :post, class: "space-y-4") do |form| %>
-  <% if @capital_asset.errors.any? || flash[:alert].present? %>
+  <% if @capital_asset.errors.any? %>
     <div class="yn-alert yn-alert-danger" role="alert">
-      <%= flash[:alert].presence || form_error_messages(@capital_asset.errors).to_sentence %>
+      <%= form_error_messages(@capital_asset.errors).to_sentence %>
     </div>
   <% end %>
 

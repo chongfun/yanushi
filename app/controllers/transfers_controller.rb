@@ -34,7 +34,6 @@ class TransfersController < ApplicationController
       @transfer = current_entity.transfers.new(transfer_params)
       @transfer.errors.add(:base, result.failure.error) if @transfer.errors.empty?
       load_financial_accounts
-      flash.now[:alert] = result.failure.error
       render :new, status: :unprocessable_content
     end
   end
@@ -77,7 +76,6 @@ class TransfersController < ApplicationController
       @replacement_transfer = current_entity.transfers.new(transfer_params)
       @replacement_transfer.errors.add(:base, result.failure.error)
       load_financial_accounts(@transfer.from_account, @transfer.to_account)
-      flash.now[:alert] = result.failure.error
       render :correction, status: :unprocessable_content
     end
   end

@@ -16,10 +16,10 @@ class RentTerm < ApplicationRecord
   enum :frequency, FREQUENCIES.index_by(&:itself), prefix: false, validate: true
   enum :proration_method, PRORATION_METHODS.index_by(&:itself), prefix: :proration, validate: true
 
-  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validates :frequency, presence: true
   validates :proration_method, presence: true
-  validates :due_day, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 31 }
+  validates :due_day, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 31, allow_nil: true }
   validates :effective_from, presence: true
   validate :effective_until_after_effective_from
   validate :effective_dates_within_tenancy_bounds

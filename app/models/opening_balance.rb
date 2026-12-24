@@ -16,7 +16,7 @@ class OpeningBalance < ApplicationRecord
   validates :entity, presence: true
   validates :account, presence: true
   validates :direction, presence: true
-  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validates :occurred_on, presence: true
 
   validate :account_belongs_to_entity_and_not_offset

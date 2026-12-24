@@ -2,6 +2,13 @@ class ExpensesController < ApplicationController
   include IndexFilters
   include Pagination
 
+  # The form shows one message per field, and some fields collect errors under two names.
+  EXPENSE_ERROR_KEYS = {
+    amount: %i[amount amount_cents],
+    property_id: %i[property_id property],
+    rentable_unit_id: %i[rentable_unit_id rentable_unit]
+  }.freeze
+
   before_action :set_expense, only: %i[show correction correct void]
   before_action :set_nested_property, only: %i[new create]
   before_action :set_form_data, only: %i[new create correction correct]
@@ -87,7 +94,6 @@ class ExpensesController < ApplicationController
           @expense = Expense.new(single_expense_attributes.merge(entity: current_entity))
           @expense.property = nil
           @expense.errors.add(:property_id, "must match route property")
-          flash.now[:alert] = "Property must match route property"
           return render_create_failure
         end
         nested
@@ -99,7 +105,6 @@ class ExpensesController < ApplicationController
         @expense = Expense.new(single_expense_attributes.merge(entity: current_entity))
         @expense.property = nil
         @expense.errors.add(:property_id, "must belong to your properties")
-        flash.now[:alert] = "Property must belong to your properties"
         return render_create_failure
       end
 
@@ -110,7 +115,6 @@ class ExpensesController < ApplicationController
       if expense_params[:rentable_unit_id].present? && rentable_unit.nil?
         @expense = Expense.new(single_expense_attributes.merge(entity: current_entity))
         @expense.errors.add(:rentable_unit_id, "must belong to the selected property")
-        flash.now[:alert] = "Unit must belong to the selected property"
         return render_create_failure
       end
 
@@ -137,8 +141,7 @@ class ExpensesController < ApplicationController
           l[:property_id] = nested.id if l[:property_id].blank?
           if l[:property_id].to_s != nested.id.to_s
             @expense = build_failed_split_expense(lines)
-            @expense.errors.add(:base, "Split lines on a property route must belong to that property")
-            flash.now[:alert] = "Split lines must belong to #{nested.address}"
+            @expense.errors.add(:base, "Split lines must belong to #{nested.address}")
             return render_create_failure
           end
         end
@@ -186,7 +189,6 @@ class ExpensesController < ApplicationController
         @expense.force_split_mode = true if split_lines
         @expense.valid?
         assign_expense_error(@expense, result.failure.error.to_s)
-        flash.now[:alert] = result.failure.error
         render_create_failure
       end
     end
@@ -205,7 +207,6 @@ class ExpensesController < ApplicationController
       unless property
         @replacement_expense.property = nil
         @replacement_expense.errors.add(:property_id, "must belong to your properties")
-        flash.now[:alert] = "Please fix the errors below."
         return render :correction, status: :unprocessable_content
       end
 
@@ -221,7 +222,6 @@ class ExpensesController < ApplicationController
 
       if expense_params[:rentable_unit_id].present? && rentable_unit.nil?
         @replacement_expense.errors.add(:rentable_unit_id, "must belong to the selected property")
-        flash.now[:alert] = "Please fix the errors below."
         return render :correction, status: :unprocessable_content
       end
 
@@ -246,7 +246,6 @@ class ExpensesController < ApplicationController
       end
 
       if @replacement_expense.errors.any?
-        flash.now[:alert] = "Please fix the errors below."
         return render :correction, status: :unprocessable_content
       end
 
@@ -300,31 +299,37 @@ class ExpensesController < ApplicationController
           @replacement_expense.valid?
         end
         assign_expense_error(@replacement_expense, result.failure.error.to_s)
-        flash.now[:alert] = result.failure.error
         render :correction, status: :unprocessable_content
       end
     end
 
     def assign_expense_error(record, error_msg)
-      err_lower = error_msg.downcase
+      field = expense_error_field(error_msg.downcase)
+      # A field the model already flagged keeps one message, not two.
+      return if field != :base && EXPENSE_ERROR_KEYS.fetch(field, [ field ]).any? { |key| record.errors[key].any? }
+
+      record.errors.add(field, error_msg)
+    end
+
+    def expense_error_field(err_lower)
       if err_lower.include?("period is closed")
-        record.errors.add(:base, error_msg)
+        :base
       elsif err_lower.include?("amount") && !err_lower.include?("split line")
-        record.errors.add(:amount, error_msg)
+        :amount
       elsif (err_lower.include?("category") || err_lower.include?("kind")) && !err_lower.include?("split line")
-        record.errors.add(:expense_kind, error_msg)
+        :expense_kind
       elsif err_lower.include?("date") || err_lower.include?("paid")
-        record.errors.add(:paid_on, error_msg)
+        :paid_on
       elsif err_lower.include?("property") && !err_lower.include?("split line")
-        record.errors.add(:property_id, error_msg)
+        :property_id
       elsif err_lower.include?("unit") && !err_lower.include?("split line")
-        record.errors.add(:rentable_unit_id, error_msg)
+        :rentable_unit_id
       elsif err_lower.include?("vendor")
-        record.errors.add(:vendor_name, error_msg)
+        :vendor_name
       elsif err_lower.include?("reference")
-        record.errors.add(:external_reference, error_msg)
+        :external_reference
       else
-        record.errors.add(:base, error_msg)
+        :base
       end
     end
 

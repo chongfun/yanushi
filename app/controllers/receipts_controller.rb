@@ -70,7 +70,6 @@ class ReceiptsController < ApplicationController
         @receipt.tenancy = t
         @receipt.payer_party = target_payer
         @receipt.errors.add(:tenancy_id, "Submitted tenancy does not match route tenancy")
-        flash.now[:alert] = "Submitted tenancy does not match route tenancy"
         return render_receipt_failure
       end
       target_tenancy = t
@@ -80,7 +79,6 @@ class ReceiptsController < ApplicationController
         @receipt.tenancy = nil
         @receipt.payer_party = target_payer
         @receipt.errors.add(:tenancy_id, "Tenancy is required")
-        flash.now[:alert] = "Tenancy is required"
         return render_receipt_failure
       end
 
@@ -90,7 +88,6 @@ class ReceiptsController < ApplicationController
         @receipt.tenancy = nil
         @receipt.payer_party = target_payer
         @receipt.errors.add(:tenancy_id, "Tenancy was not found")
-        flash.now[:alert] = "Tenancy was not found"
         return render_receipt_failure
       end
     end
@@ -100,7 +97,6 @@ class ReceiptsController < ApplicationController
       @receipt.tenancy = target_tenancy
       @receipt.payer_party = nil
       @receipt.errors.add(:payer_party_id, "Payer was not found")
-      flash.now[:alert] = "Payer was not found"
       return render_receipt_failure
     end
 
@@ -158,7 +154,6 @@ class ReceiptsController < ApplicationController
           @receipt.errors.add(:base, error_msg)
         end
       end
-      flash.now[:alert] = result.failure.error
       render_receipt_failure
     end
   end
@@ -247,7 +242,6 @@ class ReceiptsController < ApplicationController
     end
 
     if @replacement_receipt.errors.any?
-      flash.now[:alert] = "Please fix the errors below."
       load_form_collections
       return render :correction, status: :unprocessable_content
     end
@@ -287,7 +281,6 @@ class ReceiptsController < ApplicationController
       else
         @replacement_receipt.errors.add(:base, error_msg)
       end
-      flash.now[:alert] = result.failure.error
       load_form_collections
       render :correction, status: :unprocessable_content
     end

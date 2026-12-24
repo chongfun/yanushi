@@ -49,7 +49,6 @@ class CapitalAssetsController < ApplicationController
         entity: current_entity
       )
       @capital_asset.errors.add(:base, result.failure.error) if @capital_asset.errors.empty?
-      flash.now[:alert] = result.failure.error
       render :new, status: :unprocessable_content
     end
   end
@@ -86,7 +85,6 @@ class CapitalAssetsController < ApplicationController
       replacement = result.value!.data[:replacement]
       redirect_to property_capital_asset_path(@property, replacement), notice: "Capital asset corrected.", status: :see_other
     else
-      flash.now[:alert] = result.failure.error
       @capital_asset.errors.add(:base, result.failure.error)
       render :correction, status: :unprocessable_content
     end

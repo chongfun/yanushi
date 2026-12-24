@@ -12,7 +12,7 @@ class Transfer < ApplicationRecord
   normalizes :memo, with: ->(m) { m.to_s.strip.presence }
   normalizes :external_reference, with: ->(r) { r.to_s.strip.presence }
 
-  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validates :occurred_on, presence: true
   validate :validate_distinct_accounts
   validate :validate_accounts_belong_to_entity

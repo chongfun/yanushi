@@ -17,8 +17,8 @@ class DepreciationEntry < ApplicationRecord
 
   normalizes :memo, with: ->(m) { m.to_s.strip.presence }
 
-  validates :tax_year, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 1900, less_than_or_equal_to: 2200 }
-  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :tax_year, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 1900, less_than_or_equal_to: 2200, allow_nil: true }
+  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validates :occurred_on, presence: true
   validates :tax_year, uniqueness: {
     scope: :capital_asset_id,
