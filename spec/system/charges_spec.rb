@@ -87,7 +87,7 @@ RSpec.describe "Charges UI", type: :system do
     visit charge_path(charge)
 
     find("summary", text: "Forgive part of this charge").click
-    fill_in "Amount to forgive ($)", with: "12.34"
+    fill_in "Amount to forgive", with: "12.34"
     fill_in "Memo (optional)", with: "Goodwill"
     click_button "Forgive amount"
 

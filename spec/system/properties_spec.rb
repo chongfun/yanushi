@@ -137,7 +137,7 @@ RSpec.describe "Properties", type: :system do
     fill_in "Paid on", with: Date.current.strftime("%Y-%m-%d")
     fill_in "Vendor", with: "Ace Plumbing"
     fill_in "Description", with: "Fix bathroom pipe leak"
-    click_on "Record Expense"
+    click_on "Record expense"
 
     expect(page).to have_current_path(property_activity_path(property))
     expect(page).to have_text("Expense was successfully created.")
@@ -196,7 +196,7 @@ RSpec.describe "Properties", type: :system do
 
     click_on "Create tenancy"
     expect(page).to have_current_path(new_tenancy_path(rentable_unit_id: vacant_unit.id))
-    expect(page).to have_select("Rentable unit", selected: "#{vacant_unit.name} (#{vacant_unit.unit_identifier})")
+    expect(page).to have_select("Unit", selected: "#{vacant_unit.name} (#{vacant_unit.unit_identifier})")
   end
 
   it "closes property overflow menu on Escape and restores focus", js: true do

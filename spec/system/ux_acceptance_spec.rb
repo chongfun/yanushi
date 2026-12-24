@@ -200,7 +200,7 @@ RSpec.describe "UX Acceptance", type: :system do
       visit new_tenancy_receipt_path(tenancy)
 
       # Fill payment method but clear amount and disable HTML5 validation to trigger amount error
-      fill_in "receipt-method", with: "Zelle"
+      select "Zelle", from: "receipt-method"
       page.execute_script("document.getElementById('receipt-amount').value = ''")
       page.execute_script("document.getElementById('receipt-form').noValidate = true")
       click_button "Record receipt"
@@ -228,7 +228,7 @@ RSpec.describe "UX Acceptance", type: :system do
       page.execute_script("document.getElementById('expense-amount').value = ''")
       page.execute_script("document.getElementById('expense-date').value = ''")
       page.execute_script("document.getElementById('expense-form').noValidate = true")
-      click_button "Record Expense"
+      click_button "Record expense"
 
       # Verify full page remains on standalone form and displays error alert + field ARIA error
       expect(page).to have_css("h1", text: "Record expense")
@@ -349,7 +349,7 @@ RSpec.describe "UX Acceptance", type: :system do
       # Select tenancy, fill method, clear amount and submit
       find("#receipt-tenancy").find(:option, text: property.address).select_option
       select "Alice Tenant", from: "receipt-payer"
-      fill_in "receipt-method", with: "Zelle"
+      select "Zelle", from: "receipt-method"
       page.execute_script("document.getElementById('receipt-amount').value = ''")
       page.execute_script("document.getElementById('receipt-form').noValidate = true")
       click_button "Record receipt"
@@ -401,7 +401,7 @@ RSpec.describe "UX Acceptance", type: :system do
       expect(page).to have_css("dialog#modal[open]")
       within("dialog#modal") do
         select "Alice Tenant", from: "receipt-payer"
-        fill_in "receipt-method", with: "Zelle"
+        select "Zelle", from: "receipt-method"
         click_button "Record receipt"
       end
 

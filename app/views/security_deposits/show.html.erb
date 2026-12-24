@@ -8,7 +8,22 @@
 
   <% failed = @failed_action %>
 
-  <!-- Summary -->
+  <%
+    # The tenancy's own people lead each party list, and its tenant is the
+    # default: a deposit is almost always paid by, and returned to, them.
+    on_tenancy = @tenancy.ordered_tenancy_parties.map(&:party).compact.uniq
+    default_party_id = @tenancy.primary_tenant_parties.first&.id
+    party_options = lambda do |submitted|
+      others = @parties.reject { |p| on_tenancy.include?(p) }
+      groups = []
+      groups << [ "On this tenancy", on_tenancy.map { |p| [ p.display_name, p.id ] } ] if on_tenancy.any?
+      groups << [ "Other parties", others.map { |p| [ p.display_name, p.id ] } ] if others.any?
+      grouped_options_for_select(groups, submitted.presence || default_party_id)
+    end
+    can_refund = @held_cents > 0
+    can_apply = @held_cents > 0 && @balance_cents > 0 && @active_charges.any?
+  %>
+
   <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-8">
     <div>
       <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Required</dt>
@@ -16,221 +31,256 @@
       <dd class="text-xs text-stone-500 m-0">Due <%= @security_deposit.due_on.strftime("%b %-d, %Y") %></dd>
     </div>
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Currently held</dt>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Held</dt>
       <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@held_cents) %></dd>
-      <dd class="text-xs text-stone-500 m-0">Ledger liability</dd>
+      <dd class="text-xs text-stone-500 m-0">Owed back to the tenant</dd>
     </div>
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Remaining due</dt>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Still to collect</dt>
       <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@remaining_required_cents) %></dd>
-      <dd class="text-xs text-stone-500 m-0">To fulfill requirement</dd>
     </div>
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Funding status</dt>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Status</dt>
       <dd class="mt-1 m-0">
         <% if @funding_status == "funded" %>
           <%= render "shared/status", text: "Funded", tone: :ok, size: :sm %>
         <% elsif @funding_status == "partially_funded" %>
-          <%= render "shared/status", text: "Partially Funded", tone: :warn, size: :sm %>
+          <%= render "shared/status", text: "Partially funded", tone: :warn, size: :sm %>
         <% elsif @funding_status == "overfunded" %>
           <%= render "shared/status", text: "Overfunded", size: :sm %>
         <% else %>
-          <%= render "shared/status", text: "Not Funded", tone: :danger, size: :sm %>
+          <%= render "shared/status", text: "Not funded", tone: :danger, size: :sm %>
         <% end %>
       </dd>
     </div>
   </dl>
 
-  <!-- Action Cards -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-    <!-- Receive Deposit Card -->
-    <div class="yn-surface p-6">
-      <h2 class="text-sm font-semibold text-stone-900 mb-1">Record Deposit Payment</h2>
-      <p class="text-xs text-stone-500 mb-4">Record money received toward this security deposit liability.</p>
-      <% if failed == :receive %>
-        <div class="yn-alert yn-alert-danger mb-3" role="alert" id="receive_error"><%= @failed_error %></div>
-      <% end %>
+  <%# One action at a time. Each folds behind its name; the one that applies
+      right now (money still to collect, or the action that just failed) is
+      already open. %>
+  <section aria-labelledby="deposit-actions-heading" class="mb-10 max-w-2xl">
+    <h2 id="deposit-actions-heading" class="text-sm font-semibold text-stone-900 mb-3">Record activity</h2>
 
-      <%= form_with url: receive_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-3" do |f| %>
+    <div class="yn-surface divide-y divide-stone-200">
+      <details class="yn-disclosure p-4"<%= " open" if failed == :receive || (failed.nil? && @remaining_required_cents > 0) %>>
+        <summary>
+          <span>Record a deposit payment</span>
+          <span class="yn-disclosure-summary-value">Money received toward the deposit</span>
+        </summary>
         <div>
-          <label class="yn-label text-xs font-semibold" for="receive_party_id">Contributor (Payer)</label>
-          <%= select_tag :party_id, options_from_collection_for_select(@parties, :id, :display_name, (failed == :receive ? params[:party_id] : nil)), class: "yn-select py-1.5", id: "receive_party_id", required: true %>
+          <% if failed == :receive %>
+            <div class="yn-alert yn-alert-danger mb-3" role="alert" id="receive_error"><%= @failed_error %></div>
+          <% end %>
+
+          <%= form_with url: receive_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-4" do |f| %>
+            <div>
+              <label class="yn-label" for="receive_party_id">Received from</label>
+              <%= select_tag :party_id, party_options.call(failed == :receive ? params[:party_id] : nil), class: "yn-select", id: "receive_party_id", required: true %>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="yn-label" for="receive_amount">Amount</label>
+                <div class="yn-money">
+                  <span aria-hidden="true">$</span>
+                  <%= number_field_tag :amount, (failed == :receive ? params[:amount] : (@remaining_required_cents > 0 ? sprintf("%.2f", @remaining_required_cents / 100.0) : nil)), step: "0.01", min: "0.01", placeholder: "0.00", class: "yn-input", id: "receive_amount", required: true, "aria-invalid": (failed == :receive ? "true" : nil), "aria-describedby": (failed == :receive ? "receive_error" : nil) %>
+                </div>
+              </div>
+              <div>
+                <label class="yn-label" for="receive_occurred_on">Received on</label>
+                <%= date_field_tag :occurred_on, (failed == :receive ? params[:occurred_on] : Date.current), class: "yn-input", id: "receive_occurred_on", required: true %>
+              </div>
+            </div>
+
+            <div>
+              <label class="yn-label" for="receive_payment_account_id">Deposit into</label>
+              <%= select_tag :payment_account_id, options_from_collection_for_select(@cash_accounts, :id, :display_label, (failed == :receive ? params[:payment_account_id] : current_entity.default_escrow_account&.id)), class: "yn-select", id: "receive_payment_account_id" %>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="yn-label" for="receive_external_reference">Reference <span class="yn-optional">(optional)</span></label>
+                <%= text_field_tag :external_reference, (failed == :receive ? params[:external_reference] : nil), placeholder: "Check number or confirmation code", class: "yn-input", id: "receive_external_reference" %>
+              </div>
+              <div>
+                <label class="yn-label" for="receive_memo">Memo <span class="yn-optional">(optional)</span></label>
+                <%= text_field_tag :memo, (failed == :receive ? params[:memo] : nil), class: "yn-input", id: "receive_memo" %>
+              </div>
+            </div>
+
+            <div class="yn-form-actions">
+              <%= f.submit "Record deposit", class: "yn-btn yn-btn-primary" %>
+            </div>
+          <% end %>
         </div>
+      </details>
 
-        <div>
-          <label class="yn-label text-xs font-semibold" for="receive_amount">Amount ($)</label>
-          <%= number_field_tag :amount, (failed == :receive ? params[:amount] : sprintf("%.2f", (@remaining_required_cents > 0 ? @remaining_required_cents : 10_000) / 100.0)), step: "0.01", min: "0.01", class: "yn-input py-1.5 tabular-nums", id: "receive_amount", required: true, "aria-invalid": (failed == :receive ? "true" : nil), "aria-describedby": (failed == :receive ? "receive_error" : nil) %>
-        </div>
-
-        <div>
-          <label class="yn-label text-xs font-semibold" for="receive_occurred_on">Received On</label>
-          <%= date_field_tag :occurred_on, (failed == :receive ? params[:occurred_on] : Date.current), class: "yn-input py-1.5", id: "receive_occurred_on", required: true %>
-        </div>
-
-        <div>
-          <label class="yn-label text-xs font-semibold" for="receive_payment_account_id">Deposit Account</label>
-          <%= select_tag :payment_account_id, options_from_collection_for_select(@cash_accounts, :id, :display_label, (failed == :receive ? params[:payment_account_id] : current_entity.default_escrow_account&.id)), class: "yn-select py-1.5", id: "receive_payment_account_id" %>
-        </div>
-
-        <div>
-          <label class="yn-label text-xs font-semibold" for="receive_external_reference">Reference (Optional)</label>
-          <%= text_field_tag :external_reference, (failed == :receive ? params[:external_reference] : nil), placeholder: "Check #, wire ref", class: "yn-input py-1.5", id: "receive_external_reference" %>
-        </div>
-
-        <div>
-          <label class="yn-label text-xs font-semibold" for="receive_memo">Memo (Optional)</label>
-          <%= text_field_tag :memo, (failed == :receive ? params[:memo] : nil), placeholder: "Security deposit receipt", class: "yn-input py-1.5", id: "receive_memo" %>
-        </div>
-
-        <div class="pt-2">
-          <%= f.submit "Record Deposit", class: "yn-btn yn-btn-primary yn-btn-sm w-full" %>
-        </div>
-      <% end %>
-    </div>
-
-    <!-- Refund Deposit Card -->
-    <div class="yn-surface p-6">
-      <h2 class="text-sm font-semibold text-stone-900 mb-1">Refund Deposit</h2>
-      <p class="text-xs text-stone-500 mb-4">Return held deposit funds to a tenant or contributor.</p>
-      <% if failed == :refund %>
-        <div class="yn-alert yn-alert-danger mb-3" role="alert" id="refund_error"><%= @failed_error %></div>
-      <% end %>
-
-      <% if @held_cents > 0 %>
-        <%= form_with url: refund_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-3" do |f| %>
+      <% if can_refund %>
+        <details class="yn-disclosure p-4"<%= " open" if failed == :refund %>>
+          <summary>
+            <span>Refund the deposit</span>
+            <span class="yn-disclosure-summary-value">Return up to <%= format_money_cents(@held_cents) %></span>
+          </summary>
           <div>
-            <label class="yn-label text-xs font-semibold" for="refund_party_id">Recipient</label>
-            <%= select_tag :party_id, options_from_collection_for_select(@parties, :id, :display_name, (failed == :refund ? params[:party_id] : nil)), class: "yn-select py-1.5", id: "refund_party_id", required: true %>
-          </div>
+            <% if failed == :refund %>
+              <div class="yn-alert yn-alert-danger mb-3" role="alert" id="refund_error"><%= @failed_error %></div>
+            <% end %>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="refund_amount">Amount ($), up to <%= format_money_cents(@held_cents) %></label>
-            <%= number_field_tag :amount, (failed == :refund ? params[:amount] : sprintf("%.2f", @held_cents / 100.0)), step: "0.01", min: "0.01", max: sprintf("%.2f", @held_cents / 100.0), class: "yn-input py-1.5 tabular-nums", id: "refund_amount", required: true, "aria-invalid": (failed == :refund ? "true" : nil), "aria-describedby": (failed == :refund ? "refund_error" : nil) %>
-          </div>
+            <%= form_with url: refund_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-4" do |f| %>
+              <div>
+                <label class="yn-label" for="refund_party_id">Refund to</label>
+                <%= select_tag :party_id, party_options.call(failed == :refund ? params[:party_id] : nil), class: "yn-select", id: "refund_party_id", required: true %>
+              </div>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="refund_occurred_on">Refunded On</label>
-            <%= date_field_tag :occurred_on, (failed == :refund ? params[:occurred_on] : Date.current), class: "yn-input py-1.5", id: "refund_occurred_on", required: true %>
-          </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="yn-label" for="refund_amount">Amount</label>
+                  <div class="yn-money">
+                    <span aria-hidden="true">$</span>
+                    <%= number_field_tag :amount, (failed == :refund ? params[:amount] : sprintf("%.2f", @held_cents / 100.0)), step: "0.01", min: "0.01", max: sprintf("%.2f", @held_cents / 100.0), class: "yn-input", id: "refund_amount", required: true, "aria-invalid": (failed == :refund ? "true" : nil), "aria-describedby": (failed == :refund ? "refund_error refund_amount_hint" : "refund_amount_hint") %>
+                  </div>
+                  <p id="refund_amount_hint" class="yn-hint">Up to <%= format_money_cents(@held_cents) %> held.</p>
+                </div>
+                <div>
+                  <label class="yn-label" for="refund_occurred_on">Refunded on</label>
+                  <%= date_field_tag :occurred_on, (failed == :refund ? params[:occurred_on] : Date.current), class: "yn-input", id: "refund_occurred_on", required: true %>
+                </div>
+              </div>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="refund_payment_account_id">Pay From Account</label>
-            <%= select_tag :payment_account_id, options_from_collection_for_select(@cash_accounts, :id, :display_label, (failed == :refund ? params[:payment_account_id] : current_entity.default_escrow_account&.id)), class: "yn-select py-1.5", id: "refund_payment_account_id" %>
-          </div>
+              <div>
+                <label class="yn-label" for="refund_payment_account_id">Pay from</label>
+                <%= select_tag :payment_account_id, options_from_collection_for_select(@cash_accounts, :id, :display_label, (failed == :refund ? params[:payment_account_id] : current_entity.default_escrow_account&.id)), class: "yn-select", id: "refund_payment_account_id" %>
+              </div>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="refund_external_reference">Reference (Optional)</label>
-            <%= text_field_tag :external_reference, (failed == :refund ? params[:external_reference] : nil), placeholder: "Check #, wire ref", class: "yn-input py-1.5", id: "refund_external_reference" %>
-          </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="yn-label" for="refund_external_reference">Reference <span class="yn-optional">(optional)</span></label>
+                  <%= text_field_tag :external_reference, (failed == :refund ? params[:external_reference] : nil), placeholder: "Check number or confirmation code", class: "yn-input", id: "refund_external_reference" %>
+                </div>
+                <div>
+                  <label class="yn-label" for="refund_memo">Memo <span class="yn-optional">(optional)</span></label>
+                  <%= text_field_tag :memo, (failed == :refund ? params[:memo] : nil), class: "yn-input", id: "refund_memo" %>
+                </div>
+              </div>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="refund_memo">Memo (Optional)</label>
-            <%= text_field_tag :memo, (failed == :refund ? params[:memo] : nil), placeholder: "Deposit refund at move-out", class: "yn-input py-1.5", id: "refund_memo" %>
+              <div class="yn-form-actions">
+                <%= f.submit "Record refund", class: "yn-btn yn-btn-primary" %>
+              </div>
+            <% end %>
           </div>
-
-          <div class="pt-2">
-            <%= f.submit "Record Refund", class: "yn-btn yn-btn-secondary yn-btn-sm w-full" %>
-          </div>
-        <% end %>
+        </details>
       <% else %>
-        <div class="yn-alert text-xs" role="status">
-          No deposit funds are currently held to refund.
+        <div class="p-4 text-sm text-stone-500">
+          <span class="font-medium text-stone-700">Refund the deposit</span>
+          <span class="block">Nothing is held yet, so there is nothing to refund.</span>
+          <% if failed == :refund %>
+            <div class="yn-alert yn-alert-danger mt-3" role="alert" id="refund_error"><%= @failed_error %></div>
+          <% end %>
         </div>
       <% end %>
-    </div>
 
-    <!-- Apply Deposit Card -->
-    <div class="yn-surface p-6">
-      <h2 class="text-sm font-semibold text-stone-900 mb-1">Apply Deposit to Charge</h2>
-      <p class="text-xs text-stone-500 mb-4">Apply held deposit toward an active charge (damages, rent, late fee).</p>
-      <% if failed == :apply %>
-        <div class="yn-alert yn-alert-danger mb-3" role="alert" id="apply_error"><%= @failed_error %></div>
-      <% end %>
-
-      <% if @held_cents > 0 && @balance_cents > 0 && @active_charges.any? %>
-        <%= form_with url: apply_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-3" do |f| %>
+      <% if can_apply %>
+        <details class="yn-disclosure p-4"<%= " open" if failed == :apply %>>
+          <summary>
+            <span>Apply the deposit to a charge</span>
+            <span class="yn-disclosure-summary-value">Use held money toward rent, damages or a fee</span>
+          </summary>
           <div>
-            <label class="yn-label text-xs font-semibold" for="apply_charge_id">Select Active Charge</label>
-            <select name="charge_id" id="apply_charge_id" class="yn-select py-1.5" required>
-              <% @active_charges.each do |c| %>
-                <% cap_cents = [c.remaining_credit_cents, @held_cents, @balance_cents].min %>
-                <option value="<%= c.id %>"<%= " selected" if failed == :apply && params[:charge_id].to_s == c.id.to_s %>>
-                  <%= c.charge_date.strftime("%b %d, %Y") %> — <%= c.description || c.charge_kind.titleize %> (<%= format_money_cents(c.amount_cents) %>, up to <%= format_money_cents(cap_cents) %>)
-                </option>
-              <% end %>
-            </select>
-          </div>
+            <% if failed == :apply %>
+              <div class="yn-alert yn-alert-danger mb-3" role="alert" id="apply_error"><%= @failed_error %></div>
+            <% end %>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="apply_amount">Amount to Apply ($)</label>
-            <%= number_field_tag :amount, (failed == :apply ? params[:amount] : sprintf("%.2f", [@held_cents, @balance_cents].min / 100.0)), step: "0.01", min: "0.01", class: "yn-input py-1.5 tabular-nums", id: "apply_amount", required: true, "aria-invalid": (failed == :apply ? "true" : nil), "aria-describedby": (failed == :apply ? "apply_error" : nil) %>
-          </div>
+            <%= form_with url: apply_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-4" do |f| %>
+              <div>
+                <label class="yn-label" for="apply_charge_id">Charge</label>
+                <select name="charge_id" id="apply_charge_id" class="yn-select" required>
+                  <% @active_charges.each do |c| %>
+                    <% cap_cents = [c.remaining_credit_cents, @held_cents, @balance_cents].min %>
+                    <option value="<%= c.id %>"<%= " selected" if failed == :apply && params[:charge_id].to_s == c.id.to_s %>>
+                      <%= c.charge_date.strftime("%b %-d, %Y") %> · <%= c.description || c.charge_kind.humanize %> (<%= format_money_cents(c.amount_cents) %>, up to <%= format_money_cents(cap_cents) %>)
+                    </option>
+                  <% end %>
+                </select>
+              </div>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="apply_occurred_on">Application Date</label>
-            <%= date_field_tag :occurred_on, (failed == :apply ? params[:occurred_on] : Date.current), class: "yn-input py-1.5", id: "apply_occurred_on", required: true %>
-          </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="yn-label" for="apply_amount">Amount</label>
+                  <div class="yn-money">
+                    <span aria-hidden="true">$</span>
+                    <%= number_field_tag :amount, (failed == :apply ? params[:amount] : sprintf("%.2f", [@held_cents, @balance_cents].min / 100.0)), step: "0.01", min: "0.01", class: "yn-input", id: "apply_amount", required: true, "aria-invalid": (failed == :apply ? "true" : nil), "aria-describedby": (failed == :apply ? "apply_error" : nil) %>
+                  </div>
+                </div>
+                <div>
+                  <label class="yn-label" for="apply_occurred_on">Applied on</label>
+                  <%= date_field_tag :occurred_on, (failed == :apply ? params[:occurred_on] : Date.current), class: "yn-input", id: "apply_occurred_on", required: true %>
+                </div>
+              </div>
 
-          <div>
-            <label class="yn-label text-xs font-semibold" for="apply_memo">Memo (Optional)</label>
-            <%= text_field_tag :memo, (failed == :apply ? params[:memo] : nil), placeholder: "Deposit deduction for repairs", class: "yn-input py-1.5", id: "apply_memo" %>
-          </div>
+              <div>
+                <label class="yn-label" for="apply_memo">Memo <span class="yn-optional">(optional)</span></label>
+                <%= text_field_tag :memo, (failed == :apply ? params[:memo] : nil), placeholder: "What the deduction covers", class: "yn-input", id: "apply_memo" %>
+              </div>
 
-          <div class="pt-2">
-            <%= f.submit "Apply Deposit", class: "yn-btn yn-btn-primary yn-btn-sm w-full" %>
+              <div class="yn-form-actions">
+                <%= f.submit "Apply deposit", class: "yn-btn yn-btn-primary" %>
+              </div>
+            <% end %>
           </div>
-        <% end %>
+        </details>
       <% else %>
-        <div class="yn-alert text-xs" role="status">
-          <% if @held_cents <= 0 %>
-            No deposit funds are currently held.
-          <% elsif @balance_cents <= 0 %>
-            Tenancy has no outstanding balance ($0.00).
-          <% else %>
-            No active posted charges to apply against.
+        <div class="p-4 text-sm text-stone-500">
+          <span class="font-medium text-stone-700">Apply the deposit to a charge</span>
+          <span class="block">
+            <% if @held_cents <= 0 %>
+              Nothing is held yet.
+            <% elsif @balance_cents <= 0 %>
+              This tenancy has no outstanding balance.
+            <% else %>
+              There are no open charges to apply it to.
+            <% end %>
+          </span>
+          <% if failed == :apply %>
+            <div class="yn-alert yn-alert-danger mt-3" role="alert" id="apply_error"><%= @failed_error %></div>
           <% end %>
         </div>
       <% end %>
     </div>
-  </div>
+  </section>
 
-  <!-- Transaction History Table -->
-  <div class="yn-surface p-6">
-    <h2 class="text-sm font-semibold text-stone-900 mb-4">Deposit Transaction History</h2>
+  <section aria-labelledby="deposit-history-heading">
+    <h2 id="deposit-history-heading" class="text-sm font-semibold text-stone-900 mb-3">Deposit history</h2>
 
     <%= render layout: "shared/table_scroll", locals: { label: "Deposit transaction history" } do %>
       <table class="yn-table">
         <thead>
           <tr>
             <th scope="col">Date</th>
-            <th scope="col">Kind</th>
-            <th scope="col">Party / Charge</th>
-            <th scope="col">Reference / Memo</th>
+            <th scope="col">Type</th>
+            <th scope="col">Party or charge</th>
+            <th scope="col">Reference and memo</th>
             <th scope="col" class="text-right">Amount</th>
             <th scope="col">Status</th>
-            <th scope="col" class="text-right">Actions</th>
+            <th scope="col" class="text-right"><span class="sr-only">Open</span></th>
           </tr>
         </thead>
         <tbody>
           <% if @transactions.any? %>
             <% @transactions.each do |txn| %>
               <tr class="<%= 'opacity-60 bg-stone-50' if txn.voided? %>">
-                <td class="text-sm font-medium whitespace-nowrap"><%= txn.occurred_on.strftime("%b %d, %Y") %></td>
+                <td class="text-sm font-medium whitespace-nowrap"><%= txn.occurred_on.strftime("%b %-d, %Y") %></td>
                 <td>
-                  <span class="text-xs uppercase tracking-wider text-stone-600">
-                    <%= txn.transaction_kind.titleize %>
-                  </span>
+                  <%= txn.transaction_kind.humanize %>
                 </td>
                 <td class="text-sm">
                   <% if txn.received? || txn.refunded? %>
                     <%= txn.party&.display_name %>
                   <% elsif txn.applied? %>
-                    <%= link_to "Charge ##{txn.charge_id}: #{txn.charge&.description || txn.charge&.charge_kind&.titleize}", charge_path(txn.charge_id), class: "yn-link" if txn.charge_id %>
+                    <%= link_to (txn.charge&.description.presence || txn.charge&.charge_kind&.humanize || "Charge ##{txn.charge_id}"), charge_path(txn.charge_id), class: "yn-link" if txn.charge_id %>
                   <% end %>
                 </td>
                 <td class="text-xs text-stone-500">
-                  <%= txn.external_reference.present? ? "[#{txn.external_reference}] " : "" %>
-                  <%= txn.memo || "—" %>
+                  <%= [ txn.external_reference.presence, txn.memo.presence ].compact.join(" · ").presence || "—" %>
                 </td>
                 <td class="text-right tabular-nums font-medium <%= txn.voided? ? 'line-through text-stone-500' : 'text-stone-900' %>">
                   <%= signed_money_cents(txn.received? ? txn.amount_cents : -txn.amount_cents, plus: true) %>
@@ -254,12 +304,12 @@
           <% else %>
             <tr>
               <td colspan="7" class="text-center py-6 text-stone-500">
-                No deposit transactions recorded yet.
+                Nothing recorded yet.
               </td>
             </tr>
           <% end %>
         </tbody>
       </table>
     <% end %>
-  </div>
+  </section>
 </div>

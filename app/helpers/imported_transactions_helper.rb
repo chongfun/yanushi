@@ -44,6 +44,6 @@ module ImportedTransactionsHelper
       "“#{name}”"
     end
 
-    [ transaction.payment_method&.titleize, desc ].compact.join(" · ")
+    [ PaymentMethodsHelper.payment_method_label(transaction.payment_method), desc ].compact.join(" · ")
   end
 end

@@ -30,6 +30,19 @@
   end
 
   cancel_path = tenancy ? tenancy_path(tenancy) : receipts_path
+
+  # With a known tenancy its own participants come first: the payer is almost
+  # always one of them, and the full party list also holds every vendor.
+  payer_choices = if tenancy
+    on_tenancy = tenancy.ordered_tenancy_parties.map(&:party).compact.uniq
+    others = parties.reject { |p| on_tenancy.include?(p) }
+    groups = []
+    groups << [ "On this tenancy", on_tenancy.map { |p| [ p.display_name, p.id ] } ] if on_tenancy.any?
+    groups << [ "Other parties", others.map { |p| [ p.display_name, p.id ] } ] if others.any?
+    grouped_options_for_select(groups, receipt.payer_party_id)
+  else
+    options_from_collection_for_select(parties, :id, :display_name, receipt.payer_party_id)
+  end
   field_error = ->(*attrs) { attrs.flat_map { |a| receipt.errors[a] }.first }
 %>
 
@@ -40,7 +53,7 @@
       <% if show_flash_inline %>
         <%= flash[:alert] %>
       <% else %>
-        Receipt couldn't be recorded — <%= pluralize(receipt.errors.count, "field") %> needs a fix.
+        <%= form_error_summary("Receipt couldn't be recorded", receipt.errors) %>
       <% end %>
       <% if receipt.errors.any? %>
         <ul class="list-disc pl-5 mt-1 text-sm">
@@ -53,22 +66,21 @@
   <% end %>
 
   <% if tenancy %>
-    <!-- Read-only context strip -->
-    <div class="rounded-lg bg-stone-50 border border-stone-200 px-3.5 py-2.5 text-sm">
-      <div class="flex justify-between gap-4">
-        <span class="text-stone-500">Tenancy</span>
-        <span class="font-medium text-right">
+    <dl class="yn-context">
+      <div>
+        <dt>Tenancy</dt>
+        <dd>
           <% primary = tenancy.primary_tenant_parties.map(&:display_name).to_sentence %>
           <%= primary.presence || tenancy.rentable_unit.display_name %> · <%= tenancy.rentable_unit.display_name %>, <%= tenancy.property.address %>
-        </span>
+        </dd>
       </div>
       <% unless balance_cents.nil? %>
-        <div class="flex justify-between gap-4 mt-1">
-          <span class="text-stone-500">Current balance</span>
-          <span class="font-medium tabular-nums"><%= balance_phrase_cents(balance_cents) %></span>
+        <div>
+          <dt>Current balance</dt>
+          <dd class="tabular-nums"><%= balance_phrase_cents(balance_cents) %></dd>
         </div>
       <% end %>
-    </div>
+    </dl>
     <%= form.hidden_field :tenancy_id, value: tenancy.id %>
   <% else %>
     <div>
@@ -90,7 +102,7 @@
   <div>
     <% payer_error = field_error.call(:payer_party_id, :payer_party) %>
     <%= form.label :payer_party_id, "Payer", class: "yn-label", for: "receipt-payer" %>
-    <%= form.collection_select :payer_party_id, parties, :id, :display_name,
+    <%= form.select :payer_party_id, payer_choices,
           { include_blank: "Select payer" },
           { class: "yn-select #{'yn-field-invalid' if payer_error}", id: "receipt-payer",
             "aria-invalid": payer_error ? "true" : nil,
@@ -100,22 +112,18 @@
     <% end %>
   </div>
 
-  <div>
-    <%= form.label :payment_account_id, "Deposit into account", class: "yn-label", for: "receipt-payment-account" %>
-    <%= form.collection_select :payment_account_id, current_entity.accounts.payment_sources_for_cash, :id, :display_label,
-          { selected: receipt.payment_account_id || current_entity.default_operating_account&.id },
-          { class: "yn-select", id: "receipt-payment-account" } %>
-  </div>
-
-  <div class="grid grid-cols-2 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
       <% amount_error = field_error.call(:amount, :amount_cents) %>
       <%= form.label :amount, "Amount", class: "yn-label", for: "receipt-amount" %>
-      <%= form.text_field :amount, value: receipt.formatted_amount, inputmode: "decimal", placeholder: "0.00",
-            class: "yn-input tabular-nums #{'yn-field-invalid' if amount_error}", id: "receipt-amount",
-            autofocus: (tenancy && receipt.errors.empty? ? true : nil),
-            "aria-invalid": amount_error ? "true" : nil,
-            "aria-describedby": amount_error ? "receipt-amount-error" : nil %>
+      <div class="yn-money">
+        <span aria-hidden="true">$</span>
+        <%= form.text_field :amount, value: receipt.formatted_amount, inputmode: "decimal", placeholder: "0.00",
+              class: "yn-input #{'yn-field-invalid' if amount_error}", id: "receipt-amount",
+              autofocus: (tenancy && receipt.errors.empty? ? true : nil),
+              "aria-invalid": amount_error ? "true" : nil,
+              "aria-describedby": amount_error ? "receipt-amount-error" : nil %>
+      </div>
       <% if amount_error %>
         <p id="receipt-amount-error" class="yn-error-text"><%= amount_error %></p>
       <% end %>
@@ -132,12 +140,13 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-2 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
       <% method_error = field_error.call(:payment_method) %>
       <%= form.label :payment_method, "Payment method", class: "yn-label", for: "receipt-method" %>
-      <%= form.text_field :payment_method, placeholder: "Zelle, check, cash…",
-            class: "yn-input #{'yn-field-invalid' if method_error}", id: "receipt-method",
+      <%= form.select :payment_method, payment_method_options(receipt.payment_method),
+            { include_blank: "Select method" },
+            class: "yn-select #{'yn-field-invalid' if method_error}", id: "receipt-method",
             "aria-invalid": method_error ? "true" : nil,
             "aria-describedby": method_error ? "receipt-method-error" : nil %>
       <% if method_error %>
@@ -147,9 +156,9 @@
     <div>
       <% ref_error = field_error.call(:external_reference) %>
       <%= form.label :external_reference, class: "yn-label", for: "receipt-ref" do %>
-        Reference <span class="font-normal text-stone-500">(optional)</span>
+        Reference <span class="yn-optional">(optional)</span>
       <% end %>
-      <%= form.text_field :external_reference, placeholder: "Check #1042",
+      <%= form.text_field :external_reference, placeholder: "Check number or confirmation code",
             class: "yn-input #{'yn-field-invalid' if ref_error}", id: "receipt-ref",
             "aria-invalid": ref_error ? "true" : nil,
             "aria-describedby": ref_error ? "receipt-ref-error" : nil %>
@@ -160,9 +169,16 @@
   </div>
 
   <div>
+    <%= form.label :payment_account_id, "Deposit into", class: "yn-label", for: "receipt-payment-account" %>
+    <%= form.collection_select :payment_account_id, current_entity.accounts.payment_sources_for_cash, :id, :display_label,
+          { selected: receipt.payment_account_id || current_entity.default_operating_account&.id },
+          { class: "yn-select", id: "receipt-payment-account" } %>
+  </div>
+
+  <div>
     <% memo_error = field_error.call(:memo) %>
     <%= form.label :memo, class: "yn-label", for: "receipt-memo" do %>
-      Memo <span class="font-normal text-stone-500">(optional)</span>
+      Memo <span class="yn-optional">(optional)</span>
     <% end %>
     <%= form.text_area :memo, rows: 2, class: "yn-textarea #{'yn-field-invalid' if memo_error}", id: "receipt-memo",
           "aria-invalid": memo_error ? "true" : nil,
@@ -172,7 +188,7 @@
     <% end %>
   </div>
 
-  <div class="flex justify-end gap-2 pt-2">
+  <div class="yn-form-actions">
     <% if form_context == :dialog %>
       <button type="button" data-action="modal#close" class="yn-btn yn-btn-ghost">Cancel</button>
     <% else %>

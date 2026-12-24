@@ -6,24 +6,27 @@
   existing_lines = expense.expense_lines.reject(&:marked_for_destruction?)
 %>
 
-<div class="rounded-lg border border-stone-200 bg-stone-50/60 p-3.5 space-y-3">
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <label class="inline-flex items-center gap-2 text-sm font-medium text-stone-800 cursor-pointer">
-      <%= check_box_tag "split_toggle", "1", split_enabled,
-            class: "rounded border-stone-300",
-            data: { expense_split_target: "toggle", action: "change->expense-split#toggleSplit" } %>
-      <span>Split transaction (PITI mortgage or multiple properties)</span>
-    </label>
-    <%= hidden_field_tag "expense[split_mode]", (split_enabled ? "1" : "0"), data: { expense_split_target: "splitModeInput" } %>
-    <div class="flex flex-wrap gap-2">
-      <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm" data-action="click->expense-split#applyPitiTemplate">PITI template</button>
+<div>
+  <label class="flex items-start gap-2.5 text-sm cursor-pointer">
+    <%= check_box_tag "split_toggle", "1", split_enabled,
+          class: "mt-0.5 accent-stone-900",
+          "aria-describedby": "split-toggle-hint",
+          data: { expense_split_target: "toggle", action: "change->expense-split#toggleSplit" } %>
+    <span>
+      <span class="font-medium text-stone-800">Split this expense</span>
+      <span id="split-toggle-hint" class="block text-[0.8125rem] text-stone-500">One payment that covers several categories, such as a mortgage payment, or several properties.</span>
+    </span>
+  </label>
+  <%= hidden_field_tag "expense[split_mode]", (split_enabled ? "1" : "0"), data: { expense_split_target: "splitModeInput" } %>
+
+  <div data-expense-split-target="splitPanel" class="<%= 'hidden' unless split_enabled %> mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3.5 space-y-3">
+    <div class="flex flex-wrap items-center gap-2 text-[0.8125rem] text-stone-500">
+      <span>Start from</span>
+      <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-action="click->expense-split#applyPitiTemplate">Mortgage payment</button>
       <% if nested_prop.nil? && prop_list.size > 1 %>
-        <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm" data-action="click->expense-split#splitEqually">Split equally across properties</button>
+        <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-action="click->expense-split#splitEqually">Equal split across properties</button>
       <% end %>
     </div>
-  </div>
-
-  <div data-expense-split-target="splitPanel" class="<%= 'hidden' unless split_enabled %> space-y-3">
     <div data-expense-split-target="linesContainer" class="space-y-2.5">
       <% if split_enabled %>
         <% existing_lines.each_with_index do |line, idx| %>
@@ -33,7 +36,7 @@
               <label class="text-xs font-medium text-stone-600 block mb-1">Property</label>
               <% if nested_prop %>
                 <%= hidden_field_tag "expense[expense_lines_attributes][#{idx}][property_id]", nested_prop.id, data: { split_role: "property" } %>
-                <div class="yn-input text-sm bg-stone-100 text-stone-700 py-1.5"><%= nested_prop.address %></div>
+                <div class="yn-static text-sm py-1.5"><%= nested_prop.address %></div>
                 <% row_units = nested_prop.rentable_units %>
               <% else %>
                 <%= select_tag "expense[expense_lines_attributes][#{idx}][property_id]",
@@ -45,8 +48,8 @@
               <% end %>
               <%= select_tag "expense[expense_lines_attributes][#{idx}][rentable_unit_id]",
                     options_from_collection_for_select(row_units, :id, :display_name, line.rentable_unit_id),
-                    include_blank: "Entire property",
-                    aria: { label: "Unit (optional)" },
+                    include_blank: "Whole property",
+                    aria: { label: "Unit, optional" },
                     class: "yn-select text-xs",
                     data: { split_role: "unit" } %>
             </div>
@@ -90,7 +93,7 @@
           <label class="text-xs font-medium text-stone-600 block mb-1">Property</label>
           <% if nested_prop %>
             <input type="hidden" name="expense[expense_lines_attributes][NEW_RECORD][property_id]" value="<%= nested_prop.id %>" data-split-role="property">
-            <div class="yn-input text-sm bg-stone-100 text-stone-700 py-1.5"><%= nested_prop.address %></div>
+            <div class="yn-static text-sm py-1.5"><%= nested_prop.address %></div>
             <% template_units = nested_prop.rentable_units %>
           <% else %>
             <%= select_tag "expense[expense_lines_attributes][NEW_RECORD][property_id]",
@@ -102,8 +105,8 @@
           <% end %>
           <%= select_tag "expense[expense_lines_attributes][NEW_RECORD][rentable_unit_id]",
                 options_from_collection_for_select(template_units, :id, :display_name),
-                include_blank: "Entire property",
-                aria: { label: "Unit (optional)" },
+                include_blank: "Whole property",
+                aria: { label: "Unit, optional" },
                 class: "yn-select text-xs",
                 data: { split_role: "unit" } %>
         </div>
@@ -129,11 +132,11 @@
       </div>
     </template>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-stone-600">
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[0.8125rem] text-stone-600">
       <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-action="click->expense-split#addLine">Add split line</button>
-      <div class="flex items-center gap-4 tabular-nums">
-        <span>Allocated: <strong data-expense-split-target="allocatedDisplay">$0.00</strong></span>
-        <span>Remaining: <strong data-expense-split-target="remainingDisplay">$0.00</strong></span>
+      <div class="flex items-center gap-4 tabular-nums" aria-live="polite">
+        <span>Allocated <strong data-expense-split-target="allocatedDisplay">$0.00</strong></span>
+        <span>Left to allocate <strong data-expense-split-target="remainingDisplay">$0.00</strong></span>
       </div>
     </div>
   </div>

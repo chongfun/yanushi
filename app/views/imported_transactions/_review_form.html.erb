@@ -11,7 +11,7 @@
 <% inline_alert = review_context == :inbox ? (flash.now[:alert].presence || flash[:alert].presence) : nil %>
 <% if inline_alert.present? || transaction.errors.any? %>
   <div class="yn-alert yn-alert-danger mb-4" role="alert" id="form_error_alert" tabindex="-1">
-    <%= inline_alert || "Transaction couldn’t be confirmed — #{pluralize(transaction.errors.count, 'field')} needs a fix." %>
+    <%= inline_alert || form_error_summary("Transaction couldn't be confirmed", transaction.errors) %>
   </div>
 <% end %>
 
@@ -61,12 +61,12 @@
 
   <div class="grid sm:grid-cols-2 gap-4 <%= 'hidden' unless show_party_tenancy %>" data-imported-transaction-form-target="partyTenancySection">
     <div>
-      <%= f.label :matched_party_id, transaction.outflow? ? "Recipient / Party" : "Payer", class: "yn-label", for: "rev-party-#{transaction.id}" %>
+      <%= f.label :matched_party_id, transaction.outflow? ? "Recipient" : "Payer", class: "yn-label", for: "rev-party-#{transaction.id}" %>
       <%= f.collection_select :matched_party_id,
                               parties,
                               :id,
                               :display_name,
-                              { include_blank: "Select payer" },
+                              { include_blank: transaction.outflow? ? "Select recipient" : "Select payer" },
                               {
                                 class: "yn-select #{'yn-field-invalid' if transaction.errors[:matched_party_id].any?}",
                                 id: "rev-party-#{transaction.id}",
@@ -121,16 +121,18 @@
         <%= f.text_field :vendor_name, class: "yn-input", id: "rev-vendor-#{transaction.id}", placeholder: "Vendor name" %>
       </div>
       <div>
-        <%= f.label :matched_rentable_unit_id, "Unit (optional)", class: "yn-label", for: "rev-unit-#{transaction.id}" %>
+        <%= f.label :matched_rentable_unit_id, class: "yn-label", for: "rev-unit-#{transaction.id}" do %>
+          Unit <span class="yn-optional">(optional)</span>
+        <% end %>
         <%= f.select :matched_rentable_unit_id,
                      rentable_units_list.map { |u| ["#{u.property.address} — #{u.display_name}", u.id] },
-                     { include_blank: "Property-wide" },
+                     { include_blank: "Whole property" },
                      { class: "yn-select", id: "rev-unit-#{transaction.id}" } %>
       </div>
     </div>
     <label class="flex items-start gap-2.5 text-sm text-stone-600">
       <%= check_box_tag :create_vendor_rule, "1", false, class: "mt-0.5 accent-stone-900", id: "rev-vendor-rule-#{transaction.id}" %>
-      <span>Remember vendor rule for future statements</span>
+      <span>Use this property and category for this vendor on future statements</span>
     </label>
   </div>
 
@@ -158,8 +160,10 @@
   <div class="grid sm:grid-cols-2 gap-4 <%= 'hidden' if transaction.ignored? %>" data-imported-transaction-form-target="paymentMethodSection">
     <div>
       <%= f.label :payment_method, "Payment method", class: "yn-label", for: "rev-method-#{transaction.id}" %>
-      <%= f.text_field :payment_method,
-                       class: "yn-input #{'yn-field-invalid' if transaction.errors[:payment_method].any?}",
+      <%= f.select :payment_method,
+                   payment_method_options(transaction.payment_method),
+                   { include_blank: "Select method" },
+                       class: "yn-select #{'yn-field-invalid' if transaction.errors[:payment_method].any?}",
                        id: "rev-method-#{transaction.id}",
                        "aria-invalid": transaction.errors[:payment_method].any? ? "true" : nil,
                        "aria-describedby": transaction.errors[:payment_method].any? ? "rev-method-#{transaction.id}-error" : nil %>
@@ -168,7 +172,9 @@
       <% end %>
     </div>
     <div>
-      <%= f.label :external_reference, "Reference", class: "yn-label", for: "rev-ref-#{transaction.id}" %>
+      <%= f.label :external_reference, class: "yn-label", for: "rev-ref-#{transaction.id}" do %>
+        Reference <span class="yn-optional">(optional)</span>
+      <% end %>
       <%= f.text_field :external_reference,
                        class: "yn-input #{'yn-field-invalid' if transaction.errors[:external_reference].any?}",
                        id: "rev-ref-#{transaction.id}",

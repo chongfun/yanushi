@@ -2,7 +2,7 @@
   <% if tax_profile.errors.any? %>
     <div class="yn-alert yn-alert-danger" role="alert">
       <div>
-        <h3 class="font-bold text-sm">Please correct the following errors:</h3>
+        <%= form_error_summary("Tax profile couldn't be saved", tax_profile.errors) %>
         <ul class="list-disc list-inside text-sm mt-1">
           <% tax_profile.errors.full_messages.each do |message| %>
             <li><%= message %></li>
@@ -40,7 +40,7 @@
                    ["7 — Self-Rental", "self_rental"],
                    ["8 — Other", "other"]
                  ],
-                 { include_blank: "Choose Schedule E property type..." },
+                 { include_blank: "Select property type" },
                  class: "yn-select",
                  required: true,
                  data: { tax_profile_form_target: "typeSelect", action: "change->tax-profile-form#typeChanged" } %>
@@ -90,15 +90,15 @@
   </div>
 
   <div class="flex items-start gap-2.5 pt-1">
-    <%= f.check_box :qjv, class: "mt-1 h-4 w-4 rounded border-stone-300 text-stone-900 focus:ring-stone-900" %>
+    <%= f.check_box :qjv, class: "mt-1 accent-stone-900" %>
     <div>
-      <%= f.label :qjv, "Qualified Joint Venture (Line 2 QJV checkbox)", class: "text-sm font-medium text-stone-900" %>
-      <p class="yn-hint mt-0">Check if this property is owned by spouses filing jointly as a Qualified Joint Venture.</p>
+      <%= f.label :qjv, "Qualified joint venture (Line 2)", class: "text-sm font-medium text-stone-900" %>
+      <p class="yn-hint mt-0">For a property owned by spouses who file jointly and elected to be treated as a qualified joint venture.</p>
     </div>
   </div>
 
-  <div class="flex items-center gap-3 pt-2">
+  <div class="yn-form-actions">
+    <%= link_to "Cancel", schedule_e_property_path(@property, year: tax_profile.tax_year), class: "yn-btn yn-btn-ghost" %>
     <%= f.submit (tax_profile.persisted? ? "Save tax profile" : "Create tax profile"), class: "yn-btn yn-btn-primary" %>
-    <%= link_to "Cancel", schedule_e_property_path(@property, year: tax_profile.tax_year), class: "yn-btn yn-btn-secondary" %>
   </div>
 <% end %>

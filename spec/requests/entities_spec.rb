@@ -73,7 +73,7 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       }.not_to change(Entity, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("prohibited this entity from being saved")
+      expect(CGI.unescapeHTML(response.body)).to include("Entity couldn't be saved. 1 field needs a fix.")
     end
   end
 

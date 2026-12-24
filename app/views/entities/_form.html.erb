@@ -2,7 +2,7 @@
   <% if entity.errors.any? %>
     <div class="yn-alert yn-alert-danger" role="alert">
       <div>
-        <h3 class="font-bold text-sm"><%= pluralize(entity.errors.count, "error") %> prohibited this entity from being saved:</h3>
+        <%= form_error_summary("Entity couldn't be saved", entity.errors) %>
         <ul class="list-disc pl-5 mt-1 text-sm">
           <% entity.errors.each do |error| %>
             <li><%= error.full_message %></li>
@@ -28,11 +28,11 @@
   <div>
     <%= form.label :timezone, "Time zone", class: "yn-label" %>
     <%= form.select :timezone, settings_time_zone_options(entity.timezone), {}, { class: "yn-select" } %>
-    <p class="mt-1 text-xs text-stone-500">Used for scheduled rent charges and statement timestamps in this workspace.</p>
+    <p class="yn-hint">Used for scheduled rent charges and statement timestamps in this workspace.</p>
   </div>
 
-  <div class="flex items-center gap-3 pt-2">
-    <%= form.submit submit_label, class: "yn-btn yn-btn-primary" %>
+  <div class="yn-form-actions">
     <%= link_to "Cancel", entities_path, class: "yn-btn yn-btn-ghost" %>
+    <%= form.submit submit_label, class: "yn-btn yn-btn-primary" %>
   </div>
 <% end %>
