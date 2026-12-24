@@ -37,7 +37,7 @@ class Charge < ApplicationRecord
 
   enum :charge_kind, CHARGE_KINDS.index_by(&:itself), prefix: false, validate: true
 
-  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validates :charge_kind, presence: true
   validates :charge_date, presence: true
   validates :due_on, presence: true

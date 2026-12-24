@@ -47,21 +47,14 @@
 %>
 
 <%= form_with(model: receipt, url: action_url, class: "space-y-4", id: "receipt-form") do |form| %>
-  <% show_flash_inline = form_context == :dialog && flash[:alert].present? %>
-  <% if receipt.errors.any? || show_flash_inline %>
+  <% if receipt.errors.any? %>
     <div class="yn-alert yn-alert-danger" role="alert">
-      <% if show_flash_inline %>
-        <%= flash[:alert] %>
-      <% else %>
-        <%= form_error_summary("Receipt couldn't be recorded", receipt.errors) %>
-      <% end %>
-      <% if receipt.errors.any? %>
-        <ul class="list-disc pl-5 mt-1 text-sm">
-          <% form_error_messages(receipt.errors).each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      <% end %>
+      <%= form_error_summary("Receipt couldn't be recorded", receipt.errors) %>
+      <ul class="list-disc pl-5 mt-1 text-sm">
+        <% form_error_messages(receipt.errors).each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
     </div>
   <% end %>
 

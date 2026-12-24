@@ -232,6 +232,9 @@ RSpec.describe "Financial Accounts and Transfers", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
+      failed_page = Nokogiri::HTML(response.body)
+      expect(failed_page.css("form [role=alert] li").size).to eq(1)
+      expect(failed_page.css("#flash-messages [role=alert]")).to be_empty
 
       # Invalid correction on active transfer renders 422
       fresh_xfer = Transfers::CreateService.call(

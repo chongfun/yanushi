@@ -50,7 +50,7 @@ class Expense < ApplicationRecord
   enum :expense_kind, EXPENSE_KINDS.index_by(&:itself), prefix: false, validate: { allow_nil: true }
 
   validates :entity, presence: true
-  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validates :paid_on, presence: true
 
   before_validation :sync_from_lines_and_defaults

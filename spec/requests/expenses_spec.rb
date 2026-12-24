@@ -303,6 +303,16 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-property-error"')
     end
 
+    it "lists each blank field once and shows no toast" do
+      post expenses_url(format: :html), params: { expense: { property_id: property.id, expense_kind: "", amount: "", paid_on: "" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("[role=alert] li").map(&:text))
+        .to eq([ "Amount can't be blank", "Paid on can't be blank", "Category can't be blank" ])
+      expect(page.css("#flash-messages [role=alert]")).to be_empty
+    end
+
     it "renders field-level ARIA error attributes for amount and category on validation failure" do
       post expenses_url(format: :html), params: {
         expense: {

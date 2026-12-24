@@ -52,10 +52,10 @@ class CapitalAsset < ApplicationRecord
   validates :description, presence: true
   validates :asset_class, presence: true, inclusion: { in: ASSET_CLASSES }
   validates :placed_in_service_on, presence: true
-  validates :cost_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
-  validates :land_basis_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validates :depreciable_basis_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validates :recovery_years_tenths, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :cost_cents, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
+  validates :land_basis_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0, allow_nil: true }
+  validates :depreciable_basis_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0, allow_nil: true }
+  validates :recovery_years_tenths, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
 
   before_validation :assign_defaults
   before_validation :assign_default_payment_account, on: :create

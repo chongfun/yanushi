@@ -699,7 +699,8 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(flash[:alert]).to eq("Tenancy was not found")
+      expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([ "Tenancy was not found" ])
+      expect(Nokogiri::HTML(response.body).css("#flash-messages [role=alert]")).to be_empty
       expect(response.body).to include("selected=\"selected\" value=\"#{party.id}\"")
       expect(response.body).not_to include("must belong to the receipt owner")
 
@@ -714,7 +715,8 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(flash[:alert]).to eq("Tenancy was not found")
+      expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([ "Tenancy was not found" ])
+      expect(Nokogiri::HTML(response.body).css("#flash-messages [role=alert]")).to be_empty
       expect(response.body).to include("selected=\"selected\" value=\"#{party.id}\"")
 
       # Blank tenancy preserves valid payer
@@ -728,7 +730,8 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(flash[:alert]).to eq("Tenancy is required")
+      expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([ "Tenancy is required" ])
+      expect(Nokogiri::HTML(response.body).css("#flash-messages [role=alert]")).to be_empty
       expect(response.body).to include("selected=\"selected\" value=\"#{party.id}\"")
     end
 
@@ -745,7 +748,8 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(flash[:alert]).to eq("Payer was not found")
+      expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([ "Payer was not found" ])
+      expect(Nokogiri::HTML(response.body).css("#flash-messages [role=alert]")).to be_empty
       expect(response.body).not_to include("selected=\"selected\" value=\"#{other_p.id}\"")
       expect(response.body).not_to include("must belong to the receipt owner")
     end
