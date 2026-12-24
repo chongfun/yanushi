@@ -1189,5 +1189,47 @@ RSpec.describe ImportedTransactions::ConfirmService do
       expect(ImportedTransactions::UpdateService.call(entity: entity, transaction: ref_upd, params: { matched_tenancy_id: tenancy.id })).to be_success
       expect(ref_upd.reload).to be_matched
     end
+
+
+    describe "saving a vendor rule" do
+      def confirm_expense(description:, vendor_name: nil, **options)
+        transaction = create(
+          :imported_transaction, :unmatched,
+          entity: entity, source_document: doc, direction: "outflow", vendor_name: vendor_name, description: description
+        )
+        described_class.call(
+          entity: entity,
+          transaction: transaction,
+          params: { transaction_kind: "expense", matched_property_id: property.id, suggested_expense_kind: "repairs" },
+          create_vendor_rule: true,
+          **options
+        )
+      end
+
+      it "records the expense but saves no rule when there is no text to match on" do
+        expect {
+          expect(confirm_expense(description: nil)).to be_success
+        }.to change(Expense, :count).by(1).and change(VendorRule, :count).by(0)
+      end
+
+      it "matches on the description when the row has no vendor, and keeps the vendor the rule already had" do
+        create(:vendor_rule, entity: entity, match_pattern: "corner store", vendor_name: "Corner Store", expense_kind: "supplies")
+
+        expect(confirm_expense(description: "Corner  Store")).to be_success
+
+        expect(entity.vendor_rules.sole).to have_attributes(vendor_name: "Corner Store", expense_kind: "repairs", property: property)
+      end
+    end
+
+    it "doesn't save an alias the tenant already answers to" do
+      transaction = create(
+        :imported_transaction, :tenant_receipt, :matched,
+        entity: entity, source_document: doc, direction: "inflow", matched_party: tenant, matched_tenancy: tenancy, payer_name: tenant.display_name
+      )
+
+      expect {
+        expect(described_class.call(entity: entity, transaction: transaction, create_alias: true)).to be_success
+      }.not_to change(PartyAlias, :count)
+    end
   end
 end

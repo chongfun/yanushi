@@ -299,5 +299,42 @@ RSpec.describe SourceDocuments::UploadService do
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_file_type)
     end
+
+
+    # The type is read from the first 512 bytes, so the last character there
+    # can be cut anywhere.
+    {
+      "a 3-byte character with 1 byte sampled" => [ "€", 1 ],
+      "a 3-byte character with 2 bytes sampled" => [ "€", 2 ],
+      "a 4-byte character with 3 bytes sampled" => [ "🏠", 3 ]
+    }.each do |name, (character, sampled)|
+      it "accepts a CSV cut inside #{name}" do
+        result = described_class.call(entity: user, pdf_param: csv_with_sample_ending_in(character.b.byteslice(0, sampled), rest: character.b.byteslice(sampled..)))
+
+        expect(result).to be_success
+        expect(result.value!.data[:source_document].attachment_content_type).to eq("text/csv")
+      end
+    end
+
+    {
+      "a byte that never starts a character" => "\xFF".b,
+      "a continuation byte with no character before it" => "\x80".b,
+      "a finished character followed by a stray byte" => "é\x80".b
+    }.each do |name, tail|
+      it "rejects a CSV whose sample ends in #{name}" do
+        result = described_class.call(entity: user, pdf_param: csv_with_sample_ending_in(tail, rest: "".b))
+
+        expect(result).to be_failure
+        expect(result.failure.code).to eq(:invalid_file_type)
+      end
+    end
+
+    def csv_with_sample_ending_in(tail, rest:)
+      header = "Date,Description,Amount\n".b
+      sample = header + ("a" * (described_class::SAMPLE_BYTES - header.bytesize - tail.bytesize)).b + tail
+      csv = StringIO.new(sample + rest + ",-10.00\n2026-04-01,Cafe,-5.00\n".b)
+      csv.define_singleton_method(:original_filename) { "statement.csv" }
+      csv
+    end
   end
 end
