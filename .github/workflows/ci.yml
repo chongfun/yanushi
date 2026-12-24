@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [ main ]
+    branches: [ main, specs/branch-coverage ]
 
 jobs:
   scan_ruby:
@@ -133,6 +133,10 @@ jobs:
 
       - name: Run tests
         run: bundle exec rspec
+
+      - name: Print coverage gaps
+        if: always()
+        run: ruby script/coverage_probe.rb
 
       - name: Upload coverage artifact
         if: always()
