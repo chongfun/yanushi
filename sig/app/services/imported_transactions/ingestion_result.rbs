@@ -1,21 +1,42 @@
 module ImportedTransactions
-  class IngestionResult < Dry::Struct
-    def document_type: () -> String?
-    def direction: () -> String
-    def amount_cents: () -> Integer?
-    def occurred_on: () -> Date?
-    def external_reference: () -> String?
-    def payment_method: () -> String?
-    def payer_name: () -> String?
-    def payer_username: () -> String?
-    def vendor_name: () -> String?
-    def description: () -> String?
-    def suggested_expense_kind: () -> String?
-    def raw_text: () -> String?
-    def error_message: () -> String?
+  # One transaction that a parser read from an uploaded file, or the reason that
+  # it couldn't read one. Only a failure has an error message.
+  class IngestionResult[out Error = String?] < Dry::Struct
+    type parsed = Dry::Monads::Result::Success[IngestionResult[nil]]
+    type unparsed = Dry::Monads::Result::Failure[IngestionResult[String]]
 
-    def self.success: (Hash[Symbol, untyped] attributes) -> untyped
-    def self.failure: (Hash[Symbol, untyped] attributes) -> untyped
+    type parsed_attributes = {
+      document_type: String,
+      ?direction: String,
+      amount_cents: Integer?,
+      occurred_on: Date?,
+      external_reference: String?,
+      payment_method: String,
+      payer_name: String?,
+      ?payer_username: String?,
+      ?vendor_name: String?,
+      ?description: String?,
+      ?suggested_expense_kind: String?,
+      raw_text: String
+    }
+    type unparsed_attributes = { document_type: String, raw_text: String?, error_message: String }
+
+    %a{pure} def document_type: () -> String?
+    %a{pure} def direction: () -> String
+    %a{pure} def amount_cents: () -> Integer?
+    %a{pure} def occurred_on: () -> Date?
+    %a{pure} def external_reference: () -> String?
+    %a{pure} def payment_method: () -> String?
+    %a{pure} def payer_name: () -> String?
+    %a{pure} def payer_username: () -> String?
+    %a{pure} def vendor_name: () -> String?
+    %a{pure} def description: () -> String?
+    %a{pure} def suggested_expense_kind: () -> String?
+    %a{pure} def raw_text: () -> String?
+    %a{pure} def error_message: () -> Error
+
+    def self.success: (parsed_attributes attributes) -> parsed
+    def self.failure: (unparsed_attributes attributes) -> unparsed
     def to_h: () -> Hash[Symbol, untyped]
   end
 end

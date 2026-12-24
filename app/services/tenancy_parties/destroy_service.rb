@@ -29,7 +29,7 @@ module TenancyParties
         tenancy_party.destroy!
       end
 
-      ServiceResult.success({ tenancy_party: tenancy_party })
+      ServiceResult.success({ tenancy_party: tenancy_party }) #$ data
     rescue ActiveRecord::RecordNotDestroyed, ActiveRecord::RecordInvalid => e
       ServiceResult.failure(
         data: { tenancy_party: tenancy_party },

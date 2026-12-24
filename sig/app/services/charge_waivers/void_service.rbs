@@ -1,14 +1,16 @@
 module ChargeWaivers
   class VoidService
+    type data = { waiver: ChargeWaiver, journal_entry: JournalEntry }
+
     include Accounting::LifecycleSupport
 
-    def self.call: (waiver: ChargeWaiver, ?reason: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def self.call: (waiver: ChargeWaiver, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (waiver: ChargeWaiver, ?reason: String?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader waiver: ChargeWaiver
     attr_reader reason: String?
-    def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
+    def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

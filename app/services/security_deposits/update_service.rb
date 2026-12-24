@@ -51,7 +51,7 @@ module SecurityDeposits
         security_deposit.due_on = due_date
 
         if security_deposit.save
-          ServiceResult.success(security_deposit: security_deposit)
+          ServiceResult.success(security_deposit: security_deposit) #$ data
         else
           ServiceResult.failure(error: security_deposit.errors.full_messages.join(", "), code: :validation_error)
         end

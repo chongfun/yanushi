@@ -1,11 +1,13 @@
 module TenantPortal
   class InviteService
+    type data = { tenant_portal_access: TenantPortalAccess, raw_token: String }
+
     def self.call: (
       party: Party?,
       entity: Entity?,
       invited_by: User?,
       ?email: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       party: Party?,
@@ -14,7 +16,7 @@ module TenantPortal
       ?email: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

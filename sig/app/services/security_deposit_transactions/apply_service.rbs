@@ -1,5 +1,7 @@
 module SecurityDepositTransactions
   class ApplyService
+    type data = { transaction: SecurityDepositTransaction, journal_entry: JournalEntry }
+
     def self.call: (
       security_deposit: SecurityDeposit,
       ?charge: Charge?,
@@ -8,7 +10,7 @@ module SecurityDepositTransactions
       ?amount_cents: Integer?,
       ?occurred_on: untyped,
       ?memo: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       security_deposit: SecurityDeposit,
@@ -20,7 +22,7 @@ module SecurityDepositTransactions
       ?memo: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader security_deposit: SecurityDeposit

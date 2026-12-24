@@ -60,9 +60,7 @@ module Tenancies
         )
       end
 
-      created_rent_term = nil # : RentTerm?
-
-      Tenancy.transaction do
+      created_rent_term = Tenancy.transaction do
         unit.lock!
         tenancy.save!
 
@@ -97,7 +95,7 @@ module Tenancies
         effective_from = initial_rent[:effective_from] || initial_rent["effective_from"] || tenancy.commencement_date
         effective_until = initial_rent[:effective_until] || initial_rent["effective_until"] || tenancy.termination_date
 
-        created_rent_term = tenancy.rent_terms.create!(
+        rent_term = tenancy.rent_terms.create!(
           amount_cents: amount_cents,
           due_day: due_day,
           frequency: frequency,
@@ -114,9 +112,11 @@ module Tenancies
             raise ActiveRecord::RecordInvalid, tenancy
           end
         end
+
+        rent_term
       end
 
-      ServiceResult.success({ tenancy: tenancy, rent_term: created_rent_term })
+      ServiceResult.success({ tenancy: tenancy, rent_term: created_rent_term }) #$ data
     rescue ActiveRecord::RecordInvalid => e
       failed_record = e.record || tenancy
       term_obj = failed_record.is_a?(RentTerm) ? failed_record : nil

@@ -41,7 +41,7 @@ class CapitalAssetsController < ApplicationController
       asset = result.value!.data[:capital_asset]
       redirect_to property_capital_asset_path(@property, asset), notice: "Capital asset recorded and posted.", status: :see_other
     else
-      @capital_asset = result.failure.data&.dig(:capital_asset) || @property.capital_assets.new(
+      @capital_asset = result.failure.data&.fetch(:capital_asset, nil) || @property.capital_assets.new(
         description: capital_asset_params[:description],
         asset_class: capital_asset_params[:asset_class],
         placed_in_service_on: capital_asset_params[:placed_in_service_on],

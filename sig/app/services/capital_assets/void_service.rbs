@@ -1,8 +1,10 @@
 module CapitalAssets
   class VoidService
-    def self.call: (capital_asset: CapitalAsset?, ?entity: Entity?, ?reason: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = CapitalAsset
+
+    def self.call: (capital_asset: CapitalAsset?, ?entity: Entity?, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (capital_asset: CapitalAsset?, ?entity: Entity?, ?reason: String?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

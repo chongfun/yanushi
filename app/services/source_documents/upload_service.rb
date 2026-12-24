@@ -95,14 +95,16 @@ module SourceDocuments
       end
 
       def existing_result(existing)
-        upload_status = case existing.status
+        success(source_document: existing, upload_status: existing_upload_status(existing))
+      end
+
+      def existing_upload_status(existing)
+        case existing.status
         when "success" then :already_processed
         when "processing" then :already_processing
         when "failed" then :retry_required
         else :already_processing
         end
-
-        success(source_document: existing, upload_status: upload_status)
       end
 
       def detect_supported_content_type
@@ -165,7 +167,7 @@ module SourceDocuments
       end
 
       def success(source_document:, upload_status:)
-        ServiceResult.success(source_document: source_document, upload_status: upload_status)
+        ServiceResult.success(source_document: source_document, upload_status: upload_status) #$ data
       end
 
       def failure(error, code)

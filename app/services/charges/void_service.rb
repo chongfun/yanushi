@@ -32,7 +32,7 @@ module Charges
       end
 
       reversal_entry = nil # : JournalEntry?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       source_expense = if charge.reimbursement? && charge.source_expense_id.present?
         Expense.find_by(id: charge.source_expense_id)
@@ -102,7 +102,7 @@ module Charges
       if (f = failure_result)
         f
       elsif reversal_entry
-        ServiceResult.success(charge: charge, journal_entry: reversal_entry)
+        ServiceResult.success(charge: charge, journal_entry: reversal_entry) #$ data
       else
         ServiceResult.failure(error: "Failed to void charge", code: :void_failed)
       end

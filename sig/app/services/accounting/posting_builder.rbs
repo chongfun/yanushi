@@ -1,14 +1,27 @@
 module Accounting
   class PostingBuilder
-    def self.call: (entity: Entity, postings: Array[PostingSpec] | untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def initialize: (entity: Entity, postings: Array[PostingSpec] | untyped) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    # A posting with its account resolved and its property and unit filled in from the tenancy.
+    type normalized_posting = {
+      account: Account,
+      account_id: Integer,
+      amount_cents: Integer,
+      property_id: Integer?,
+      rentable_unit_id: Integer?,
+      tenancy_id: Integer?,
+      party_id: Integer?,
+      memo: String?
+    }
+    type data = { postings: Array[normalized_posting] }
+
+    def self.call: (entity: Entity, postings: Array[PostingSpec]) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
+    def initialize: (entity: Entity, postings: Array[PostingSpec]) -> void
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader entity: Entity
     attr_reader postings: Array[PostingSpec]
 
-    def resolve_account: (PostingSpec spec, Hash[String, Account] by_key, Hash[Integer, Account] by_id) -> [ Account?, String? ]
+    def resolve_account: (PostingSpec spec, Hash[String, Account] by_key, Hash[Integer, Account] by_id) -> (Account | String)
   end
 end

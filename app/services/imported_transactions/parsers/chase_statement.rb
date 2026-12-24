@@ -13,7 +13,7 @@ module ImportedTransactions
           end_date = parse_date(period_match[2].to_s)
         end
 
-        results = [] # : Array[untyped]
+        results = [] # : Array[IngestionResult::parsed | IngestionResult::unparsed]
 
         pdf_text.each_line do |line|
           line = line.strip

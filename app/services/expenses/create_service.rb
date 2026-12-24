@@ -125,7 +125,7 @@ module Expenses
 
         post_result = Expenses::PostService.call(expense: expense)
         if post_result.success?
-          entry = post_result.value!.data[:journal_entry] # : JournalEntry
+          entry = post_result.value!.data[:journal_entry]
           journal_entry = entry
           expense.mark_posted!(entry.posted_at)
           posted_expense = expense
@@ -134,7 +134,7 @@ module Expenses
         end
       end
 
-      if (pe = posted_expense) && pe.posted?
+      if (pe = posted_expense) && pe.posted? && journal_entry
         success({ expense: pe, journal_entry: journal_entry })
       else
         failure("Failed to post expense to ledger", :posting_failed, { expense: expense })
@@ -158,7 +158,7 @@ module Expenses
         end
         return failure("Entity is required for split expense", :invalid_input) unless inferred_entity
 
-        built = [] # : Array[Hash[Symbol, untyped]]
+        built = [] # : Array[split_line]
         total_cents = 0
 
         raw_items.each do |raw|
@@ -211,7 +211,7 @@ module Expenses
           }
         end
 
-        success({ entity: inferred_entity, lines: built, total_cents: total_cents })
+        ServiceResult.success(entity: inferred_entity, lines: built, total_cents: total_cents) #$ split_lines
       end
 
       def resolve_payment_account(target_entity)

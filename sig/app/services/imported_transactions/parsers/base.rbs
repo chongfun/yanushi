@@ -1,7 +1,7 @@
 module ImportedTransactions
   module Parsers
     class Base
-      def parse: (String pdf_text) -> untyped
+      def parse: (String pdf_text) -> (IngestionResult::parsed | IngestionResult::unparsed | Array[IngestionResult::parsed | IngestionResult::unparsed])
 
       private
       def clean_name: (String? name) -> String?

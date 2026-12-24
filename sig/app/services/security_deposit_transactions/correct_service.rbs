@@ -1,5 +1,7 @@
 module SecurityDepositTransactions
   class CorrectService
+    type data = { original: SecurityDepositTransaction, replacement: SecurityDepositTransaction, reversal: JournalEntry? }
+
     include Accounting::LifecycleSupport
 
     def self.call: (
@@ -15,7 +17,7 @@ module SecurityDepositTransactions
       ?payment_account_id: untyped,
       ?external_reference: untyped,
       ?memo: untyped
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       transaction: SecurityDepositTransaction,
@@ -32,7 +34,7 @@ module SecurityDepositTransactions
       ?memo: untyped
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader transaction: SecurityDepositTransaction

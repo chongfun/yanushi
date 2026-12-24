@@ -71,7 +71,7 @@ module ImportedTransactions
       end
 
       def success(data)
-        ServiceResult.success(transaction: data)
+        ServiceResult.success(transaction: data) #$ data
       end
 
       def failure(error, code)

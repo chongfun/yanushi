@@ -1,5 +1,10 @@
 module ImportedTransactions
   class ConfirmService
+    # The record that confirming a transaction creates. A dismissed transaction has none.
+    type confirmed_source = Receipt | SecurityDepositTransaction | Expense | Transfer
+    type recorded = { source: confirmed_source }
+    type data = { source: confirmed_source?, confirmed_source: confirmed_source?, transaction: ImportedTransaction }
+
     @entity: Entity
     @transaction: ImportedTransaction
     @params: Hash[Symbol, untyped]
@@ -16,7 +21,7 @@ module ImportedTransactions
       ?requested_alias: String?,
       ?create_vendor_rule: bool,
       ?vendor_rule_pattern: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       entity: Entity,
@@ -28,7 +33,7 @@ module ImportedTransactions
       ?vendor_rule_pattern: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader entity: Entity
@@ -38,17 +43,17 @@ module ImportedTransactions
     attr_reader vendor_rule_pattern: String?
 
     def apply_matched_status: () -> void
-    def confirm_receipt: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def confirm_security_deposit_receive: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def confirm_security_deposit_refund: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def confirm_expense: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
-    def confirm_transfer: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def confirm_receipt: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)
+    def confirm_security_deposit_receive: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)
+    def confirm_security_deposit_refund: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)
+    def confirm_expense: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)
+    def confirm_transfer: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)
     def create_party_aliases: () -> void
     def create_aliases?: () -> bool
     def create_vendor_rule?: () -> bool
     def save_vendor_rule: () -> void
     def create_party_alias: (String? alias_name) -> void
-    def success: (untyped data) -> Dry::Monads::Result::Success
-    def failure: (String error, Symbol code) -> Dry::Monads::Result::Failure
+    def success: (confirmed_source?) -> ServiceResult::succeeded[data]
+    def failure: (String error, Symbol code) -> ServiceResult::failed
   end
 end

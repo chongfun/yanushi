@@ -45,7 +45,7 @@ module CapitalAssets
       return ServiceResult.failure(error: "Capital asset was not found", code: :not_found) if entity && capital_asset.accounting_entity != entity
 
       target_entity = entity || capital_asset.entity
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
       replacement = nil # : CapitalAsset?
       journal_entry = nil # : JournalEntry?
 
@@ -100,11 +100,6 @@ module CapitalAssets
         end
 
         created_rep = create_res.value!.data[:capital_asset]
-        unless created_rep
-          failure_result = ServiceResult.failure(error: "Failed to create replacement capital asset", code: :correction_failed)
-          raise ActiveRecord::Rollback
-        end
-
         replacement = created_rep
         journal_entry = create_res.value!.data[:journal_entry]
         capital_asset.update_columns(superseded_by_id: created_rep.id)
@@ -112,8 +107,8 @@ module CapitalAssets
 
       return failure_result if failure_result
 
-      if replacement
-        ServiceResult.success({ original: capital_asset, replacement: replacement, capital_asset: replacement, journal_entry: journal_entry })
+      if replacement && journal_entry
+        ServiceResult.success({ original: capital_asset, replacement: replacement, capital_asset: replacement, journal_entry: journal_entry }) #$ data
       else
         ServiceResult.failure(error: "Failed to correct capital asset", code: :correction_failed)
       end

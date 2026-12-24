@@ -43,9 +43,7 @@ module Accounting
       resolved_desc = description.presence || "Reversal of entry #{journal_entry.id}"
 
       begin
-        reversal = nil # : JournalEntry?
-
-        JournalEntry.transaction do
+        reversal = JournalEntry.transaction do
           journal_entry.lock!
 
           existing_reversal = journal_entry.reversal
@@ -73,7 +71,6 @@ module Accounting
             reversal_of_id: journal_entry.id,
             posted_at: Time.current
           )
-          reversal = created_reversal
 
           journal_entry.postings.find_each do |original_posting|
             created_reversal.postings.create!(
@@ -87,9 +84,11 @@ module Accounting
               memo: original_posting.memo
             )
           end
+
+          created_reversal
         end
 
-        ServiceResult.success(journal_entry: reversal)
+        ServiceResult.success(journal_entry: reversal) #$ data
       rescue ActiveRecord::RecordNotUnique
         existing = journal_entry.reload.reversal
         if existing
@@ -108,7 +107,7 @@ module Accounting
 
       def verify_idempotency(existing, resolved_occurred_on, resolved_desc)
         if existing.occurred_on == resolved_occurred_on && existing.description.to_s.strip == resolved_desc.strip
-          ServiceResult.success(journal_entry: existing)
+          ServiceResult.success(journal_entry: existing) #$ data
         else
           ServiceResult.failure(
             error: "Reversal already exists with different details",

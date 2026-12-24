@@ -18,7 +18,7 @@ module Accounting
       end
 
       total_sum = 0
-      normalized_postings = [] # : Array[Hash[Symbol, untyped]]
+      normalized_postings = [] # : Array[normalized_posting]
       entity_accounts = entity.accounts.reload.index_by(&:key)
       entity_accounts_by_id = entity_accounts.values.index_by(&:id)
 
@@ -33,10 +33,10 @@ module Accounting
 
         total_sum += cents
 
-        account, account_error = resolve_account(p, entity_accounts, entity_accounts_by_id)
-        unless account
+        account = resolve_account(p, entity_accounts, entity_accounts_by_id)
+        unless account.is_a?(Account)
           return ServiceResult.failure(
-            error: account_error,
+            error: account,
             code: :missing_account
           )
         end
@@ -163,23 +163,21 @@ module Accounting
         )
       end
 
-      ServiceResult.success(postings: normalized_postings)
+      ServiceResult.success(postings: normalized_postings) #$ data
     end
 
     private
 
       attr_reader :entity, :postings
 
+      # Returns the account, or the message to show when there isn't one.
       def resolve_account(spec, by_key, by_id)
         if spec.account
-          acc = by_id[spec.account.id]
-          acc ? [ acc, nil ] : [ nil, "Account does not belong to entity" ]
+          by_id[spec.account.id] || "Account does not belong to entity"
         elsif spec.account_id
-          acc = by_id[spec.account_id.to_i]
-          acc ? [ acc, nil ] : [ nil, "Account ##{spec.account_id} not found for entity" ]
+          by_id[spec.account_id.to_i] || "Account ##{spec.account_id} not found for entity"
         else
-          acc = by_key[spec.account_key]
-          acc ? [ acc, nil ] : [ nil, "Account '#{spec.account_key}' not found for entity" ]
+          by_key[spec.account_key] || "Account '#{spec.account_key}' not found for entity"
         end
       end
   end

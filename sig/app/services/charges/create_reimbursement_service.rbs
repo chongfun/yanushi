@@ -1,5 +1,7 @@
 module Charges
   class CreateReimbursementService
+    type data = CreateService::data
+
     def self.call: (
       expense: Expense,
       tenancy: Tenancy,
@@ -8,7 +10,7 @@ module Charges
       ?charge_date: Date?,
       ?due_on: Date?,
       ?description: String?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       expense: Expense,
@@ -20,7 +22,7 @@ module Charges
       ?description: String?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

@@ -58,13 +58,13 @@ module Transfers
       return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_amount) if resolved_cents.nil? || resolved_cents <= 0
 
       replacement = nil # : Transfer?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       transfer.with_lock do
         if transfer.superseded?
           existing_rep = transfer.superseded_by
           if existing_rep && identical_replacement?(existing_rep, target_from, target_to, resolved_cents, target_date, target_memo, target_ref)
-            return ServiceResult.success(original: transfer, replacement: existing_rep, transfer: existing_rep)
+            return ServiceResult.success(original: transfer, replacement: existing_rep, transfer: existing_rep) #$ data
           end
           failure_result = ServiceResult.failure(error: "Cannot correct an already superseded transfer", code: :already_superseded)
           raise ActiveRecord::Rollback
@@ -115,7 +115,7 @@ module Transfers
       if (f = failure_result)
         f
       elsif replacement
-        ServiceResult.success(original: transfer, replacement: replacement, transfer: replacement)
+        ServiceResult.success(original: transfer, replacement: replacement, transfer: replacement) #$ data
       else
         ServiceResult.failure(error: "Failed to correct transfer", code: :correction_failed)
       end

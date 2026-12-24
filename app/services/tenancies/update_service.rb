@@ -126,7 +126,7 @@ module Tenancies
         end
       end
 
-      ServiceResult.success({ tenancy: tenancy })
+      ServiceResult.success({ tenancy: tenancy }) #$ data
     rescue ActiveRecord::RecordInvalid => e
       failed_record = e.record || tenancy
       ServiceResult.failure(data: { tenancy: tenancy }, error: failed_record.errors.full_messages.to_sentence, code: :validation_error)

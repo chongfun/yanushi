@@ -56,13 +56,11 @@ module Charges
         0
       end
 
-      created_charge = nil # : Charge?
-      created_entry = nil # : JournalEntry?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
       # Callers may already be in a transaction, which would ignore the rollbacks
       # below and keep a charge that never posted.
-      Charge.transaction(requires_new: true) do
+      result = Charge.transaction(requires_new: true) do
         charge = Charge.new(
           tenancy: tenancy,
           charge_kind: charge_kind,
@@ -98,13 +96,10 @@ module Charges
         journal_entry = post_result.value!.data[:journal_entry]
         charge.mark_posted!(journal_entry.posted_at)
 
-        created_charge = charge
-        created_entry = journal_entry
+        ServiceResult.success(charge: charge, journal_entry: journal_entry) #$ data
       end
 
-      return failure_result if failure_result
-
-      ServiceResult.success(charge: created_charge, journal_entry: created_entry)
+      failure_result || result
     end
 
     private
@@ -115,10 +110,6 @@ module Charges
 
       def failure(error, code, data = {})
         ServiceResult.failure(error: error, code: code, data: data)
-      end
-
-      def success(data)
-        ServiceResult.success(data)
       end
 
       def default_rent_term

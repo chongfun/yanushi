@@ -12,11 +12,10 @@ module TenantPortal
     def call
       return ServiceResult.failure(error: "Party was not found", code: :not_found) unless party && entity && party.entity_id == entity.id
 
-      access = nil # : TenantPortalAccess?
       revoked_user = nil # : User?
-      failure_result = nil # : Dry::Monads::Result::Failure?
+      failure_result = nil # : ServiceResult::failed?
 
-      party.with_lock do
+      access = party.with_lock do
         current = party.current_tenant_portal_access
         unless current
           failure_result = ServiceResult.failure(error: "No active or pending tenant portal access found.", code: :not_found)
@@ -28,7 +27,7 @@ module TenantPortal
         current.lock!
         revoked_user = current.user
         current.update!(revoked_at: Time.current, token_digest: nil)
-        access = current
+        current
       end
 
       return failure_result if failure_result
@@ -37,7 +36,7 @@ module TenantPortal
         revoked_user.sessions.destroy_all
       end
 
-      ServiceResult.success({ tenant_portal_access: access })
+      ServiceResult.success({ tenant_portal_access: access }) #$ data
     end
 
     private

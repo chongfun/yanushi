@@ -1,8 +1,10 @@
 module TenancyParties
   class CreateService
-    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?params: untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { tenancy_party: TenancyParty }
+
+    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (tenancy: Tenancy, entity: Entity?, params: Hash[Symbol, untyped]) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

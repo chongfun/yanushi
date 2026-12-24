@@ -1,11 +1,13 @@
 module TenantPortal
   class AcceptInvitationService
+    type data = { tenant_portal_access: TenantPortalAccess, user: User }
+
     def self.call: (
       token: untyped,
       ?password: String?,
       ?password_confirmation: String?,
       ?current_user: User?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       token: untyped,
@@ -14,7 +16,7 @@ module TenantPortal
       ?current_user: User?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

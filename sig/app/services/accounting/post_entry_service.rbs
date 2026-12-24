@@ -1,8 +1,10 @@
 module Accounting
   class PostEntryService
-    def self.call: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?entity: Entity?, ?description: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { journal_entry: JournalEntry }
+
+    def self.call: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?entity: Entity?, ?description: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (source: untyped, event_type: untyped, occurred_on: Date | String | untyped, postings: Array[PostingSpec] | untyped, ?entity: Entity?, ?description: String?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
@@ -13,7 +15,7 @@ module Accounting
     attr_reader postings: Array[PostingSpec] | untyped
     attr_reader description: String?
 
-    def period_closed_failure: (Entity target_entity) -> Dry::Monads::Result::Failure
-    def verify_idempotency: (JournalEntry entry, Date resolved_occurred_on, Array[Hash[Symbol, untyped]] requested_postings) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def period_closed_failure: (Entity target_entity) -> ServiceResult::failed
+    def verify_idempotency: (JournalEntry entry, Date resolved_occurred_on, Array[PostingBuilder::normalized_posting] requested_postings) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
   end
 end

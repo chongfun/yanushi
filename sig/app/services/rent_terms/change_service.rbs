@@ -1,8 +1,10 @@
 module RentTerms
   class ChangeService
-    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?amount_cents: Integer?, ?effective_from: untyped, ?due_day: Integer?, ?frequency: String?, ?proration_method: String?, ?params: untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { rent_term: RentTerm }
+
+    def self.call: (tenancy: Tenancy, ?entity: Entity?, ?amount_cents: Integer?, ?effective_from: untyped, ?due_day: Integer?, ?frequency: String?, ?proration_method: String?, ?params: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (tenancy: Tenancy, amount_cents: Integer?, effective_from: untyped, ?due_day: Integer?, ?frequency: String?, ?proration_method: String?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     @requested_proration_method: String?
 

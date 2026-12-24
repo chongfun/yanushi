@@ -62,9 +62,8 @@ module Accounting
       end
 
       # 2. Attempt creation in transaction
-      created_entry = nil # : JournalEntry?
       begin
-        JournalEntry.transaction do
+        created_entry = JournalEntry.transaction do
           # Hold a shared period advisory lock from the authoritative period check
           # through commit so ClosePeriodService cannot close the period underneath an
           # in-flight write, without conflicting with unrelated entity row updates
@@ -82,7 +81,6 @@ module Accounting
             description: description,
             posted_at: Time.current
           )
-          created_entry = entry
 
           normalized_postings.each do |p_attrs|
             entry.postings.create!(
@@ -96,9 +94,11 @@ module Accounting
               memo: p_attrs[:memo]
             )
           end
+
+          entry
         end
 
-        ServiceResult.success(journal_entry: created_entry)
+        ServiceResult.success(journal_entry: created_entry) #$ data
       rescue ActiveRecord::RecordNotUnique
         # Concurrency race: lost insertion race to concurrent process
         existing = JournalEntry.find_by!(
@@ -188,7 +188,7 @@ module Accounting
         }.sort_by(&sort_key)
 
         if existing_sorted == requested_sorted
-          ServiceResult.success(journal_entry: entry)
+          ServiceResult.success(journal_entry: entry) #$ data
         else
           ServiceResult.failure(
             error: "Posting event already exists with different posting lines",

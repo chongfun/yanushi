@@ -1,8 +1,10 @@
 module SecurityDeposits
   class UpdateService
-    def self.call: (security_deposit: SecurityDeposit, ?required_amount: untyped, ?required_amount_cents: Integer?, ?due_on: untyped) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { security_deposit: SecurityDeposit }
+
+    def self.call: (security_deposit: SecurityDeposit, ?required_amount: untyped, ?required_amount_cents: Integer?, ?due_on: untyped) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (security_deposit: SecurityDeposit, ?required_amount: untyped, ?required_amount_cents: Integer?, ?due_on: untyped) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
     attr_reader security_deposit: SecurityDeposit

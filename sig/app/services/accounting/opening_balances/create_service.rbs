@@ -1,6 +1,8 @@
 module Accounting
   module OpeningBalances
     class CreateService
+      type data = { opening_balance: OpeningBalance, journal_entry: JournalEntry }
+
       def self.call: (
         entity: Entity,
         ?account: Account?,
@@ -18,7 +20,7 @@ module Accounting
         ?party: Party?,
         ?party_id: untyped,
         ?memo: String?
-      ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+      ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
       def initialize: (
         entity: Entity,
@@ -39,7 +41,7 @@ module Accounting
         ?memo: String?
       ) -> void
 
-      def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+      def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
       @account: Account?
       @account_id: untyped
@@ -53,7 +55,7 @@ module Accounting
       @tenancy_id: untyped
       @party: Party?
       @party_id: untyped
-      @failure_result: (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)?
+      @failure_result: ServiceResult::failed?
 
       private
 

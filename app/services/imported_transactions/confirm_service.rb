@@ -17,8 +17,8 @@ module ImportedTransactions
     def call
       return failure("Imported transaction was not found.", :not_found) unless transaction.entity_id == entity.id
 
-      confirmed_source = nil # : untyped
-      failure_result = nil # : (Dry::Monads::Result::Failure | Dry::Monads::Result::Success)?
+      confirmed_source = nil # : confirmed_source?
+      failure_result = nil # : ServiceResult::failed?
 
       transaction.transaction do
         begin
@@ -158,7 +158,7 @@ module ImportedTransactions
         )
 
         if result.success?
-          ServiceResult.success(source: result.value!.data[:receipt])
+          ServiceResult.success(source: result.value!.data[:receipt]) #$ recorded
         else
           result
         end
@@ -185,7 +185,7 @@ module ImportedTransactions
         )
 
         if result.success?
-          ServiceResult.success(source: result.value!.data[:transaction])
+          ServiceResult.success(source: result.value!.data[:transaction]) #$ recorded
         else
           result
         end
@@ -213,7 +213,7 @@ module ImportedTransactions
         )
 
         if result.success?
-          ServiceResult.success(source: result.value!.data[:transaction])
+          ServiceResult.success(source: result.value!.data[:transaction]) #$ recorded
         else
           result
         end
@@ -241,7 +241,7 @@ module ImportedTransactions
         )
 
         if result.success?
-          ServiceResult.success(source: result.value!.data[:expense])
+          ServiceResult.success(source: result.value!.data[:expense]) #$ recorded
         else
           result
         end
@@ -268,7 +268,7 @@ module ImportedTransactions
         )
 
         if result.success?
-          ServiceResult.success(source: result.value!.data[:transfer])
+          ServiceResult.success(source: result.value!.data[:transfer]) #$ recorded
         else
           result
         end
@@ -317,7 +317,7 @@ module ImportedTransactions
       end
 
       def success(data)
-        ServiceResult.success(source: data, confirmed_source: data, transaction: transaction)
+        ServiceResult.success(source: data, confirmed_source: data, transaction: transaction) #$ data
       end
 
       def failure(error, code)

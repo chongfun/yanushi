@@ -1,8 +1,10 @@
 module Accounting
   class ClosePeriodService
-    def self.call: (entity: Entity, closed_through: Date | String | untyped, performed_by: User?, ?reason: String?) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    type data = { entity: Entity, event: AccountingPeriodEvent }
+
+    def self.call: (entity: Entity, closed_through: Date | String | untyped, performed_by: User?, ?reason: String?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (entity: Entity, closed_through: Date | String | untyped, performed_by: User?, ?reason: String?) -> void
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 

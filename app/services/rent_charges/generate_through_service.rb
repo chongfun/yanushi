@@ -16,7 +16,9 @@ module RentCharges
 
       starts_on = tenancy.effective_billing_start_date
       empty_charges = [] # : Array[Charge]
-      return ServiceResult.success(charges: empty_charges) if starts_on.nil? || starts_on > through
+      if starts_on.nil? || starts_on > through
+        return ServiceResult.success(charges: empty_charges) #$ data
+      end
 
       current_month = starts_on.beginning_of_month
       end_month = through.beginning_of_month
@@ -48,7 +50,7 @@ module RentCharges
 
           if result.success?
             data = result.value!.data
-            batch = data ? (data[:charges] || [ data[:charge] ].compact) : empty_charges
+            batch = data ? data[:charges] : empty_charges
             generated_charges.concat(batch)
           else
             return result
@@ -58,7 +60,7 @@ module RentCharges
         current_month = current_month.next_month.beginning_of_month
       end
 
-      ServiceResult.success(charges: generated_charges)
+      ServiceResult.success(charges: generated_charges) #$ data
     end
 
     private

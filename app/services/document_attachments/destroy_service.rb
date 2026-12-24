@@ -22,7 +22,7 @@ module DocumentAttachments
       end
 
       if document_attachment.destroy
-        ServiceResult.success(document_attachment: document_attachment)
+        ServiceResult.success(document_attachment: document_attachment) #$ data
       else
         ServiceResult.failure(
           error: document_attachment.errors.full_messages.to_sentence.presence || "Could not delete attachment.",

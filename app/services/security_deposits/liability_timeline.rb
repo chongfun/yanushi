@@ -73,7 +73,7 @@ module SecurityDeposits
         end
       end
 
-      ServiceResult.success(final_balance_cents: running_held_cents)
+      ServiceResult.success(final_balance_cents: running_held_cents) #$ data
     end
 
     private

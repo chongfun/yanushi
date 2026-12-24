@@ -1,16 +1,18 @@
 module TenantPortal
   class RevokeService
+    type data = { tenant_portal_access: TenantPortalAccess }
+
     def self.call: (
       party: Party?,
       entity: Entity?
-    ) -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    ) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     def initialize: (
       party: Party?,
       entity: Entity?
     ) -> void
 
-    def call: () -> (Dry::Monads::Result::Success | Dry::Monads::Result::Failure)
+    def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
