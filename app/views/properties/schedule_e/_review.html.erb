@@ -29,7 +29,7 @@
                           property_tax_review_resolution_path(@property, item.resolution, return_to_year: @year),
                           method: :delete,
                           class: "yn-link text-[13px]",
-                          data: { turbo_confirm: "Remove tax treatment resolution for Journal Entry ##{target_entry.id}?" } %>
+                          data: { turbo_confirm: "Remove the tax treatment for journal entry ##{target_entry.id}?" } %>
           </div>
         <% else %>
           <%

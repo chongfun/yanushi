@@ -558,6 +558,32 @@ RSpec.describe "Inbox", type: :system do
     end
   end
 
+  describe "tab strip on a phone", js: true do
+    it "fits all three tabs without scrolling sideways" do
+      resize_window_to(375, 667)
+      create(:imported_transaction, entity: user.default_entity, source_document: source_document,
+        status: "unmatched", transaction_kind: "unknown", amount_cents: 240_000, occurred_on: Date.new(2026, 8, 21))
+      receipt = create(:receipt, entity: user.default_entity, tenancy: tenancy, amount_cents: 100_000)
+      confirmed = create(:imported_transaction, entity: user.default_entity, source_document: source_document,
+        status: "matched", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy,
+        amount_cents: 100_000, occurred_on: Date.new(2026, 8, 20))
+      confirmed.update_columns(status: "confirmed", confirmed_source_type: "Receipt", confirmed_source_id: receipt.id)
+      create(:source_document, entity: user.default_entity, status: "failed", error_message: "Unreadable format")
+
+      visit inbox_path
+
+      within("#inbox_tab_counts") do
+        expect(page).to have_link("History")
+        expect(page).to have_css("#inbox_tab_processing", text: "Processing")
+        expect(page).to have_no_text("& failed")
+      end
+      widths = page.evaluate_script(<<~JS)
+        (() => { const nav = document.getElementById("inbox_tab_counts"); return [nav.scrollWidth, nav.clientWidth]; })()
+      JS
+      expect(widths[0]).to be <= widths[1]
+    end
+  end
+
   describe "State-aware caught-up view" do
     it "displays failed import notice when queue is empty but failed documents exist" do
       create(:source_document, entity: user.default_entity, status: "failed", error_message: "Unreadable format")

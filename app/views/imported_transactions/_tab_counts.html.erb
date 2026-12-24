@@ -6,7 +6,7 @@
   <% end %>
 
   <%= link_to inbox_path(view: "processing"), class: "yn-tab", "aria-current": (view == "processing" ? "page" : nil), id: "inbox_tab_processing" do %>
-    Processing &amp; failed
+    <span class="sm:hidden">Processing</span><span class="max-sm:hidden">Processing &amp; failed</span>
     <%= render "imported_transactions/tab_badge", target_id: "tab_processing_count", count: processing_count %>
   <% end %>
 

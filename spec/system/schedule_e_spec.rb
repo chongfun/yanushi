@@ -270,7 +270,7 @@ RSpec.describe "ScheduleE", type: :system do
       select "Repairs", from: "Category"
     end
     page.execute_script("document.querySelector('#review_item_#{entry2.id} input[type=\"submit\"]').click()")
-    expect(page).to have_text("Tax treatment for Journal Entry ##{entry2.id} was successfully recorded.", wait: 10)
+    expect(page).to have_text("Tax treatment for journal entry ##{entry2.id} was successfully recorded.", wait: 10)
 
     # Focus must fall back to the tabindex="-1" review heading
     expect(page).to have_css("#se-review-heading:focus", wait: 5)
