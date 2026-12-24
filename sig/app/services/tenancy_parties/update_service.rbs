@@ -6,7 +6,7 @@ module TenancyParties
     ALLOWED_ATTRIBUTES: Array[Symbol]
 
     def self.call: (tenancy_party: TenancyParty, ?attributes: form_attributes?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (tenancy_party: TenancyParty, attributes: Hash[Symbol, untyped]) -> void
+    def initialize: (tenancy_party: TenancyParty, attributes: Hash[Symbol, form_value]) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private

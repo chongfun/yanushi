@@ -7,7 +7,7 @@
 #
 # Write the union out where it's returned. Steep doesn't narrow a type alias
 # after `success?` or `failure?`, so naming the pair would lose that.
-class ServiceResult[out Data = untyped, out Error = String?, out Code = Symbol?] < Dry::Struct
+class ServiceResult[out Data, out Error = String?, out Code = Symbol?] < Dry::Struct
   type succeeded[Data] = Dry::Monads::Result::Success[ServiceResult[Data, nil, nil]]
   type failed = Dry::Monads::Result::Failure[ServiceResult[failure_data?, String, Symbol]]
 

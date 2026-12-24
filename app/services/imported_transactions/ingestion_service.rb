@@ -171,9 +171,11 @@ module ImportedTransactions
           bytes = read_file_bytes(path_or_io)
 
           filename = if path_or_io.respond_to?(:original_filename)
-            path_or_io.original_filename
+            named_upload = path_or_io # : ActionDispatch::Http::UploadedFile
+            named_upload.original_filename
           elsif path_or_io.respond_to?(:path)
-            File.basename(path_or_io.path)
+            file = path_or_io # : File
+            File.basename(file.path)
           else
             File.basename(path_or_io.to_s)
           end
@@ -221,7 +223,7 @@ module ImportedTransactions
         return :pdf if bytes.to_s.b.start_with?("%PDF-".b)
 
         ext = File.extname(filename.to_s).downcase
-        declared = path_or_io.respond_to?(:content_type) ? path_or_io.content_type.to_s.downcase : ""
+        declared = path_or_io.try(:content_type).to_s.downcase
         return :ofx if ext.in?(%w[.ofx .qfx]) || declared.include?("ofx") || bytes.to_s.include?("<OFX>") || bytes.to_s.include?("OFXHEADER:")
         return :csv if ext == ".csv" || declared.include?("text/csv")
 
@@ -229,15 +231,16 @@ module ImportedTransactions
       end
 
       def read_file_bytes(path_or_io)
-        if path_or_io.respond_to?(:read)
-          path_or_io.rewind if path_or_io.respond_to?(:rewind)
-          bytes = path_or_io.read.to_s
-          path_or_io.rewind if path_or_io.respond_to?(:rewind)
-          bytes
-        elsif File.exist?(path_or_io.to_s)
-          File.binread(path_or_io.to_s)
+        case path_or_io
+        when String
+          File.exist?(path_or_io) ? File.binread(path_or_io) : path_or_io
+        when Pathname
+          path_or_io.binread
         else
-          path_or_io.to_s
+          path_or_io.rewind
+          bytes = path_or_io.read.to_s
+          path_or_io.rewind
+          bytes
         end
       end
 

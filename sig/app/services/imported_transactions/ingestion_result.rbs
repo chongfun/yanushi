@@ -37,6 +37,20 @@ module ImportedTransactions
 
     def self.success: (parsed_attributes attributes) -> parsed
     def self.failure: (unparsed_attributes attributes) -> unparsed
-    def to_h: () -> Hash[Symbol, untyped]
+    def to_h: () -> {
+      document_type: String?,
+      direction: String,
+      amount_cents: Integer?,
+      occurred_on: Date?,
+      external_reference: String?,
+      payment_method: String?,
+      payer_name: String?,
+      payer_username: String?,
+      vendor_name: String?,
+      description: String?,
+      suggested_expense_kind: String?,
+      raw_text: String?,
+      error_message: Error
+    }
   end
 end

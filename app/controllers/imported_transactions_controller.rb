@@ -153,7 +153,7 @@ class ImportedTransactionsController < ApplicationController
     @settled_transaction_id = txn.id
 
     create_alias = params[:create_alias] == "1"
-    empty_params = {} # : Hash[Symbol, untyped]
+    empty_params = {} # : Hash[Symbol, String?]
     submitted_params = params[:imported_transaction].present? ? imported_transaction_params.to_h.symbolize_keys : empty_params
 
     result = ImportedTransactions::ConfirmService.call(
@@ -287,7 +287,7 @@ class ImportedTransactionsController < ApplicationController
     end
 
     def imported_transaction_params
-      empty_params = {} # : Hash[Symbol, untyped]
+      empty_params = {} # : Hash[Symbol, String?]
       return empty_params unless params[:imported_transaction].present?
 
       permitted_params = params.require(:imported_transaction).permit(

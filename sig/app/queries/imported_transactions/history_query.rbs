@@ -1,5 +1,8 @@
 module ImportedTransactions
   class HistoryQuery
+    # Search terms from a form or Ruby code, keyed by symbol or string.
+    type submitted_filters = Hash[Symbol, String?] | Hash[String, String?]
+
     include ConsistentRead
 
     class HistoryResult < Data
@@ -31,7 +34,7 @@ module ImportedTransactions
     end
 
     def initialize: (entity: Entity) -> void
-    def call: (?page: (Integer | String)?, ?per_page: (Integer | String)?, ?filters: form_attributes?) -> HistoryResult
+    def call: (?page: (Integer | String)?, ?per_page: (Integer | String)?, ?filters: submitted_filters?) -> HistoryResult
 
     private
 
@@ -39,7 +42,7 @@ module ImportedTransactions
 
     def confirmed_transactions_scope: () -> ImportedTransaction::relation
     def preload_confirmed_sources: (Array[ImportedTransaction] transactions) -> void
-    def normalize_filters: (form_attributes? filters) -> Hash[Symbol, String]
+    def normalize_filters: (submitted_filters? filters) -> Hash[Symbol, String]
     def apply_filters: (ImportedTransaction::relation scope, Hash[Symbol, String] filters) -> ImportedTransaction::relation
   end
 end

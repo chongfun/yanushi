@@ -19,13 +19,13 @@ module Tenancies
     }
 
     def self.call: (entity: Entity, ?tenancy_params: form_attributes?, ?participants: Array[participant | form_attributes | Integer | String]?, ?initial_rent: form_attributes?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (entity: Entity, tenancy_params: Hash[Symbol, untyped], participants: Array[participant], initial_rent: initial_rent) -> void
+    def initialize: (entity: Entity, tenancy_params: Hash[Symbol, form_value], participants: Array[participant], initial_rent: initial_rent) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader entity: Entity
-    attr_reader tenancy_params: Hash[Symbol, untyped]
+    attr_reader tenancy_params: Hash[Symbol, form_value]
     attr_reader participants: Array[participant]
     attr_reader initial_rent: initial_rent
   end

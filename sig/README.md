@@ -78,7 +78,7 @@ Type what a service accepts by what its callers send it:
 - A date is a `DateParser::input` and a dollar amount is a `MoneyParser::input`. Both cover a form field's string as well as a Ruby value.
 - An argument that defaults to `:not_set` says so, like `?memo: (String | :not_set)?`. Check it with `raw_memo == :not_set`. Where Steep doesn't narrow that, because the other type defines its own `==`, use `raw_unit.is_a?(Symbol)`.
 - A controller's `*_params` method returns `form_fields`, so each field reads as `String?`.
-- Attributes that go straight to a record are `form_attributes`. When the service reads them itself, name the keys as a record type and assign the symbolized hash to it with `# : attributes`.
+- Attributes that go straight to a record are `form_attributes`, and each value in them is a `form_value`. When the service reads them itself, name the keys as a record type and assign the symbolized hash to it with `# : attributes`.
 
 ### 3. Check the Steepfile
 

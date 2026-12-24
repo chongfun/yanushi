@@ -3,13 +3,13 @@ module Properties
     type data = { property: Property }
 
     def self.call: (entity: Entity, ?property_params: form_attributes?, ?unit_params: form_attributes?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (entity: Entity, property_params: Hash[Symbol, untyped], ?unit_params: Hash[Symbol, untyped]?) -> void
+    def initialize: (entity: Entity, property_params: Hash[Symbol, form_value], ?unit_params: Hash[Symbol, form_value]?) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private
 
     attr_reader entity: Entity
-    attr_reader property_params: Hash[Symbol, untyped]
-    attr_reader unit_params: Hash[Symbol, untyped]?
+    attr_reader property_params: Hash[Symbol, form_value]
+    attr_reader unit_params: Hash[Symbol, form_value]?
   end
 end
