@@ -32,7 +32,7 @@
           <% end %>
           <% if replacement.errors.any? %>
             <ul class="list-disc pl-5 mt-1 text-sm">
-              <% replacement.errors.full_messages.each do |msg| %>
+              <% form_error_messages(replacement.errors).each do |msg| %>
                 <li><%= msg %></li>
               <% end %>
             </ul>

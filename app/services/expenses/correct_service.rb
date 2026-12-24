@@ -74,7 +74,7 @@ module Expenses
         end
 
         if resolved_unit.present? && resolved_unit.property_id != target_prop.id
-          return failure("Rentable unit must belong to the selected property", :property_mismatch)
+          return failure("Unit must belong to the selected property", :property_mismatch)
         end
       else
         target_prop = nil

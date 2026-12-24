@@ -35,7 +35,7 @@ module Receipts
       end
 
       unless payer_party && payer_party.is_a?(Party) && payer_party.persisted? && !payer_party.destroyed?
-        return ServiceResult.failure(error: "Payer party is required", code: :invalid_input)
+        return ServiceResult.failure(error: "Payer is required", code: :invalid_input)
       end
 
       if raw_received_on.blank?

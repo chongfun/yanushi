@@ -57,8 +57,8 @@
       <% end %>
       <% if receipt.errors.any? %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% receipt.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(receipt.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       <% end %>

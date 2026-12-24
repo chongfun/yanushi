@@ -4,8 +4,8 @@
       <div>
         <%= form_error_summary("Entity couldn't be saved", entity.errors) %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% entity.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(entity.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       </div>

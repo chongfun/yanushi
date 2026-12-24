@@ -99,8 +99,8 @@ class ReceiptsController < ApplicationController
       @receipt = Receipt.new(receipt_params.except(:tenancy_id, :payer_party_id))
       @receipt.tenancy = target_tenancy
       @receipt.payer_party = nil
-      @receipt.errors.add(:payer_party_id, "Payer party was not found")
-      flash.now[:alert] = "Payer party was not found"
+      @receipt.errors.add(:payer_party_id, "Payer was not found")
+      flash.now[:alert] = "Payer was not found"
       return render_receipt_failure
     end
 
@@ -227,7 +227,7 @@ class ReceiptsController < ApplicationController
 
     if receipt_params.key?(:payer_party_id) && receipt_params[:payer_party_id].present? && target_payer.nil?
       @replacement_receipt.errors.delete(:payer_party)
-      @replacement_receipt.errors.add(:payer_party_id, "Payer party was not found")
+      @replacement_receipt.errors.add(:payer_party_id, "Payer was not found")
     elsif receipt_params.key?(:payer_party_id) && receipt_params[:payer_party_id].blank?
       @replacement_receipt.errors.delete(:payer_party)
       @replacement_receipt.errors.add(:payer_party_id, "must be selected")

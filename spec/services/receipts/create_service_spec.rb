@@ -202,7 +202,7 @@ RSpec.describe Receipts::CreateService, type: :service do
       )
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_input)
-      expect(result.failure.error).to eq("Payer party is required")
+      expect(result.failure.error).to eq("Payer is required")
     end
 
     it "rejects missing received_on" do

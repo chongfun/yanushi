@@ -31,8 +31,8 @@
       <% end %>
       <% if expense.errors.any? %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% expense.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(expense.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       <% end %>

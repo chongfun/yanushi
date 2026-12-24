@@ -5,8 +5,8 @@
     <div class="yn-alert yn-alert-danger" role="alert">
       <%= form_error_summary("Participant couldn't be saved", tenancy_party.errors) %>
       <ul class="list-disc pl-5 mt-1 text-sm">
-        <% tenancy_party.errors.each do |error| %>
-          <li><%= error.full_message %></li>
+        <% form_error_messages(tenancy_party.errors).each do |message| %>
+          <li><%= message %></li>
         <% end %>
       </ul>
     </div>

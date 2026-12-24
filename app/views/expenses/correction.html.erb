@@ -47,8 +47,8 @@
           <% end %>
           <% if rep.errors.any? %>
             <ul class="list-disc pl-5 mt-1 text-sm">
-              <% rep.errors.each do |error| %>
-                <li><%= error.full_message %></li>
+              <% form_error_messages(rep.errors).each do |message| %>
+                <li><%= message %></li>
               <% end %>
             </ul>
           <% end %>

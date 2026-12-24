@@ -93,7 +93,7 @@ module Expenses
         return failure("Expense amount must be greater than zero", :invalid_amount) if resolved_cents.nil? || resolved_cents <= 0
 
         if rentable_unit.present? && rentable_unit.property_id != property.id
-          return failure("Rentable unit must belong to the property", :property_mismatch)
+          return failure("Unit must belong to the property", :property_mismatch)
         end
 
         resolved_account = resolve_payment_account(target_entity)

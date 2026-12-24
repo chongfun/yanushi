@@ -4,8 +4,8 @@
       <div>
         <%= form_error_summary("Unit couldn't be saved", rentable_unit.errors) %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% rentable_unit.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(rentable_unit.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       </div>

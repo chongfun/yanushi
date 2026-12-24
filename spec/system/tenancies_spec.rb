@@ -93,7 +93,7 @@ RSpec.describe "Tenancies", type: :system do
 
     # 3. Verify validation error rendered in frame, focus moved to first invalid field, and amount is preserved
     expect(page).to have_css(".yn-alert-danger")
-    expect(page).to have_content("Payer party is required")
+    expect(page).to have_content("Payer is required")
     expect(page).to have_css("dialog#modal[open]")
     expect(page).to have_css("turbo-frame#modal-frame")
     expect(page).to have_css("#receipt-payer:focus")

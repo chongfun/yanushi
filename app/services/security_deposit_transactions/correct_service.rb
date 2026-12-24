@@ -58,11 +58,11 @@ module SecurityDepositTransactions
       end
 
       unless occ_date
-        return ServiceResult.failure(error: "Occurred on date is invalid", code: :invalid_date)
+        return ServiceResult.failure(error: "Date is invalid", code: :invalid_date)
       end
 
       if occ_date > Date.current
-        return ServiceResult.failure(error: "Occurred on date cannot be in the future", code: :invalid_date)
+        return ServiceResult.failure(error: "Date cannot be in the future", code: :invalid_date)
       end
 
       # Resolve party for received/refunded
