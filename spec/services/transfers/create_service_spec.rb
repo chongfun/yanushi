@@ -168,7 +168,8 @@ RSpec.describe Transfers::CreateService, type: :service do
     expect(field_for.call({ to_account_id: operating.id })).to eq(:to_account_id)
     expect(field_for.call({ entity: nil })).to be_nil
 
-    entity.update!(books_closed_through: Date.new(2026, 3, 31))
+    # Drops the refused transfer the service built on this entity, which would fail its save.
+    entity.reload.update!(books_closed_through: Date.new(2026, 3, 31))
     expect(field_for.call({})).to eq(:occurred_on)
   end
 
