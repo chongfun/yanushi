@@ -1,0 +1,54 @@
+name: TEMP dialog capture
+on:
+  push:
+    branches: [ tmp/center-dialogs-capture ]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.3
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: password }
+        ports: [ "5432:5432" ]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: "postgres://postgres:password@localhost:5432/yanushi_test"
+      SEED_DATE: "2026-12-15"
+    steps:
+      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips postgresql-client fonts-inter
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with: { bundler-cache: true }
+      - run: bundle exec bin/rails db:test:prepare
+      - name: Position specs without the fix
+        run: |
+          sed -i '/^  margin: auto;$/d' app/assets/tailwind/application.css
+          git diff --stat
+          bundle exec rspec spec/system/ux_acceptance_spec.rb -e "dialog position" || true
+          git checkout app/assets/tailwind/application.css
+      - name: Position specs with the fix
+        run: bundle exec rspec spec/system/ux_acceptance_spec.rb -e "dialog position"
+      - name: Use Inter where the app asks for the system font
+        if: always()
+        run: |
+          sudo tee /etc/fonts/local.conf > /dev/null <<'XML'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <match target="pattern"><test name="family"><string>system-ui</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>
+            <match target="pattern"><test name="family"><string>ui-sans-serif</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>
+            <match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>
+          </fontconfig>
+          XML
+          fc-cache -f; fc-match system-ui; fc-match sans-serif
+      - if: always()
+        run: bundle exec rspec spec/system/tmp_screenshots_spec.rb
+      - name: Print images
+        if: always()
+        run: |
+          for f in tmp/shots/*.png; do
+            n=$(basename "$f"); base64 -w 6000 "$f" | awk -v n="$n" '{print "IMG|" n "|" NR "|" $0}'
+          done
