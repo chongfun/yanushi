@@ -828,24 +828,27 @@ RSpec.describe "Receipts", type: :request do
       expect(doc.at_css("#receipt-method option[selected]")["value"]).to eq("zelle")
     end
 
-    it "marks a deposit account that isn't in the entity" do
+    it "marks a deposit account that isn't in the entity or is inactive" do
       foreign = create(:account, :operating_cash, entity: other_user.default_entity)
+      inactive = create(:account, :operating_cash, entity: user.default_entity, active: false)
 
-      post receipts_url, params: {
-        receipt: {
-          tenancy_id: tenancy.id,
-          payer_party_id: party.id,
-          payment_account_id: foreign.id,
-          amount: "100.00",
-          received_on: "2026-02-01",
-          payment_method: "zelle"
+      { foreign => "Payment account was not found", inactive => "must be active" }.each do |account, message|
+        post receipts_url, params: {
+          receipt: {
+            tenancy_id: tenancy.id,
+            payer_party_id: party.id,
+            payment_account_id: account.id,
+            amount: "100.00",
+            received_on: "2026-02-01",
+            payment_method: "zelle"
+          }
         }
-      }
 
-      expect(response).to have_http_status(:unprocessable_content)
-      doc = Nokogiri::HTML(response.body)
-      expect(doc.at_css("#receipt-payment-account")["aria-invalid"]).to eq("true")
-      expect(doc.at_css("#receipt-payment-account-error").text).to eq("Payment account was not found")
+        expect(response).to have_http_status(:unprocessable_content)
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css("#receipt-payment-account")["aria-invalid"]).to eq("true")
+        expect(doc.css("#receipt-payment-account-error").map(&:text)).to eq([ message ])
+      end
     end
 
     it "rejects create with missing tenancy_id" do
