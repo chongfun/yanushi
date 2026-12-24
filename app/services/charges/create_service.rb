@@ -60,7 +60,9 @@ module Charges
       created_entry = nil # : JournalEntry?
       failure_result = nil # : Dry::Monads::Result::Failure?
 
-      Charge.transaction do
+      # Callers may already be in a transaction, which would ignore the rollbacks
+      # below and keep a charge that never posted.
+      Charge.transaction(requires_new: true) do
         charge = Charge.new(
           tenancy: tenancy,
           charge_kind: charge_kind,

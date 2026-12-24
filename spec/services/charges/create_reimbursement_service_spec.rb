@@ -173,6 +173,22 @@ RSpec.describe Charges::CreateReimbursementService do
       expect(described_class.call(expense: expense, tenancy: tenancy, amount: "not_a_number")).to be_failure
     end
 
+    it "leaves no charge behind when the charge date is in a closed period" do
+      expense
+      user.update!(books_closed_through: Date.new(2026, 6, 30))
+
+      expect {
+        result = described_class.call(
+          expense: expense,
+          tenancy: tenancy,
+          amount_cents: 15_000,
+          charge_date: Date.new(2026, 6, 15)
+        )
+        expect(result).to be_failure
+        expect(result.failure.code).to eq(:period_closed)
+      }.not_to change(Charge, :count)
+    end
+
     it "rejects missing inputs and ownership mismatch" do
       expect(described_class.call(expense: nil, tenancy: tenancy, amount_cents: 10_000)).to be_failure
       expect(described_class.call(expense: expense, tenancy: nil, amount_cents: 10_000)).to be_failure
