@@ -6,9 +6,9 @@ This directory contains the type signatures used by [Steep](https://github.com/s
 
 | Directory | Ownership | Description |
 |-----------|-----------|-------------|
-| `sig/app/` | Hand-written | Application code signatures (services, queries, models, controllers) |
+| `sig/app/` | Hand-written | Application code signatures, laid out like `app/` |
 | `sig/shims/` | Hand-written | Narrow local signatures for Rails, gems, or dynamic APIs not covered by collection signatures |
-| `sig/rbs_rails/` | Generated | Rails-aware signatures for models and route helpers (via `rbs_rails`) |
+| `sig/rbs_rails/` | Generated | Rails-aware signatures for models and route helpers (via `rbs_rails`). Five models also have a few hand-added lines, see [Maintenance](#maintenance) |
 
 ## Quick Start
 
@@ -17,10 +17,9 @@ This directory contains the type signatures used by [Steep](https://github.com/s
 ```bash
 # Full type check (also runs in CI)
 bundle exec steep check
-
-# Validate RBS signatures for syntax/structural errors
-bundle exec rbs validate
 ```
+
+This also reports errors in the signatures themselves. `rbs validate` isn't part of the checks: it stops on a duplicate `IPAddr#as_json` in the downloaded ActiveSupport signatures before it finishes with this app's.
 
 ### Editor Integration (LSP)
 
@@ -81,12 +80,12 @@ Type what a service accepts by what its callers send it:
 - A controller's `*_params` method returns `form_fields`, so each field reads as `String?`.
 - Attributes that go straight to a record are `form_attributes`. When the service reads them itself, name the keys as a record type and assign the symbolized hash to it with `# : attributes`.
 
-### 3. Add to Steepfile
+### 3. Check the Steepfile
 
-Add the new source file to the `check` list in `Steepfile`:
+The `Steepfile` checks whole directories, like `app/services`, so a new file in one of them needs no change. Add a line only for a new directory directly under `app/`:
 
 ```ruby
-check "app/services/my_domain/my_service.rb"
+check "app/policies"
 ```
 
 ### 4. Verify
@@ -97,12 +96,18 @@ bundle exec steep check
 
 ## Maintenance
 
-### After Schema Migrations
+### After Schema Migrations or Route Changes
 
 Regenerate Rails model and route helper signatures:
 
 ```bash
 bin/rails rbs_rails:all
+```
+
+`rbs_rails` doesn't see the scopes that `LedgerPostable` adds (`posted`, `voided`, `active`, `superseded`), so their signatures were added by hand to `charge.rbs`, `charge_waiver.rbs`, `expense.rbs`, `receipt.rbs`, and `security_deposit_transaction.rbs` in `sig/rbs_rails/app/models/`. Regenerating removes them, and `steep check` then fails. Pick those hunks to restore before you commit:
+
+```bash
+git restore -p sig/rbs_rails
 ```
 
 Then verify the regenerated output:
@@ -111,7 +116,7 @@ Then verify the regenerated output:
 bundle exec steep check
 ```
 
-> **PR review checklist**: If a PR includes a migration, verify that `rbs_rails` signatures have been regenerated.
+> **PR review checklist**: If a PR includes a migration or changes routes, verify that `rbs_rails` signatures have been regenerated.
 
 ### After Gem Updates
 

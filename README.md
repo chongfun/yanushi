@@ -6,25 +6,33 @@ Yanushi is a modern, double-entry property management and tax reporting platform
 
 ## Application Structure & Navigation
 
-Yanushi organizes property management into 5 primary top-level areas and a secondary accounting administration section:
+Each entity you own property through (yourself, an LLC, a trust) is a separate workspace with its own properties, books, and settings. A workspace lives at `/e/:entity_id`, and `/` opens the one you used last. It has 5 primary areas and a secondary accounting section, at these paths inside the workspace:
 
-- **📊 Overview (`/`)**: High-level dashboard highlighting portfolio occupancy, monthly cash collections, pending reviews, and quick action shortcuts.
+- **📊 Overview (`/`)**: What needs attention (imports to review, failed uploads, overdue tenancies, Schedule E work), then a portfolio summary, the property list, and recent activity.
 - **🏠 Portfolio (`/portfolio`)**: Multi-unit and single-family property management with unit-level tracking, tenancy agreements, co-tenants, and tenant directories.
-- **💳 Money (`/money`)**: Centralized financial activity hub covering cash receipts, operating expenses, tenant charges, and running balances.
+- **💳 Money (`/money`)**: Activity across the whole portfolio with period totals, plus the lists of receipts and expenses.
 - **📥 Inbox (`/inbox`)**: Automated source document ingestion for bank statements and digital receipts with live Action Cable status broadcasts, smart matching, and review queues.
-- **📑 Reports (`/reports`)**: Tax year readiness tracking and IRS Schedule E tax worksheets, review resolution workflows, and PDF exports.
-- **📒 Accounting (`/accounts`)**: Secondary administrative section for managing the chart of accounts and inspecting double-entry journal postings.
+- **📑 Reports (`/reports`)**: Tax year readiness tracking and IRS Schedule E tax worksheets, review resolution workflows, PDF exports, and tax year locking.
+- **📒 Accounting (`/accounts`)**: Bank and card accounts, transfers, opening balances, and the double-entry journal postings behind every balance.
+
+Tenants you invite sign in to a separate read-only portal at `/tenant`.
 
 ---
 
 ## Core Features
 
 - **🏠 Property Portfolio**: Manage multi-unit and single-family properties with unit-level tracking, occupancy status, and property-scoped financial reporting.
+- **🏢 Entities**: Keep each owner's books apart. Every property, party, account, and journal entry belongs to one entity, and access is checked against the user's memberships.
 - **👥 Parties & Tenancies**: Track tenant parties, flexible tenancy agreements (fixed-term and periodic), versioned rent terms, and multiple co-tenants per tenancy.
-- **📒 Immutable Double-Entry Ledger**: Every financial event (rent charge, fee, receipt, expense, security deposit) posts balanced debit and credit entries to a 100% auditable general ledger.
-- **💳 Tenancy Running Accounts**: Dynamic ledger-backed tenant balances eliminating fragile direct-payment linking. Easily generate rent charges, assess late fees, bill utility reimbursements, record multi-payer receipts, and forgive small shortfalls on a charge.
+- **📒 Immutable Double-Entry Ledger**: Every financial event (rent charge, fee, receipt, expense, security deposit, transfer, capital improvement, depreciation, opening balance) posts balanced debit and credit entries to a 100% auditable general ledger.
+- **💳 Tenancy Running Accounts**: Dynamic ledger-backed tenant balances eliminating fragile direct-payment linking. Easily generate rent charges, assess late fees, bill utility reimbursements, record multi-payer receipts, forgive small shortfalls on a charge, and export statements as PDF or CSV.
 - **🛡️ Security Deposit Custody**: Separate trust liability accounting for security deposits with dedicated custody tracking, refunds, and charge settlements.
-- **📄 Automated Source Document Ingestion**: Upload bank statements (e.g. Chase) and digital receipts (Venmo, Zelle). Yanushi automatically parses transactions, deduplicates documents via SHA-256, flags likely duplicate payments across documents, and provides an interactive confirmation queue.
+- **🏦 Accounts & Transfers**: Track checking, deposit escrow, and credit card accounts, move money between them, and bring in opening balances from before you started.
+- **🧾 Split Expenses**: Divide one payment into lines, such as a mortgage payment into interest, principal, and lender escrow, or a shared bill across several properties.
+- **🔨 Capital Assets & Depreciation**: Record improvements as fixed assets and post yearly depreciation to Schedule E Line 18.
+- **🔒 Closed Books**: Close the books through a date, or lock a filed tax year, so nothing on or before it can be posted, voided, or corrected until you reopen it with a reason.
+- **🔑 Tenant Portal**: Invite a tenant by email to see their own balance, activity, statements, payment receipts, and deposit history.
+- **📄 Automated Source Document Ingestion**: Upload bank and card exports (CSV, OFX, QFX), Chase statement PDFs, and digital receipts (Venmo, Zelle). Yanushi automatically parses money in and money out, deduplicates documents via SHA-256, flags likely duplicate payments across documents, and provides an interactive confirmation queue that records each item as a receipt, deposit, expense, or transfer.
 - **📑 IRS Schedule E Tax Reporting**: Generate Schedule E tax worksheets and PDFs with property classifications (Codes 1–5, 7–8), cash-basis rental income calculation (Line 3), standardized expense categorization, review resolution workflows, and PDF export with Line 19 itemized statements.
 
 ---
@@ -34,16 +42,17 @@ Yanushi organizes property management into 5 primary top-level areas and a secon
 ```
 +-----------------------------------------------------------------------------------+
 |                                DOMAIN LAYER                                       |
-|  Property | RentableUnit | Party | Tenancy | RentTerm | Charge | Receipt | Expense  |
-|  SecurityDeposit | SourceDocument | ImportedTransaction                           |
+|  Property | RentableUnit | Party | Tenancy | RentTerm | Charge | ChargeWaiver     |
+|  Receipt | Expense | SecurityDeposit | Transfer | CapitalAsset                    |
+|  DepreciationEntry | OpeningBalance | SourceDocument | ImportedTransaction        |
 +-----------------------------------------------------------------------------------+
                                          |
                                          v
 +-----------------------------------------------------------------------------------+
 |                              ACCOUNTING LAYER                                     |
 |  Accounting::PostEntryService | Accounting::PostingBuilder | ReverseEntryService  |
-|  - Balanced double-entry postings (Debits > 0, Credits < 0, Sum = 0)             |
-|  - Idempotent source-event dispatch: (user_id, source_type, source_id, event_type)|
+|  - Balanced double-entry postings (Debits > 0, Credits < 0, Sum = 0)              |
+|  - Idempotent source events: (entity_id, source_type, source_id, event_type)      |
 +-----------------------------------------------------------------------------------+
                                          |
                                          v
@@ -60,7 +69,7 @@ See [Double-Entry Accounting Architecture](documentation/accounting_architecture
 ## Visual Workflows & Usage Examples
 
 ### 1. Overview: what needs attention
-The Overview leads with actionable exceptions (imported transactions awaiting review, failed imports, tenancies carrying a balance), then a compact portfolio summary, the property list, and recent activity.
+The Overview leads with actionable exceptions (imported transactions awaiting review, failed imports, overdue tenancies, properties not ready for Schedule E), then a compact portfolio summary, the property list, and recent activity.
 
 ![Overview](public/screenshots/overview.png)
 
@@ -87,7 +96,7 @@ Recording a receipt is a dialog over the tenancy page. The balance and activity 
 ---
 
 ### 4. Automated document ingestion & the review Inbox
-Upload bank checking statements (e.g. Chase) or digital receipts (Venmo, Zelle). Yanushi parses transaction metadata, deduplicates files via SHA-256, and matches payments to active tenancies. The Inbox separates Needs review, Processing & failed, and History; confirming an item removes it from the queue, updates the counts, and loads the next one.
+Upload a bank or card export (CSV, OFX, QFX), a Chase statement PDF, or a digital receipt (Venmo, Zelle). Yanushi parses transaction metadata, deduplicates files via SHA-256, and matches payments to tenancies and expenses to your saved vendor rules. The Inbox separates Needs review, Processing & failed, and History; confirming an item removes it from the queue, updates the counts, and loads the next one.
 
 ![Upload a statement](public/screenshots/upload_statement.png)
 
@@ -96,7 +105,7 @@ Upload bank checking statements (e.g. Chase) or digital receipts (Venmo, Zelle).
 ---
 
 ### 5. Reports & Schedule E
-Reports shows which property and year still needs work. The Schedule E page is review-first: unresolved items come before the projected form, and PDF export becomes available once every review decision is resolved.
+Reports shows which property and year still needs work. The Schedule E page is review-first: unresolved items come before the projected form, and PDF export becomes available once the property has a tax profile, every review decision is resolved, and the IRS form for that year is in `app/assets/pdfs/`. When every property is ready, Reports exports one PDF for the whole portfolio.
 
 ![Reports](public/screenshots/reports.png)
 
@@ -125,22 +134,17 @@ Reports shows which property and year still needs work. The Schedule E page is r
    bundle install
    ```
 
-3. Setup database and load schema:
+3. Create the databases and load the schema. On a new database this also loads the demo data in `db/seeds.rb`:
    ```bash
    bin/rails db:prepare
    ```
 
-4. Run the seed data (optional):
-   ```bash
-   bin/rails db:seed
-   ```
-
-5. Start the development server:
+4. Start the development server:
    ```bash
    bin/dev
    ```
 
-Visit `http://localhost:3000` to start managing your properties.
+Visit `http://localhost:3000` and sign in with the demo user from `db/seeds.rb`. There is no sign-up page.
 
 ---
 
@@ -149,11 +153,13 @@ Visit `http://localhost:3000` to start managing your properties.
 Yanushi maintains strict quality gates across tests, type safety, linting, and security:
 
 ```bash
-# Run full test suite with coverage
+# Run every check below, plus the seeds
+bin/ci
+
+# Run full test suite with coverage (system specs need Chrome)
 bundle exec rspec
 
-# Run RBS type validation and Steep type checker
-bundle exec rbs validate
+# Run the Steep type checker
 bundle exec steep check
 
 # Run Ruby linter
@@ -161,7 +167,8 @@ bundle exec rubocop
 
 # Run security audits
 bin/brakeman --no-pager
-bundle exec bundler-audit check --update
+bin/bundler-audit
+bin/importmap audit
 ```
 
 ---
@@ -173,11 +180,13 @@ Yanushi uses **RBS** and **Steep** for static type checking:
 - Generated Rails signatures: `sig/rbs_rails/`
 - Third-party gem shims: `sig/shims/`
 
-To regenerate Rails-aware signatures after database migrations:
+To regenerate Rails-aware signatures after a database migration or a route change:
 ```bash
 bin/rails rbs_rails:all
 bundle exec steep check
 ```
+
+Regenerating drops a few lines that have to be put back. See [After Schema Migrations or Route Changes](sig/README.md#after-schema-migrations-or-route-changes).
 
 ---
 
