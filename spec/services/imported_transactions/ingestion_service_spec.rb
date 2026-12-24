@@ -109,6 +109,13 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(result).to be_success
     end
 
+    it "ingests from a Pathname and names the document after the file" do
+      pdf_path = Rails.root.join("spec/fixtures/files/receipts/202604 Zelle.pdf")
+      result = described_class.call(entity: user, pdf_path_or_io: pdf_path)
+      expect(result).to be_success
+      expect(result.value!.data[:source_document].attachment_filename).to eq("202604 Zelle.pdf")
+    end
+
     it "ingests a Venmo receipt" do
       pdf_text = <<~TEXT
         Transaction details

@@ -1,7 +1,17 @@
+# The value of one attribute. A form sends a string, and Ruby code can also pass
+# the date, number, or boolean itself. Active Record casts and validates it. A
+# list or a hash holds attributes nested under one name, like `party_ids` or
+# `rent_term`.
+type form_value = DateParser::input
+                | MoneyParser::input
+                | bool
+                | Array[form_value]
+                | Hash[Symbol, form_value]
+                | Hash[String, form_value]
+
 # What a caller can pass as a record's attributes: permitted params, or a plain
-# hash. The values stay `untyped`, because a form sends strings that Active
-# Record casts and validates.
-type form_attributes = ActionController::Parameters | Hash[Symbol, untyped] | Hash[String, untyped]
+# hash.
+type form_attributes = ActionController::Parameters | Hash[Symbol, form_value] | Hash[String, form_value]
 
 # Permitted params where every key is one form field. A form sends each field as
 # a string. Active Record or a service's parser turns it into anything else.

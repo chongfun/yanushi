@@ -6,7 +6,7 @@ module ImportedTransactions
 
     @entity: Entity
     @transaction: ImportedTransaction
-    @params: Hash[Symbol, untyped]
+    @params: Hash[Symbol, form_value]
     @create_aliases: bool
     @requested_alias: String?
     @create_vendor_rule: bool
@@ -15,7 +15,7 @@ module ImportedTransactions
     def self.call: (
       entity: Entity,
       transaction: ImportedTransaction,
-      ?params: Hash[Symbol, untyped],
+      ?params: Hash[Symbol, form_value],
       ?create_alias: bool,
       ?requested_alias: String?,
       ?create_vendor_rule: bool,
@@ -25,7 +25,7 @@ module ImportedTransactions
     def initialize: (
       entity: Entity,
       transaction: ImportedTransaction,
-      ?params: Hash[Symbol, untyped],
+      ?params: Hash[Symbol, form_value],
       ?create_alias: bool,
       ?requested_alias: String?,
       ?create_vendor_rule: bool,
@@ -37,7 +37,7 @@ module ImportedTransactions
     private
     attr_reader entity: Entity
     attr_reader transaction: ImportedTransaction
-    attr_reader params: Hash[Symbol, untyped]
+    attr_reader params: Hash[Symbol, form_value]
     attr_reader requested_alias: String?
     attr_reader vendor_rule_pattern: String?
 

@@ -1,4 +1,21 @@
 class ImportedTransactionsController < ApplicationController
+  type review_detail_locals = {
+    transaction: ImportedTransaction?,
+    review_context: :inbox,
+    parties: Party::relation,
+    tenancies: Tenancy::relation,
+    properties: Property::relation,
+    rentable_units: RentableUnit::relation,
+    financial_accounts: Account::relation,
+    party_tenancies_map: Hash[Integer, Array[Integer]],
+    tenancy_parties_map: Hash[Integer, Array[Integer]],
+    processing_count: Integer,
+    failed_count: Integer,
+    review_count: Integer,
+    inbox_revision: Integer,
+    focus_on_connect: bool
+  }
+
   @settled_transaction_id: Integer
   @notice_message: String?
   @transaction: ImportedTransaction?
@@ -39,10 +56,10 @@ class ImportedTransactionsController < ApplicationController
 
   def set_transaction: () -> void
   def handle_stale_mutation: (?Symbol | String) -> void
-  def imported_transaction_params: () -> (form_fields | Hash[Symbol, untyped])
+  def imported_transaction_params: () -> (form_fields | Hash[Symbol, String?])
   def history_filter_params: () -> Hash[Symbol, String]
   def set_form_data: () -> void
   def set_counts_and_form_data: (?load_records: bool, ?updated_transaction_id: Integer?) -> void
   def render_review_failure: (ImportedTransaction) -> void
-  def review_detail_locals: (ImportedTransaction?, ?focus_on_connect: bool) -> Hash[Symbol, untyped]
+  def review_detail_locals: (ImportedTransaction?, ?focus_on_connect: bool) -> review_detail_locals
 end

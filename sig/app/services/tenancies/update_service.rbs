@@ -10,7 +10,7 @@ module Tenancies
     ALLOWED_ATTRIBUTES: Array[Symbol]
 
     def self.call: (tenancy: Tenancy, ?entity: Entity?, ?attributes: form_attributes?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
-    def initialize: (tenancy: Tenancy, attributes: Hash[Symbol, untyped]) -> void
+    def initialize: (tenancy: Tenancy, attributes: Hash[Symbol, form_value]) -> void
     def call: () -> (ServiceResult::succeeded[data] | ServiceResult::failed)
 
     private

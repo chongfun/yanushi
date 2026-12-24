@@ -13,9 +13,9 @@ module ImportedTransactions
 
     private
     def default_source_name: (String source, Parsers::Registry::source_format format) -> String
-    def extract_source_data: (untyped path_or_io, Entity entity) -> [String, String, Integer, String, Parsers::Registry::source_format, SourceDocument]
-    def infer_format_from_io: (untyped path_or_io, String? filename, String bytes) -> Parsers::Registry::source_format
-    def read_file_bytes: (untyped path_or_io) -> String
+    def extract_source_data: (SourceDocument | upload path_or_io, Entity entity) -> [String, String, Integer, String, Parsers::Registry::source_format, SourceDocument]
+    def infer_format_from_io: (upload path_or_io, String? filename, String bytes) -> Parsers::Registry::source_format
+    def read_file_bytes: (upload path_or_io) -> String
     def process_document: (entity: Entity, source: String, raw_text: String, page_count: Integer, format: Parsers::Registry::source_format, source_document: SourceDocument) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def build_transactions: (entity: Entity, source: String, document_type: String, parser_results: Array[IngestionResult::parsed | IngestionResult::unparsed], raw_text: String, source_document: SourceDocument) -> Array[ImportedTransaction]
     def build_inflow_transaction: (Entity entity, String source, SourceDocument source_document, IngestionResult[nil] result) -> ImportedTransaction

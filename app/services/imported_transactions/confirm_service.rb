@@ -42,7 +42,7 @@ module ImportedTransactions
           end
         end
 
-        submitted_lock_version = params[:lock_version] || params["lock_version"]
+        submitted_lock_version = params[:lock_version] || params["lock_version"] # : (Integer | String)?
         if submitted_lock_version.present? && transaction.lock_version.to_s != submitted_lock_version.to_s
           failure_result = failure("This transaction was updated in another session. Please reload to review the latest changes.", :conflict)
           raise ActiveRecord::Rollback
