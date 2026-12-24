@@ -20,7 +20,7 @@ module Accounting
                      .where(tenancy_id: tenancy_ids)
                      .where("journal_entries.occurred_on <= ?", as_of)
 
-      sums = scope.group(:tenancy_id).sum(:amount_cents)
+      sums = scope.group(:tenancy_id).sum(:amount_cents) # : Hash[Integer, Integer]
 
       sums.each do |tenancy_id, amount_cents|
         result[tenancy_id] = amount_cents

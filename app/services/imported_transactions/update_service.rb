@@ -16,7 +16,7 @@ module ImportedTransactions
       res = transaction.with_lock do
         return failure("Cannot update a confirmed imported transaction", :immutable) if transaction.confirmed?
 
-        submitted_lock_version = params[:lock_version] || params["lock_version"]
+        submitted_lock_version = params[:lock_version] || params["lock_version"] # : (Integer | String)?
         if submitted_lock_version.present? && transaction.lock_version.to_s != submitted_lock_version.to_s
           return failure("This transaction was updated in another session. Please reload to review the latest changes.", :conflict)
         end

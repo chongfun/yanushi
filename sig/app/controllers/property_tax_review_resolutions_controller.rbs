@@ -14,5 +14,5 @@ class PropertyTaxReviewResolutionsController < ApplicationController
 
   def set_property: () -> Property
   def parse_return_to_year: (default_year: Integer | String) -> Integer
-  def resolution_params: () -> ActionController::Parameters
+  def resolution_params: () -> form_fields
 end

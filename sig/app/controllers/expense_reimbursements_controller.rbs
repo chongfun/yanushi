@@ -12,5 +12,5 @@ class ExpenseReimbursementsController < ApplicationController
 
   def set_expense: () -> void
   def set_eligible_tenancies: () -> void
-  def reimbursement_params: () -> ActionController::Parameters
+  def reimbursement_params: () -> form_fields
 end

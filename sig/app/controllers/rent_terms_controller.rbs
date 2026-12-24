@@ -8,5 +8,5 @@ class RentTermsController < ApplicationController
   private
 
   def set_tenancy: () -> Tenancy
-  def rent_term_params: () -> ActionController::Parameters
+  def rent_term_params: () -> form_fields
 end

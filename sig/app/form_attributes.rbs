@@ -2,3 +2,10 @@
 # hash. The values stay `untyped`, because a form sends strings that Active
 # Record casts and validates.
 type form_attributes = ActionController::Parameters | Hash[Symbol, untyped] | Hash[String, untyped]
+
+# Permitted params where every key is one form field. A form sends each field as
+# a string. Active Record or a service's parser turns it into anything else.
+interface _FormFields
+  def []: (Symbol key) -> String?
+end
+type form_fields = ActionController::Parameters & _FormFields

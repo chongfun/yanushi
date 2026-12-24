@@ -3,26 +3,26 @@ module Authentication : ActionController::Base
 
   # Since this is mixed into controllers, declare class methods on the singleton class
   module ClassMethods
-    def allow_unauthenticated_access: (**untyped options) -> untyped
+    def allow_unauthenticated_access: (**ActionController::action_names options) -> void
   end
 
   def authenticated?: () -> bool
 
-  def require_authentication: () -> untyped
+  def require_authentication: () -> void
 
   def resume_session: () -> Session?
 
-  def resolve_current_entity: () -> untyped
+  def resolve_current_entity: () -> void
 
   def find_session_by_cookie: () -> Session?
 
-  def request_authentication: () -> untyped
+  def request_authentication: () -> void
 
   def after_authentication_url: () -> String
 
   def start_new_session_for: (User user) -> Session
 
-  def terminate_session: () -> untyped
+  def terminate_session: () -> void
 
   private
 

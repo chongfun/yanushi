@@ -5,6 +5,6 @@ module IndexFilters
 
   private
 
-  def filter_property_id: (untyped properties) -> Integer?
+  def filter_property_id: (Property::relation properties) -> Integer?
   def filter_year_range: () -> Accounting::DateRange?
 end

@@ -10,16 +10,16 @@ module ActionCable
       def current_session: () -> Session?
       def current_session=: (Session?) -> Session?
 
-      def reject_unauthorized_connection: () -> untyped
+      def reject_unauthorized_connection: () -> bot
     end
   end
 
   module Channel
     class Base
-      def self.broadcast_to: (untyped model, untyped message) -> void
+      def self.broadcast_to: (ActiveRecord::Base | String streamable, String message) -> void
       def current_user: () -> User?
       def stream_from: (String stream, ?untyped callback, ?coder: untyped) -> void
-      def stream_for: (untyped model, ?untyped callback, ?coder: untyped) -> void
+      def stream_for: (ActiveRecord::Base model, ?untyped callback, ?coder: untyped) -> void
     end
   end
 end

@@ -7,10 +7,10 @@ module Accounting
       empty_params = {} # : Hash[Symbol, untyped]
       parsed_params = params.respond_to?(:to_h) ? params.to_h.symbolize_keys : empty_params
 
-      raw_year = parsed_params[:year]
-      raw_from = parsed_params[:from]
-      raw_through = parsed_params[:through]
-      range_mode = parsed_params[:range_mode].to_s.presence
+      raw_year = parsed_params[:year] # : (Integer | String)?
+      raw_from = parsed_params[:from] # : DateParser::input
+      raw_through = parsed_params[:through] # : DateParser::input
+      range_mode = parsed_params[:range_mode].to_s.presence # : String?
 
       if range_mode == "year" && raw_year.present?
         new(year: raw_year)

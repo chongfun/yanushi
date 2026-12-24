@@ -13,5 +13,5 @@ class SecurityDepositTransactionsController < ApplicationController
   private
   def load_active_charges: () -> Charge::relation
   def set_transaction: () -> SecurityDepositTransaction
-  def transaction_params: () -> ActionController::Parameters
+  def transaction_params: () -> form_fields
 end

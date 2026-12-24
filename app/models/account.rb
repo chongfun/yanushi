@@ -55,7 +55,7 @@ class Account < ApplicationRecord
   normalizes :last_four, with: ->(v) { v.to_s.strip.presence }
 
   def self.for_correction_select(base_scope, *included_accounts)
-    accounts = base_scope.to_a
+    accounts = base_scope.to_a # : Array[Account]
     included_accounts.compact.uniq(&:id).each do |account|
       accounts << account unless accounts.any? { |a| a.id == account.id }
     end

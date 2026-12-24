@@ -26,6 +26,6 @@ class PropertiesController < ApplicationController
   private
 
   def set_property: () -> Property
-  def property_params: () -> ActionController::Parameters
-  def unit_params: () -> ActionController::Parameters?
+  def property_params: () -> form_fields
+  def unit_params: () -> form_fields?
 end

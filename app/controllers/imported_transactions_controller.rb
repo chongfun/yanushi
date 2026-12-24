@@ -287,7 +287,8 @@ class ImportedTransactionsController < ApplicationController
     end
 
     def imported_transaction_params
-      return {} unless params[:imported_transaction].present?
+      empty_params = {} # : Hash[Symbol, untyped]
+      return empty_params unless params[:imported_transaction].present?
 
       permitted_params = params.require(:imported_transaction).permit(
         :matched_party_id,
@@ -305,7 +306,7 @@ class ImportedTransactionsController < ApplicationController
         :payment_method,
         :external_reference,
         :lock_version
-      )
+      ) # : form_fields
 
       entity = current_entity
       if permitted_params[:matched_party_id].present?

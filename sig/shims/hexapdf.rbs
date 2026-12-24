@@ -1,12 +1,67 @@
 # HexaPDF gem has no upstream RBS signatures.
-# Covers Document constructor and Error class used by PaymentIngestions::Ingestion.
+# Covers the methods that ScheduleEGenerator uses to fill and extend the IRS form,
+# and that ImportedTransactions::IngestionService uses to read an uploaded PDF.
 module HexaPDF
   class Error < StandardError
   end
 
   class Document
-    def self.new: (?io: untyped) -> untyped
+    def self.open: (String | Pathname path) -> Document
 
-    def self.open: (String | Pathname path) -> untyped
+    def initialize: (?io: IO | StringIO) -> void
+
+    # HexaPDF returns nil when a document has no form. Only the IRS form's
+    # template is read this way, and it always has one.
+    def acro_form: () -> Type::AcroForm::Form
+    def import: [T < Type::Object] (T object) -> T
+    def pages: () -> Pages
+    def write: (IO | StringIO | String target) -> void
+
+    class Pages
+      include Enumerable[Type::Page]
+
+      def []: (Integer index) -> Type::Page
+      def add: (Array[Integer] media_box) -> Type::Page
+      def count: () -> Integer
+      def each: () { (Type::Page) -> void } -> self
+      def insert: (Integer index, Type::Page page) -> Type::Page
+    end
+  end
+
+  module Content
+    class Canvas
+      def font: (String name, size: Integer, ?variant: :bold | :italic) -> self
+      def line: (Integer x0, Integer y0, Integer x1, Integer y1) -> self
+      def stroke: () -> self
+      def stroke_color: (Integer red, Integer green, Integer blue) -> self
+      def text: (String text, at: [ Integer, Integer ]) -> self
+    end
+  end
+
+  module Type
+    # An object in the PDF. Its entries can be of any PDF type.
+    class Object
+      def []: (Symbol name) -> untyped
+      def []=: (Symbol name, untyped value) -> untyped
+      def delete: (Symbol name) -> untyped
+    end
+
+    class Page < Object
+      def canvas: () -> Content::Canvas
+      def extract_text: () -> String
+    end
+
+    module AcroForm
+      class Field < Object
+        def allowed_values: () -> Array[Symbol]
+        def field_type: () -> Symbol
+        def field_value=: (String | Symbol value) -> void
+      end
+
+      class Form < Object
+        def field_by_name: (String name) -> Field?
+        def root_fields: () -> Array[Field]
+      end
+    end
   end
 end

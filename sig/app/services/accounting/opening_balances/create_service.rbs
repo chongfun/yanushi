@@ -7,7 +7,7 @@ module Accounting
         entity: Entity,
         ?account: Account?,
         ?account_id: (Integer | String)?,
-        direction: String,
+        direction: String?,
         occurred_on: DateParser::input,
         ?amount_cents: Integer?,
         ?amount: MoneyParser::input,
@@ -26,7 +26,7 @@ module Accounting
         entity: Entity,
         ?account: Account?,
         ?account_id: (Integer | String)?,
-        direction: String,
+        direction: String?,
         occurred_on: DateParser::input,
         ?amount_cents: Integer?,
         ?amount: MoneyParser::input,
@@ -60,7 +60,7 @@ module Accounting
       private
 
       attr_reader entity: Entity
-      attr_reader direction: String
+      attr_reader direction: String?
       attr_reader occurred_on: Date?
       attr_reader memo: String?
 

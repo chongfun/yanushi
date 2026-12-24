@@ -1,7 +1,7 @@
 class EntityInboxChannel < ActionCable::Channel::Base
   extend Turbo::Streams::Broadcasts
 
-  def self.broadcast_stream_to: (Entity entity, content: untyped) -> void
+  def self.broadcast_stream_to: (Entity entity, content: String) -> void
 
   def subscribed: () -> void
 end

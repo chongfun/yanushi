@@ -7,6 +7,6 @@ class SettingsController < ApplicationController
 
   private
 
-  def load_period_events: () -> untyped
-  def settings_params: () -> ActionController::Parameters
+  def load_period_events: () -> void
+  def settings_params: () -> form_fields
 end

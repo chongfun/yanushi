@@ -66,8 +66,8 @@ module Dashboards
         occupied_units = units.count { |unit| unit.tenancies.any?(&:active?) }
         prop_tenancies = property.rentable_units.flat_map { |u| u.tenancies.to_a }
         prop_balances = prop_tenancies.map { |t| balances[t.id] || 0 }
-        due_cents = prop_balances.select(&:positive?).sum
-        credit_cents = prop_balances.select(&:negative?).sum
+        due_cents = prop_balances.select(&:positive?).sum # : Integer
+        credit_cents = prop_balances.select(&:negative?).sum # : Integer
         prop_balance_cents = if due_cents.positive?
           due_cents
         elsif credit_cents.negative?

@@ -40,7 +40,7 @@ module ImportedTransactions
       attr_reader :entity
 
       def party_tenancies_map
-        map = Hash.new { |hash, key| hash[key] = [] }
+        map = Hash.new { |hash, key| hash[key] = [] } # : Hash[Integer, Array[Integer]]
         TenancyParty.joins(:party).where(parties: { entity_id: entity.id }).pluck(:party_id, :tenancy_id).each do |party_id, tenancy_id|
           map[party_id] << tenancy_id
         end
@@ -48,7 +48,7 @@ module ImportedTransactions
       end
 
       def tenancy_parties_map
-        map = Hash.new { |hash, key| hash[key] = [] }
+        map = Hash.new { |hash, key| hash[key] = [] } # : Hash[Integer, Array[Integer]]
         TenancyParty.joins(tenancy: { rentable_unit: :property }).where(properties: { entity_id: entity.id }).pluck(:tenancy_id, :party_id).each do |tenancy_id, party_id|
           map[tenancy_id] << party_id
         end

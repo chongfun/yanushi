@@ -6,5 +6,5 @@ class MoneyController < ApplicationController
   @activity_result: Accounting::PortfolioActivityQuery::PortfolioActivityResult
   @summary: Accounting::PortfolioSummaryQuery::PortfolioSummaryResult
 
-  def show: () -> untyped
+  def show: () -> void
 end

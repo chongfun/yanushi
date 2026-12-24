@@ -5,6 +5,19 @@
 module Prawn
   class Document
     # Added to Document by prawn-table.
-    def table: (Array[Array[untyped]] data, ?Hash[Symbol, untyped] options) ?{ (untyped) -> void } -> untyped
+    def table: (Array[Array[String]] data, ?Hash[Symbol, untyped] options) ?{ (Table) -> void } -> Table
+  end
+
+  class Table
+    def column: (Integer index) -> Cells
+    def row: (Integer index) -> Cells
+
+    # The cells picked by a row or a column. A style set here goes to each of them.
+    class Cells
+      def align=: (:left | :center | :right value) -> void
+      def font_style=: (:bold | :italic | :normal value) -> void
+      def size=: (Integer value) -> void
+      def text_color=: (String value) -> void
+    end
   end
 end

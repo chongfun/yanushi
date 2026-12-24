@@ -6,7 +6,7 @@ class TenantPortalMailer < ApplicationMailer
   @entity: Entity
   @invite_url: String
 
-  def self.invitation: (TenantPortalAccess access, String raw_token) -> untyped
+  def self.invitation: (TenantPortalAccess access, String raw_token) -> ActionMailer::MessageDelivery
 
-  def invitation: (TenantPortalAccess access, String raw_token) -> untyped
+  def invitation: (TenantPortalAccess access, String raw_token) -> void
 end

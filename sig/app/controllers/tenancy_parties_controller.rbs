@@ -13,5 +13,5 @@ class TenancyPartiesController < ApplicationController
 
   def set_tenancy: () -> Tenancy
   def set_tenancy_party: () -> TenancyParty
-  def tenancy_party_params: () -> ActionController::Parameters
+  def tenancy_party_params: () -> form_fields
 end

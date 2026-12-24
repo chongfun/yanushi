@@ -2,16 +2,31 @@
 # Covers callback DSL (before_action, skip_before_action, helper_method),
 # Rails 8 browser guard (allow_browser), importmap staleness check, and turbo_stream.
 module ActionController
+  type action_names = Symbol | Array[Symbol]
+
+  module MimeResponds
+    def respond_to: () { (Collector format) -> void } -> void | ...
+
+    class Collector
+      def html: () ?{ () -> void } -> void
+      def json: () ?{ () -> void } -> void
+      def pdf: () ?{ () -> void } -> void
+      def csv: () ?{ () -> void } -> void
+      def turbo_stream: () ?{ () -> void } -> void
+    end
+  end
+
   class Base
-    def self.allow_browser: (*untyped args, **untyped options) -> untyped
+    def self.allow_browser: (versions: Symbol | Hash[Symbol, Float | Integer | String | false], ?only: action_names, ?except: action_names) -> void
 
-    def self.stale_when_importmap_changes: () -> untyped
+    def self.stale_when_importmap_changes: () -> void
 
-    def self.before_action: (*untyped args, **untyped options) -> untyped
-    def self.skip_before_action: (*untyped args, **untyped options) -> untyped
-    def self.helper_method: (*untyped args) -> untyped
+    def self.around_action: (*Symbol callbacks, ?only: action_names, ?except: action_names) -> void
+    def self.before_action: (*Symbol callbacks, ?only: action_names, ?except: action_names) -> void
+    def self.skip_before_action: (*Symbol callbacks, ?only: action_names, ?except: action_names) -> void
+    def self.helper_method: (*Symbol methods) -> void
 
-    def turbo_stream: () -> untyped
+    def turbo_stream: () -> Turbo::Streams::TagBuilder
     def turbo_frame_request?: () -> bool
     def turbo_frame_request_id: () -> String?
   end

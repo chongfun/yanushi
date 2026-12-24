@@ -19,7 +19,7 @@ module Accounting
 
       total_sum = 0
       normalized_postings = [] # : Array[normalized_posting]
-      entity_accounts = entity.accounts.reload.index_by(&:key)
+      entity_accounts = entity.accounts.reload.index_by(&:key) # : Hash[String, Account]
       entity_accounts_by_id = entity_accounts.values.index_by(&:id)
 
       postings.each do |p|

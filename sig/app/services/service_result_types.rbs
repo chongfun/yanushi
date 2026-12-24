@@ -1,8 +1,8 @@
 module ServiceResultTypes
-  Any: untyped
-  Array: untyped
-  String: untyped
-  Symbol: untyped
-  Integer: untyped
-  Date: untyped
+  Any: Dry::Types::Type
+  Array: Dry::Types::Type
+  String: Dry::Types::Type
+  Symbol: Dry::Types::Type
+  Integer: Dry::Types::Type
+  Date: Dry::Types::Type
 end

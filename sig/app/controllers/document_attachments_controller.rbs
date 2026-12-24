@@ -8,8 +8,8 @@ class DocumentAttachmentsController < ApplicationController
 
   private
 
-  def set_attachable: () -> untyped
+  def set_attachable: () -> void
   def set_document_attachment: () -> DocumentAttachment
   def document_attachment_params: () -> ActionController::Parameters
-  def redirect_location_for: (untyped attachable, ?DocumentAttachment? attachment) -> String
+  def redirect_location_for: (DocumentAttachment::attachable? attachable, ?DocumentAttachment? attachment) -> String
 end

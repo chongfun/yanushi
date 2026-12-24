@@ -106,12 +106,14 @@ module Tenancies
           elsif new_term_date.present?
             # Tenancy shortened or capped: cap open-ended or exceeding children to new termination date
             tenancy.rent_terms.lock.each do |rt|
-              if rt.effective_until.nil? || rt.effective_until > new_term_date
+              term_end = rt.effective_until
+              if term_end.nil? || term_end > new_term_date
                 rt.update!(effective_until: new_term_date)
               end
             end
             tenancy.tenancy_parties.lock.each do |tp|
-              if tp.effective_until.nil? || tp.effective_until > new_term_date
+              party_end = tp.effective_until
+              if party_end.nil? || party_end > new_term_date
                 tp.update!(effective_until: new_term_date)
               end
             end

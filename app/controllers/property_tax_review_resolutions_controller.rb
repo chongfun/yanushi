@@ -123,7 +123,7 @@ class PropertyTaxReviewResolutionsController < ApplicationController
         :treatment,
         :schedule_e_category,
         :notes
-      )
+      ) # : form_fields
       permitted[:schedule_e_category] = permitted[:schedule_e_category].presence if permitted[:treatment] == "map_to_schedule_e_category"
       permitted[:schedule_e_category] = nil unless permitted[:treatment] == "map_to_schedule_e_category"
       permitted

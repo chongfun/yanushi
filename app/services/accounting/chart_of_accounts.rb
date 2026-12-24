@@ -43,7 +43,7 @@ module Accounting
     end
 
     def ensure_accounts
-      existing_accounts = entity.accounts.reload.index_by(&:key)
+      existing_accounts = entity.accounts.reload.index_by(&:key) # : Hash[String, Account]
 
       Account.transaction do
         SYSTEM_ACCOUNTS.each do |defn|
