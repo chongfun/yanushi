@@ -3,8 +3,8 @@ class Property < ApplicationRecord
 
   ASSET_TYPES: Array[String]
 
-  def active_years: (?Array[untyped]) -> Array[Integer]
-  def schedule_e_summary: (*untyped, ?year: Integer?) -> TaxReporting::ScheduleEResult
+  def active_years: (?Array[(Integer | String)?]) -> Array[Integer]
+  def schedule_e_summary: (*(Integer | String), ?year: Integer?) -> TaxReporting::ScheduleEResult
   def accounting_entity: () -> Entity?
   def tax_profile_for: (Integer | String) -> PropertyTaxProfile?
 end

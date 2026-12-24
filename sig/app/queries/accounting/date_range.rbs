@@ -5,17 +5,17 @@ module Accounting
     attr_reader year: Integer?
     attr_reader errors: Array[String]
 
-    def self.parse: (?untyped) -> DateRange
-    def initialize: (?from: untyped, ?through: untyped, ?year: untyped) -> void
+    def self.parse: (?form_attributes?) -> DateRange
+    def initialize: (?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?) -> void
     def valid?: () -> bool
     def range: () -> Range[Date]?
     def as_of: () -> Date
-    def to_h: () -> Hash[Symbol, untyped]
+    def to_h: () -> { from: Date?, through: Date?, year: Integer? }
 
     private
 
-    def parse_year: (untyped) -> Integer?
-    def parse_date: (untyped, Symbol) -> Date?
+    def parse_year: ((Integer | String)?) -> Integer?
+    def parse_date: (DateParser::input, Symbol) -> Date?
     def validate!: () -> void
   end
 end

@@ -3,7 +3,7 @@ class TenancyParty < ApplicationRecord
 
   ROLES: Array[String]
 
-  def active?: (?Date date, ?as_of: untyped) -> bool
+  def active?: (?Date date, ?as_of: Date?) -> bool
   def accounting_entity: () -> Entity?
 
   private

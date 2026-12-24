@@ -15,12 +15,12 @@ module TaxReporting
       attr_reader occurred_on: Date
       attr_reader amount_cents: Integer
       attr_reader reason: String
-      attr_reader source: untyped
+      attr_reader source: JournalEntry::source_record?
       attr_reader journal_entry: JournalEntry
       attr_reader resolution: PropertyTaxReviewResolution?
       attr_reader review_kind: Symbol
 
-      def self.new: (id: Integer, occurred_on: Date, amount_cents: Integer, reason: String, source: untyped, journal_entry: JournalEntry, ?resolution: PropertyTaxReviewResolution?, ?review_kind: Symbol) -> TaxReviewItem
+      def self.new: (id: Integer, occurred_on: Date, amount_cents: Integer, reason: String, source: JournalEntry::source_record?, journal_entry: JournalEntry, ?resolution: PropertyTaxReviewResolution?, ?review_kind: Symbol) -> TaxReviewItem
 
       def resolved?: () -> bool
       def unresolved?: () -> bool

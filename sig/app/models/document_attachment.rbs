@@ -12,6 +12,7 @@ class DocumentAttachment < ApplicationRecord
 
   def self.categories_for: (attachable? attachable) -> Array[String]
 
+  def attachable: () -> attachable | ...
   def category_label: () -> String
   def locked_by_accounting_period?: () -> bool
 

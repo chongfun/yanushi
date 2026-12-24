@@ -96,7 +96,7 @@ module LedgerPostable
 
     def lifecycle_cfg
       klass = self.class # : untyped
-      klass.ledger_postable_config # : Hash[Symbol, untyped]
+      klass.ledger_postable_config # : lifecycle_config
     end
 
     def prevent_direct_lifecycle_assignment
@@ -122,8 +122,7 @@ module LedgerPostable
 
       cfg = lifecycle_cfg
       label = cfg[:label]
-      attrs = cfg[:immutable_attributes] # : Array[String]
-      attrs.each do |attr|
+      cfg[:immutable_attributes].each do |attr|
         if will_save_change_to_attribute?(attr)
           errors.add(attr.to_sym, "cannot be modified after #{label} is posted")
         end
@@ -131,11 +130,11 @@ module LedgerPostable
     end
 
     def prevent_destroy_if_posted
-      entries = public_send(:journal_entries) # : untyped
+      entries = public_send(:journal_entries) # : JournalEntry::relation
       return unless posted? || entries.exists?
 
       cfg = lifecycle_cfg
-      errors.add(:base, cfg[:destroy_message] || "Cannot delete a posted record. Void it instead.")
+      errors.add(:base, cfg[:destroy_message])
       throw(:abort)
     end
 end

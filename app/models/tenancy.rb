@@ -91,7 +91,7 @@ class Tenancy < ApplicationRecord
     sorted.each do |eff_from, eff_until|
       next if eff_until.present? && eff_until < cursor
 
-      return false if eff_from > cursor
+      return false if eff_from.nil? || eff_from > cursor
 
       if eff_until.nil?
         return true if ends_on.nil? || ends_on >= cursor

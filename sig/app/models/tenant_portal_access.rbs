@@ -3,8 +3,8 @@ class TenantPortalAccess < ApplicationRecord
 
   INVITATION_TTL: ActiveSupport::Duration
 
-  def self.digest_token: (untyped raw_token) -> String
-  def self.find_by_token: (untyped raw_token) -> TenantPortalAccess?
+  def self.digest_token: (String? raw_token) -> String
+  def self.find_by_token: (String? raw_token) -> TenantPortalAccess?
 
   def active?: () -> bool
   def pending?: () -> bool

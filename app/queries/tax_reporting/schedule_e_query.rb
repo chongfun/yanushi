@@ -352,7 +352,7 @@ module TaxReporting
           current_val = categories[category] || 0
           categories[category] = (current_val + posting.amount_cents.to_i).to_i
 
-          item_desc = entry.source.respond_to?(:description) ? entry.source.description.presence : nil
+          item_desc = entry.source_description
           item_desc ||= entry.description
 
           drilldown[category] << ScheduleEResult::ExpenseDrilldownItem.new(

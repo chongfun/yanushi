@@ -1,5 +1,7 @@
 class ImportedTransaction < ApplicationRecord
   type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+  # The record that confirming the transaction created.
+  type source_record = Expense | Receipt | SecurityDepositTransaction | Transfer
 
   include HasMoneyAttribute
   extend HasMoneyAttribute::ClassMethods
@@ -10,6 +12,7 @@ class ImportedTransaction < ApplicationRecord
   STATEMENT_SOURCES: Array[String]
   PAYMENT_METHOD_OPTIONS: Array[[ String, String ]]
 
+  def confirmed_source: () -> source_record? | ...
   def lock_version: () -> Integer
   def ignored_status?: () -> bool
   def security_deposit_inflow?: () -> bool
@@ -21,7 +24,7 @@ class ImportedTransaction < ApplicationRecord
   def confirmed?: () -> bool
   def failed?: () -> bool
   def amount: () -> BigDecimal?
-  def amount=: (untyped) -> void
+  def amount=: (MoneyParser::input value) -> void
   def confirmable?: () -> bool
   def reviewable?: () -> bool
   def possible_duplicates: () -> ImportedTransaction::ActiveRecord_Relation

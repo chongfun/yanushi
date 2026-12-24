@@ -5,13 +5,13 @@ module HasMoneyAttribute : ActiveRecord::Base
 
   @money_parse_errors_map: Hash[Symbol, String?]
 
-  def self.included: (untyped base) -> void
+  def self.included: (singleton(ActiveRecord::Base) base) -> void
 
   private
 
   def read_money_attribute: (Symbol _attr_sym, Symbol col_sym, zero_as_nil: bool, nil_default: BigDecimal | Float | Integer | nil) -> (BigDecimal | Float | Integer | nil)
-  def write_money_attribute: (Symbol attr_sym, Symbol col_sym, untyped value, allow_negative: bool, allow_zero: bool) -> void
-  def format_money_attribute: (Symbol attr_sym, Symbol col_sym) -> untyped
+  def write_money_attribute: (Symbol attr_sym, Symbol col_sym, MoneyParser::input value, allow_negative: bool, allow_zero: bool) -> void
+  def format_money_attribute: (Symbol attr_sym, Symbol col_sym) -> (Numeric | String)?
   def money_parse_errors_map: () -> Hash[Symbol, String?]
   def validate_money_attributes: () -> void
 end

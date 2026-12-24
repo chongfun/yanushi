@@ -10,7 +10,7 @@ module Accounting
     attr_reader as_of: Date?
     attr_reader property_id: Integer?
     attr_reader postings: Array[Posting]
-    attr_reader source: untyped
+    attr_reader source: JournalEntry::source_record?
 
     def project_reversal: () -> ActivityRow
     def project_standard: () -> ActivityRow

@@ -97,7 +97,7 @@ module Accounting
       end
 
       def project_charge
-        charge_kind = source.respond_to?(:charge_kind) ? source.charge_kind.to_s : "charge"
+        charge_kind = source.is_a?(Charge) ? source.charge_kind.to_s : "charge"
         label = charge_kind_label(charge_kind)
 
         ar_posting = find_posting_by_account_key("tenant_receivable")
@@ -263,8 +263,7 @@ module Accounting
         primary = primary_posting || postings.first
         status = determine_lifecycle_status
         is_corrected = (status == :corrected)
-        source_desc = source.respond_to?(:description) ? source.description : nil
-        display_desc = source_desc.presence || journal_entry.description
+        display_desc = journal_entry.source_description || journal_entry.description
 
         ActivityRow.new(
           id: journal_entry.id,
@@ -288,15 +287,16 @@ module Accounting
       def determine_lifecycle_status
         # If as_of is given, check if reversal happened after as_of
         reversal_entry = journal_entry.reversal
+        voided_at = source.try(:voided_at) # : ActiveSupport::TimeWithZone?
         if as_of.present?
           if reversal_entry && reversal_entry.occurred_on > as_of
             return :active
-          elsif reversal_entry.nil? && source.respond_to?(:voided_at) && source.voided_at.present? && source.voided_at.to_date > as_of
+          elsif reversal_entry.nil? && voided_at.present? && voided_at.to_date > as_of
             return :active
           end
         end
 
-        if source.respond_to?(:superseded?) && source.superseded?
+        if source.try(:superseded?)
           return :corrected
         end
 
@@ -304,7 +304,7 @@ module Accounting
           return :voided
         end
 
-        if source.respond_to?(:voided?) && source.voided?
+        if source.try(:voided?)
           return :corrected
         end
 

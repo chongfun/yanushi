@@ -4,8 +4,8 @@ module Dashboards
     @through: Date
     @limit: Integer
 
-    def self.call: (entity: Entity?, ?through: (Date | String | Time | untyped), ?limit: Integer) -> Array[Accounting::ActivityRow]
-    def initialize: (entity: Entity?, ?through: (Date | String | Time | untyped), ?limit: Integer) -> void
+    def self.call: (entity: Entity?, ?through: DateParser::input, ?limit: Integer) -> Array[Accounting::ActivityRow]
+    def initialize: (entity: Entity?, ?through: DateParser::input, ?limit: Integer) -> void
     def call: () -> Array[Accounting::ActivityRow]
 
     private

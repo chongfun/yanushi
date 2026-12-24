@@ -1,7 +1,7 @@
 module Accounting
   class TenancyActivityQuery
-    def self.call: (tenancy: Tenancy?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> Array[ActivityRow]
-    def initialize: (tenancy: Tenancy?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> void
+    def self.call: (tenancy: Tenancy?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> Array[ActivityRow]
+    def initialize: (tenancy: Tenancy?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> void
     def call: () -> Array[ActivityRow]
 
     private

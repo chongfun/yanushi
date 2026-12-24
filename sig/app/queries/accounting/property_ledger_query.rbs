@@ -4,8 +4,8 @@ module Accounting
     @date_range: DateRange
     @limit: Integer?
 
-    def self.call: (property: Property?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?, ?limit: Integer?) -> Array[ActivityRow]
-    def initialize: (property: Property?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?, ?limit: Integer?) -> void
+    def self.call: (property: Property?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?, ?limit: Integer?) -> Array[ActivityRow]
+    def initialize: (property: Property?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?, ?limit: Integer?) -> void
     def call: () -> Array[ActivityRow]
 
     private

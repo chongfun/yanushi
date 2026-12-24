@@ -1,5 +1,9 @@
 module Tenancies
   class StatementPdfService
+    interface _LedgerRow
+      def active?: () -> bool
+    end
+
     PAGE_MARGIN: Integer
     INK: String
     MUTED: String
@@ -46,8 +50,8 @@ module Tenancies
     def closing_label: () -> String
     def draw_account_rows: (Prawn::Document pdf, Array[Accounting::TenantReceivableActivityQuery::StatementRow] rows) -> void
     def draw_activity_rows: (Prawn::Document pdf, Array[Accounting::ActivityRow] rows) -> void
-    def inactive_indexes: (untyped rows) -> Array[Integer]
-    def draw_rows: (Prawn::Document pdf, Array[Array[untyped]] data, Hash[Integer, Integer] column_widths, Array[Integer] right_aligned, Array[Integer] muted_rows) -> void
+    def inactive_indexes: (Array[_LedgerRow] rows) -> Array[Integer]
+    def draw_rows: (Prawn::Document pdf, Array[Array[String]] data, Hash[Integer, Integer] column_widths, Array[Integer] right_aligned, Array[Integer] muted_rows) -> void
     def draw_footnotes: (Prawn::Document pdf) -> void
     def draw_page_numbers: (Prawn::Document pdf) -> void
     def draw_rule: (Prawn::Document pdf) -> void

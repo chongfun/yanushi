@@ -36,13 +36,13 @@ module Dashboards
       end
 
       total_units_count = if properties
-        properties.flat_map(&:rentable_units).count(&:active?)
+        properties.flat_map { |property| property.rentable_units.to_a }.count(&:active?)
       else
         RentableUnit.joins(:property).where(properties: { entity_id: e.id }, active: true).count
       end
 
       occupied_units_count = if properties
-        active_units = properties.flat_map(&:rentable_units).select(&:active?)
+        active_units = properties.flat_map { |property| property.rentable_units.to_a }.select(&:active?)
         active_units.count { |unit| unit.tenancies.any? { |t| t.active?(as_of_date) } }
       else
         active_tenancies = Tenancy.joins(rentable_unit: :property)

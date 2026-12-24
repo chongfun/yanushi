@@ -3,17 +3,17 @@ class Tenancy < ApplicationRecord
 
   AGREEMENT_TYPES: Array[String]
 
-  def active?: (?Date date, ?as_of: untyped) -> bool
-  def upcoming?: (?Date date, ?as_of: untyped) -> bool
-  def past?: (?Date date, ?as_of: untyped) -> bool
-  def continuous_tenant_coverage?: (?untyped candidate_parties) -> bool
-  def current_rent_term: (?Date date, ?as_of: untyped) -> RentTerm?
+  def active?: (?Date date, ?as_of: Date?) -> bool
+  def upcoming?: (?Date date, ?as_of: Date?) -> bool
+  def past?: (?Date date, ?as_of: Date?) -> bool
+  def continuous_tenant_coverage?: (?(Array[TenancyParty] | TenancyParty::relation)? candidate_parties) -> bool
+  def current_rent_term: (?Date date, ?as_of: Date?) -> RentTerm?
   def primary_rent_term: (?Date date) -> RentTerm?
   def ordered_tenancy_parties: () -> Array[TenancyParty]
-  def tenant_parties_as_of: (?Date date, ?as_of: untyped) -> Array[Party]
+  def tenant_parties_as_of: (?Date date, ?as_of: Date?) -> Array[Party]
   def primary_tenant_parties: (?Date date) -> Array[Party]
   def all_tenant_parties: () -> Array[Party]
-  def non_tenant_parties_as_of: (?Date date, ?as_of: untyped) -> Array[Party]
+  def non_tenant_parties_as_of: (?Date date, ?as_of: Date?) -> Array[Party]
   def most_recent_rent_term: () -> RentTerm?
   def deletable?: () -> bool
   def balance_cents: (?as_of: Date) -> Integer

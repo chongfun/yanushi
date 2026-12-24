@@ -12,7 +12,7 @@ class Expense < ApplicationRecord
   attr_accessor raw_amount: String?
   attr_accessor force_split_mode: bool?
   def amount: () -> BigDecimal?
-  def amount=: (untyped val) -> void
+  def amount=: (MoneyParser::input value) -> void
   def formatted_amount: () -> String?
   def amount_cents=: (Integer?) -> Integer?
 
@@ -26,11 +26,11 @@ class Expense < ApplicationRecord
   def accounting_entity: () -> Entity?
   def split?: () -> bool
   def property_ids: () -> Array[Integer]
-  def covers_property?: (untyped target_property_id) -> bool
+  def covers_property?: ((Integer | String)? target_property_id) -> bool
   def display_category: () -> String
   def property_label: () -> String
-  def reimbursable_cents_for_property: (untyped target_property_id, ?untyped target_unit_id) -> Integer
-  def remaining_reimbursable_cents_for_property: (untyped target_property_id, ?untyped target_unit_id, ?excluding_charge_id: Integer?) -> Integer
+  def reimbursable_cents_for_property: ((Integer | String)? target_property_id, ?(Integer | String)? target_unit_id) -> Integer
+  def remaining_reimbursable_cents_for_property: ((Integer | String)? target_property_id, ?(Integer | String)? target_unit_id, ?excluding_charge_id: Integer?) -> Integer
   def eligible_tenancies: () -> Tenancy::ActiveRecord_Relation
 
   private

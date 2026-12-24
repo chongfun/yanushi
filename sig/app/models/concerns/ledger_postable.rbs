@@ -1,5 +1,14 @@
 module LedgerPostable : ActiveRecord::Base
-  def self.included: (untyped base) -> void
+  # What a model passes to `ledger_postable`, with the defaults filled in.
+  type lifecycle_config = {
+    immutable_attributes: Array[String],
+    correctable: bool,
+    service_namespace: String,
+    label: String,
+    destroy_message: String
+  }
+
+  def self.included: (singleton(ActiveRecord::Base) base) -> void
 
   module ClassMethods : Module
     def ledger_postable: (immutable_attributes: Array[String], service_namespace: String, ?correctable: bool, ?label: String?, ?destroy_message: String?) -> void
@@ -9,14 +18,14 @@ module LedgerPostable : ActiveRecord::Base
   def voided?: () -> bool
   def active?: () -> bool
   def superseded?: () -> bool
-  def lifecycle_status: () -> Symbol
-  def mark_posted!: (?untyped at) -> self
-  def mark_voided!: (?untyped at) -> self
-  def mark_superseded!: (untyped replacement, ?untyped at) -> self
+  def lifecycle_status: () -> (:superseded | :voided | :posted | :draft)
+  def mark_posted!: (?(Time | ActiveSupport::TimeWithZone) at) -> self
+  def mark_voided!: (?(Time | ActiveSupport::TimeWithZone) at) -> self
+  def mark_superseded!: ((ActiveRecord::Base | Integer) replacement, ?(Time | ActiveSupport::TimeWithZone) at) -> self
 
   private
 
-  def lifecycle_cfg: () -> Hash[Symbol, untyped]
+  def lifecycle_cfg: () -> lifecycle_config
   def prevent_direct_lifecycle_assignment: () -> void
   def prevent_mutation_after_posting: () -> void
   def prevent_destroy_if_posted: () -> void

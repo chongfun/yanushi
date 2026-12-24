@@ -42,8 +42,8 @@ module Accounting
 
     end
 
-    def self.call: (property: Property?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> SummaryResult
-    def initialize: (property: Property?, ?from: untyped, ?through: untyped, ?year: untyped, ?date_range: DateRange?) -> void
+    def self.call: (property: Property?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> SummaryResult
+    def initialize: (property: Property?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> void
     def call: () -> SummaryResult
 
     private

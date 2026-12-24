@@ -31,15 +31,15 @@ module ImportedTransactions
     end
 
     def initialize: (entity: Entity) -> void
-    def call: (?page: (Integer | String)?, ?per_page: (Integer | String)?, ?filters: untyped) -> HistoryResult
+    def call: (?page: (Integer | String)?, ?per_page: (Integer | String)?, ?filters: form_attributes?) -> HistoryResult
 
     private
 
     attr_reader entity: Entity
 
-    def confirmed_transactions_scope: () -> untyped
+    def confirmed_transactions_scope: () -> ImportedTransaction::relation
     def preload_confirmed_sources: (Array[ImportedTransaction] transactions) -> void
-    def normalize_filters: (untyped filters) -> Hash[Symbol, String]
-    def apply_filters: (untyped scope, Hash[Symbol, String] filters) -> untyped
+    def normalize_filters: (form_attributes? filters) -> Hash[Symbol, String]
+    def apply_filters: (ImportedTransaction::relation scope, Hash[Symbol, String] filters) -> ImportedTransaction::relation
   end
 end
