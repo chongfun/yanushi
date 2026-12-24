@@ -119,6 +119,7 @@ module Expenses
 
       posted_expense = nil # : Expense?
       journal_entry = nil # : JournalEntry?
+      posting_failure = nil # : ServiceResult::failed?
 
       Expense.transaction do
         expense.save!
@@ -130,8 +131,13 @@ module Expenses
           expense.mark_posted!(entry.posted_at)
           posted_expense = expense
         else
-          raise ActiveRecord::Rollback, post_result.failure.error
+          posting_failure = post_result
+          raise ActiveRecord::Rollback
         end
+      end
+
+      if posting_failure
+        return failure(posting_failure.failure.error, posting_failure.failure.code, { expense: expense })
       end
 
       if (pe = posted_expense) && pe.posted? && journal_entry

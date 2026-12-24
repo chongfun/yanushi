@@ -183,6 +183,7 @@ class ExpensesController < ApplicationController
         end
       else
         @expense = result.failure.data&.fetch(:expense, nil) || (split_lines ? build_failed_split_expense(split_lines) : Expense.new(single_expense_attributes.merge(entity: current_entity)))
+        @expense.force_split_mode = true if split_lines
         @expense.valid?
         assign_expense_error(@expense, result.failure.error.to_s)
         flash.now[:alert] = result.failure.error
@@ -306,7 +307,9 @@ class ExpensesController < ApplicationController
 
     def assign_expense_error(record, error_msg)
       err_lower = error_msg.downcase
-      if err_lower.include?("amount") && !err_lower.include?("split line")
+      if err_lower.include?("period is closed")
+        record.errors.add(:base, error_msg)
+      elsif err_lower.include?("amount") && !err_lower.include?("split line")
         record.errors.add(:amount, error_msg)
       elsif (err_lower.include?("category") || err_lower.include?("kind")) && !err_lower.include?("split line")
         record.errors.add(:expense_kind, error_msg)

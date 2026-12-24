@@ -505,6 +505,40 @@ RSpec.describe "Expenses", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    context "when the books are closed for the date paid" do
+      let(:reason) { "Accounting period is closed through 2025-12-31. Reopen the period to post entries on or before that date." }
+      let(:params) do
+        { expense: { amount: "84.50", expense_kind: "utilities", paid_on: "2025-12-31", property_id: property.id, vendor_name: "City Water" } }
+      end
+
+      before { user.default_entity.update!(books_closed_through: Date.new(2025, 12, 31)) }
+
+      def expect_reason_with_entries_kept
+        expect(response).to have_http_status(:unprocessable_content)
+        page = Nokogiri::HTML(response.body)
+        expect(page.css("[role=alert] li").map(&:text)).to eq([ reason ])
+        expect(page.at_css("#expense-amount")["value"]).to eq("84.50")
+        expect(page.at_css("#expense-date")["value"]).to eq("2025-12-31")
+        expect(page.at_css("#expense-vendor")["value"]).to eq("City Water")
+        expect(page.at_css("#expense-kind option[selected]")["value"]).to eq("utilities")
+      end
+
+      it "records nothing and says why on the page, in the dialog, and in JSON" do
+        expect {
+          post expenses_url(format: :html), params: params
+          expect_reason_with_entries_kept
+
+          post property_expenses_url(property, format: :turbo_stream), params: params
+          expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+          expect_reason_with_entries_kept
+
+          post expenses_url, params: params, as: :json
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body).to eq("base" => [ reason ])
+        }.not_to change { [ Expense.count, JournalEntry.count ] }
+      end
+    end
+
     it "maps service failure messages to specific field errors" do
       err_struct = Struct.new(:error, :data)
       allow(Expenses::CreateService).to receive(:call).and_return(
@@ -617,6 +651,20 @@ RSpec.describe "Expenses", type: :request do
   end
 
   describe "POST /expenses/:id/correct" do
+    it "says the books are closed when the new date falls in them" do
+      user.default_entity.update!(books_closed_through: Date.new(2025, 12, 31))
+
+      expect {
+        post correct_expense_url(expense), params: { expense: { paid_on: "2025-12-31" } }
+      }.not_to change { [ Expense.count, JournalEntry.count ] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([
+        "Accounting period is closed through 2025-12-31. Reopen the period to post entries on or before that date."
+      ])
+      expect(expense.reload).to be_active
+    end
+
     it "corrects the expense, reversing original and creating replacement" do
       expect {
         post correct_expense_url(expense), params: {

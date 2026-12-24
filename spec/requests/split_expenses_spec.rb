@@ -217,4 +217,33 @@ RSpec.describe "Split Expenses Workflows", type: :request do
     expect(response).to redirect_to(expense_path(expense))
     expect(expense.expense_lines.map { |line| [ line.property, line.amount_cents ] }).to contain_exactly([ prop_a, 50_000 ], [ prop_b, 40_000 ])
   end
+
+  it "says why a split in closed books wasn't recorded and keeps its lines" do
+    entity.update!(books_closed_through: Date.new(2025, 12, 31))
+    interest = { property_id: prop_a.id, line_kind: "mortgage_interest", amount: "1200.00", memo: "Interest" }
+    principal = { property_id: prop_a.id, line_kind: "mortgage_principal", amount: "800.00", memo: "Principal" }
+
+    [ [ interest, principal ], [ interest ] ].each do |lines|
+      expect {
+        post expenses_path(format: :html), params: {
+          expense: {
+            split_mode: "1", payment_account_id: operating.id, paid_on: "2025-12-01",
+            amount: lines.sum { |line| line[:amount].to_d }.to_s,
+            expense_lines_attributes: lines.each_with_index.to_h { |line, index| [ index.to_s, line ] }
+          }
+        }
+      }.not_to change { [ Expense.count, ExpenseLine.count, JournalEntry.count ] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("[role=alert] li").map(&:text)).to eq([
+        "Accounting period is closed through 2025-12-31. Reopen the period to post entries on or before that date."
+      ])
+      lines.each_with_index do |line, index|
+        field = "expense[expense_lines_attributes][#{index}]"
+        expect(page.at_css(%([name="#{field}[amount]"]))["value"]).to eq(line[:amount])
+        expect(page.at_css(%([name="#{field}[memo]"]))["value"]).to eq(line[:memo])
+      end
+    end
+  end
 end

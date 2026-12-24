@@ -349,6 +349,21 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response.body).to include("Transaction requires classification before confirmation")
       end
 
+      it "says why an imported expense in closed books can't be recorded" do
+        user.default_entity.update!(books_closed_through: Date.new(2025, 12, 31))
+        expense_txn = create(:imported_transaction, entity: user.default_entity, source_document: source_document, direction: "outflow",
+                             transaction_kind: "expense", status: "matched", matched_property: property, suggested_expense_kind: "repairs",
+                             amount_cents: 5_000, occurred_on: Date.new(2025, 12, 15))
+
+        expect {
+          post confirm_imported_transaction_path(expense_txn, format: :html)
+        }.not_to change { [ Expense.count, JournalEntry.count ] }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("Accounting period is closed through 2025-12-31. Reopen the period to post entries on or before that date.")
+        expect(expense_txn.reload).to be_matched
+      end
+
       it "confirms an initially unknown transaction directly in one pass with submitted parameters in standalone HTML workflow" do
         unclassified_txn = create(
           :imported_transaction,
