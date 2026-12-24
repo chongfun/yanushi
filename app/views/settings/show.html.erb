@@ -10,7 +10,7 @@
       <% if @entity.errors.any? %>
         <div class="yn-alert yn-alert-danger" role="alert">
           <div>
-            <h3 class="font-bold text-sm"><%= pluralize(@entity.errors.count, "error") %> prohibited settings from being saved:</h3>
+            <%= form_error_summary("Settings couldn't be saved", @entity.errors) %>
             <ul class="list-disc pl-5 mt-1 text-sm">
               <% @entity.errors.each do |error| %>
                 <li><%= error.full_message %></li>
@@ -23,10 +23,10 @@
       <div>
         <%= form.label :timezone, "Time zone", class: "yn-label" %>
         <%= form.select :timezone, settings_time_zone_options(@entity.timezone), {}, { class: "yn-select" } %>
-        <p class="mt-1 text-xs text-stone-500">Used for dashboard dates, rent charge generation, and imported statement timestamps for this entity.</p>
+        <p class="yn-hint">Used for dashboard dates, rent charge generation, and imported statement timestamps for this entity.</p>
       </div>
 
-      <div class="pt-2">
+      <div class="yn-form-actions">
         <%= form.submit "Save settings", class: "yn-btn yn-btn-primary" %>
       </div>
     <% end %>
@@ -34,20 +34,20 @@
 
   <div class="yn-surface p-6 mt-6 space-y-6">
     <div>
-      <h2 class="text-base font-semibold text-stone-900">Accounting Period Lock</h2>
-      <p class="mt-1 text-xs text-stone-500">
+      <h2 class="text-base font-semibold text-stone-900">Closed periods</h2>
+      <p class="mt-1 text-sm text-stone-500">
         <% if @entity.books_closed_through.present? %>
           Books are currently closed through <strong class="text-stone-800"><%= @entity.books_closed_through.strftime("%B %-d, %Y") %></strong>.
           Entries, voids, corrections, and tax review changes on or before that date are blocked.
         <% else %>
-          No closed period is set. All accounting dates are currently open for posting.
+          Nothing is closed. Entries can be posted on any date.
         <% end %>
       </p>
     </div>
 
     <div class="grid grid-cols-1 gap-6 border-t border-stone-200 pt-5">
       <%= form_with scope: :accounting_period, url: close_accounting_period_path, method: :post, class: "space-y-3" do |f| %>
-        <h3 class="text-sm font-medium text-stone-800">Close Period Through Date</h3>
+        <h3 class="text-sm font-medium text-stone-800">Close the books</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <%= f.label :closed_through, "Close through", class: "yn-label" %>
@@ -57,35 +57,40 @@
                   class: "yn-input" %>
           </div>
           <div>
-            <%= f.label :reason, "Notes (optional)", class: "yn-label" %>
-            <%= f.text_field :reason, placeholder: "e.g., 2025 Schedule E filed", class: "yn-input" %>
+            <%= f.label :reason, class: "yn-label" do %>Notes <span class="yn-optional">(optional)</span><% end %>
+            <%= f.text_field :reason, placeholder: "2025 Schedule E filed", class: "yn-input" %>
           </div>
         </div>
-        <%= f.submit "Close accounting period", class: "yn-btn yn-btn-secondary" %>
+        <div class="yn-form-actions">
+          <%= f.submit "Close accounting period", class: "yn-btn yn-btn-secondary" %>
+        </div>
       <% end %>
 
       <% if @entity.books_closed_through.present? %>
         <%= form_with scope: :accounting_period, url: reopen_accounting_period_path, method: :post, class: "space-y-3 border-t border-stone-200 pt-5" do |f| %>
-          <h3 class="text-sm font-medium text-stone-800">Reopen Period</h3>
+          <h3 class="text-sm font-medium text-stone-800">Reopen the books</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <%= f.label :closed_through, "Keep closed through (leave blank to open all)", class: "yn-label" %>
-              <%= f.date_field :closed_through, class: "yn-input" %>
+              <%= f.label :closed_through, class: "yn-label" do %>Keep closed through <span class="yn-optional">(optional)</span><% end %>
+              <%= f.date_field :closed_through, class: "yn-input", "aria-describedby": "reopen-through-hint" %>
+              <p id="reopen-through-hint" class="yn-hint">Leave blank to reopen everything.</p>
             </div>
             <div>
               <%= f.label :reason, "Reason for reopening", class: "yn-label" %>
-              <%= f.text_field :reason, required: true, placeholder: "e.g., Amended return adjustment", class: "yn-input" %>
+              <%= f.text_field :reason, required: true, placeholder: "Amended return adjustment", class: "yn-input" %>
             </div>
           </div>
-          <%= f.submit "Reopen accounting period", class: "yn-btn yn-btn-secondary" %>
+          <div class="yn-form-actions">
+            <%= f.submit "Reopen accounting period", class: "yn-btn yn-btn-secondary" %>
+          </div>
         <% end %>
       <% end %>
     </div>
 
     <% if @period_events&.any? %>
       <div class="border-t border-stone-200 pt-5">
-        <h3 class="text-sm font-medium text-stone-800 mb-3">Period Lock History</h3>
-        <div class="divide-y divide-stone-200 text-xs">
+        <h3 class="text-sm font-medium text-stone-800 mb-3">History</h3>
+        <div class="divide-y divide-stone-200 text-[0.8125rem]">
           <% @period_events.each do |event| %>
             <div class="py-2 flex items-start justify-between gap-4">
               <div>

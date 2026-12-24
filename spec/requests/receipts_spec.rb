@@ -22,6 +22,13 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include("Alice Walker")
     end
 
+    it "shows the payment method's display name" do
+      create(:receipt, tenancy: tenancy, payer_party: party, entity: user.default_entity, payment_method: "ach")
+      get receipts_url
+      expect(response.body).to include("ACH")
+      expect(response.body).not_to include("Ach")
+    end
+
     it "does not display other user's receipts" do
       other_party = create(:party, entity: other_user.default_entity, display_name: "Other Payer")
       other_property = create(:property, entity: other_user.default_entity)
@@ -233,6 +240,38 @@ RSpec.describe "Receipts", type: :request do
       expect(response).to be_successful
       expect(response.body).to include("Alice Walker")
       expect(response.body).to include(tenancy.property.address)
+    end
+
+    it "offers payment methods by name and starts from the tenancy's last one" do
+      create(:receipt, tenancy: tenancy, payer_party: party, entity: user.default_entity,
+             received_on: Date.new(2026, 2, 1), payment_method: "check")
+      create(:receipt, tenancy: tenancy, payer_party: party, entity: user.default_entity,
+             received_on: Date.new(2026, 3, 1), payment_method: "ach")
+
+      get new_tenancy_receipt_url(tenancy)
+
+      select = Nokogiri::HTML(response.body).at_css("select#receipt-method")
+      expect(select.css("option").map(&:text)).to include("Zelle", "Venmo", "ACH", "Check", "Cash")
+      expect(select.at_css("option[selected]").text).to eq("ACH")
+    end
+
+    it "leaves the payment method unchosen on a tenancy's first receipt" do
+      get new_tenancy_receipt_url(tenancy)
+
+      select = Nokogiri::HTML(response.body).at_css("select#receipt-method")
+      expect(select.at_css("option[selected]")).to be_nil
+      expect(select.css("option").first.text).to eq("Select method")
+    end
+
+    it "lists the tenancy's own people ahead of every other party as payer" do
+      create(:party, entity: user.default_entity, display_name: "Aardvark Plumbing")
+
+      get new_tenancy_receipt_url(tenancy)
+
+      groups = Nokogiri::HTML(response.body).css("select#receipt-payer optgroup")
+      expect(groups.map { |g| g["label"] }).to eq([ "On this tenancy", "Other parties" ])
+      expect(groups.first.css("option").map(&:text)).to eq([ "Alice Walker" ])
+      expect(groups.last.css("option").map(&:text)).to include("Aardvark Plumbing")
     end
 
     it "renders nested new receipt form with constant queries regardless of participant count" do

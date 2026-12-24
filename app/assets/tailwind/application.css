@@ -208,6 +208,137 @@
   margin-top: 0.25rem;
 }
 
+/* "(optional)" beside a label. Required is the default and goes unmarked, so
+ * this is the only marker a label carries; it is always lower case and always
+ * this weight, whichever form it is on. */
+.yn-optional { font-weight: 400; color: var(--yn-muted); }
+
+/* Money field: a currency sign set inside the box, so the unit is not spelled
+ * out in the label as "Amount ($)". Wrap the input:
+ *   <div class="yn-money"><span aria-hidden="true">$</span><input class="yn-input"></div>
+ * The sign is decorative; the label names the field for assistive tech. */
+.yn-money { position: relative; }
+.yn-money > span {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.875rem;
+  color: var(--yn-muted);
+  pointer-events: none;
+}
+.yn-money > .yn-input {
+  padding-left: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A read-only value standing where a field would be (a property fixed by the
+ * page, a balance the form cannot change). Reads as text, not as a disabled
+ * input someone might try to click into. */
+.yn-static {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--yn-ink);
+  padding: 0.5rem 0;
+}
+
+/* Context strip: the facts a short form acts on (which tenancy, what balance),
+ * stated once above the fields as label/value rows. */
+.yn-context {
+  border: 1px solid var(--yn-border);
+  border-radius: 0.5rem;
+  background: var(--yn-bg);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+}
+.yn-context > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.yn-context > div + div { margin-top: 0.25rem; }
+.yn-context dt { color: var(--yn-muted); }
+.yn-context dd { margin: 0; font-weight: 500; text-align: right; }
+
+/* Form section: a heading and a hairline, not a card inside the form's card.
+ * A long form is grouped with these; a short one needs none. */
+.yn-form-section + .yn-form-section {
+  border-top: 1px solid var(--yn-border);
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+}
+.yn-form-section-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--yn-ink);
+  margin: 0;
+}
+.yn-form-section-hint {
+  font-size: 0.8125rem;
+  color: var(--yn-muted);
+  margin: 0.125rem 0 0;
+}
+
+/* Form actions: one row at the foot of every form. Cancel (ghost) then the
+ * single primary action, right-aligned; on a phone the pair stacks with the
+ * primary action on top, full width, where a thumb reaches it. */
+.yn-form-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+@media (min-width: 640px) {
+  .yn-form-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}
+
+/* Disclosure: optional or rarely-changed fields folded behind a summary line.
+ * Native <details>, so it works without JavaScript and announces its state. */
+.yn-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--yn-ink-soft);
+  cursor: pointer;
+  border-radius: 0.375rem;
+  list-style: none;
+}
+.yn-disclosure > summary::-webkit-details-marker { display: none; }
+.yn-disclosure > summary::before {
+  content: "";
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-right: 1.5px solid var(--yn-muted);
+  border-bottom: 1.5px solid var(--yn-muted);
+  transform: rotate(-45deg);
+  margin: 0 0.25rem 0 0.125rem;
+  transition: transform 0.12s ease;
+}
+.yn-disclosure[open] > summary::before { transform: rotate(45deg); }
+.yn-disclosure > summary:hover { color: var(--yn-ink); }
+.yn-disclosure > summary:focus-visible {
+  outline: 2px solid var(--yn-focus);
+  outline-offset: 2px;
+}
+.yn-disclosure-summary-value {
+  font-weight: 400;
+  color: var(--yn-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yn-disclosure[open] .yn-disclosure-summary-value { display: none; }
+.yn-disclosure > summary + * { margin-top: 0.75rem; }
+
 /* ---------------------------------------------------------------------------
  * Status — dot + text, never color alone
  * ------------------------------------------------------------------------ */

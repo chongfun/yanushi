@@ -23,7 +23,7 @@ export default class extends Controller {
     const currentUnitId = unitSelect.dataset.currentUnitId
 
     // Clear existing options and rebuild
-    unitSelect.innerHTML = '<option value="">Entire property / No specific unit</option>'
+    unitSelect.innerHTML = '<option value="">Whole property</option>'
 
     units.forEach(unit => {
       const option = document.createElement("option")
