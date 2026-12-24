@@ -5,6 +5,11 @@ class Receipt < ApplicationRecord
   extend HasMoneyAttribute::ClassMethods
   include LedgerPostable
   extend LedgerPostable::ClassMethods
+  extend LedgerPostable::CorrectableScopes[ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include LedgerPostable::CorrectableScopes[ActiveRecord_Relation]
+  end
 
   # The writer that `belongs_to :tenancy` generates, which Receipt#tenancy= calls with `super`.
   module GeneratedAssociationMethods

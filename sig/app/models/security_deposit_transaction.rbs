@@ -5,6 +5,11 @@ class SecurityDepositTransaction < ApplicationRecord
   extend HasMoneyAttribute::ClassMethods
   include LedgerPostable
   extend LedgerPostable::ClassMethods
+  extend LedgerPostable::CorrectableScopes[ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include LedgerPostable::CorrectableScopes[ActiveRecord_Relation]
+  end
 
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
   KINDS: Array[String]

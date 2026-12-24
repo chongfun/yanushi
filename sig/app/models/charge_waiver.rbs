@@ -3,6 +3,11 @@ class ChargeWaiver < ApplicationRecord
 
   include LedgerPostable
   extend LedgerPostable::ClassMethods
+  extend LedgerPostable::Scopes[ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include LedgerPostable::Scopes[ActiveRecord_Relation]
+  end
 
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
 
