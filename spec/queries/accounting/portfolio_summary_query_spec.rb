@@ -191,4 +191,20 @@ RSpec.describe Accounting::PortfolioSummaryQuery do
       expect(queries.none? { |sql| sql.include?('SELECT "postings".*') }).to be true
     end
   end
+
+
+  it "counts a deposit received as cash but never as income" do
+    SecurityDepositTransactions::ReceiveService.call(
+      security_deposit: create(:security_deposit, tenancy: tenancy1),
+      party: party,
+      amount_cents: 100_000,
+      occurred_on: Date.new(2026, 1, 2)
+    ).value!
+
+    expect(described_class.call(entity: user, year: 2026)).to have_attributes(
+      net_cash_movement_cents: 100_000,
+      income_recognized_cents: 0,
+      operating_expenses_cents: 0
+    )
+  end
 end

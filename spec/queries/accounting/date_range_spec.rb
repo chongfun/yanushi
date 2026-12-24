@@ -120,4 +120,21 @@ RSpec.describe Accounting::DateRange do
       expect(malformed_year.year).to be_nil
     end
   end
+
+
+  describe "#range" do
+    it "is nil when the dates are invalid or have no start" do
+      expect(described_class.new(from: "2026-12-31", through: "2026-01-01").range).to be_nil
+      expect(described_class.new(year: "20x6").range).to be_nil
+      expect(described_class.new(through: "2026-12-31").range).to be_nil
+    end
+  end
+
+  describe "#to_h" do
+    it "gives the parsed dates and year" do
+      expect(described_class.new(year: "2026").to_h).to eq(from: Date.new(2026, 1, 1), through: Date.new(2026, 12, 31), year: 2026)
+      expect(described_class.new(from: "2026-03-01", through: "2026-03-31").to_h)
+        .to eq(from: Date.new(2026, 3, 1), through: Date.new(2026, 3, 31), year: nil)
+    end
+  end
 end
