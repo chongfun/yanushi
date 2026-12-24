@@ -5,7 +5,7 @@
   <turbo-frame id="modal-frame">
     <%# Turbo swaps the frame's children, not its attributes, so the dialog title rides on this wrapper %>
     <div data-modal-title="Record expense">
-      <%= render "expenses/form", expense: @expense, form_context: :dialog %>
+      <%= render "expenses/form", expense_form: @expense_form, form_context: :dialog %>
     </div>
   </turbo-frame>
 <% elsif @nested_property %>
@@ -13,7 +13,7 @@
   <div class="max-w-xl">
     <%= render "properties/page_header", property: @nested_property, title: "Record expense" %>
     <div class="yn-surface p-6">
-      <%= render "expenses/form", expense: @expense, form_context: :standalone %>
+      <%= render "expenses/form", expense_form: @expense_form, form_context: :standalone %>
     </div>
   </div>
 <% else %>
@@ -28,7 +28,7 @@
           title: "Record expense",
           meta: "Money spent on a property. Expenses post to the property ledger, not to a tenant balance." %>
     <div class="yn-surface p-6">
-      <%= render "expenses/form", expense: @expense, form_context: :standalone %>
+      <%= render "expenses/form", expense_form: @expense_form, form_context: :standalone %>
     </div>
   </div>
 <% end %>

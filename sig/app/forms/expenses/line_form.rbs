@@ -1,0 +1,15 @@
+module Expenses
+  class LineForm < ApplicationForm
+    attr_accessor property_id: Integer?
+    attr_accessor rentable_unit_id: Integer?
+    attr_accessor line_kind: String?
+    attr_accessor amount: MoneyParser::input
+    attr_accessor memo: String?
+    attr_accessor _destroy: bool?
+
+    def self.from: (ExpenseLine line) -> LineForm
+
+    def removed?: () -> bool
+    def to_input: () -> split_line_input
+  end
+end

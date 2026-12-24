@@ -8,11 +8,11 @@
   else
     is_dialog ? expenses_path : expenses_path(format: :html)
   end
-  split_enabled = expense.force_split_mode || expense.split?
+  split_enabled = expense_form.split?
   props_payload = (prop_list.presence || [ nested_prop ].compact).map { |p| { id: p.id, address: p.address, units: p.rentable_units.map { |u| { id: u.id, name: u.display_name } } } }.to_json
 %>
 
-<%= form_with(model: expense,
+<%= form_with(model: expense_form,
               url: action_url,
               class: "space-y-4",
               id: "expense-form",
@@ -22,8 +22,8 @@
                 expense_split_enabled_value: split_enabled,
                 expense_split_properties_value: props_payload
               }) do |form| %>
-  <% if expense.errors.any? %>
-    <%= render "shared/form_errors", lead: "Expense couldn't be recorded", errors: expense.errors %>
+  <% if expense_form.errors.any? %>
+    <%= render "shared/form_errors", lead: "Expense couldn't be recorded", errors: expense_form.errors %>
   <% end %>
 
   <div data-expense-split-target="singleFields" class="space-y-4 <%= 'hidden' if split_enabled %>">
@@ -35,7 +35,7 @@
       </div>
 
       <div>
-        <% has_unit_error = expense.errors[:rentable_unit_id].any? || expense.errors[:rentable_unit].any? %>
+        <% has_unit_error = expense_form.errors[:rentable_unit_id].any? || expense_form.errors[:rentable_unit].any? %>
         <%= form.label :rentable_unit_id, class: "yn-label", for: "expense-unit" do %>
           Unit <span class="yn-optional">(optional)</span>
         <% end %>
@@ -46,7 +46,7 @@
                 "aria-invalid": has_unit_error ? "true" : nil,
                 "aria-describedby": has_unit_error ? "expense-unit-error" : nil } %>
         <% if has_unit_error %>
-          <p id="expense-unit-error" class="yn-error-text"><%= expense.errors[:rentable_unit_id].first || expense.errors[:rentable_unit].first %></p>
+          <p id="expense-unit-error" class="yn-error-text"><%= expense_form.errors[:rentable_unit_id].first || expense_form.errors[:rentable_unit].first %></p>
         <% end %>
       </div>
     <% else %>
@@ -54,7 +54,7 @@
            data-property-units-units-value="<%= prop_list.each_with_object({}) { |p, h| h[p.id.to_s] = p.rentable_units.map { |u| { id: u.id, name: u.display_name } } }.to_json %>"
            class="space-y-4">
         <div>
-          <% has_prop_error = expense.errors[:property_id].any? || expense.errors[:property].any? %>
+          <% has_prop_error = expense_form.errors[:property_id].any? || expense_form.errors[:property].any? %>
           <%= form.label :property_id, "Property", class: "yn-label", for: "expense-property" %>
           <%= form.collection_select :property_id, prop_list, :id, :address,
                 { prompt: "Select property" },
@@ -63,31 +63,31 @@
                   "aria-invalid": has_prop_error ? "true" : nil,
                   "aria-describedby": has_prop_error ? "expense-property-error" : nil } %>
           <% if has_prop_error %>
-            <p id="expense-property-error" class="yn-error-text"><%= expense.errors[:property_id].first || expense.errors[:property].first %></p>
+            <p id="expense-property-error" class="yn-error-text"><%= expense_form.errors[:property_id].first || expense_form.errors[:property].first %></p>
           <% end %>
         </div>
 
         <div>
-          <% has_unit_error = expense.errors[:rentable_unit_id].any? || expense.errors[:rentable_unit].any? %>
+          <% has_unit_error = expense_form.errors[:rentable_unit_id].any? || expense_form.errors[:rentable_unit].any? %>
           <%= form.label :rentable_unit_id, class: "yn-label", for: "expense-unit" do %>
           Unit <span class="yn-optional">(optional)</span>
         <% end %>
-          <% eligible_units = (expense.property_id.present? ? prop_list.find { |p| p.id.to_s == expense.property_id.to_s }&.rentable_units : nil) || [] %>
+          <% eligible_units = (expense_form.property_id.present? ? prop_list.find { |p| p.id.to_s == expense_form.property_id.to_s }&.rentable_units : nil) || [] %>
           <%= form.collection_select :rentable_unit_id, eligible_units, :id, :display_name,
                 { include_blank: "Whole property" },
                 { class: "yn-select #{'yn-field-invalid' if has_unit_error}", id: "expense-unit",
-                  data: { property_units_target: "unitSelect", expense_split_target: "singleUnit", current_unit_id: expense.rentable_unit_id },
+                  data: { property_units_target: "unitSelect", expense_split_target: "singleUnit", current_unit_id: expense_form.rentable_unit_id },
                   "aria-invalid": has_unit_error ? "true" : nil,
                   "aria-describedby": has_unit_error ? "expense-unit-error" : nil } %>
           <% if has_unit_error %>
-            <p id="expense-unit-error" class="yn-error-text"><%= expense.errors[:rentable_unit_id].first || expense.errors[:rentable_unit].first %></p>
+            <p id="expense-unit-error" class="yn-error-text"><%= expense_form.errors[:rentable_unit_id].first || expense_form.errors[:rentable_unit].first %></p>
           <% end %>
         </div>
       </div>
     <% end %>
 
     <div>
-      <% has_kind_error = expense.errors[:expense_kind].any? %>
+      <% has_kind_error = expense_form.errors[:expense_kind].any? %>
       <%= form.label :expense_kind, "Category", class: "yn-label", for: "expense-kind" %>
       <%= form.select :expense_kind,
             Expense::EXPENSE_KINDS.map { |k| [ k.humanize, k ] },
@@ -97,24 +97,24 @@
               "aria-invalid": has_kind_error ? "true" : nil,
               "aria-describedby": has_kind_error ? "expense-kind-error" : nil } %>
       <% if has_kind_error %>
-        <p id="expense-kind-error" class="yn-error-text"><%= expense.errors[:expense_kind].first %></p>
+        <p id="expense-kind-error" class="yn-error-text"><%= expense_form.errors[:expense_kind].first %></p>
       <% end %>
     </div>
   </div>
 
   <%= render "expenses/split_lines_fields",
-        expense: expense,
+        expense_form: expense_form,
         properties: prop_list,
         nested_property: nested_prop,
         split_enabled: split_enabled %>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-      <% has_amount_error = expense.errors[:amount].any? || expense.errors[:amount_cents].any? %>
+      <% has_amount_error = expense_form.errors[:amount].any? || expense_form.errors[:amount_cents].any? %>
       <%= form.label :amount, "Amount", class: "yn-label", for: "expense-amount" %>
       <div class="yn-money">
         <span aria-hidden="true">$</span>
-        <%= form.text_field :amount, value: expense.formatted_amount, inputmode: "decimal",
+        <%= form.text_field :amount, value: expense_form.amount, inputmode: "decimal",
               class: "yn-input #{'yn-field-invalid' if has_amount_error}", id: "expense-amount",
               placeholder: "0.00", required: true,
               data: { expense_split_target: "totalAmount", action: "input->expense-split#recalculate" },
@@ -122,25 +122,25 @@
               "aria-describedby": has_amount_error ? "expense-amount-error" : nil %>
       </div>
       <% if has_amount_error %>
-        <p id="expense-amount-error" class="yn-error-text"><%= expense.errors[:amount].first || expense.errors[:amount_cents].first %></p>
+        <p id="expense-amount-error" class="yn-error-text"><%= expense_form.errors[:amount].first || expense_form.errors[:amount_cents].first %></p>
       <% end %>
     </div>
     <div>
-      <% has_date_error = expense.errors[:paid_on].any? %>
+      <% has_date_error = expense_form.errors[:paid_on].any? %>
       <%= form.label :paid_on, "Paid on", class: "yn-label", for: "expense-date" %>
-      <%= form.date_field :paid_on, value: expense.paid_on,
+      <%= form.date_field :paid_on, value: expense_form.paid_on,
             class: "yn-input #{'yn-field-invalid' if has_date_error}", id: "expense-date", required: true,
             "aria-invalid": has_date_error ? "true" : nil,
             "aria-describedby": has_date_error ? "expense-date-error" : nil %>
       <% if has_date_error %>
-        <p id="expense-date-error" class="yn-error-text"><%= expense.errors[:paid_on].first %></p>
+        <p id="expense-date-error" class="yn-error-text"><%= expense_form.errors[:paid_on].first %></p>
       <% end %>
     </div>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-      <% has_vendor_error = expense.errors[:vendor_name].any? %>
+      <% has_vendor_error = expense_form.errors[:vendor_name].any? %>
       <%= form.label :vendor_name, class: "yn-label", for: "expense-vendor" do %>
         Vendor <span class="yn-optional">(optional)</span>
       <% end %>
@@ -150,11 +150,11 @@
             "aria-invalid": has_vendor_error ? "true" : nil,
             "aria-describedby": has_vendor_error ? "expense-vendor-error" : nil %>
       <% if has_vendor_error %>
-        <p id="expense-vendor-error" class="yn-error-text"><%= expense.errors[:vendor_name].first %></p>
+        <p id="expense-vendor-error" class="yn-error-text"><%= expense_form.errors[:vendor_name].first %></p>
       <% end %>
     </div>
     <div>
-      <% has_ref_error = expense.errors[:external_reference].any? %>
+      <% has_ref_error = expense_form.errors[:external_reference].any? %>
       <%= form.label :external_reference, class: "yn-label", for: "expense-ref" do %>
         Reference <span class="yn-optional">(optional)</span>
       <% end %>
@@ -164,21 +164,27 @@
             "aria-invalid": has_ref_error ? "true" : nil,
             "aria-describedby": has_ref_error ? "expense-ref-error" : nil %>
       <% if has_ref_error %>
-        <p id="expense-ref-error" class="yn-error-text"><%= expense.errors[:external_reference].first %></p>
+        <p id="expense-ref-error" class="yn-error-text"><%= expense_form.errors[:external_reference].first %></p>
       <% end %>
     </div>
   </div>
 
   <div>
+    <% account_error = expense_form.errors[:payment_account_id].first || expense_form.errors[:payment_account].first %>
     <%= form.label :payment_account_id, "Paid from", class: "yn-label", for: "expense-payment-account" %>
     <% payment_accounts_list = local_assigns[:payment_accounts] || @payment_accounts || current_entity.accounts.payment_sources_for_expenses %>
     <%= form.collection_select :payment_account_id, payment_accounts_list, :id, :display_label,
-          { selected: expense.payment_account_id || current_entity.default_operating_account&.id },
-          { class: "yn-select", id: "expense-payment-account" } %>
+          { selected: expense_form.payment_account_id || current_entity.default_operating_account&.id },
+          { class: "yn-select #{'yn-field-invalid' if account_error}", id: "expense-payment-account",
+            "aria-invalid": account_error ? "true" : nil,
+            "aria-describedby": account_error ? "expense-payment-account-error" : nil } %>
+    <% if account_error %>
+      <p id="expense-payment-account-error" class="yn-error-text"><%= account_error %></p>
+    <% end %>
   </div>
 
   <div>
-    <% has_desc_error = expense.errors[:description].any? %>
+    <% has_desc_error = expense_form.errors[:description].any? %>
     <%= form.label :description, class: "yn-label", for: "expense-desc" do %>
       Description <span class="yn-optional">(optional)</span>
     <% end %>
@@ -187,7 +193,7 @@
           "aria-invalid": has_desc_error ? "true" : nil,
           "aria-describedby": has_desc_error ? "expense-desc-error" : nil %>
     <% if has_desc_error %>
-      <p id="expense-desc-error" class="yn-error-text"><%= expense.errors[:description].first %></p>
+      <p id="expense-desc-error" class="yn-error-text"><%= expense_form.errors[:description].first %></p>
     <% end %>
   </div>
 

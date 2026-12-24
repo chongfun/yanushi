@@ -2,14 +2,8 @@ class ExpensesController < ApplicationController
   include IndexFilters
   include Pagination
 
-  # The form shows one message per field, and some fields collect errors under two names.
-  EXPENSE_ERROR_KEYS = {
-    amount: %i[amount amount_cents],
-    property_id: %i[property_id property],
-    rentable_unit_id: %i[rentable_unit_id rentable_unit]
-  }.freeze
-
   before_action :set_expense, only: %i[show correction correct void]
+  before_action :require_active_expense, only: %i[correction correct]
   before_action :set_nested_property, only: %i[new create]
   before_action :set_form_data, only: %i[new create correction correct]
 
@@ -42,38 +36,35 @@ class ExpensesController < ApplicationController
   end
 
   def new
-    @expense = Expense.new(
+    @expense_form = Expenses::CreateForm.new(
       entity: current_entity,
       property: @nested_property,
-      paid_on: Date.current
+      params: { paid_on: Date.current }
     )
   end
 
   def create
-    if split_submission?
-      create_split_expense
+    @expense_form = Expenses::CreateForm.new(entity: current_entity, property: @nested_property, params: expense_params)
+
+    if (expense = @expense_form.save)
+      @expense = expense
+      render_recorded_expense
     else
-      create_single_expense
+      render_create_failure
     end
   end
 
   def correction
-    if @expense.voided? || @expense.superseded?
-      return redirect_to @expense, alert: "This expense has already been corrected or voided."
-    end
-
-    @replacement_expense = @expense
+    @correction_form = Expenses::CorrectForm.new(expense: @expense)
   end
 
   def correct
-    if @expense.voided? || @expense.superseded?
-      return redirect_to @expense, alert: "This expense has already been corrected or voided."
-    end
+    @correction_form = Expenses::CorrectForm.new(expense: @expense, params: expense_params)
 
-    if split_correction_submission?
-      correct_split_expense
+    if (replacement = @correction_form.save)
+      redirect_to replacement, notice: "Expense corrected.", status: :see_other
     else
-      correct_single_expense
+      render :correction, status: :unprocessable_content
     end
   end
 
@@ -87,269 +78,6 @@ class ExpensesController < ApplicationController
   end
 
   private
-
-    def create_single_expense
-      property = if (nested = @nested_property)
-        if expense_params[:property_id].present? && expense_params[:property_id].to_s != nested.id.to_s
-          @expense = Expense.new(single_expense_attributes.merge(entity: current_entity))
-          @expense.property = nil
-          @expense.errors.add(:property_id, "must match route property")
-          return render_create_failure
-        end
-        nested
-      else
-        current_entity.properties.find_by(id: expense_params[:property_id])
-      end
-
-      unless property
-        @expense = Expense.new(single_expense_attributes.merge(entity: current_entity))
-        @expense.property = nil
-        @expense.errors.add(:property_id, "must belong to your properties")
-        return render_create_failure
-      end
-
-      rentable_unit = if expense_params[:rentable_unit_id].present?
-        property.rentable_units.find_by(id: expense_params[:rentable_unit_id])
-      end
-
-      if expense_params[:rentable_unit_id].present? && rentable_unit.nil?
-        @expense = Expense.new(single_expense_attributes.merge(entity: current_entity))
-        @expense.errors.add(:rentable_unit_id, "must belong to the selected property")
-        return render_create_failure
-      end
-
-      result = Expenses::CreateService.call(
-        entity: current_entity,
-        property: property,
-        rentable_unit: rentable_unit,
-        payment_account_id: expense_params[:payment_account_id],
-        expense_kind: expense_params[:expense_kind],
-        amount: expense_params[:amount],
-        paid_on: expense_params[:paid_on],
-        vendor_name: expense_params[:vendor_name],
-        external_reference: expense_params[:external_reference],
-        description: expense_params[:description]
-      )
-
-      handle_create_result(result)
-    end
-
-    def create_split_expense
-      lines = submitted_lines_from_params
-      if (nested = @nested_property)
-        lines.each do |l|
-          l[:property_id] = nested.id if l[:property_id].blank?
-          if l[:property_id].to_s != nested.id.to_s
-            @expense = build_failed_split_expense(lines)
-            @expense.errors.add(:base, "Split lines must belong to #{nested.address}")
-            return render_create_failure
-          end
-        end
-      end
-
-      result = Expenses::CreateService.call(
-        entity: current_entity,
-        payment_account_id: expense_params[:payment_account_id],
-        amount: expense_params[:amount],
-        paid_on: expense_params[:paid_on],
-        vendor_name: expense_params[:vendor_name],
-        external_reference: expense_params[:external_reference],
-        description: expense_params[:description],
-        lines: lines
-      )
-
-      handle_create_result(result, split_lines: lines)
-    end
-
-    def handle_create_result(result, split_lines: nil)
-      if result.success?
-        @expense = result.value!.data[:expense]
-        respond_to do |format|
-          if (nested = @nested_property)
-            format.html { redirect_to property_activity_path(nested), notice: "Expense recorded." }
-            format.turbo_stream do
-              ytd_range = Accounting::DateRange.new(
-                from: Date.current.beginning_of_year,
-                through: Date.current
-              )
-              @ytd_summary = Accounting::PropertySummaryQuery.call(property: nested, date_range: ytd_range)
-              recent_range = Accounting::DateRange.new(through: Date.current)
-              @recent_activity = Accounting::PropertyLedgerQuery.call(property: nested, date_range: recent_range, limit: 5)
-              @security_deposits_held_cents = Accounting::SecurityDepositBalanceQuery.call(property: nested)
-              render "expenses/create", formats: [ :turbo_stream ]
-            end
-          else
-            format.html { redirect_to @expense, notice: "Expense recorded." }
-            format.turbo_stream { redirect_to @expense, notice: "Expense recorded.", status: :see_other }
-          end
-          format.json { render :show, status: :created, location: @expense }
-        end
-      else
-        @expense = result.failure.data&.fetch(:expense, nil) || (split_lines ? build_failed_split_expense(split_lines) : Expense.new(single_expense_attributes.merge(entity: current_entity)))
-        @expense.force_split_mode = true if split_lines
-        @expense.valid?
-        assign_expense_error(@expense, result.failure.error.to_s)
-        render_create_failure
-      end
-    end
-
-    def correct_single_expense
-      @replacement_expense = Expense.new(single_expense_attributes.merge(entity: current_entity))
-
-      property = if expense_params.key?(:property_id)
-        if expense_params[:property_id].present?
-          current_entity.properties.find_by(id: expense_params[:property_id])
-        end
-      else
-        @expense.property
-      end
-
-      unless property
-        @replacement_expense.property = nil
-        @replacement_expense.errors.add(:property_id, "must belong to your properties")
-        return render :correction, status: :unprocessable_content
-      end
-
-      @replacement_expense.property = property
-
-      rentable_unit = if expense_params.key?(:rentable_unit_id)
-        if expense_params[:rentable_unit_id].present?
-          property.rentable_units.find_by(id: expense_params[:rentable_unit_id])
-        end
-      else
-        @expense.rentable_unit
-      end
-
-      if expense_params[:rentable_unit_id].present? && rentable_unit.nil?
-        @replacement_expense.errors.add(:rentable_unit_id, "must belong to the selected property")
-        return render :correction, status: :unprocessable_content
-      end
-
-      @replacement_expense.rentable_unit = rentable_unit
-      @replacement_expense.expense_kind = @expense.expense_kind unless expense_params.key?(:expense_kind)
-      @replacement_expense.payment_account_id = @expense.payment_account_id unless expense_params.key?(:payment_account_id)
-      @replacement_expense.amount_cents = @expense.amount_cents unless expense_params.key?(:amount)
-      @replacement_expense.paid_on = @expense.paid_on unless expense_params.key?(:paid_on)
-
-      @replacement_expense.valid?
-
-      if expense_params.key?(:expense_kind) && expense_params[:expense_kind].blank?
-        @replacement_expense.errors.add(:expense_kind, "can't be blank")
-      end
-
-      if expense_params.key?(:amount) && expense_params[:amount].blank?
-        @replacement_expense.errors.add(:amount, "can't be blank")
-      end
-
-      if expense_params.key?(:paid_on) && expense_params[:paid_on].blank?
-        @replacement_expense.errors.add(:paid_on, "can't be blank")
-      end
-
-      if @replacement_expense.errors.any?
-        return render :correction, status: :unprocessable_content
-      end
-
-      result = Expenses::CorrectService.call(
-        expense: @expense,
-        property: property,
-        rentable_unit: rentable_unit,
-        payment_account_id: expense_params.key?(:payment_account_id) ? expense_params[:payment_account_id] : :not_set,
-        expense_kind: expense_params[:expense_kind] || @expense.expense_kind,
-        amount: expense_params[:amount],
-        amount_cents: expense_params.key?(:amount) ? nil : @expense.amount_cents,
-        paid_on: expense_params[:paid_on] || @expense.paid_on,
-        vendor_name: expense_params.key?(:vendor_name) ? expense_params[:vendor_name] : :not_set,
-        external_reference: expense_params.key?(:external_reference) ? expense_params[:external_reference] : :not_set,
-        description: expense_params.key?(:description) ? expense_params[:description] : :not_set,
-        entity: current_entity
-      )
-
-      handle_correct_result(result)
-    end
-
-    def correct_split_expense
-      lines = submitted_lines_from_params
-      use_submitted_lines = expense_params.key?(:expense_lines_attributes) || expense_params[:split_mode] == "1"
-
-      result = Expenses::CorrectService.call(
-        expense: @expense,
-        payment_account_id: expense_params.key?(:payment_account_id) ? expense_params[:payment_account_id] : :not_set,
-        amount: expense_params[:amount],
-        amount_cents: expense_params.key?(:amount) ? nil : @expense.amount_cents,
-        paid_on: expense_params[:paid_on] || @expense.paid_on,
-        vendor_name: expense_params.key?(:vendor_name) ? expense_params[:vendor_name] : :not_set,
-        external_reference: expense_params.key?(:external_reference) ? expense_params[:external_reference] : :not_set,
-        description: expense_params.key?(:description) ? expense_params[:description] : :not_set,
-        entity: current_entity,
-        lines: use_submitted_lines ? lines : :not_set
-      )
-
-      handle_correct_result(result, split_lines: use_submitted_lines ? lines : nil)
-    end
-
-    def handle_correct_result(result, split_lines: nil)
-      if result.success?
-        replacement = result.value!.data[:replacement]
-        redirect_to replacement, notice: "Expense corrected.", status: :see_other
-      else
-        if split_lines
-          @replacement_expense = build_failed_split_expense(split_lines)
-        else
-          @replacement_expense ||= Expense.new(single_expense_attributes.merge(entity: current_entity))
-          @replacement_expense.valid?
-        end
-        assign_expense_error(@replacement_expense, result.failure.error.to_s)
-        render :correction, status: :unprocessable_content
-      end
-    end
-
-    def assign_expense_error(record, error_msg)
-      field = expense_error_field(error_msg.downcase)
-      # A field the model already flagged keeps one message, not two.
-      return if field != :base && EXPENSE_ERROR_KEYS.fetch(field, [ field ]).any? { |key| record.errors[key].any? }
-
-      record.errors.add(field, error_msg)
-    end
-
-    def expense_error_field(err_lower)
-      if err_lower.include?("period is closed")
-        :base
-      elsif err_lower.include?("amount") && !err_lower.include?("split line")
-        :amount
-      elsif (err_lower.include?("category") || err_lower.include?("kind")) && !err_lower.include?("split line")
-        :expense_kind
-      elsif err_lower.include?("date") || err_lower.include?("paid")
-        :paid_on
-      elsif err_lower.include?("property") && !err_lower.include?("split line")
-        :property_id
-      elsif err_lower.include?("unit") && !err_lower.include?("split line")
-        :rentable_unit_id
-      elsif err_lower.include?("vendor")
-        :vendor_name
-      elsif err_lower.include?("reference")
-        :external_reference
-      else
-        :base
-      end
-    end
-
-    def build_failed_split_expense(lines)
-      attrs = expense_params.except(:split_mode, :expense_lines_attributes, :property_id, :rentable_unit_id, :expense_kind)
-      exp = Expense.new(attrs)
-      exp.entity = current_entity
-      exp.force_split_mode = true
-      lines.each_with_index do |line, idx|
-        exp.expense_lines.build(
-          property_id: line[:property_id],
-          rentable_unit_id: line[:rentable_unit_id],
-          line_kind: line[:line_kind],
-          amount: line[:amount],
-          memo: line[:memo],
-          position: idx
-        )
-      end
-      exp
-    end
 
     def filter_expense_kind
       kind = params[:expense_kind].to_s.strip
@@ -411,6 +139,12 @@ class ExpensesController < ApplicationController
       @expense = current_entity.expenses.find(params.expect(:id))
     end
 
+    def require_active_expense
+      return unless @expense.voided? || @expense.superseded?
+
+      redirect_to @expense, alert: "This expense has already been corrected or voided."
+    end
+
     def set_nested_property
       prop_id = params[:property_id] || params[:rental_property_id]
       @nested_property = current_entity.properties.find(prop_id) if prop_id.present?
@@ -426,45 +160,30 @@ class ExpensesController < ApplicationController
       params.require(:expense).permit(
         :property_id, :rentable_unit_id, :payment_account_id, :expense_kind, :amount,
         :paid_on, :vendor_name, :external_reference, :description, :split_mode,
-        expense_lines_attributes: %i[id property_id rentable_unit_id line_kind amount memo position _destroy]
+        expense_lines_attributes: %i[property_id rentable_unit_id line_kind amount memo _destroy]
       )
     end
 
-    def single_expense_attributes
-      expense_params.except(:split_mode, :expense_lines_attributes)
-    end
-
-    def split_submission?
-      return true if expense_params[:split_mode].to_s == "1"
-      return false if expense_params[:split_mode].to_s == "0"
-
-      submitted_lines_from_params.any?
-    end
-
-    def split_correction_submission?
-      return true if split_submission?
-
-      @expense.split? && !expense_params.key?(:property_id) && !expense_params.key?(:expense_kind) && expense_params[:split_mode].to_s != "0"
-    end
-
-    def submitted_lines_from_params
-      raw = expense_params[:expense_lines_attributes]
-      return [] if raw.blank?
-
-      items = raw.is_a?(ActionController::Parameters) || raw.is_a?(Hash) ? raw.to_h.values : Array(raw)
-      items.filter_map do |entry|
-        next unless entry.respond_to?(:to_h)
-
-        h = entry.to_h.symbolize_keys # : Hash[Symbol, String?]
-        next if ActiveModel::Type::Boolean.new.cast(h[:_destroy])
-
-        {
-          property_id: h[:property_id].presence,
-          rentable_unit_id: h[:rentable_unit_id].presence,
-          line_kind: h[:line_kind].presence,
-          amount: h[:amount].presence,
-          memo: h[:memo].presence
-        }
+    def render_recorded_expense
+      respond_to do |format|
+        if (nested = @nested_property)
+          format.html { redirect_to property_activity_path(nested), notice: "Expense recorded." }
+          format.turbo_stream do
+            ytd_range = Accounting::DateRange.new(
+              from: Date.current.beginning_of_year,
+              through: Date.current
+            )
+            @ytd_summary = Accounting::PropertySummaryQuery.call(property: nested, date_range: ytd_range)
+            recent_range = Accounting::DateRange.new(through: Date.current)
+            @recent_activity = Accounting::PropertyLedgerQuery.call(property: nested, date_range: recent_range, limit: 5)
+            @security_deposits_held_cents = Accounting::SecurityDepositBalanceQuery.call(property: nested)
+            render "expenses/create", formats: [ :turbo_stream ]
+          end
+        else
+          format.html { redirect_to @expense, notice: "Expense recorded." }
+          format.turbo_stream { redirect_to @expense, notice: "Expense recorded.", status: :see_other }
+        end
+        format.json { render :show, status: :created, location: @expense }
       end
     end
 
@@ -477,7 +196,7 @@ class ExpensesController < ApplicationController
               "modal-frame",
               partial: "expenses/form",
               locals: {
-                expense: @expense,
+                expense_form: @expense_form,
                 form_context: :dialog,
                 nested_property: @nested_property,
                 properties: @properties,
@@ -488,7 +207,7 @@ class ExpensesController < ApplicationController
             render :new, formats: [ :html ], content_type: "text/html", status: :unprocessable_content
           end
         end
-        format.json { render json: @expense.errors, status: :unprocessable_content }
+        format.json { render json: @expense_form.errors, status: :unprocessable_content }
       end
     end
 end

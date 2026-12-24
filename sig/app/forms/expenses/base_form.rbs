@@ -1,0 +1,39 @@
+module Expenses
+  class BaseForm < ApplicationForm
+    # The submitted fields. Unlike `form_attributes`, a hash has symbol keys, so
+    # a form can ask which fields a request left out.
+    type fields = ActionController::Parameters | Hash[Symbol, form_value]
+
+    # One line as submitted, before `LineForm` casts it.
+    type line_fields = Hash[String, form_value]
+
+    @property: Property?
+    @rentable_unit: RentableUnit?
+    @lines: Array[LineForm]?
+
+    attr_accessor property_id: Integer?
+    attr_accessor rentable_unit_id: Integer?
+    attr_accessor payment_account_id: Integer?
+    attr_accessor expense_kind: String?
+    attr_accessor amount: MoneyParser::input
+    attr_accessor paid_on: DateParser::input
+    attr_accessor vendor_name: String?
+    attr_accessor external_reference: String?
+    attr_accessor description: String?
+    attr_accessor split_mode: String?
+
+    def initialize: (entity: Entity) -> void
+
+    def split?: () -> bool
+    def lines: () -> Array[LineForm]
+    def expense_lines_attributes=: (Hash[String, line_fields] | Array[line_fields] submitted) -> void
+
+    private
+
+    attr_reader entity: Entity
+    def property: () -> Property?
+    def rentable_unit: () -> RentableUnit?
+    def single_expense_is_valid: () -> void
+    def unsaved_expense: () -> Expense
+  end
+end

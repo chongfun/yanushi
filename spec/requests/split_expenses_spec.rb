@@ -218,6 +218,33 @@ RSpec.describe "Split Expenses Workflows", type: :request do
     expect(expense.expense_lines.map { |line| [ line.property, line.amount_cents ] }).to contain_exactly([ prop_a, 50_000 ], [ prop_b, 40_000 ])
   end
 
+  it "keeps the lines as typed when a correction is refused, and marks what needs a fix" do
+    expense = Expenses::CreateService.call(
+      property: prop_a, expense_kind: "repairs", amount: "120.00", paid_on: "2026-04-05"
+    ).value!.data[:expense]
+
+    post correct_expense_path(expense), params: {
+      expense: {
+        split_mode: "1", payment_account_id: operating.id, amount: "0", paid_on: "2026-04-05",
+        expense_lines_attributes: {
+          "0" => { _destroy: "1", property_id: prop_a.id, line_kind: "repairs", amount: "5.00" },
+          "1" => { _destroy: "0", property_id: prop_b.id, line_kind: "repairs", amount: "120.00", memo: "Gutter" }
+        }
+      }
+    }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    page = Nokogiri::HTML(response.body)
+    expect(page.css("[role=alert] li").map(&:text)).to eq([ "Expense amount must be greater than zero" ])
+    expect(page.at_css("#expense_amount")["aria-invalid"]).to eq("true")
+    expect(page.at_css(%([name="expense[split_mode]"]))["value"]).to eq("1")
+    expect(page.at_css(%([name="expense[expense_lines_attributes][0][property_id]"] option[selected]))["value"]).to eq(prop_b.id.to_s)
+    expect(page.at_css(%([name="expense[expense_lines_attributes][0][amount]"]))["value"]).to eq("120.00")
+    expect(page.at_css(%([name="expense[expense_lines_attributes][0][memo]"]))["value"]).to eq("Gutter")
+    expect(page.at_css(%([name="expense[expense_lines_attributes][1][amount]"]))).to be_nil
+    expect(expense.reload).to be_active
+  end
+
   it "says why a split in closed books wasn't recorded and keeps its lines" do
     entity.update!(books_closed_through: Date.new(2025, 12, 31))
     interest = { property_id: prop_a.id, line_kind: "mortgage_interest", amount: "1200.00", memo: "Interest" }

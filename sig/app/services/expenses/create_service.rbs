@@ -57,6 +57,6 @@ module Expenses
     def resolve_payment_account: (Entity target_entity) -> (Account | :not_found | nil)
     def parse_cents: (amount_cents: Integer?, amount: MoneyParser::input) -> Integer?
     def success: (data) -> ServiceResult::succeeded[data]
-    def failure: (String error, Symbol code, ?ServiceResult::failure_data data) -> ServiceResult::failed
+    def failure: (String error, Symbol code, ?ServiceResult::failure_data data, ?field: Symbol?) -> ServiceResult::failed
   end
 end

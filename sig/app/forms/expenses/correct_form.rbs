@@ -1,0 +1,12 @@
+module Expenses
+  class CorrectForm < BaseForm
+    def initialize: (expense: Expense, ?params: BaseForm::fields?) -> void
+
+    def save: () -> Expense?
+
+    private
+
+    attr_reader original: Expense
+    attr_reader stays_split: bool
+  end
+end

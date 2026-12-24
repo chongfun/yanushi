@@ -153,6 +153,7 @@ RSpec.describe Expenses::CorrectService do
     expect(result).to be_failure
     expect(result.failure.code).to eq(:exceeds_expense_amount)
     expect(result.failure.error).to include("less than total active reimbursements")
+    expect(result.failure.field).to eq(:amount)
   end
 
   it "rejects correction when active reimbursements conflict with new property or unit" do
@@ -177,12 +178,14 @@ RSpec.describe Expenses::CorrectService do
     res_prop = described_class.call(expense: original, property: other_prop)
     expect(res_prop).to be_failure
     expect(res_prop.failure.code).to eq(:property_mismatch)
+    expect(res_prop.failure.field).to eq(:property_id)
 
     # Scoping to a different unit fails
     other_unit = create(:rentable_unit, property: property, name: "Unit 99")
     res_unit = described_class.call(expense: original, rentable_unit: other_unit)
     expect(res_unit).to be_failure
     expect(res_unit.failure.code).to eq(:unit_mismatch)
+    expect(res_unit.failure.field).to eq(:rentable_unit_id)
 
     # Active deposit application on reimbursement charge blocks expense correction
     party = create(:party, entity: user)
