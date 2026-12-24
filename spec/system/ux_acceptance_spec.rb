@@ -512,6 +512,76 @@ RSpec.describe "UX Acceptance", type: :system do
     end
   end
 
+  describe "dialog position", js: true do
+    let(:receipt) do
+      Receipts::CreateService.call(
+        tenancy: tenancy,
+        payer_party: party,
+        amount_cents: 100_000,
+        received_on: Date.current,
+        payment_method: "zelle"
+      ).value!.data[:receipt]
+    end
+
+    before do
+      Accounting::ChartOfAccounts.ensure_for(user.default_entity)
+      visit new_session_path
+      fill_in "email", with: user.email
+      fill_in "password", with: "password"
+      click_on "Sign in"
+      expect(page).to have_current_path(dashboard_path)
+    end
+
+    after { resize_window_to(1400, 1400) }
+
+    # Space between each edge of the dialog and the same edge of the layout
+    # viewport, in pixels.
+    def dialog_gaps(selector)
+      page.evaluate_script(<<~JS, selector)
+        (function (selector) {
+          var box = document.querySelector(selector).getBoundingClientRect()
+          var viewport = document.documentElement
+          return {
+            left: box.left,
+            right: viewport.clientWidth - box.right,
+            top: box.top,
+            bottom: viewport.clientHeight - box.bottom
+          }
+        })(arguments[0])
+      JS
+    end
+
+    def expect_centered(selector)
+      wait_for_animation_frame
+      gaps = dialog_gaps(selector)
+
+      expect(gaps.values).to all(be > 0), "#{selector} touches or leaves the viewport: #{gaps}"
+      expect(gaps["left"]).to be_within(1).of(gaps["right"]), "#{selector} is off center: #{gaps}"
+      expect(gaps["top"]).to be_within(1).of(gaps["bottom"]), "#{selector} is off center: #{gaps}"
+    end
+
+    { "desktop" => [ 1280, 800 ], "phone" => [ 375, 667 ] }.each do |screen, size|
+      it "centers the main dialog on a #{screen} screen" do
+        resize_window_to(*size)
+        visit tenancy_path(tenancy)
+        click_on "Record receipt"
+        expect(page).to have_css("dialog#modal[open] #receipt-form")
+
+        expect_centered("#modal")
+      end
+
+      it "centers the confirmation dialog on a #{screen} screen" do
+        resize_window_to(*size)
+        visit receipt_path(receipt)
+        expect(page).to have_css("#confirm-modal[data-connected='true']", visible: :all)
+        page.execute_script("document.querySelector('button[data-turbo-confirm]').click()")
+        expect(page).to have_css("#confirm-modal[open]")
+
+        expect_centered("#confirm-modal")
+      end
+    end
+  end
+
   describe "Screenshot generation for documentation refresh (P3 acceptance)", js: true do
     before do
       Accounting::ChartOfAccounts.ensure_for(user.default_entity)
