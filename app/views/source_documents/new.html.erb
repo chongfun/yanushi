@@ -8,6 +8,10 @@
 
   <div class="yn-surface p-6">
     <%= form_with(model: @source_document, data: { turbo: false }, class: "space-y-5") do |f| %>
+      <% if @source_document.errors.any? %>
+        <%= render "shared/form_errors", lead: "Statement couldn't be uploaded", errors: @source_document.errors %>
+      <% end %>
+
       <div>
         <%= f.label :pdf_file, "File", class: "yn-label", for: "source_document_pdf_file" %>
         <%= f.file_field :pdf_file,

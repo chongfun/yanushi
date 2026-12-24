@@ -3,16 +3,7 @@
 <% submitted_party_ids = Array(submitted[:party_ids]).map(&:to_s) %>
 <%= form_with(model: tenancy) do |form| %>
   <% if tenancy.errors.any? %>
-    <div class="yn-alert yn-alert-danger mb-6" role="alert">
-      <div>
-        <%= form_error_summary("Tenancy couldn't be saved", tenancy.errors) %>
-        <ul class="list-disc pl-5 mt-1 text-sm">
-          <% form_error_messages(tenancy.errors).each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      </div>
-    </div>
+    <%= render "shared/form_errors", lead: "Tenancy couldn't be saved", errors: tenancy.errors, extra_class: "mb-6" %>
   <% end %>
 
   <% if tenancy.new_record? %>

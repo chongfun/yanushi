@@ -11,6 +11,6 @@
         <span>An original account on this transfer is inactive. Choose an active replacement account or reactivate it before saving.</span>
       </div>
     <% end %>
-    <%= render "form", transfer: @replacement_transfer, url: correct_transfer_path(@transfer), submit_label: "Save correction", cancel_path: transfer_path(@transfer) %>
+    <%= render "form", transfer: @replacement_transfer, url: correct_transfer_path(@transfer), error_lead: "Correction couldn't be saved", submit_label: "Save correction", cancel_path: transfer_path(@transfer) %>
   </div>
 </div>

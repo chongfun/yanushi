@@ -1,15 +1,6 @@
 <%= form_with(model: party, data: { controller: "nested-form" }) do |form| %>
   <% if party.errors.any? %>
-    <div class="yn-alert yn-alert-danger mb-6" role="alert">
-      <div>
-        <%= form_error_summary("Party couldn't be saved", party.errors) %>
-        <ul class="list-disc pl-5 mt-1 text-sm">
-          <% form_error_messages(party.errors).each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      </div>
-    </div>
+    <%= render "shared/form_errors", lead: "Party couldn't be saved", errors: party.errors, extra_class: "mb-6" %>
   <% end %>
 
   <section class="yn-form-section" aria-labelledby="party-contact-heading">

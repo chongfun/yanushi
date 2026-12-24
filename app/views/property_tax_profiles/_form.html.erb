@@ -1,15 +1,6 @@
 <%= form_with(model: [@property, tax_profile], url: (tax_profile.persisted? ? property_tax_profile_path(@property, tax_profile) : property_tax_profiles_path(@property)), data: { controller: "tax-profile-form" }, class: "space-y-4") do |f| %>
   <% if tax_profile.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <div>
-        <%= form_error_summary("Tax profile couldn't be saved", tax_profile.errors) %>
-        <ul class="list-disc list-inside text-sm mt-1">
-          <% form_error_messages(tax_profile.errors).each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      </div>
-    </div>
+    <%= render "shared/form_errors", lead: "Tax profile couldn't be saved", errors: tax_profile.errors %>
   <% end %>
 
   <% if tax_profile.persisted? %>

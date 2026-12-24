@@ -12,21 +12,8 @@
 %>
 
 <%= form_with(model: charge, url: action_url, class: "space-y-4", id: "charge-form") do |form| %>
-  <% if charge.errors.any? || flash[:alert].present? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <% if flash[:alert].present? %>
-        <%= flash[:alert] %>
-      <% else %>
-        <%= form_error_summary("Charge couldn't be posted", charge.errors) %>
-      <% end %>
-      <% if charge.errors.any? %>
-        <ul class="list-disc pl-5 mt-1 text-sm">
-          <% form_error_messages(charge.errors).each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      <% end %>
-    </div>
+  <% if charge.errors.any? %>
+    <%= render "shared/form_errors", lead: "Charge couldn't be posted", errors: charge.errors %>
   <% end %>
 
   <dl class="yn-context">

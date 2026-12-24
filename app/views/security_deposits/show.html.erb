@@ -69,7 +69,7 @@
         </summary>
         <div>
           <% if failed == :receive %>
-            <div class="yn-alert yn-alert-danger mb-3" role="alert" id="receive_error"><%= @failed_error %></div>
+            <div class="yn-alert yn-alert-danger mb-3" role="alert" id="receive_error" tabindex="-1" data-controller="form-errors"><%= @failed_error %></div>
           <% end %>
 
           <%= form_with url: receive_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-4" do |f| %>
@@ -123,7 +123,7 @@
           </summary>
           <div>
             <% if failed == :refund %>
-              <div class="yn-alert yn-alert-danger mb-3" role="alert" id="refund_error"><%= @failed_error %></div>
+              <div class="yn-alert yn-alert-danger mb-3" role="alert" id="refund_error" tabindex="-1" data-controller="form-errors"><%= @failed_error %></div>
             <% end %>
 
             <%= form_with url: refund_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-4" do |f| %>
@@ -174,7 +174,7 @@
           <span class="font-medium text-stone-700">Refund the deposit</span>
           <span class="block">Nothing is held yet, so there is nothing to refund.</span>
           <% if failed == :refund %>
-            <div class="yn-alert yn-alert-danger mt-3" role="alert" id="refund_error"><%= @failed_error %></div>
+            <div class="yn-alert yn-alert-danger mt-3" role="alert" id="refund_error" tabindex="-1" data-controller="form-errors"><%= @failed_error %></div>
           <% end %>
         </div>
       <% end %>
@@ -187,7 +187,7 @@
           </summary>
           <div>
             <% if failed == :apply %>
-              <div class="yn-alert yn-alert-danger mb-3" role="alert" id="apply_error"><%= @failed_error %></div>
+              <div class="yn-alert yn-alert-danger mb-3" role="alert" id="apply_error" tabindex="-1" data-controller="form-errors"><%= @failed_error %></div>
             <% end %>
 
             <%= form_with url: apply_tenancy_security_deposit_path(@tenancy), method: :post, class: "space-y-4" do |f| %>
@@ -241,7 +241,7 @@
             <% end %>
           </span>
           <% if failed == :apply %>
-            <div class="yn-alert yn-alert-danger mt-3" role="alert" id="apply_error"><%= @failed_error %></div>
+            <div class="yn-alert yn-alert-danger mt-3" role="alert" id="apply_error" tabindex="-1" data-controller="form-errors"><%= @failed_error %></div>
           <% end %>
         </div>
       <% end %>

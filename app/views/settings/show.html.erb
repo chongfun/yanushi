@@ -8,16 +8,7 @@
   <div class="yn-surface p-6">
     <%= form_with(model: @entity, url: settings_path, method: :patch, class: "space-y-4") do |form| %>
       <% if @entity.errors.any? %>
-        <div class="yn-alert yn-alert-danger" role="alert">
-          <div>
-            <%= form_error_summary("Settings couldn't be saved", @entity.errors) %>
-            <ul class="list-disc pl-5 mt-1 text-sm">
-              <% form_error_messages(@entity.errors).each do |message| %>
-                <li><%= message %></li>
-              <% end %>
-            </ul>
-          </div>
-        </div>
+        <%= render "shared/form_errors", lead: "Settings couldn't be saved", errors: @entity.errors %>
       <% end %>
 
       <div>

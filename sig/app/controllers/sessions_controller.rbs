@@ -1,4 +1,6 @@
 class SessionsController < ApplicationController
+  @sign_in_error: String?
+
   def new: () -> void
 
   def create: () -> void

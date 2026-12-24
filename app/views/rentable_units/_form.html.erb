@@ -1,15 +1,6 @@
 <%= form_with(model: [@property, rentable_unit], class: "space-y-4") do |form| %>
   <% if rentable_unit.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <div>
-        <%= form_error_summary("Unit couldn't be saved", rentable_unit.errors) %>
-        <ul class="list-disc pl-5 mt-1 text-sm">
-          <% form_error_messages(rentable_unit.errors).each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      </div>
-    </div>
+    <%= render "shared/form_errors", lead: "Unit couldn't be saved", errors: rentable_unit.errors %>
   <% end %>
 
   <div>

@@ -1,12 +1,6 @@
 <%= form_with(model: transfer, url: url, method: :post, class: "space-y-4") do |form| %>
   <% if transfer.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <ul class="list-disc pl-5 text-sm">
-        <% form_error_messages(transfer.errors).each do |msg| %>
-          <li><%= msg %></li>
-        <% end %>
-      </ul>
-    </div>
+    <%= render "shared/form_errors", lead: local_assigns.fetch(:error_lead, "Transfer couldn't be recorded"), errors: transfer.errors %>
   <% end %>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -23,14 +23,7 @@
                 expense_split_properties_value: props_payload
               }) do |form| %>
   <% if expense.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <%= form_error_summary("Expense couldn't be recorded", expense.errors) %>
-      <ul class="list-disc pl-5 mt-1 text-sm">
-        <% form_error_messages(expense.errors).each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
-    </div>
+    <%= render "shared/form_errors", lead: "Expense couldn't be recorded", errors: expense.errors %>
   <% end %>
 
   <div data-expense-split-target="singleFields" class="space-y-4 <%= 'hidden' if split_enabled %>">

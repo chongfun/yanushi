@@ -43,7 +43,7 @@ module Accounting
 
       def call
         return ServiceResult.failure(error: "Entity is required", code: :invalid_input) unless entity
-        return ServiceResult.failure(error: "Occurred date is required", code: :invalid_input) unless occurred_on
+        return ServiceResult.failure(error: "Cutover date is required", code: :invalid_input) unless occurred_on
 
         target_account = resolve_account
         return ServiceResult.failure(error: "Account was not found for this entity", code: :not_found) unless target_account

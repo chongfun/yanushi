@@ -3,14 +3,13 @@
 
 <%= form_with(model: @capital_asset, url: action_url, method: :post, class: "space-y-4") do |form| %>
   <% if @capital_asset.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <%= form_error_messages(@capital_asset.errors).to_sentence %>
-    </div>
+    <%= render "shared/form_errors", lead: (is_correction ? "Correction couldn't be saved" : "Asset couldn't be recorded"), errors: @capital_asset.errors %>
   <% end %>
 
   <div>
-    <%= form.label :description, "What was bought or built", class: "yn-label", for: "ca-description" %>
-    <%= form.text_field :description, required: true, placeholder: "New roof, kitchen appliances", class: "yn-input", id: "ca-description" %>
+    <%= form.label :description, "Description", class: "yn-label", for: "ca-description" %>
+    <%= form.text_field :description, required: true, placeholder: "New roof, kitchen appliances", class: "yn-input", id: "ca-description", "aria-describedby": "ca-description-hint" %>
+    <p id="ca-description-hint" class="yn-hint">What was bought or built.</p>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -34,26 +33,29 @@
       <label class="yn-label" for="ca-cost">Total cost</label>
       <div class="yn-money">
         <span aria-hidden="true">$</span>
-        <%= text_field_tag "capital_asset[cost]",
+        <%= mark_invalid_field(text_field_tag("capital_asset[cost]",
               (@capital_asset.cost_cents.present? ? format("%.2f", @capital_asset.cost_cents / 100.0) : nil),
-              inputmode: "decimal", placeholder: "0.00", required: true, class: "yn-input", id: "ca-cost" %>
+              inputmode: "decimal", placeholder: "0.00", required: true, class: "yn-input", id: "ca-cost"),
+              @capital_asset.errors[:cost].first) %>
       </div>
     </div>
     <div>
       <label class="yn-label" for="ca-land">Land portion</label>
       <div class="yn-money">
         <span aria-hidden="true">$</span>
-        <%= text_field_tag "capital_asset[land_basis]",
+        <%= mark_invalid_field(text_field_tag("capital_asset[land_basis]",
               (@capital_asset.land_basis_cents.present? ? format("%.2f", @capital_asset.land_basis_cents / 100.0) : "0.00"),
-              inputmode: "decimal", placeholder: "0.00", class: "yn-input", id: "ca-land", "aria-describedby": "ca-land-hint" %>
+              inputmode: "decimal", placeholder: "0.00", class: "yn-input", id: "ca-land", "aria-describedby": "ca-land-hint"),
+              @capital_asset.errors[:land_basis].first) %>
       </div>
       <p id="ca-land-hint" class="yn-hint">Land is not depreciated.</p>
     </div>
     <div>
       <label class="yn-label" for="ca-years">Recovery years <span class="yn-optional">(optional)</span></label>
-      <%= text_field_tag "capital_asset[recovery_years]",
+      <%= mark_invalid_field(text_field_tag("capital_asset[recovery_years]",
             (@capital_asset.recovery_years_tenths.present? ? @capital_asset.recovery_years_display : nil),
-            inputmode: "decimal", placeholder: "Set by class", class: "yn-input tabular-nums", id: "ca-years" %>
+            inputmode: "decimal", placeholder: "Set by class", class: "yn-input tabular-nums", id: "ca-years"),
+            @capital_asset.errors[:recovery_years].first) %>
     </div>
   </div>
 

@@ -1,4 +1,16 @@
 class CapitalAssetsController < ApplicationController
+  include ServiceErrorFields
+
+  # The start of each service message, and the form field it is about.
+  CAPITAL_ASSET_ERROR_FIELDS = {
+    "Description" => :description,
+    "Placed-in-service date" => :placed_in_service_on,
+    "Cost basis" => :cost,
+    "Land basis" => :land_basis,
+    "Recovery period" => :recovery_years,
+    "Payment account" => :payment_account_id
+  }.freeze
+
   before_action :set_property
   before_action :set_capital_asset, only: %i[show correction correct void]
   before_action :set_form_data, only: %i[new create correction correct]
@@ -48,7 +60,7 @@ class CapitalAssetsController < ApplicationController
         payment_account_id: capital_asset_params[:payment_account_id],
         entity: current_entity
       )
-      @capital_asset.errors.add(:base, result.failure.error) if @capital_asset.errors.empty?
+      add_service_error(@capital_asset, result.failure.error, CAPITAL_ASSET_ERROR_FIELDS) if @capital_asset.errors.empty?
       render :new, status: :unprocessable_content
     end
   end
@@ -85,7 +97,7 @@ class CapitalAssetsController < ApplicationController
       replacement = result.value!.data[:replacement]
       redirect_to property_capital_asset_path(@property, replacement), notice: "Capital asset corrected.", status: :see_other
     else
-      @capital_asset.errors.add(:base, result.failure.error)
+      add_service_error(@capital_asset, result.failure.error, CAPITAL_ASSET_ERROR_FIELDS)
       render :correction, status: :unprocessable_content
     end
   end

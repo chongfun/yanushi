@@ -1,0 +1,13 @@
+<%# The summary above a form that failed to save. It takes keyboard focus when
+    it arrives, so the next Tab lands on the first field of the form.
+    Locals: lead, errors; extra_class optional %>
+<div class="yn-alert yn-alert-danger <%= local_assigns[:extra_class] %>" role="alert" tabindex="-1" data-controller="form-errors">
+  <div>
+    <%= form_error_summary(lead, errors) %>
+    <ul class="list-disc pl-5 mt-1 text-sm">
+      <% form_error_messages(errors).each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+</div>

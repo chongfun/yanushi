@@ -24,14 +24,7 @@
   <div class="yn-surface p-6">
     <%= form_with(model: replacement, url: correct_receipt_path(receipt), method: :post, class: "space-y-4", id: "receipt-correction-form") do |f| %>
       <% if replacement.errors.any? %>
-        <div class="yn-alert yn-alert-danger" role="alert">
-          <%= form_error_summary("Correction couldn't be saved", replacement.errors) %>
-          <ul class="list-disc pl-5 mt-1 text-sm">
-            <% form_error_messages(replacement.errors).each do |msg| %>
-              <li><%= msg %></li>
-            <% end %>
-          </ul>
-        </div>
+        <%= render "shared/form_errors", lead: "Correction couldn't be saved", errors: replacement.errors %>
       <% end %>
 
       <div>

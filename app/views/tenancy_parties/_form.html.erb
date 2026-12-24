@@ -2,14 +2,7 @@
 <% error_for = ->(*attrs) { attrs.flat_map { |a| tenancy_party.errors[a] }.first } %>
 <%= form_with(model: [@tenancy, tenancy_party], class: "space-y-4") do |form| %>
   <% if tenancy_party.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <%= form_error_summary("Participant couldn't be saved", tenancy_party.errors) %>
-      <ul class="list-disc pl-5 mt-1 text-sm">
-        <% form_error_messages(tenancy_party.errors).each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
-    </div>
+    <%= render "shared/form_errors", lead: "Participant couldn't be saved", errors: tenancy_party.errors %>
   <% end %>
 
   <% if tenancy_party.new_record? %>

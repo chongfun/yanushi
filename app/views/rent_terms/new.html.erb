@@ -9,14 +9,7 @@
     <%= form_with(model: [@tenancy, @rent_term], class: "space-y-4") do |form| %>
       <% error_for = ->(*attrs) { attrs.flat_map { |a| @rent_term.errors[a] }.first } %>
       <% if @rent_term.errors.any? %>
-        <div class="yn-alert yn-alert-danger" role="alert">
-          <%= form_error_summary("Rent couldn't be changed", @rent_term.errors) %>
-          <ul class="list-disc pl-5 mt-1 text-sm">
-            <% form_error_messages(@rent_term.errors).each do |message| %>
-              <li><%= message %></li>
-            <% end %>
-          </ul>
-        </div>
+        <%= render "shared/form_errors", lead: "Rent couldn't be changed", errors: @rent_term.errors %>
       <% end %>
 
       <div>

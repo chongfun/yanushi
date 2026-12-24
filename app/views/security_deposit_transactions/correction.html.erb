@@ -12,14 +12,7 @@
   <div class="yn-surface p-6">
     <%= form_with model: @transaction, url: correct_security_deposit_transaction_path(@transaction), method: :post, class: "space-y-4" do |f| %>
       <% if @transaction.errors.any? %>
-        <div class="yn-alert yn-alert-danger" role="alert">
-          <%= form_error_summary("Correction couldn't be saved", @transaction.errors) %>
-          <ul class="list-disc pl-5 mt-1 text-sm">
-            <% form_error_messages(@transaction.errors).each do |message| %>
-              <li><%= message %></li>
-            <% end %>
-          </ul>
-        </div>
+        <%= render "shared/form_errors", lead: "Correction couldn't be saved", errors: @transaction.errors %>
       <% end %>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

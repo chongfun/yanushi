@@ -248,8 +248,10 @@
 .yn-money > span {
   position: absolute;
   left: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
+  /* Lines up with the field's own first line, so an error message under the
+   * field inside this wrapper does not pull the sign down. */
+  top: calc(0.5rem + 1px);
+  line-height: 1.5;
   font-size: 0.875rem;
   color: var(--yn-muted);
   pointer-events: none;
@@ -618,6 +620,11 @@
   background: var(--yn-danger-bg);
   border-color: var(--yn-danger-border);
   color: var(--yn-danger);
+}
+/* An error summary takes focus when a failed form comes back. */
+.yn-alert:focus-visible {
+  outline: 2px solid var(--yn-focus);
+  outline-offset: 2px;
 }
 
 /* ---------------------------------------------------------------------------

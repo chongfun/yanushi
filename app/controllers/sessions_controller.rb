@@ -13,13 +13,8 @@ class SessionsController < ApplicationController
       start_new_session_for user
       redirect_to after_authentication_url
     else
-      respond_to do |format|
-        format.turbo_stream do
-          flash.now[:alert] = "Try another email address or password."
-          render turbo_stream: turbo_stream.append("flash-messages", partial: "shared/toast", locals: { type: "alert", message: flash.now[:alert] })
-        end
-        format.html { redirect_to new_session_path, alert: "Try another email address or password." }
-      end
+      @sign_in_error = "Try another email address or password."
+      render :new, formats: [ :html ], content_type: "text/html", status: :unprocessable_content
     end
   end
 
