@@ -46,7 +46,7 @@ class PasswordsController < ApplicationController
     # has_secure_password ignores an empty password, so the update would succeed
     # without changing anything.
     def reset_password
-      attributes = params.permit(:password, :password_confirmation)
+      attributes = params.permit(:password, :password_confirmation) # : form_fields
       if attributes[:password].blank?
         @user.errors.add(:password, :blank)
         return false

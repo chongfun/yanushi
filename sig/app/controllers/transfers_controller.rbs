@@ -9,13 +9,13 @@ class TransfersController < ApplicationController
   def show: () -> void
   def new: () -> void
   def create: () -> void
-  def correction: () -> untyped
-  def correct: () -> untyped
+  def correction: () -> void
+  def correct: () -> void
   def void: () -> void
 
   private
 
   def set_transfer: () -> void
   def load_financial_accounts: (*Account? included_accounts) -> Array[Account]
-  def transfer_params: () -> ActionController::Parameters
+  def transfer_params: () -> form_fields
 end

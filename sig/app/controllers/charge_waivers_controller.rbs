@@ -10,5 +10,5 @@ class ChargeWaiversController < ApplicationController
   private
 
   def set_charge: () -> void
-  def waiver_params: () -> ActionController::Parameters
+  def waiver_params: () -> form_fields
 end

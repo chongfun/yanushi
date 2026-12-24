@@ -5,10 +5,12 @@ module Dry
   def self.Types: () -> Module
 
   module Types
-    # Nominal type constructors used by the application.
-    # Each returns an untyped "type" object consumed by Dry::Struct.attribute.
-    module Nominal
-      def self.optional: () -> untyped
+    # A type that Dry::Struct.attribute checks a value against. RBS can't tie it
+    # to the Ruby type, so the attribute's own signature says that.
+    class Type
+      def default: (String value) -> Type
+      def of: (Type member) -> Type
+      def optional: () -> Type
     end
   end
 end

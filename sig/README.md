@@ -78,6 +78,7 @@ Type what a service accepts by what its callers send it:
 
 - A date is a `DateParser::input` and a dollar amount is a `MoneyParser::input`. Both cover a form field's string as well as a Ruby value.
 - An argument that defaults to `:not_set` says so, like `?memo: (String | :not_set)?`. Check it with `raw_memo == :not_set`. Where Steep doesn't narrow that, because the other type defines its own `==`, use `raw_unit.is_a?(Symbol)`.
+- A controller's `*_params` method returns `form_fields`, so each field reads as `String?`.
 - Attributes that go straight to a record are `form_attributes`. When the service reads them itself, name the keys as a record type and assign the symbolized hash to it with `# : attributes`.
 
 ### 3. Add to Steepfile
@@ -124,7 +125,8 @@ bundle exec rbs collection install
 
 - Keep shims small and focused on the specific API gap they fill.
 - Add a comment at the top of each shim explaining why it exists and what upstream gap it covers.
-- Prefer `untyped` at gem boundaries over attempting full gem typing.
+- Type the methods that this app calls, not the whole gem.
+- When the gem's signature has the method but returns `untyped`, add the typed overload and end it with `| ...`, so that every other call keeps the gem's signature.
 - Mirror runtime constant names exactly. For dry-monads results, use `Dry::Monads::Result::Success` and `Dry::Monads::Result::Failure`; the top-level `Dry::Monads::Success` and `Dry::Monads::Failure` constants are not defined at runtime.
 - When upstream RBS support improves, remove the corresponding shim.
 
@@ -133,4 +135,8 @@ bundle exec rbs collection install
 - **Dry gem typing** is approximate. `dry-monads`, `dry-struct`, and `dry-types` use heavy metaprogramming that RBS cannot express precisely. The shims in `sig/shims/dry_*.rbs` cover the methods used by `ServiceResult` and `IngestionResult` but do not model the full Dry DSL.
 - **Grouped and plucked queries** return `untyped`, because `group` and `pluck` can return any shape. Name the shape where the query ends, like `.sum(:amount_cents) # : Hash[Integer, Integer]`.
 - **Frozen constants** lose their declared type while they are built, so a hash of tuples or records needs its `.freeze` on the next line, as `NavigationHelper::PRIMARY_ITEMS` does.
-- **`prawn` and `hexapdf`** use `untyped` escape hatches at their API boundaries. Focus precision on the app-owned code that calls into them.
+- **A bare `params[...]`** is `untyped`, because a request can send any shape. Name the type where the value is first read, like `raw_year = parsed_params[:year] # : (Integer | String)?`.
+- **`rescue => e`** leaves `e` as `untyped`. `rescue SomeError => e` types it.
+- **A rolled back `transaction` or `with_lock`** returns `nil` at runtime, but its signature returns the block's type. Handle the rollback before you use the result.
+- **`LedgerPostable` and `HasMoneyAttribute`** define methods while a class loads, so their class macros use `untyped`.
+- **`prawn` and `hexapdf`** are typed only for the calls that this app makes. Raw PDF dictionary entries stay `untyped`.

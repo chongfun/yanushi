@@ -6,6 +6,6 @@ class ReportsController < ApplicationController
   @ready_statuses: Array[Reports::ScheduleEStatusesQuery::ScheduleEStatus]
   @pdf_available: bool
 
-  def show: () -> untyped
-  def schedule_e_pdf: () -> untyped
+  def show: () -> void
+  def schedule_e_pdf: () -> void
 end

@@ -3,14 +3,14 @@
 
 module Dry
   class Struct
-    def self.attribute: (Symbol name, untyped type) -> void
+    def self.attribute: (Symbol name, Dry::Types::Type type) -> void
 
-    def self.attribute?: (Symbol name, untyped type) -> void
+    def self.attribute?: (Symbol name, Dry::Types::Type type) -> void
 
     # Dry::Monads[:result] extends with Success/Failure constructors
-    def self.Success: (untyped value) -> Dry::Monads::Result::Success
+    def self.Success: [T] (T value) -> Dry::Monads::Result::Success[T]
 
-    def self.Failure: (untyped value) -> Dry::Monads::Result::Failure
+    def self.Failure: [T] (T value) -> Dry::Monads::Result::Failure[T]
 
     def initialize: (**untyped attributes) -> void
                   | (Hash[Symbol, untyped] attributes) -> void

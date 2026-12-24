@@ -1,14 +1,28 @@
+# Methods whose generated signature is missing or returns `untyped`.
 module ActiveRecord
+  class RecordNotDestroyed
+    def record: () -> ActiveRecord::Base | ...
+  end
+
+  class RecordInvalid
+    def record: () -> ActiveRecord::Base | ...
+  end
+
   module Locking
     module Pessimistic
       def lock!: (String lock) -> self
                | ...
+      def with_lock: [T] () { () -> T } -> T
+                   | ...
     end
   end
 
-  class Base
-    def accounting_user: () -> User?
-    def user: () -> User?
-    def user_id: () -> Integer?
+  module Transactions
+    def transaction: [T] () { () -> T } -> T
+                   | ...
+  end
+
+  module QueryMethods
+    def lock: (?bool | String locks) -> self | ...
   end
 end

@@ -1,5 +1,13 @@
 module Turbo
   module Streams
+    # Builds the tags that `turbo_stream` renders. Only the actions this app uses.
+    class TagBuilder
+      def action: (String name, String target) -> ActiveSupport::SafeBuffer
+      def append: (String target, partial: String, locals: Hash[Symbol, untyped]) -> ActiveSupport::SafeBuffer
+      def replace: (String target, partial: String, locals: Hash[Symbol, untyped]) -> ActiveSupport::SafeBuffer
+      def update: (String target, partial: String, locals: Hash[Symbol, untyped]) -> ActiveSupport::SafeBuffer
+    end
+
     module Broadcasts
       def broadcast_replace_to: (*untyped streamables, ?target: String, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void
       def broadcast_prepend_to: (*untyped streamables, ?target: String, ?partial: String, ?locals: Hash[Symbol, untyped]) -> void

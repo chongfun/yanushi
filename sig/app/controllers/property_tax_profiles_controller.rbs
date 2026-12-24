@@ -11,6 +11,6 @@ class PropertyTaxProfilesController < ApplicationController
 
   def set_property: () -> Property
   def set_tax_profile: () -> PropertyTaxProfile
-  def create_tax_profile_params: () -> ActionController::Parameters
-  def update_tax_profile_params: () -> ActionController::Parameters
+  def create_tax_profile_params: () -> form_fields
+  def update_tax_profile_params: () -> form_fields
 end

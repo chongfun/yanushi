@@ -8,18 +8,18 @@ class CapitalAssetsController < ApplicationController
   @tax_year: Integer
   @estimated_cents: Integer
 
-  def show: () -> untyped
-  def new: () -> untyped
-  def create: () -> untyped
-  def correction: () -> untyped
-  def correct: () -> untyped
-  def void: () -> untyped
+  def show: () -> void
+  def new: () -> void
+  def create: () -> void
+  def correction: () -> void
+  def correct: () -> void
+  def void: () -> void
 
   private
 
-  def set_property: () -> untyped
-  def set_capital_asset: () -> untyped
-  def set_form_data: () -> untyped
+  def set_property: () -> void
+  def set_capital_asset: () -> void
+  def set_form_data: () -> void
   def unit_from_params: () -> RentableUnit?
-  def capital_asset_params: () -> untyped
+  def capital_asset_params: () -> form_fields
 end

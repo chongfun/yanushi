@@ -1,5 +1,5 @@
 class EntitiesController < ApplicationController
-  @memberships: untyped
+  @memberships: Membership::relation
   @membership: Membership
   @entity: Entity
 
@@ -14,5 +14,5 @@ class EntitiesController < ApplicationController
 
   def require_landlord_access: () -> void
   def set_membership_and_entity: () -> void
-  def entity_params: () -> ActionController::Parameters
+  def entity_params: () -> form_fields
 end

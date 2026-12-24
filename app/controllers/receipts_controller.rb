@@ -13,7 +13,7 @@ class ReceiptsController < ApplicationController
       property_id: filter_property_id(@properties),
       year: @filter_range&.year,
       search: params[:search].to_s.strip.presence
-    }.compact
+    }.compact # : filters
 
     scope = filtered_receipts
 

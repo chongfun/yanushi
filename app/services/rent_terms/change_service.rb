@@ -1,7 +1,7 @@
 module RentTerms
   class ChangeService
     def self.call(tenancy:, entity: nil, amount_cents: nil, effective_from: nil, due_day: nil, frequency: nil, proration_method: nil, params: nil)
-      p = (params || {}).to_h.symbolize_keys
+      p = (params || {}).to_h.symbolize_keys # : raw_params
       cents = amount_cents || p[:amount_cents]
       if cents.blank? && p[:amount].present?
         dollars = BigDecimal(p[:amount].to_s)
@@ -101,7 +101,8 @@ module RentTerms
             )
           end
 
-          if previous_term.effective_until.nil? || previous_term.effective_until >= effective_from
+          previous_end = previous_term.effective_until
+          if previous_end.nil? || previous_end >= effective_from
             previous_term.update!(effective_until: effective_from - 1.day)
           end
         end

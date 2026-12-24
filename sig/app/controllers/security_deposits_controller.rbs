@@ -1,10 +1,10 @@
 class SecurityDepositsController < ApplicationController
   @tenancy: Tenancy
   @security_deposit: SecurityDeposit
-  @transactions: untyped
-  @parties: untyped
-  @cash_accounts: untyped
-  @active_charges: untyped
+  @transactions: SecurityDepositTransaction::relation
+  @parties: Party::relation
+  @cash_accounts: Account::relation
+  @active_charges: Charge::relation
   @held_cents: Integer
   @remaining_required_cents: Integer
   @funding_status: String
@@ -26,5 +26,5 @@ class SecurityDepositsController < ApplicationController
   def render_deposit_action_failure: (Symbol action, String error) -> void
   def set_tenancy: () -> void
   def set_security_deposit: () -> void
-  def security_deposit_params: () -> ActionController::Parameters
+  def security_deposit_params: () -> form_fields
 end

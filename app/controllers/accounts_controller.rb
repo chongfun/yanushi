@@ -8,7 +8,7 @@ class AccountsController < ApplicationController
                       .where(account_id: @accounts.map(&:id))
                       .where("journal_entries.occurred_on <= ?", Date.current)
                       .group(:account_id)
-                      .sum(:amount_cents)
+                      .sum(:amount_cents) # : Hash[Integer, Integer]
     balances = {} # : Hash[Integer, Integer]
     @accounts.each do |acc|
       balances[acc.id] = Accounting::NaturalBalance.convert(acc, raw_sums[acc.id] || 0)

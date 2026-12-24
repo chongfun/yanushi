@@ -1,7 +1,7 @@
 class SessionsController < ApplicationController
-  def new: () -> untyped
+  def new: () -> void
 
-  def create: () -> untyped
+  def create: () -> void
 
-  def destroy: () -> untyped
+  def destroy: () -> void
 end

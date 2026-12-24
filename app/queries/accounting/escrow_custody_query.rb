@@ -48,7 +48,7 @@ module Accounting
                         .where(account_id: account_ids)
                         .where("journal_entries.occurred_on <= ?", as_of)
                         .group(:account_id)
-                        .sum(:amount_cents)
+                        .sum(:amount_cents) # : Hash[Integer, Integer]
 
       escrow_balance_cents = escrow_accts.sum do |acc|
         Accounting::NaturalBalance.convert(acc, raw_sums[acc.id] || 0)

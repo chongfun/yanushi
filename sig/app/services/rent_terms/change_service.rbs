@@ -1,6 +1,14 @@
 module RentTerms
   class ChangeService
     type data = { rent_term: RentTerm }
+    type raw_params = {
+      ?amount: (Numeric | String)?,
+      ?amount_cents: Integer?,
+      ?effective_from: (Date | String)?,
+      ?due_day: (Integer | String)?,
+      ?frequency: String?,
+      ?proration_method: String?
+    }
 
     def self.call: (tenancy: Tenancy, ?entity: Entity?, ?amount_cents: Integer?, ?effective_from: (Date | String)?, ?due_day: (Integer | String)?, ?frequency: String?, ?proration_method: String?, ?params: form_attributes?) -> (ServiceResult::succeeded[data] | ServiceResult::failed)
     def initialize: (tenancy: Tenancy, amount_cents: Integer?, effective_from: (Date | String)?, ?due_day: (Integer | String)?, ?frequency: String?, ?proration_method: String?) -> void

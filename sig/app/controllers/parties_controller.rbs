@@ -17,5 +17,5 @@ class PartiesController < ApplicationController
   private
 
   def set_party: () -> Party
-  def party_params: () -> ActionController::Parameters
+  def party_params: () -> form_fields
 end

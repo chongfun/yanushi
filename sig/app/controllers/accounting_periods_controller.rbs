@@ -4,6 +4,6 @@ class AccountingPeriodsController < ApplicationController
 
   private
 
-  def period_params: () -> ActionController::Parameters
+  def period_params: () -> form_fields
   def after_period_path: () -> String
 end

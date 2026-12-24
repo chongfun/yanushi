@@ -202,7 +202,7 @@ class Expense < ApplicationRecord
       .joins(tenancy: :rentable_unit)
       .where(rentable_units: { property_id: prop_id })
       .group("tenancies.rentable_unit_id")
-      .sum(:amount_cents)
+      .sum(:amount_cents) # : Hash[Integer, Integer]
 
     if target_unit_id.present?
       uid = target_unit_id.to_i

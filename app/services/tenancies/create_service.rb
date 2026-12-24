@@ -3,7 +3,7 @@ module Tenancies
     def self.call(entity:, tenancy_params: nil, participants: nil, initial_rent: nil, params: nil)
       p = (tenancy_params || params || {}).to_h.symbolize_keys
       parts = participants || p.delete(:participants) || p.delete(:party_ids) || [] # : Array[participant | form_attributes | Integer | String]
-      rent = (initial_rent || p.delete(:rent_term) || p.delete(:initial_rent) || {}).to_h.symbolize_keys
+      rent = (initial_rent || p.delete(:rent_term) || p.delete(:initial_rent) || {}).to_h.symbolize_keys # : initial_rent
 
       if p[:rent_amount].present? && rent[:amount_cents].blank?
         dollars = BigDecimal(p.delete(:rent_amount).to_s)

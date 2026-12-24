@@ -1,11 +1,11 @@
 class AccountsController < ApplicationController
-  @accounts: untyped
+  @accounts: Account::relation
   @balances: Hash[Integer, Integer]
   @escrow_custody: Accounting::EscrowCustodyQuery::EscrowCustodyResult
   @account: Account
   @date_range: Accounting::DateRange
-  @properties: untyped
-  @tenancies: untyped
+  @properties: Property::relation
+  @tenancies: Tenancy::relation
   @selected_property: Property?
   @selected_tenancy: Tenancy?
   @activity_result: Accounting::AccountActivityQuery::QueryResult
@@ -13,14 +13,14 @@ class AccountsController < ApplicationController
   def index: () -> void
   def show: () -> void
   def new: () -> void
-  def create: () -> untyped
+  def create: () -> void
   def edit: () -> void
-  def update: () -> untyped
+  def update: () -> void
 
   private
 
   def set_account: () -> void
-  def create_account_params: () -> ActionController::Parameters
-  def update_account_params: () -> ActionController::Parameters
+  def create_account_params: () -> form_fields
+  def update_account_params: () -> form_fields
   def generate_unique_account_key: (String subtype, String? name) -> String
 end

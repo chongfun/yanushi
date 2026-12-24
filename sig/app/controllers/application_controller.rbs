@@ -3,14 +3,14 @@ class ApplicationController < ActionController::Base
 
   @current_user_tenant_portal_access: bool?
 
-  def self.allow_unauthenticated_access: (**untyped options) -> untyped
+  def self.allow_unauthenticated_access: (?only: ActionController::action_names, ?except: ActionController::action_names) -> void
 
-  def self.rate_limit: (**untyped options) -> untyped
+  def self.rate_limit: (to: Integer, within: ActiveSupport::Duration, ?only: ActionController::action_names, ?unless: ^() -> boolish, ?with: ^() [self: ApplicationController] -> void) -> void
 
   private
 
-  def default_url_options: () -> Hash[Symbol, untyped]
-  def set_time_zone: () { () -> untyped } -> untyped
+  def default_url_options: () -> Hash[Symbol, Integer | String]
+  def set_time_zone: [T] () { () -> T } -> T
 
   def authenticated_user: () -> User
   def current_entity: () -> Entity

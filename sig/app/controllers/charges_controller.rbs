@@ -13,6 +13,6 @@ class ChargesController < ApplicationController
 
   def set_tenancy: () -> void
   def set_charge: () -> void
-  def charge_params: () -> ActionController::Parameters
+  def charge_params: () -> form_fields
   def render_charge_failure: () -> void
 end

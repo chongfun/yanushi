@@ -15,7 +15,7 @@ class ExpensesController < ApplicationController
       year: @filter_range&.year,
       expense_kind: filter_expense_kind,
       search: params[:search].to_s.strip.presence
-    }.compact
+    }.compact # : filters
 
     scope = filtered_expenses
 
@@ -451,7 +451,7 @@ class ExpensesController < ApplicationController
       items.filter_map do |entry|
         next unless entry.respond_to?(:to_h)
 
-        h = entry.to_h.symbolize_keys
+        h = entry.to_h.symbolize_keys # : Hash[Symbol, String?]
         next if ActiveModel::Type::Boolean.new.cast(h[:_destroy])
 
         {

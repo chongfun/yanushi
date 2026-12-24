@@ -1,4 +1,12 @@
 class ExpensesController < ApplicationController
+  type filters = { ?property_id: Integer?, ?expense_kind: String?, ?year: Integer?, ?search: String? }
+
+  # `expense_lines_attributes` holds the split lines, which the browser sends as a list or as a hash keyed by position.
+  interface _ExpenseFields
+    def []: (:expense_lines_attributes key) -> untyped
+          | (Symbol key) -> String?
+  end
+
   include IndexFilters
   include Pagination
   @expense: Expense
@@ -12,7 +20,7 @@ class ExpensesController < ApplicationController
   @payment_accounts: Account::relation
   @active_years: Array[Integer]
   @filter_range: Accounting::DateRange?
-  @filters: Hash[Symbol, untyped]
+  @filters: filters
   @financial_activity: Array[Accounting::ActivityRow]
   @financial_summary: Accounting::PropertySummaryQuery::SummaryResult
   @ytd_summary: Accounting::PropertySummaryQuery::SummaryResult
@@ -22,34 +30,34 @@ class ExpensesController < ApplicationController
   @paid_total_cents: Integer
   @voided_total_cents: Integer
 
-  def index: () -> untyped
-  def show: () -> untyped
-  def new: () -> untyped
-  def create: () -> untyped
-  def correction: () -> untyped
-  def correct: () -> untyped
-  def void: () -> untyped
+  def index: () -> void
+  def show: () -> void
+  def new: () -> void
+  def create: () -> void
+  def correction: () -> void
+  def correct: () -> void
+  def void: () -> void
 
   private
 
-  def create_single_expense: () -> untyped
-  def create_split_expense: () -> untyped
-  def handle_create_result: (ServiceResult::succeeded[Expenses::CreateService::data] | ServiceResult::failed result, ?split_lines: Array[Expenses::split_line_input]?) -> untyped
-  def correct_single_expense: () -> untyped
-  def correct_split_expense: () -> untyped
-  def handle_correct_result: (ServiceResult::succeeded[Expenses::CorrectService::data] | ServiceResult::failed result, ?split_lines: Array[Expenses::split_line_input]?) -> untyped
+  def create_single_expense: () -> void
+  def create_split_expense: () -> void
+  def handle_create_result: (ServiceResult::succeeded[Expenses::CreateService::data] | ServiceResult::failed result, ?split_lines: Array[Expenses::split_line_input]?) -> void
+  def correct_single_expense: () -> void
+  def correct_split_expense: () -> void
+  def handle_correct_result: (ServiceResult::succeeded[Expenses::CorrectService::data] | ServiceResult::failed result, ?split_lines: Array[Expenses::split_line_input]?) -> void
   def assign_expense_error: (Expense record, String error_msg) -> void
   def build_failed_split_expense: (Array[Expenses::split_line_input] lines) -> Expense
   def filter_expense_kind: () -> String?
   def filtered_expenses: () -> Expense::relation
   def sum_filtered_cents: (Expense::relation expense_scope) -> Integer
-  def set_expense: () -> untyped
-  def set_nested_property: () -> untyped
-  def set_form_data: () -> untyped
-  def expense_params: () -> untyped
-  def single_expense_attributes: () -> untyped
+  def set_expense: () -> void
+  def set_nested_property: () -> void
+  def set_form_data: () -> void
+  def expense_params: () -> (ActionController::Parameters & _ExpenseFields)
+  def single_expense_attributes: () -> ActionController::Parameters
   def split_submission?: () -> bool
   def split_correction_submission?: () -> bool
   def submitted_lines_from_params: () -> Array[Expenses::split_line_input]
-  def render_create_failure: () -> untyped
+  def render_create_failure: () -> void
 end

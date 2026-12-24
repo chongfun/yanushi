@@ -10,13 +10,13 @@ module TenantPortal
 
     private
 
-    def default_url_options: () -> Hash[Symbol, untyped]
+    def default_url_options: () -> Hash[Symbol, Integer | String]
     def current_tenancy: () -> Tenancy?
-    def set_time_zone: () { () -> untyped } -> untyped
+    def set_time_zone: [T] () { () -> T } -> T
     def require_tenant_portal_access: () -> void
     def tenant_tenancies: () -> ActiveRecord::Relation
     def visible_tenancies: () -> Array[Tenancy]
-    def set_visible_tenancy: (untyped id) -> void
+    def set_visible_tenancy: ((Integer | String)? id) -> void
     def latest_visible_date: (Tenancy tenancy) -> Date?
     def participation_periods: (Tenancy tenancy) -> ParticipationPeriods
     def portal_party_ids: () -> Array[Integer]

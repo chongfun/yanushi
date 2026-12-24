@@ -1,0 +1,11 @@
+# Every normalized column in this app is a string.
+module ActiveModel
+  module Attributes
+    module Normalization
+      module ClassMethods
+        def normalizes: (*Symbol names, with: ^(String value) -> String?, ?apply_to_nil: bool) -> void
+                      | ...
+      end
+    end
+  end
+end

@@ -1,4 +1,6 @@
 class ReceiptsController < ApplicationController
+  type filters = { ?property_id: Integer?, ?year: Integer?, ?search: String? }
+
   include IndexFilters
   include Pagination
   @receipts: ActiveRecord::Relation
@@ -10,7 +12,7 @@ class ReceiptsController < ApplicationController
   @properties: Property::relation
   @active_years: Array[Integer]
   @filter_range: Accounting::DateRange?
-  @filters: Hash[Symbol, untyped]
+  @filters: filters
   @received_total_cents: Integer
   @voided_total_cents: Integer
   @balance_cents: Integer?
@@ -26,10 +28,10 @@ class ReceiptsController < ApplicationController
 
   private
 
-  def filtered_receipts: () -> untyped
+  def filtered_receipts: () -> Receipt::relation
   def set_tenancy: () -> void
   def set_receipt: () -> void
-  def receipt_params: () -> ActionController::Parameters
+  def receipt_params: () -> form_fields
   def load_form_collections: () -> void
   def render_receipt_failure: () -> void
 end

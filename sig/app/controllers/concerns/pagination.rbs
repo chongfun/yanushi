@@ -1,4 +1,10 @@
 module Pagination
+  interface _Pageable
+    def count: () -> Integer
+    def limit: (Integer value) -> self
+    def offset: (Integer value) -> self
+  end
+
   extend ActiveSupport::Concern
 
   PER_PAGE: Integer
@@ -12,5 +18,5 @@ module Pagination
 
   private
 
-  def paginate: (untyped scope) -> untyped
+  def paginate: [R < _Pageable] (R scope) -> R
 end

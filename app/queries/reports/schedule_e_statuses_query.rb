@@ -70,7 +70,7 @@ module Reports
       property_ids = properties.map(&:id)
       profiles_by_property_id = PropertyTaxProfile
         .where(property_id: property_ids, tax_year: tax_year)
-        .index_by(&:property_id)
+        .index_by(&:property_id) # : Hash[Integer, PropertyTaxProfile]
 
       configured_property_ids = profiles_by_property_id.keys
       if configured_property_ids.any?

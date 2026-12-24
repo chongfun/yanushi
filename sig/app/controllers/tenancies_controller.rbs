@@ -32,8 +32,8 @@ class TenanciesController < ApplicationController
   def statement_export_blocked?: () -> bool
   def statement_export_filename: (String extension) -> String
   def set_form_data: () -> void
-  def tenancy_create_params: () -> ActionController::Parameters
-  def tenancy_update_params: () -> ActionController::Parameters
-  def participants_params: () -> Array[ActionController::Parameters | Hash[Symbol, untyped]]
-  def initial_rent_params: () -> (ActionController::Parameters | Hash[Symbol, untyped])
+  def tenancy_create_params: () -> form_fields
+  def tenancy_update_params: () -> form_fields
+  def participants_params: () -> Array[Tenancies::CreateService::participant]
+  def initial_rent_params: () -> (form_fields | Tenancies::CreateService::initial_rent)
 end

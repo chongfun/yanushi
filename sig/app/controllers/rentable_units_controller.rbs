@@ -12,5 +12,5 @@ class RentableUnitsController < ApplicationController
 
   def set_property: () -> Property
   def set_rentable_unit: () -> RentableUnit
-  def rentable_unit_params: () -> ActionController::Parameters
+  def rentable_unit_params: () -> form_fields
 end
