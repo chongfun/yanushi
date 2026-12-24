@@ -17,7 +17,7 @@
       <% if flash[:alert].present? %>
         <%= flash[:alert] %>
       <% else %>
-        Charge couldn't be posted — <%= pluralize(charge.errors.count, "field") %> needs a fix.
+        <%= form_error_summary("Charge couldn't be posted", charge.errors) %>
       <% end %>
       <% if charge.errors.any? %>
         <ul class="list-disc pl-5 mt-1 text-sm">
@@ -29,25 +29,24 @@
     </div>
   <% end %>
 
-  <!-- Read-only context strip -->
-  <div class="rounded-lg bg-stone-50 border border-stone-200 px-3.5 py-2.5 text-sm">
-    <div class="flex justify-between gap-4">
-      <span class="text-stone-500">Tenancy</span>
-      <span class="font-medium text-right">
+  <dl class="yn-context">
+    <div>
+      <dt>Tenancy</dt>
+      <dd>
         <% primary = tenancy.primary_tenant_parties.map(&:display_name).to_sentence %>
         <%= primary.presence || "Tenancy ##{tenancy.id}" %> · <%= tenancy.rentable_unit.display_name %>, <%= tenancy.property.address %>
-      </span>
+      </dd>
     </div>
-    <div class="flex justify-between gap-4 mt-1">
-      <span class="text-stone-500">Current balance</span>
-      <span class="font-medium tabular-nums"><%= balance_phrase_cents(balance_cents) %></span>
+    <div>
+      <dt>Current balance</dt>
+      <dd class="tabular-nums"><%= balance_phrase_cents(balance_cents) %></dd>
     </div>
-  </div>
+  </dl>
 
   <div>
     <%= form.label :charge_kind, "Charge type", class: "yn-label", for: "charge-kind" %>
     <%= form.select :charge_kind,
-          [["Late fee", "late_fee"], ["Other fee / charge", "other"]],
+          [ [ "Late fee", "late_fee" ], [ "Other charge", "other" ] ],
           {},
           { class: "yn-select #{'yn-field-invalid' if charge.errors[:charge_kind].any?}", id: "charge-kind",
             "aria-invalid": charge.errors[:charge_kind].any? ? "true" : nil,
@@ -57,16 +56,19 @@
     <% end %>
   </div>
 
-  <div class="grid grid-cols-2 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
       <% has_amount_error = charge.errors[:amount].any? || charge.errors[:amount_cents].any? %>
       <%= form.label :amount, "Amount", class: "yn-label", for: "charge-amount" %>
-      <%= form.number_field :amount, step: "0.01", min: "0.01", inputmode: "decimal", placeholder: "0.00",
-            value: (charge.amount_cents ? charge.amount_cents / 100.0 : nil),
-            class: "yn-input tabular-nums #{'yn-field-invalid' if has_amount_error}", id: "charge-amount",
-            autofocus: (charge.errors.empty? ? true : nil),
-            "aria-invalid": has_amount_error ? "true" : nil,
-            "aria-describedby": has_amount_error ? "charge-amount-error" : nil %>
+      <div class="yn-money">
+        <span aria-hidden="true">$</span>
+        <%= form.number_field :amount, step: "0.01", min: "0.01", inputmode: "decimal", placeholder: "0.00",
+              value: (charge.amount_cents ? sprintf("%.2f", charge.amount_cents / 100.0) : nil),
+              class: "yn-input #{'yn-field-invalid' if has_amount_error}", id: "charge-amount",
+              autofocus: (charge.errors.empty? ? true : nil),
+              "aria-invalid": has_amount_error ? "true" : nil,
+              "aria-describedby": has_amount_error ? "charge-amount-error" : nil %>
+      </div>
       <% if has_amount_error %>
         <p id="charge-amount-error" class="yn-error-text"><%= charge.errors[:amount].first || charge.errors[:amount_cents].first %></p>
       <% end %>
@@ -94,11 +96,11 @@
 
   <div>
     <%= form.label :description, class: "yn-label", for: "charge-desc" do %>
-      Description <span class="font-normal text-stone-500">(optional)</span>
+      Description <span class="yn-optional">(optional)</span>
     <% end %>
     <%= form.text_field :description,
           class: "yn-input #{'yn-field-invalid' if charge.errors[:description].any?}", id: "charge-desc",
-          placeholder: "e.g. Late fee for August rent",
+          placeholder: "Late fee for August rent",
           "aria-invalid": charge.errors[:description].any? ? "true" : nil,
           "aria-describedby": charge.errors[:description].any? ? "charge-desc-error" : nil %>
     <% if charge.errors[:description].any? %>
@@ -106,7 +108,7 @@
     <% end %>
   </div>
 
-  <div class="flex justify-end gap-2 pt-2">
+  <div class="yn-form-actions">
     <% if form_context == :dialog %>
       <button type="button" data-action="modal#close" class="yn-btn yn-btn-ghost">Cancel</button>
     <% else %>

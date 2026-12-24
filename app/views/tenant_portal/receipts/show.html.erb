@@ -36,7 +36,7 @@
     </div>
     <div class="flex justify-between gap-6 py-3">
       <dt class="text-stone-500">Method</dt>
-      <dd class="m-0"><%= @receipt.payment_method.titleize %></dd>
+      <dd class="m-0"><%= payment_method_label(@receipt.payment_method) %></dd>
     </div>
     <% if @receipt.external_reference.present? %>
       <div class="flex justify-between gap-6 py-3">

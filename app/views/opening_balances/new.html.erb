@@ -1,8 +1,8 @@
-<% content_for :title, "New Opening Balance" %>
+<% content_for :title, "New opening balance" %>
 
 <div class="max-w-2xl">
   <%= render "shared/page_header",
-        eyebrow: link_to("Opening Balances", opening_balances_path, class: "hover:text-stone-700 no-underline text-inherit"),
+        eyebrow: link_to("Opening balances", opening_balances_path, class: "hover:text-stone-700 no-underline text-inherit"),
         title: "New opening balance",
         meta: "Posts a balanced entry against Opening Balance Equity (excluded from Schedule E tax reporting)." %>
 
@@ -15,8 +15,8 @@
         </div>
 
         <div>
-          <%= f.label :direction, "Direction", class: "yn-label" %>
-          <%= f.select :direction, [ [ "Debit (Assets / Positive Cash & A/R)", "debit" ], [ "Credit (Liabilities / Deposits Held / Credits)", "credit" ] ], {}, class: "yn-select", required: true %>
+          <%= f.label :direction, "Balance type", class: "yn-label" %>
+          <%= f.select :direction, [ [ "Debit: cash on hand or money owed to you", "debit" ], [ "Credit: deposits held or money you owe", "credit" ] ], {}, class: "yn-select", required: true %>
         </div>
       </div>
 
@@ -27,36 +27,39 @@
         </div>
 
         <div>
-          <%= f.label :amount, "Amount ($)", class: "yn-label" %>
-          <%= f.text_field :amount, inputmode: "decimal", placeholder: "1000.00", class: "yn-input tabular-nums", required: true %>
+          <%= f.label :amount, "Amount", class: "yn-label" %>
+          <div class="yn-money">
+            <span aria-hidden="true">$</span>
+            <%= f.text_field :amount, inputmode: "decimal", placeholder: "0.00", class: "yn-input", required: true %>
+          </div>
         </div>
       </div>
 
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
-          <%= f.label :property_id, "Property (optional)", class: "yn-label" %>
-          <%= f.collection_select :property_id, @properties, :id, :address, { include_blank: "Entity-wide" }, { class: "yn-select" } %>
+          <%= f.label :property_id, class: "yn-label" do %>Property <span class="yn-optional">(optional)</span><% end %>
+          <%= f.collection_select :property_id, @properties, :id, :address, { include_blank: "Not tied to a property" }, { class: "yn-select" } %>
         </div>
 
         <div>
-          <%= f.label :tenancy_id, "Tenancy (optional)", class: "yn-label" %>
-          <%= f.select :tenancy_id, @tenancies.map { |t| [ "#{t.property.address} — #{t.rentable_unit&.unit_identifier || t.id}", t.id ] }, { include_blank: "None" }, { class: "yn-select" } %>
+          <%= f.label :tenancy_id, class: "yn-label" do %>Tenancy <span class="yn-optional">(optional)</span><% end %>
+          <%= f.select :tenancy_id, @tenancies.map { |t| [ [ t.property.address, t.rentable_unit&.display_name ].compact.join(" · "), t.id ] }, { include_blank: "None" }, { class: "yn-select" } %>
         </div>
       </div>
 
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
-          <%= f.label :party_id, "Tenant / Party (optional)", class: "yn-label" %>
+          <%= f.label :party_id, class: "yn-label" do %>Party <span class="yn-optional">(optional)</span><% end %>
           <%= f.collection_select :party_id, @parties, :id, :display_name, { include_blank: "None" }, { class: "yn-select" } %>
         </div>
 
         <div>
-          <%= f.label :memo, "Memo (optional)", class: "yn-label" %>
-          <%= f.text_field :memo, placeholder: "Day-0 onboarding balance", class: "yn-input" %>
+          <%= f.label :memo, class: "yn-label" do %>Memo <span class="yn-optional">(optional)</span><% end %>
+          <%= f.text_field :memo, class: "yn-input" %>
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="yn-form-actions">
         <%= link_to "Cancel", opening_balances_path, class: "yn-btn yn-btn-ghost" %>
         <%= f.submit "Post opening balance", class: "yn-btn yn-btn-primary" %>
       </div>

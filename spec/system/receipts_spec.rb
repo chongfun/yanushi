@@ -27,7 +27,7 @@ RSpec.describe "Receipts", type: :system do
     find("#receipt-tenancy").find(:option, text: property.address).select_option
     select party.display_name, from: "receipt-payer"
     page.execute_script("document.getElementById('receipt-amount').value = '1000.00'")
-    page.execute_script("document.getElementById('receipt-method').value = 'Zelle'")
+    select "Zelle", from: "receipt-method"
     fill_in "receipt-date", with: Date.today.strftime("%Y-%m-%d")
     page.execute_script("document.getElementById('receipt-ref').value = 'ZEL-1001'")
 
@@ -46,7 +46,7 @@ RSpec.describe "Receipts", type: :system do
     expect(page).to have_content("Record receipt")
     select party.display_name, from: "receipt-payer"
     fill_in "receipt-amount", with: "750.00"
-    fill_in "receipt-method", with: "Check"
+    select "Check", from: "receipt-method"
 
     click_button "Record receipt"
 

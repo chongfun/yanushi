@@ -242,7 +242,7 @@ export default class extends Controller {
     unitSelect.innerHTML = ""
     const blankOpt = document.createElement("option")
     blankOpt.value = ""
-    blankOpt.textContent = "Entire property"
+    blankOpt.textContent = "Whole property"
     unitSelect.appendChild(blankOpt)
 
     units.forEach((unit) => {
@@ -272,6 +272,7 @@ export default class extends Controller {
 
   formatCents(cents) {
     const sign = cents < 0 ? "-" : ""
-    return `${sign}$${(Math.abs(cents) / 100).toFixed(2)}`
+    const amount = (Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    return `${sign}$${amount}`
   }
 }

@@ -4,30 +4,30 @@
   <%= render "shared/page_header",
         eyebrow: link_to("Inbox", inbox_path, class: "hover:text-stone-700 no-underline text-inherit"),
         title: "Upload statement",
-        meta: "Yanushi extracts inflows and outflows from PDFs, CSVs, and OFX/QFX bank exports, skips files it has already seen, and matches payments or vendor expenses." %>
+        meta: "Yanushi reads the transactions in a bank export or payment receipt, skips files it has already seen, and matches each one to a tenant or vendor for you to confirm." %>
 
   <div class="yn-surface p-6">
     <%= form_with(model: @source_document, data: { turbo: false }, class: "space-y-5") do |f| %>
       <div>
-        <%= f.label :pdf_file, "Statement or receipt file", class: "yn-label", for: "source_document_pdf_file" %>
+        <%= f.label :pdf_file, "File", class: "yn-label", for: "source_document_pdf_file" %>
         <%= f.file_field :pdf_file,
               accept: ".pdf,.csv,.ofx,.qfx,application/pdf,text/csv,application/x-ofx",
               id: "source_document_pdf_file",
               class: "yn-input file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-stone-100 file:text-stone-700 hover:file:bg-stone-200 cursor-pointer",
               "aria-describedby": "source_document_pdf_hint" %>
-        <p id="source_document_pdf_hint" class="yn-hint">Supports PDF, CSV, and OFX/QFX exports up to 10 MB. Processing runs in the background.</p>
+        <p id="source_document_pdf_hint" class="yn-hint">PDF, CSV, OFX or QFX, up to 10 MB. The file is read in the background and its transactions appear in the Inbox.</p>
       </div>
 
       <% if @financial_accounts.present? %>
         <div>
-          <%= f.label :payment_account_id, "Bank or card account (optional)", class: "yn-label", for: "source_document_payment_account_id" %>
+          <%= f.label :payment_account_id, class: "yn-label", for: "source_document_payment_account_id" do %>Bank or card account <span class="yn-optional">(optional)</span><% end %>
           <%= f.collection_select :payment_account_id,
                                   @financial_accounts,
                                   :id,
                                   :name,
                                   { include_blank: "Default operating account" },
                                   { class: "yn-select", id: "source_document_payment_account_id" } %>
-          <p class="yn-hint">Confirmed transactions from this file will default to this financial account.</p>
+          <p class="yn-hint">The account this statement is for. Transactions from the file are recorded against it.</p>
         </div>
       <% end %>
 
@@ -35,21 +35,21 @@
         <h2 id="supported-heading" class="text-sm font-semibold mb-2">What you can upload</h2>
         <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
           <div class="py-2.5">
-            <dt class="font-medium text-stone-900">Bank &amp; Card CSV / OFX / QFX</dt>
-            <dd class="m-0 text-stone-500">Chase checking/card CSVs, generic Date/Description/Amount CSVs, and OFX/QFX bank exports with both inflows and outflows.</dd>
+            <dt class="font-medium text-stone-900">Bank and card exports (CSV, OFX, QFX)</dt>
+            <dd class="m-0 text-stone-500">Chase checking and card CSVs, any CSV with date, description and amount columns, and OFX or QFX downloads. Money in and money out are both read.</dd>
           </div>
           <div class="py-2.5">
             <dt class="font-medium text-stone-900">Chase PDF</dt>
-            <dd class="m-0 text-stone-500">Single Zelle receipts and monthly checking statements (Zelle, P2P ACH, and withdrawals).</dd>
+            <dd class="m-0 text-stone-500">A single Zelle receipt, or a monthly checking statement with its Zelle payments, ACH transfers and withdrawals.</dd>
           </div>
           <div class="py-2.5">
             <dt class="font-medium text-stone-900">Venmo PDF</dt>
-            <dd class="m-0 text-stone-500">Transaction detail pages saved as PDF. Payers are matched by name or @username.</dd>
+            <dd class="m-0 text-stone-500">A transaction detail page saved as PDF. The payer is matched by name or @username.</dd>
           </div>
         </dl>
       </section>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="yn-form-actions">
         <%= link_to "Cancel", inbox_path, class: "yn-btn yn-btn-ghost" %>
         <%= f.submit "Upload statement", class: "yn-btn yn-btn-primary" %>
       </div>

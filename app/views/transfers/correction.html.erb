@@ -7,7 +7,7 @@
 
   <div class="yn-surface p-6">
     <% if (@transfer.from_account && !@transfer.from_account.active?) || (@transfer.to_account && !@transfer.to_account.active?) %>
-      <div class="yn-alert yn-alert-warn mb-4" role="status">
+      <div class="yn-alert mb-4" role="status">
         <span>An original account on this transfer is inactive. Choose an active replacement account or reactivate it before saving.</span>
       </div>
     <% end %>
