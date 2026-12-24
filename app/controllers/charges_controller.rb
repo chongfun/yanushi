@@ -15,17 +15,9 @@ class ChargesController < ApplicationController
   end
 
   def create
-    kind = charge_params[:charge_kind].presence || "other"
-
-    unless Charges::CreateFeeService::ALLOWED_KINDS.include?(kind)
-      @charge = @tenancy.charges.new(charge_params)
-      @charge.errors.add(:charge_kind, "must be late_fee or other")
-      return render_charge_failure
-    end
-
     result = Charges::CreateFeeService.call(
       tenancy: @tenancy,
-      charge_kind: kind,
+      charge_kind: charge_params[:charge_kind].presence || "other",
       amount: charge_params[:amount],
       charge_date: charge_params[:charge_date],
       due_on: charge_params[:due_on],
@@ -43,22 +35,10 @@ class ChargesController < ApplicationController
         end
       end
     else
-      @charge = result.failure.data&.fetch(:charge, nil) || @tenancy.charges.new(charge_params)
-      if @charge.errors.empty?
-        error_msg = result.failure.error.to_s
-        err_lower = error_msg.downcase
-        if err_lower.include?("amount")
-          @charge.errors.add(:amount, error_msg)
-        elsif err_lower.include?("charge kind") || err_lower.include?("charge type")
-          @charge.errors.add(:charge_kind, error_msg)
-        elsif err_lower.include?("due")
-          @charge.errors.add(:due_on, error_msg)
-        elsif err_lower.include?("charge date")
-          @charge.errors.add(:charge_date, error_msg)
-        else
-          @charge.errors.add(:base, error_msg)
-        end
-      end
+      failure = result.failure
+      @charge = failure.data&.fetch(:charge, nil) || @tenancy.charges.new(charge_params)
+      # A charge that failed its own validations already has an error on each field.
+      @charge.errors.add(failure.field || :base, failure.error) if @charge.errors.empty?
       render_charge_failure
     end
   end

@@ -47,6 +47,6 @@ module Charges
     attr_reader service_period_end: Date?
 
     def default_rent_term: () -> RentTerm?
-    def failure: (String error, Symbol code, ?ServiceResult::failure_data data) -> ServiceResult::failed
+    def failure: (String error, Symbol code, ?ServiceResult::failure_data data, ?field: Symbol?) -> ServiceResult::failed
   end
 end

@@ -40,16 +40,16 @@ module Charges
 
     def call
       resolved_cents = if amount_cents.present?
-        return failure("Amount cents must be an integer", :invalid_amount) unless amount_cents.is_a?(Integer)
-        return failure("Amount cents must be greater than zero", :invalid_amount) if amount_cents <= 0
+        return failure("Amount cents must be an integer", :invalid_amount, field: :amount) unless amount_cents.is_a?(Integer)
+        return failure("Amount cents must be greater than zero", :invalid_amount, field: :amount) if amount_cents <= 0
 
         amount_cents
       elsif amount.present?
         amt_str = amount.is_a?(Numeric) ? amount.to_s : amount.to_s.strip
-        return failure("Invalid amount format", :invalid_amount) unless amt_str.match?(/\A\d+(\.\d{1,2})?\z/)
+        return failure("Invalid amount format", :invalid_amount, field: :amount) unless amt_str.match?(/\A\d+(\.\d{1,2})?\z/)
 
         dec = BigDecimal(amt_str)
-        return failure("Amount must be greater than zero", :invalid_amount) if dec <= 0
+        return failure("Amount must be greater than zero", :invalid_amount, field: :amount) if dec <= 0
 
         (dec * 100).round
       else
@@ -88,7 +88,8 @@ module Charges
           failure_result = ServiceResult.failure(
             data: { charge: charge },
             error: post_result.failure.error,
-            code: post_result.failure.code
+            code: post_result.failure.code,
+            field: (:charge_date if post_result.failure.code == :period_closed)
           )
           raise ActiveRecord::Rollback
         end
@@ -108,8 +109,8 @@ module Charges
                   :due_on, :description, :rent_term, :source_expense,
                   :service_period_start, :service_period_end
 
-      def failure(error, code, data = {})
-        ServiceResult.failure(error: error, code: code, data: data)
+      def failure(error, code, data = {}, field: nil)
+        ServiceResult.failure(error: error, code: code, data: data, field: field)
       end
 
       def default_rent_term

@@ -70,6 +70,26 @@ RSpec.describe Charges::CreateService do
       expect(described_class.call(tenancy: tenancy, charge_kind: "other", amount_cents: "5000")).to be_failure
     end
 
+    it "names the amount as the field when it can't be used" do
+      [ { amount: "0" }, { amount: "invalid" }, { amount_cents: 0 }, { amount_cents: "5000" } ].each do |input|
+        result = described_class.call(tenancy: tenancy, charge_kind: "other", **input)
+
+        expect(result.failure.code).to eq(:invalid_amount)
+        expect(result.failure.field).to eq(:amount)
+      end
+    end
+
+    it "names the charge date as the field when its period is closed" do
+      user.update!(books_closed_through: Date.new(2026, 5, 31))
+
+      result = described_class.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 5000, charge_date: Date.new(2026, 5, 10)
+      )
+
+      expect(result.failure.code).to eq(:period_closed)
+      expect(result.failure.field).to eq(:charge_date)
+    end
+
     it "rolls back Charge creation if posting fails" do
       allow(Accounting::PostEntryService).to receive(:call).and_return(
         ServiceResult.failure(error: "Posting rejected", code: :posting_failed)
@@ -83,6 +103,7 @@ RSpec.describe Charges::CreateService do
         )
         expect(result).to be_failure
         expect(result.failure.code).to eq(:posting_failed)
+        expect(result.failure.field).to be_nil
       }.not_to change(Charge, :count)
     end
 

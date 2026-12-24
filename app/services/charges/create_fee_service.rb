@@ -27,8 +27,9 @@ module Charges
     def call
       unless ALLOWED_KINDS.include?(charge_kind)
         return ServiceResult.failure(
-          error: "Invalid fee kind: #{charge_kind}. Must be late_fee or other.",
-          code: :invalid_input
+          error: "Charge type must be late_fee or other",
+          code: :invalid_input,
+          field: :charge_kind
         )
       end
 
