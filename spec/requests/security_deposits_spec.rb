@@ -74,7 +74,8 @@ RSpec.describe "SecurityDeposits", type: :request do
         }.not_to change { SecurityDeposit.pluck(:id, :tenancy_id, :required_amount_cents, :due_on) }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("Required amount must be greater than zero")
+        page = Nokogiri::HTML(response.body)
+        expect(page.css("[role=alert] li").map(&:text)).to include("Required amount must be greater than zero")
       end
     end
   end
