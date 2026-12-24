@@ -135,5 +135,52 @@ RSpec.describe Accounting::OpeningBalances::CreateService do
 
       expect(described_class.call(entity: entity, account: dep_liab, direction: "debit", occurred_on: Date.new(2026, 3, 1), amount_cents: 50_000, tenancy: tenancy, party: tenant)).to be_success
     end
+
+    it "posts a deposit balance that isn't tied to a tenancy, and voids it" do
+      dep_liab = entity.accounts.find_by!(key: "security_deposits_held")
+
+      result = described_class.call(entity: entity, account: dep_liab, direction: "credit", occurred_on: Date.new(2026, 1, 1), amount_cents: 200_000)
+      expect(result).to be_success
+      expect(Accounting::AccountBalanceQuery.call(account: dep_liab)).to eq(200_000)
+
+      void = Accounting::OpeningBalances::VoidService.call(entity: entity, opening_balance: result.value!.data[:opening_balance])
+      expect(void).to be_success
+      expect(Accounting::AccountBalanceQuery.call(account: dep_liab)).to eq(0)
+    end
+
+    it "records the unit it is given and that unit's property" do
+      cash = entity.accounts.find_by!(key: "cash")
+
+      result = described_class.call(entity: entity, account: cash, direction: "debit", occurred_on: Date.new(2026, 1, 1), amount_cents: 10_000, rentable_unit: unit)
+
+      expect(result).to be_success
+      expect(result.value!.data[:opening_balance]).to have_attributes(rentable_unit: unit, property: property)
+      expect(result.value!.data[:journal_entry].postings).to all(have_attributes(rentable_unit: unit, property: property))
+    end
+
+    it "rejects another entity's account" do
+      foreign_cash = create(:entity).accounts.find_by!(key: "cash")
+
+      result = described_class.call(entity: entity, account: foreign_cash, direction: "debit", occurred_on: Date.new(2026, 1, 1), amount_cents: 10_000)
+
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:not_found)
+    end
+
+    it "reverses the entry once when two people void the same opening balance" do
+      cash = entity.accounts.find_by!(key: "cash")
+      opening = described_class.call(entity: entity, account: cash, direction: "debit", occurred_on: Date.new(2026, 1, 1), amount_cents: 10_000).value!.data[:opening_balance]
+      # Both load the opening balance before either one voids it.
+      first_copy = OpeningBalance.find(opening.id)
+      second_copy = OpeningBalance.find(opening.id)
+
+      expect(Accounting::OpeningBalances::VoidService.call(entity: entity, opening_balance: first_copy)).to be_success
+
+      expect {
+        second = Accounting::OpeningBalances::VoidService.call(entity: entity, opening_balance: second_copy)
+        expect(second).to be_failure
+        expect(second.failure.code).to eq(:already_voided)
+      }.not_to change(JournalEntry, :count)
+    end
   end
 end

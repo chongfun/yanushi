@@ -103,5 +103,25 @@ RSpec.describe RentCharges::GenerateThroughService do
       expect(described_class.call(tenancy: tenancy, through: Date.new(2026, 4, 16))).to be_success
       expect(april.reload.order(:service_period_start).pluck(:service_period_start)).to eq([ Date.new(2026, 4, 1), Date.new(2026, 4, 16) ])
     end
+
+    it "skips a rent term that ended before billing started in the same month" do
+      tenancy.update!(billing_start_date: Date.new(2026, 1, 15))
+      rent_term.update_columns(effective_until: Date.new(2026, 1, 10))
+      current_term = create(:rent_term,
+        tenancy: tenancy,
+        amount_cents: 160_000,
+        due_day: 1,
+        frequency: "monthly",
+        effective_from: Date.new(2026, 1, 11),
+        effective_until: Date.new(2026, 12, 31)
+      )
+
+      result = described_class.call(tenancy: tenancy, through: Date.new(2026, 1, 31))
+
+      expect(result).to be_success
+      charge = tenancy.charges.rent.sole
+      expect(charge.rent_term).to eq(current_term)
+      expect(charge.service_period_start).to eq(Date.new(2026, 1, 15))
+    end
   end
 end

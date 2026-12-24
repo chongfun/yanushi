@@ -535,5 +535,36 @@ RSpec.describe Charges::CorrectService do
       expect(rep2.service_period_start).to be_nil
       expect(rep2.service_period_end).to be_nil
     end
+
+    it "returns the same replacement when a reimbursement correction is retried" do
+      expense = create(:expense, :posted, property: property, amount_cents: 30_000)
+      original = Charges::CreateReimbursementService.call(
+        expense: expense, tenancy: tenancy, amount_cents: 10_000, charge_date: Date.new(2026, 3, 1)
+      ).value!.data[:charge]
+
+      first = described_class.call(charge: original, amount_cents: 12_000)
+      expect(first).to be_success
+
+      retried = described_class.call(charge: original, amount_cents: 12_000)
+      expect(retried).to be_success
+      expect(retried.value!.data[:replacement]).to eq(first.value!.data[:replacement])
+      expect(expense.reimbursement_charges.active.sum(:amount_cents)).to eq(12_000)
+    end
+
+    it "keeps the original charge when the correction adds an expense its kind can't have" do
+      original = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 5_000, charge_date: Date.new(2026, 3, 1)
+      ).value!.data[:charge]
+      expense = create(:expense, :posted, property: property, amount_cents: 30_000)
+
+      expect {
+        result = described_class.call(charge: original, source_expense: expense)
+        expect(result).to be_failure
+        expect(result.failure.code).to eq(:validation_error)
+        expect(result.failure.error).to include("must be blank for other charge")
+      }.not_to change { [ Charge.count, JournalEntry.count ] }
+
+      expect(original.reload).to be_active
+    end
   end
 end

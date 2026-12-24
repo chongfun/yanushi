@@ -72,4 +72,29 @@ RSpec.describe SecurityDeposits::LiabilityTimeline do
     expect(Accounting::OpeningBalances::VoidService.call(entity: user, opening_balance: opening)).to be_success
     expect(described_class.validate(security_deposit: security_deposit, additions: [ { occurred_on: Date.new(2026, 2, 1), delta_cents: -1 } ]).failure.code).to eq(:negative_deposit_liability)
   end
+
+  it "takes an opening debit off the deposit held" do
+    held = user.accounts.find_by!(key: "security_deposits_held")
+    [ [ "credit", 200_000 ], [ "debit", 50_000 ] ].each do |direction, cents|
+      Accounting::OpeningBalances::CreateService.call(
+        entity: user,
+        account: held,
+        direction: direction,
+        occurred_on: Date.new(2026, 1, 1),
+        amount_cents: cents,
+        tenancy: tenancy
+      ).value!
+    end
+
+    current = described_class.validate(security_deposit: security_deposit, removing_ids: nil)
+    expect(current).to be_success
+    expect(current.value!.data[:final_balance_cents]).to eq(150_000)
+
+    too_much = described_class.validate(
+      security_deposit: security_deposit,
+      additions: [ { occurred_on: Date.new(2026, 2, 1), delta_cents: -150_001 } ]
+    )
+    expect(too_much).to be_failure
+    expect(too_much.failure.data[:balance_cents]).to eq(-1)
+  end
 end

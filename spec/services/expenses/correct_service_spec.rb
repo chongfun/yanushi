@@ -534,4 +534,74 @@ RSpec.describe Expenses::CorrectService do
       expect(neg_amt.failure.code).to eq(:invalid_amount)
     end
   end
+
+  describe "when a reimbursement can't be restated" do
+    let(:expense) do
+      Expenses::CreateService.call(
+        property: property,
+        expense_kind: "utilities",
+        paid_on: Date.new(2026, 2, 1),
+        amount_cents: 30_000
+      ).value!.data[:expense]
+    end
+    let!(:reimbursement) do
+      Charges::CreateReimbursementService.call(
+        expense: expense,
+        tenancy: tenancy,
+        amount_cents: 15_000,
+        charge_date: Date.new(2026, 1, 15)
+      ).value!.data[:charge]
+    end
+
+    def expect_nothing_corrected
+      expect {
+        result = described_class.call(expense: expense, amount_cents: 35_000)
+        expect(result).to be_failure
+        yield result.failure
+      }.not_to change { [ Expense.count, Charge.count, JournalEntry.count ] }
+
+      expect(expense.reload).to be_active
+      expect(reimbursement.reload).to be_active
+    end
+
+    it "leaves the expense and its reimbursement alone when the reimbursement is in a closed period" do
+      user.update!(books_closed_through: Date.new(2026, 1, 31))
+
+      expect_nothing_corrected do |failure|
+        expect(failure.code).to eq(:period_closed)
+      end
+    end
+
+    it "leaves the expense and its reimbursement alone when the new reimbursement can't be created" do
+      allow(Charges::CreateService).to receive(:call).and_return(
+        ServiceResult.failure(error: "Charge error", code: :charge_error)
+      )
+
+      expect_nothing_corrected do |failure|
+        expect(failure.error).to eq("Charge error")
+      end
+    end
+  end
+
+  it "returns the same replacement when a unit-scoped correction is retried" do
+    original = Expenses::CreateService.call(
+      property: property,
+      expense_kind: "repairs",
+      paid_on: Date.new(2026, 2, 1),
+      amount_cents: 10_000
+    ).value!.data[:expense]
+
+    first = described_class.call(expense: original, rentable_unit: unit, amount_cents: 12_000)
+    expect(first).to be_success
+    replacement = first.value!.data[:replacement]
+    expect(replacement.rentable_unit).to eq(unit)
+
+    retried = described_class.call(expense: original, rentable_unit: unit, amount_cents: 12_000)
+    expect(retried).to be_success
+    expect(retried.value!.data[:replacement]).to eq(replacement)
+
+    property_wide = described_class.call(expense: original, rentable_unit: nil, amount_cents: 12_000)
+    expect(property_wide).to be_failure
+    expect(property_wide.failure.code).to eq(:idempotency_conflict)
+  end
 end
