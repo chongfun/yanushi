@@ -1,0 +1,8 @@
+ sig/rbs_rails/app/models/charge.rbs                      |  9 ---------
+ sig/rbs_rails/app/models/charge_waiver.rbs               |  6 ------
+ sig/rbs_rails/app/models/expense.rbs                     |  9 ---------
+ sig/rbs_rails/app/models/receipt.rbs                     |  6 ------
+ .../app/models/security_deposit_transaction.rbs          | 12 ------------
+ sig/rbs_rails/app/models/solid_queue/job.rbs             | 16 ++++++++++++++++
+ sig/rbs_rails/app/models/tenant_portal_access.rbs        |  3 ---
+ 7 files changed, 16 insertions(+), 45 deletions(-)

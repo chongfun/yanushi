@@ -809,9 +809,6 @@ class ::Expense < ::ApplicationRecord
   def self.not_utilities: () -> ::Expense::ActiveRecord_Relation
   def self.other: () -> ::Expense::ActiveRecord_Relation
   def self.not_other: () -> ::Expense::ActiveRecord_Relation
-  def self.active: () -> ::Expense::ActiveRecord_Relation
-  def self.voided: () -> ::Expense::ActiveRecord_Relation
-  def self.posted: () -> ::Expense::ActiveRecord_Relation
 
   module ::Expense::GeneratedRelationMethods
     def expense_kinds: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
@@ -871,12 +868,6 @@ class ::Expense < ::ApplicationRecord
     def other: () -> ::Expense::ActiveRecord_Relation
 
     def not_other: () -> ::Expense::ActiveRecord_Relation
-
-    def active: () -> ::Expense::ActiveRecord_Relation
-
-    def voided: () -> ::Expense::ActiveRecord_Relation
-
-    def posted: () -> ::Expense::ActiveRecord_Relation
   end
 
   class ::Expense::ActiveRecord_Relation < ::ActiveRecord::Relation
