@@ -51,7 +51,7 @@
   <td class="text-right tabular-nums text-stone-500 max-sm:hidden"><%= balance_display %></td>
   <td class="text-right max-sm:hidden">
     <% if row.journal_entry.present? %>
-      <%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link text-[13px]" %>
+      <%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link yn-tap text-[13px]" %>
     <% end %>
   </td>
 </tr>

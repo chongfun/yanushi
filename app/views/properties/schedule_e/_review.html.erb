@@ -28,7 +28,7 @@
             <%= button_to "Undo",
                           property_tax_review_resolution_path(@property, item.resolution, return_to_year: @year),
                           method: :delete,
-                          class: "yn-link text-[13px]",
+                          class: "yn-link yn-tap text-[13px]",
                           data: { turbo_confirm: "Remove the tax treatment for journal entry ##{target_entry.id}?" } %>
           </div>
         <% else %>

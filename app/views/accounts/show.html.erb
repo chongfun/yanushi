@@ -102,7 +102,7 @@
                 <td class="text-right tabular-nums max-sm:hidden"><%= row.debit_cents.positive? ? format_money_cents(row.debit_cents) : "" %></td>
                 <td class="text-right tabular-nums max-sm:hidden"><%= row.credit_cents.positive? ? format_money_cents(row.credit_cents) : "" %></td>
                 <td class="text-right tabular-nums font-medium"><%= format_money_cents(row.running_natural_balance_cents) %></td>
-                <td class="text-right whitespace-nowrap max-sm:hidden"><%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link text-[13px]" %></td>
+                <td class="text-right whitespace-nowrap max-sm:hidden"><%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link yn-tap text-[13px]" %></td>
               </tr>
             <% end %>
           </tbody>

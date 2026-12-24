@@ -76,7 +76,7 @@
           <p class="text-sm font-medium text-stone-900 m-0">Invitation link</p>
           <p class="text-[13px] text-stone-600 m-0">This link was emailed too. It is shown only this once and expires in 7 days, so copy it now if you want to send it yourself.</p>
           <div class="flex flex-wrap items-center gap-2">
-            <input type="text" readonly value="<%= flash[:tenant_invite_url] %>" class="yn-input text-xs flex-1 min-w-0 font-mono" aria-label="Tenant portal invitation link" data-clipboard-target="source">
+            <input type="text" readonly value="<%= flash[:tenant_invite_url] %>" class="yn-input sm:text-xs flex-1 min-w-0 font-mono" aria-label="Tenant portal invitation link" data-clipboard-target="source">
             <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-clipboard-target="button" data-action="click->clipboard#copy">Copy link</button>
           </div>
         </div>

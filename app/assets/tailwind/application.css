@@ -21,7 +21,9 @@
   --yn-bg: #fafaf9;            /* stone-50 — sidebar + page chrome */
   --yn-surface: #ffffff;       /* content surfaces */
   --yn-border: #e7e5e4;        /* stone-200 — hairline borders/dividers */
-  --yn-border-strong: #d6d3d1; /* stone-300 — form control borders */
+  --yn-border-strong: #d6d3d1; /* stone-300 — button and dropzone borders */
+  --yn-border-field: #8c8581;  /* field outlines: 3.6:1 on white, over the
+                                  3:1 a control's boundary needs */
   --yn-ink: #1c1917;           /* stone-900 — primary text */
   --yn-ink-soft: #44403c;      /* stone-700 */
   --yn-muted: #78716c;         /* stone-500 — secondary text */
@@ -169,6 +171,24 @@
 }
 .yn-link:hover { color: var(--yn-accent-strong); text-decoration: underline; }
 
+/* A short link that stands alone, such as "Edit" at the end of a row, is
+ * too small to tap at its text height. This makes it 24px tall without
+ * making its row any taller. */
+.yn-tap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  margin-block: -0.25rem;
+}
+
+/* Breadcrumb above a page title. Each step is a 24px tall target, and the
+ * line grows to hold it, so steps on a wrapped second line do not overlap. */
+.yn-eyebrow a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
 /* ---------------------------------------------------------------------------
  * Form fields
  * ------------------------------------------------------------------------ */
@@ -187,13 +207,20 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--yn-border-strong);
+  border: 1px solid var(--yn-border-field);
   border-radius: 0.5rem;
   background: var(--yn-surface);
   color: var(--yn-ink);
   font-size: 0.875rem;
   font-family: inherit;
   padding: 0.5rem 0.75rem;
+}
+/* iOS Safari zooms the page when a field under 16px takes focus, so phones
+ * and other touch screens get 16px text in every field. */
+@media (max-width: 639.98px), (pointer: coarse) {
+  .yn-input,
+  .yn-select,
+  .yn-textarea { font-size: 1rem; }
 }
 .yn-input::placeholder,
 .yn-textarea::placeholder { color: var(--yn-muted); }
@@ -230,6 +257,9 @@
 .yn-money > .yn-input {
   padding-left: 1.5rem;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 639.98px), (pointer: coarse) {
+  .yn-money > span { font-size: 1rem; }
 }
 
 /* A read-only value standing where a field would be (a property fixed by the
@@ -310,6 +340,7 @@
   cursor: pointer;
   border-radius: 0.375rem;
   list-style: none;
+  min-height: 1.5rem;
 }
 .yn-disclosure > summary::-webkit-details-marker { display: none; }
 .yn-disclosure > summary::before {
@@ -525,6 +556,7 @@
   right: 0;
   margin-top: 0.375rem;
   min-width: 12rem;
+  max-width: calc(100vw - 2rem);
   background: var(--yn-surface);
   border: 1px solid var(--yn-border);
   border-radius: 0.5rem;
@@ -532,6 +564,10 @@
   padding: 0.25rem;
   z-index: 50;
 }
+/* The menu controller sets this when a right-aligned panel would cross the
+ * left edge of the screen, as it does once the page actions wrap under a
+ * long title on a phone. */
+.yn-menu[data-align="start"] { right: auto; left: 0; }
 
 .yn-menu-item {
   display: block;
@@ -631,7 +667,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--yn-faint);
+  color: var(--yn-muted);
   padding: 0 0.625rem;
   margin: 0 0 0.375rem;
 }

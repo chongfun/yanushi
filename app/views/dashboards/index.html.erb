@@ -74,7 +74,7 @@
   <section aria-labelledby="properties-heading">
     <div class="flex items-baseline justify-between mb-3">
       <h2 id="properties-heading" class="text-sm font-semibold">Properties</h2>
-      <%= link_to "Portfolio →", portfolio_path, class: "yn-link text-sm" %>
+      <%= link_to "Portfolio →", portfolio_path, class: "yn-link yn-tap text-sm" %>
     </div>
 
     <% if @overview.properties.any? %>
@@ -117,7 +117,7 @@
   <section aria-labelledby="recent-heading">
     <div class="flex items-baseline justify-between mb-3">
       <h2 id="recent-heading" class="text-sm font-semibold">Recent activity</h2>
-      <%= link_to "All activity →", money_path, class: "yn-link text-sm" %>
+      <%= link_to "All activity →", money_path, class: "yn-link yn-tap text-sm" %>
     </div>
 
     <% if @overview.recent_activity.any? %>

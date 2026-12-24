@@ -42,7 +42,7 @@
                 <%= select_tag "expense[expense_lines_attributes][#{idx}][property_id]",
                       options_from_collection_for_select(prop_list, :id, :address, line.property_id),
                       prompt: "Select property",
-                      class: "yn-select text-sm",
+                      class: "yn-select",
                       data: { split_role: "property", action: "change->expense-split#propertyChanged" } %>
                 <% row_units = (line.property_id.present? ? prop_list.find { |p| p.id.to_s == line.property_id.to_s }&.rentable_units : nil) || [] %>
               <% end %>
@@ -50,7 +50,7 @@
                     options_from_collection_for_select(row_units, :id, :display_name, line.rentable_unit_id),
                     include_blank: "Whole property",
                     aria: { label: "Unit, optional" },
-                    class: "yn-select text-xs",
+                    class: "yn-select sm:text-xs",
                     data: { split_role: "unit" } %>
             </div>
             <div class="sm:col-span-3">
@@ -58,7 +58,7 @@
               <%= select_tag "expense[expense_lines_attributes][#{idx}][line_kind]",
                     options_for_select(line_kind_options, line.line_kind),
                     prompt: "Category",
-                    class: "yn-select text-sm",
+                    class: "yn-select",
                     data: { split_role: "lineKind" } %>
             </div>
             <div class="sm:col-span-2">
@@ -67,7 +67,7 @@
                     line.formatted_amount,
                     inputmode: "decimal",
                     placeholder: "0.00",
-                    class: "yn-input tabular-nums text-sm",
+                    class: "yn-input tabular-nums",
                     data: { split_role: "amount", action: "input->expense-split#recalculate" } %>
             </div>
             <div class="sm:col-span-2">
@@ -75,7 +75,7 @@
               <%= text_field_tag "expense[expense_lines_attributes][#{idx}][memo]",
                     line.memo,
                     placeholder: "Optional",
-                    class: "yn-input text-sm",
+                    class: "yn-input",
                     data: { split_role: "memo" } %>
             </div>
             <div class="sm:col-span-1 pt-5 text-right">
@@ -99,7 +99,7 @@
             <%= select_tag "expense[expense_lines_attributes][NEW_RECORD][property_id]",
                   options_from_collection_for_select(prop_list, :id, :address),
                   prompt: "Select property",
-                  class: "yn-select text-sm",
+                  class: "yn-select",
                   data: { split_role: "property", action: "change->expense-split#propertyChanged" } %>
             <% template_units = [] %>
           <% end %>
@@ -107,7 +107,7 @@
                 options_from_collection_for_select(template_units, :id, :display_name),
                 include_blank: "Whole property",
                 aria: { label: "Unit, optional" },
-                class: "yn-select text-xs",
+                class: "yn-select sm:text-xs",
                 data: { split_role: "unit" } %>
         </div>
         <div class="sm:col-span-3">
@@ -115,16 +115,16 @@
           <%= select_tag "expense[expense_lines_attributes][NEW_RECORD][line_kind]",
                 options_for_select(line_kind_options),
                 prompt: "Category",
-                class: "yn-select text-sm",
+                class: "yn-select",
                 data: { split_role: "lineKind" } %>
         </div>
         <div class="sm:col-span-2">
           <label class="text-xs font-medium text-stone-600 block mb-1">Amount</label>
-          <input type="text" name="expense[expense_lines_attributes][NEW_RECORD][amount]" inputmode="decimal" placeholder="0.00" class="yn-input tabular-nums text-sm" data-split-role="amount" data-action="input->expense-split#recalculate">
+          <input type="text" name="expense[expense_lines_attributes][NEW_RECORD][amount]" inputmode="decimal" placeholder="0.00" class="yn-input tabular-nums" data-split-role="amount" data-action="input->expense-split#recalculate">
         </div>
         <div class="sm:col-span-2">
           <label class="text-xs font-medium text-stone-600 block mb-1">Memo</label>
-          <input type="text" name="expense[expense_lines_attributes][NEW_RECORD][memo]" placeholder="Optional" class="yn-input text-sm" data-split-role="memo">
+          <input type="text" name="expense[expense_lines_attributes][NEW_RECORD][memo]" placeholder="Optional" class="yn-input" data-split-role="memo">
         </div>
         <div class="sm:col-span-1 pt-5 text-right">
           <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm text-red-700" data-action="click->expense-split#removeLine" aria-label="Remove split line">&times;</button>

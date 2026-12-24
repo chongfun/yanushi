@@ -48,7 +48,7 @@
                       <% end %>
                     <% else %>
                       <%= render "shared/status", text: "Vacant", size: :sm %>
-                      <%= link_to "Create tenancy", new_tenancy_path(rentable_unit_id: unit.id), class: "yn-link text-[13px] ml-2" %>
+                      <%= link_to "Create tenancy", new_tenancy_path(rentable_unit_id: unit.id), class: "yn-link yn-tap text-[13px] ml-2" %>
                     <% end %>
                   </td>
                   <td class="text-right tabular-nums max-sm:hidden">
@@ -56,9 +56,9 @@
                   </td>
                   <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents && balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
                     <% if balance_cents.nil? %>
-                      <span class="text-stone-400" aria-hidden="true">—</span>
+                      <span class="text-stone-500" aria-hidden="true">—</span>
                     <% elsif balance_cents.zero? %>
-                      <span class="text-stone-400" aria-hidden="true">—</span><span class="sr-only">Settled</span>
+                      <span class="text-stone-500" aria-hidden="true">—</span><span class="sr-only">Settled</span>
                     <% else %>
                       <%= balance_phrase_cents(balance_cents) %>
                     <% end %>
