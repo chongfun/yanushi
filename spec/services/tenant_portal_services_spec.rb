@@ -183,4 +183,30 @@ RSpec.describe "TenantPortal Services", type: :service do
       expect(landlord.sessions.count).to eq(1)
     end
   end
+
+
+  it "refuses an invitation that was revoked while the tenant was accepting it" do
+    raw_token = TenantPortal::InviteService.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token]
+    # The service reads the invitation, then the landlord revokes it before the
+    # service locks the row.
+    allow(TenantPortalAccess).to receive(:find_by_token).and_wrap_original do |original, *args|
+      original.call(*args).tap { |access| TenantPortalAccess.where(id: access.id).update_all(revoked_at: Time.current, token_digest: nil) }
+    end
+
+    expect {
+      result = TenantPortal::AcceptInvitationService.call(token: raw_token, password: "tenant-password", password_confirmation: "tenant-password")
+      expect(result.failure.code).to eq(:invalid_or_expired)
+    }.not_to change(User, :count)
+    expect(TenantPortalAccess.where(party: tenant_party).sole.accepted_at).to be_nil
+  end
+
+  it "asks for the password when the account was created while the tenant was accepting" do
+    raw_token = TenantPortal::InviteService.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token]
+    allow_any_instance_of(User).to receive(:save).and_raise(ActiveRecord::RecordNotUnique)
+
+    result = TenantPortal::AcceptInvitationService.call(token: raw_token, password: "tenant-password", password_confirmation: "tenant-password")
+
+    expect(result.failure.code).to eq(:authentication_required)
+    expect(TenantPortalAccess.find_by_token(raw_token)).to be_acceptable
+  end
 end

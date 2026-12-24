@@ -397,4 +397,23 @@ RSpec.describe "Financial Accounts and Transfers", type: :request do
       expect(response).to redirect_to(transfer_path(entity.transfers.order(:id).last!))
     end
   end
+
+
+  it "changes only the reference when a transfer correction sends nothing else new" do
+    escrow = create(:account, :escrow_cash, entity: entity)
+    transfer = Transfers::CreateService.call(
+      entity: entity, from_account: entity.default_operating_account, to_account: escrow, amount_cents: 45_000,
+      occurred_on: Date.new(2026, 1, 8), memo: "Move deposits", external_reference: "ACH-1"
+    ).value!.data[:transfer]
+
+    post correct_transfer_path(transfer), params: {
+      transfer: {
+        from_account_id: transfer.from_account_id, to_account_id: escrow.id, amount: "450.00", occurred_on: "2026-01-08", external_reference: "ACH-2"
+      }
+    }
+
+    replacement = transfer.reload.superseded_by
+    expect(response).to redirect_to(transfer_path(replacement))
+    expect(replacement).to have_attributes(external_reference: "ACH-2", memo: "Move deposits", amount_cents: 45_000)
+  end
 end

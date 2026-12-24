@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Tenancy, type: :model do
+  include ActiveSupport::Testing::TimeHelpers
+
   describe "associations" do
     it { is_expected.to belong_to(:rentable_unit) }
     it { is_expected.to have_one(:property).through(:rentable_unit) }
@@ -182,6 +184,19 @@ RSpec.describe Tenancy, type: :model do
           tp_redundant = build(:tenancy_party, tenancy: tenancy, party: party2, role: "tenant", effective_from: Date.new(2025, 2, 1), effective_until: Date.new(2025, 3, 1))
           expect(tenancy.continuous_tenant_coverage?([ tp_valid, tp_redundant ])).to be true
         end
+      end
+    end
+
+    describe "#continuous_tenant_coverage? with overlapping tenants" do
+      it "skips a tenant who left before the current stretch began and keeps checking the rest" do
+        tenancy = create(:tenancy, rentable_unit: unit, agreement_type: "fixed_term", commencement_date: Date.new(2025, 1, 1), termination_date: Date.new(2025, 12, 31))
+        stays = ->(from, to) { build(:tenancy_party, tenancy: tenancy, party: create(:party, entity: unit.property.entity), role: "tenant", effective_from: from, effective_until: to) }
+        first_half = stays.call(Date.new(2025, 1, 1), Date.new(2025, 6, 30))
+        spring_only = stays.call(Date.new(2025, 2, 1), Date.new(2025, 3, 31))
+        second_half = stays.call(Date.new(2025, 7, 1), Date.new(2025, 12, 31))
+
+        expect(tenancy.continuous_tenant_coverage?([ first_half, spring_only, second_half ])).to be(true)
+        expect(tenancy.continuous_tenant_coverage?([ first_half, spring_only ])).to be(false)
       end
     end
 
@@ -420,6 +435,25 @@ RSpec.describe Tenancy, type: :model do
           create(:tenancy_party, tenancy: upcoming_t, party: alice, role: "tenant", effective_from: Date.new(2027, 1, 1), effective_until: Date.new(2027, 12, 31))
 
           expect(upcoming_t.primary_tenant_parties(Date.new(2026, 1, 1))).to eq([ alice ])
+        end
+      end
+
+      describe "without a date, or without a tenant on the date" do
+        it "uses today when the date is nil" do
+          travel_to Time.zone.local(2026, 8, 24, 12) do
+            expect(tenancy.tenant_parties_as_of(nil)).to eq([ bob ])
+            expect(tenancy.non_tenant_parties_as_of(nil)).to contain_exactly(guarantor_gary, occupant_olivia)
+          end
+        end
+
+        it "names every tenant when nobody covers the first or last day" do
+          { "Past" => [ 2024, 2025 ], "Upcoming" => [ 2027, 2028 ] }.each do |name, (from, to)|
+            other = create(:tenancy, rentable_unit: create(:rentable_unit, property: unit.property, name: name), agreement_type: "fixed_term",
+              commencement_date: Date.new(from, 1, 1), termination_date: Date.new(to, 12, 31))
+            create(:tenancy_party, tenancy: other, party: alice, role: "tenant", effective_from: Date.new(from, 2, 1), effective_until: Date.new(to, 11, 30))
+
+            expect(other.primary_tenant_parties(Date.new(2026, 6, 1))).to eq([ alice ])
+          end
         end
       end
 

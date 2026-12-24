@@ -323,4 +323,39 @@ RSpec.describe "Tenant Portal", type: :request do
       expect(response.body).to include("$456.00")
     end
   end
+
+
+  describe "accepting an invitation while someone else is signed in" do
+    let(:raw_token) { TenantPortal::InviteService.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token] }
+
+    before { sign_in_as(landlord) }
+
+    it "switches the browser to the tenant's account" do
+      patch tenant_invitation_path(token: raw_token), params: { password: "tenant-password", password_confirmation: "tenant-password" }
+
+      expect(response).to redirect_to(tenant_root_path)
+      expect(Session.where(user: landlord)).to be_empty
+      expect(User.find_by!(email: "alice@example.com").sessions.count).to eq(1)
+    end
+
+    it "keeps them signed in and shows the form again when the password is wrong" do
+      create(:user, email: "alice@example.com", password: "existing-password")
+
+      patch tenant_invitation_path(token: raw_token), params: { password: "wrong-password" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Enter your existing password to link this tenancy.")
+      expect(landlord.sessions.count).to eq(1)
+    end
+
+    it "says the link is no longer valid when it is revoked before it can be accepted" do
+      raw_token
+      allow(TenantPortal::AcceptInvitationService).to receive(:call)
+        .and_return(ServiceResult.failure(error: "This invitation link is invalid or has expired.", code: :invalid_or_expired))
+
+      patch tenant_invitation_path(token: raw_token), params: { password: "tenant-password", password_confirmation: "tenant-password" }
+
+      expect(response).to have_http_status(:gone)
+    end
+  end
 end

@@ -85,4 +85,12 @@ RSpec.describe TenantPortalAccess, type: :model do
       expect(revoked).not_to be_acceptable
     end
   end
+
+
+  it "asks for what is missing instead of failing on an incomplete record" do
+    access = described_class.new(invited_email: "alice@example.com")
+
+    expect(access).not_to be_valid
+    expect(access.errors.attribute_names).to include(:entity, :party, :invited_at, :expires_at)
+  end
 end
