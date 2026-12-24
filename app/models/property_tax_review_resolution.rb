@@ -73,7 +73,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
       return unless journal_entry && property
 
       unmapped_account_ids = journal_entry.postings
-        .select { |p| posting_belongs_to_property?(p, property) && p.account&.account_type == "expense" && TaxReporting::ScheduleEAccountMap.category_for(p.account&.key).nil? }
+        .select { |p| posting_belongs_to_property?(p, property) && p.account.account_type == "expense" && TaxReporting::ScheduleEAccountMap.category_for(p.account.key).nil? }
         .map(&:account_id)
         .compact
         .uniq
@@ -106,8 +106,6 @@ class PropertyTaxReviewResolution < ApplicationRecord
     end
 
     def posting_belongs_to_property?(posting, prop)
-      return false unless posting && prop
-
       posting.property_id == prop.id ||
         posting.rentable_unit&.property_id == prop.id ||
         posting.tenancy&.rentable_unit&.property_id == prop.id
@@ -121,16 +119,16 @@ class PropertyTaxReviewResolution < ApplicationRecord
       if include_in_rents?
         is_deposit = journal_entry.event_type == "deposit_applied"
         has_cash_inflow = prop_postings.any? do |p|
-          p.account&.cash_account? && p.amount_cents.to_i.positive?
+          p.account.cash_account? && p.amount_cents.to_i.positive?
         end
         is_expense_module_event = journal_entry.event_type == "expense_posted" || journal_entry.source_type == "Expense"
-        is_pure_expense = prop_postings.all? { |p| p.account&.account_type == "expense" || p.account&.account_type == "liability" }
+        is_pure_expense = prop_postings.all? { |p| p.account.account_type == "expense" || p.account.account_type == "liability" }
 
         if is_expense_module_event || is_pure_expense || (!is_deposit && !has_cash_inflow)
           errors.add(:treatment, "cannot include an expense or non-cash/deposit entry in rental income")
         end
       elsif map_to_schedule_e_category?
-        has_expense = prop_postings.any? { |p| p.account&.account_type == "expense" }
+        has_expense = prop_postings.any? { |p| p.account.account_type == "expense" }
         unless has_expense
           errors.add(:treatment, "cannot map a non-expense entry to a Schedule E expense category")
         end
@@ -140,8 +138,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
     def validate_period_not_closed
       return unless period_locked_for_resolution?
 
-      entity = property&.entity
-      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{entity&.books_closed_through}). Reopen the period to make changes.")
+      errors.add(:base, "Tax year #{tax_year} is closed (books closed through #{property.entity.books_closed_through}). Reopen the period to make changes.")
     end
 
     def prevent_mutation_if_period_closed

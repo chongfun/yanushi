@@ -96,7 +96,7 @@ module Accounting
 
         if resolved_tenancy
           expected_unit = resolved_tenancy.rentable_unit
-          unless expected_unit&.persisted? && !expected_unit.destroyed?
+          unless expected_unit.persisted? && !expected_unit.destroyed?
             return ServiceResult.failure(
               error: "Dimension must be a persisted record",
               code: :invalid_dimension
@@ -112,7 +112,7 @@ module Accounting
           resolved_unit = expected_unit
 
           expected_prop = expected_unit.property
-          unless expected_prop&.persisted? && !expected_prop.destroyed?
+          unless expected_prop.persisted? && !expected_prop.destroyed?
             return ServiceResult.failure(
               error: "Dimension must be a persisted record",
               code: :invalid_dimension
@@ -128,7 +128,7 @@ module Accounting
           resolved_property = expected_prop
         elsif resolved_unit
           expected_prop = resolved_unit.property
-          unless expected_prop&.persisted? && !expected_prop.destroyed?
+          unless expected_prop.persisted? && !expected_prop.destroyed?
             return ServiceResult.failure(
               error: "Dimension must be a persisted record",
               code: :invalid_dimension

@@ -10,7 +10,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
   def validate_single_unmapped_expense_account: () -> void
   def validate_journal_entry_consistency: () -> void
   def property_postings_exist?: () -> bool
-  def posting_belongs_to_property?: (Posting?, Property?) -> bool
+  def posting_belongs_to_property?: (Posting, Property) -> bool
   def validate_treatment_compatibility: () -> void
   def validate_period_not_closed: () -> void
   def prevent_mutation_if_period_closed: () -> void
