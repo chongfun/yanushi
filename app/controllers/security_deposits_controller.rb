@@ -25,7 +25,9 @@ class SecurityDepositsController < ApplicationController
     if result.success?
       redirect_to tenancy_security_deposit_path(@tenancy), notice: "Security deposit requirement recorded."
     else
-      @security_deposit = @tenancy.build_security_deposit(security_deposit_params)
+      # Not build_security_deposit: when the tenancy already has a deposit, that
+      # would try to detach the saved one.
+      @security_deposit = SecurityDeposit.new(security_deposit_params.merge(tenancy: @tenancy))
       @security_deposit.errors.add(:base, result.failure.error) if @security_deposit.errors.empty?
       render :new, status: :unprocessable_content
     end
