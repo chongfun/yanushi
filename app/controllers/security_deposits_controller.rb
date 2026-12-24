@@ -128,7 +128,7 @@ class SecurityDepositsController < ApplicationController
     end
 
     # A failed receive/refund/apply re-renders the deposit page with the
-    # submitted values still in the form and the reason beside it (PRD 16.2),
+    # submitted values still in the form and the reason beside it,
     # instead of redirecting and losing what was typed.
     def render_deposit_action_failure(action, error)
       @failed_action = action

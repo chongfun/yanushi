@@ -3,7 +3,8 @@
 
 # This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
 # docker build -t yanushi .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name yanushi yanushi
+# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> -e DATABASE_URL=<url> -e CACHE_DATABASE_URL=<url> \
+#   -e QUEUE_DATABASE_URL=<url> -e CABLE_DATABASE_URL=<url> --name yanushi yanushi
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 

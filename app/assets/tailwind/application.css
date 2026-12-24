@@ -147,8 +147,8 @@
 
 .yn-btn-sm { height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
 
-/* A dialog trigger waiting on its frame request (PRD 19: perceptible async
- * operations get an indicator). Set by modal_controller on click. */
+/* A dialog trigger waiting on its frame request, so a slow click
+ * shows that it landed. Set by modal_controller on click. */
 .yn-btn[aria-busy="true"] {
   opacity: 0.7;
   cursor: progress;

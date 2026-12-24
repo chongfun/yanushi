@@ -59,7 +59,7 @@ class ReceiptsController < ApplicationController
   end
 
   def create
-    # Resolve payer through current user scope
+    # Look the payer up through the current entity, so another entity's party can't be used
     target_payer = if receipt_params[:payer_party_id].present?
       current_entity.parties.find_by(id: receipt_params[:payer_party_id])
     end
