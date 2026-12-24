@@ -354,6 +354,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include('aria-describedby="receipt-tenancy-error"')
       expect(response.body).to include('id="receipt-tenancy-error"')
+      expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([ "Tenancy is required" ])
 
       post receipts_url, params: {
         receipt: {
@@ -462,7 +463,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
 
       allow(Receipts::CreateService).to receive(:call).and_return(
-        ServiceResult.failure(error: "Payer party is required", code: :validation_error)
+        ServiceResult.failure(error: "Payer is required", code: :validation_error)
       )
       post receipts_url, params: {
         receipt: { tenancy_id: tenancy.id, amount: "50.00", payment_method: "check" }
@@ -744,7 +745,7 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(flash[:alert]).to eq("Payer party was not found")
+      expect(flash[:alert]).to eq("Payer was not found")
       expect(response.body).not_to include("selected=\"selected\" value=\"#{other_p.id}\"")
       expect(response.body).not_to include("must belong to the receipt owner")
     end
@@ -804,7 +805,7 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Payer party was not found")
+      expect(response.body).to include("Payer was not found")
     end
 
     it "rejects create with missing tenancy_id" do
@@ -912,7 +913,7 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Payer party was not found")
+      expect(response.body).to include("Payer was not found")
       expect(response.body).not_to include("must belong to the receipt owner")
       expect(response.body).not_to include("must exist")
 
@@ -923,7 +924,7 @@ RSpec.describe "Receipts", type: :request do
         }
       }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Payer party was not found")
+      expect(response.body).to include("Payer was not found")
       expect(response.body).not_to include("must belong to the receipt owner")
       expect(response.body).not_to include("must exist")
     end

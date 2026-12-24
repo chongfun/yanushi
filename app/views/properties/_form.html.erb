@@ -4,8 +4,8 @@
       <div>
         <%= form_error_summary("Property couldn't be saved", property.errors) %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% property.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(property.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       </div>

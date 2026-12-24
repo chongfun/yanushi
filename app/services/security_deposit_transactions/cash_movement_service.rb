@@ -38,7 +38,7 @@ module SecurityDepositTransactions
       end
 
       if raw_occurred_on.blank?
-        return ServiceResult.failure(error: "Occurred on date is required", code: :invalid_input)
+        return ServiceResult.failure(error: "Date is required", code: :invalid_input)
       end
 
       occ_date = DateParser.parse(raw_occurred_on)
@@ -47,7 +47,7 @@ module SecurityDepositTransactions
       end
 
       if occ_date > Date.current
-        return ServiceResult.failure(error: "Occurred on date cannot be in the future", code: :invalid_date)
+        return ServiceResult.failure(error: "Date cannot be in the future", code: :invalid_date)
       end
 
       res_account = resolve_payment_account

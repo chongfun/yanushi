@@ -29,7 +29,71 @@
 
 en:
   hello: "Hello world"
+
+  # Validation messages use these field names, which match the form labels.
+  # Without an entry, Rails uses the column name, such as "Expense kind".
+  # A model's own entry under activerecord wins over a name listed here.
+  attributes:
+    amount_cents: "Amount"
+    charge_kind: "Charge type"
+    email_address: "Email"
+    expense_kind: "Category"
+    external_reference: "Reference"
+    last_four: "Last 4 digits"
+    party_id: "Party"
+    payer_party: "Payer"
+    payer_party_id: "Payer"
+    property_id: "Property"
+    rentable_unit: "Unit"
+    rentable_unit_id: "Unit"
+    schedule_e_category: "Category"
+    schedule_e_property_type: "Schedule E property type"
+    tenancy_id: "Tenancy"
+    timezone: "Time zone"
+    vendor_name: "Vendor"
+
   activerecord:
     attributes:
+      account:
+        account_subtype: "Account type"
+        institution_name: "Institution"
+        name: "Account name"
+      capital_asset:
+        asset_class: "Depreciation class"
+        cost_cents: "Total cost"
+        depreciable_basis_cents: "Depreciable basis"
+        description: "What was bought or built"
+        land_basis_cents: "Land portion"
+        placed_in_service_on: "Placed in service"
+        recovery_years_tenths: "Recovery years"
+      charge:
+        due_on: "Due date"
+      charge_waiver:
+        amount_cents: "Amount to forgive"
+        occurred_on: "Date"
+      entity:
+        name: "Entity name"
+      opening_balance:
+        direction: "Balance type"
+        occurred_on: "Cutover date"
+      party:
+        display_name: "Legal or display name"
+      property_tax_profile:
+        other_description: "Description for other type"
+      receipt:
+        payment_account: "Deposit account"
       rent_term:
         amount_cents: "Monthly rent"
+        due_day: "Due day of month"
+      rentable_unit:
+        name: "Unit name"
+      security_deposit:
+        required_amount_cents: "Deposit required"
+      security_deposit_transaction:
+        occurred_on: "Date"
+      source_document:
+        payment_account: "Bank or card account"
+      tenancy:
+        late_period_days: "Grace period"
+      transfer:
+        occurred_on: "Date"

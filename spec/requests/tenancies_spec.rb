@@ -159,7 +159,7 @@ RSpec.describe "Tenancies", type: :request do
       {
         "$0 rent" => [ { rent_amount: "0" }, "Monthly rent must be greater than 0" ],
         "no rent" => [ { rent_amount: "" }, "Monthly rent can't be blank" ],
-        "a due day no month has" => [ { due_day: 45 }, "Due day must be less than or equal to 31" ]
+        "a due day no month has" => [ { due_day: 45 }, "Due day of month must be less than or equal to 31" ]
       }.each do |name, (change, message)|
         it "creates nothing and says why for #{name} (HTML & JSON)" do
           params = { tenancy: attributes.merge(change) }

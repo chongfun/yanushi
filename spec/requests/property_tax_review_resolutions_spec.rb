@@ -96,7 +96,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.media_type).to eq("text/vnd.turbo-stream.html")
       expect(response.body).to include('target="schedule_e_review"')
-      expect(response.body).to include("Schedule e category can&#39;t be blank")
+      expect(response.body).to include("Category can&#39;t be blank")
       expect(response.body).to include("aria-invalid=\"true\"")
       expect(response.body).to include("aria-describedby=\"category_#{expense_entry.id}_error\"")
       expect(response.body).to include("id=\"category_#{expense_entry.id}_error\"")

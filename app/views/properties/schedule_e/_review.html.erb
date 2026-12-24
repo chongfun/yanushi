@@ -53,7 +53,7 @@
 
             <% if is_failed_entry %>
               <div class="yn-alert yn-alert-danger mt-3" role="alert">
-                <%= failed_res.errors.full_messages.to_sentence %>
+                <%= form_error_messages(failed_res.errors).to_sentence %>
               </div>
             <% end %>
 

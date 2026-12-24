@@ -12,8 +12,8 @@
         <div class="yn-alert yn-alert-danger" role="alert">
           <%= form_error_summary("Rent couldn't be changed", @rent_term.errors) %>
           <ul class="list-disc pl-5 mt-1 text-sm">
-            <% @rent_term.errors.each do |error| %>
-              <li><%= error.full_message %></li>
+            <% form_error_messages(@rent_term.errors).each do |message| %>
+              <li><%= message %></li>
             <% end %>
           </ul>
         </div>

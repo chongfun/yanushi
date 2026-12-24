@@ -21,8 +21,8 @@
       <% end %>
       <% if charge.errors.any? %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% charge.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(charge.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       <% end %>

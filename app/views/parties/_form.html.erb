@@ -4,8 +4,8 @@
       <div>
         <%= form_error_summary("Party couldn't be saved", party.errors) %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% party.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(party.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       </div>

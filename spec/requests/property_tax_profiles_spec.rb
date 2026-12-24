@@ -168,7 +168,7 @@ RSpec.describe "PropertyTaxProfiles", type: :request do
       }
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Other description can&#39;t be blank")
+      expect(response.body).to include("Description for other type can&#39;t be blank")
     end
 
     it "ignores tax_year parameter during update, keeping tax_year immutable" do

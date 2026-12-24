@@ -30,8 +30,8 @@
         <div class="yn-alert yn-alert-danger" role="alert">
           <%= form_error_summary("Reimbursement couldn't be saved", @charge.errors) %>
           <ul class="list-disc pl-5 mt-1 text-sm">
-            <% @charge.errors.each do |error| %>
-              <li><%= error.full_message %></li>
+            <% form_error_messages(@charge.errors).each do |message| %>
+              <li><%= message %></li>
             <% end %>
           </ul>
         </div>
@@ -86,7 +86,7 @@
         </div>
         <div>
           <% due_error = error_for.call(:due_on) %>
-          <%= form.label :due_on, "Due on", class: "yn-label", for: "reimbursement-due-on" %>
+          <%= form.label :due_on, "Due date", class: "yn-label", for: "reimbursement-due-on" %>
           <%= form.date_field :due_on, value: (@charge.due_on || @expense.paid_on || Date.current),
                 class: "yn-input #{'yn-field-invalid' if due_error}", id: "reimbursement-due-on", required: true,
                 "aria-invalid": due_error ? "true" : nil,

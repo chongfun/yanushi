@@ -389,7 +389,7 @@ RSpec.describe "Inbox", type: :system do
 
       # 422 error alert rendered into frame
       expect(page).to have_css("#form_error_alert")
-      expect(page).to have_content("External reference is too long")
+      expect(page).to have_content("Reference is too long")
 
       # Checkbox remains unchecked across 422 rerender
       expect(find_field("create_alias")).not_to be_checked
@@ -481,7 +481,7 @@ RSpec.describe "Inbox", type: :system do
 
       # 422 error alert rendered into frame
       expect(page).to have_css("#form_error_alert")
-      expect(page).to have_content("External reference is too long")
+      expect(page).to have_content("Reference is too long")
 
       # Verify focus shifted to error alert / invalid field, NOT confirm button
       active_id = page.evaluate_script("document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : null")

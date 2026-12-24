@@ -4,7 +4,7 @@
       <div>
         <%= form_error_summary("Tax profile couldn't be saved", tax_profile.errors) %>
         <ul class="list-disc list-inside text-sm mt-1">
-          <% tax_profile.errors.full_messages.each do |message| %>
+          <% form_error_messages(tax_profile.errors).each do |message| %>
             <li><%= message %></li>
           <% end %>
         </ul>

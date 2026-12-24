@@ -209,7 +209,7 @@ RSpec.describe "ScheduleE", type: :system do
     end
 
     # Verifies error banner is displayed, no false success toast, and form inputs are preserved
-    expect(page).to have_css(".yn-alert-danger", text: "Schedule e category can't be blank", wait: 5)
+    expect(page).to have_css(".yn-alert-danger", text: "Category can't be blank", wait: 5)
     expect(page).not_to have_text(/Tax treatment for journal entry #\d+ recorded\./)
     within("#schedule_e_review") do
       expect(page).to have_select("Treatment", selected: "Map to a Schedule E expense category")

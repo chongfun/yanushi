@@ -7,8 +7,8 @@
       <div>
         <%= form_error_summary("Tenancy couldn't be saved", tenancy.errors) %>
         <ul class="list-disc pl-5 mt-1 text-sm">
-          <% tenancy.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+          <% form_error_messages(tenancy.errors).each do |message| %>
+            <li><%= message %></li>
           <% end %>
         </ul>
       </div>

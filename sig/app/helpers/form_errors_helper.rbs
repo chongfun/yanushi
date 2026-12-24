@@ -1,3 +1,4 @@
 module FormErrorsHelper
   def form_error_summary: (String lead, ActiveModel::Errors errors) -> String
+  def form_error_messages: (ActiveModel::Errors errors) -> Array[String]
 end
