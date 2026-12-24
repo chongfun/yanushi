@@ -1,4 +1,6 @@
 class TenantPortalAccess < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   INVITATION_TTL: ActiveSupport::Duration
 
   def self.digest_token: (untyped raw_token) -> String

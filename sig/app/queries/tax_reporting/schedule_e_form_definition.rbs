@@ -13,6 +13,8 @@ module TaxReporting
     INCOME_LINES_2012_PRESENT: Array[LineDefinition]
     INCOME_LINES_2011: Array[LineDefinition]
 
+    @tax_year_obj: TaxYear
+
     attr_reader tax_year: Integer
 
     def self.for: (Integer | String) -> ScheduleEFormDefinition

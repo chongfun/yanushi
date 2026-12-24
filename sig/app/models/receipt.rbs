@@ -1,8 +1,15 @@
 class Receipt < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   include HasMoneyAttribute
   extend HasMoneyAttribute::ClassMethods
   include LedgerPostable
   extend LedgerPostable::ClassMethods
+
+  # The writer that `belongs_to :tenancy` generates, which Receipt#tenancy= calls with `super`.
+  module GeneratedAssociationMethods
+    def tenancy=: (Tenancy?) -> Tenancy?
+  end
 
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
 

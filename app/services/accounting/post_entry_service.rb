@@ -62,7 +62,7 @@ module Accounting
       end
 
       # 2. Attempt creation in transaction
-      created_entry = nil
+      created_entry = nil # : JournalEntry?
       begin
         JournalEntry.transaction do
           # Hold a shared period advisory lock from the authoritative period check

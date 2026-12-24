@@ -1,6 +1,6 @@
 class SourceDocumentsController < ApplicationController
   @source_document: SourceDocument
-  @financial_accounts: Account::ActiveRecord_Relation
+  @financial_accounts: Account::relation
 
   def new: () -> void
   def create: () -> void

@@ -35,6 +35,10 @@ bundle exec steep langserver
 
 **Neovim/other editors**: Configure your LSP client to use `bundle exec steep langserver` as the language server command.
 
+### Strictness
+
+The `Steepfile` uses Steep's `strict` diagnostics. Its default diagnostics only hint at a mismatched assignment, an undeclared instance variable, or an expression whose type can't be found, so `steep check` passes over them. Under `strict` they fail the check.
+
 ## Adding Signatures for New Code
 
 ### 1. Scaffold a starting point
@@ -53,6 +57,8 @@ Prototyped signatures are a starting point, not a finished product. Review and r
 - Add precise types for `.call` / `#call` method signatures
 - Type initializer params and return values
 - Use `untyped` sparingly at gem boundaries, but prefer concrete types for app-owned code
+- Type a relation as the model's `relation` alias, like `Charge::relation`. It covers a chain that starts from the class and one that starts from an association.
+- Declare every instance variable that the class assigns
 - Add nilability annotations where appropriate
 
 ### 3. Add to Steepfile
@@ -106,5 +112,6 @@ bundle exec rbs collection install
 ## Known Limitations
 
 - **Dry gem typing** is approximate. `dry-monads`, `dry-struct`, and `dry-types` use heavy metaprogramming that RBS cannot express precisely. The shims in `sig/shims/dry_*.rbs` cover the methods used by `ServiceResult` and `IngestionResult` but do not model the full Dry DSL.
-- **ActiveRecord relations** are typed as `untyped` in most hand-written signatures. The `rbs_rails` generated signatures provide some coverage but don't capture all dynamic query methods.
+- **Grouped and plucked queries** return `untyped`, because `group` and `pluck` can return any shape. Name the shape where the query ends, like `.sum(:amount_cents) # : Hash[Integer, Integer]`.
+- **Frozen constants** lose their declared type while they are built, so a hash of tuples or records needs its `.freeze` on the next line, as `NavigationHelper::PRIMARY_ITEMS` does.
 - **`prawn` and `hexapdf`** use `untyped` escape hatches at their API boundaries. Focus precision on the app-owned code that calls into them.

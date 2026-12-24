@@ -246,7 +246,7 @@ class ReceiptsController < ApplicationController
       @replacement_receipt.errors.add(:payment_method, "can't be blank")
     end
 
-    if @replacement_expense&.errors&.any? || @replacement_receipt.errors.any?
+    if @replacement_receipt.errors.any?
       flash.now[:alert] = "Please fix the errors below."
       load_form_collections
       return render :correction, status: :unprocessable_content

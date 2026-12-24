@@ -1,9 +1,9 @@
 class CapitalAssetsController < ApplicationController
   @property: Property
   @capital_asset: CapitalAsset
-  @depreciation_entries: DepreciationEntry::ActiveRecord_Relation
-  @journal_entries: JournalEntry::ActiveRecord_Relation
-  @rentable_units: RentableUnit::ActiveRecord_Relation
+  @depreciation_entries: DepreciationEntry::relation
+  @journal_entries: JournalEntry::relation
+  @rentable_units: RentableUnit::relation
   @payment_accounts: Array[Account]
   @tax_year: Integer
   @estimated_cents: Integer

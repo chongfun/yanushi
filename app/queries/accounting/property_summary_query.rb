@@ -38,7 +38,7 @@ module Accounting
       period_totals = scoped_period_postings(prop)
         .joins(:account)
         .group("accounts.account_type", "accounts.key", "accounts.account_subtype")
-        .sum(:amount_cents)
+        .sum(:amount_cents) # : Hash[[ String, String, String ], Integer]
 
       net_cash_movement_cents = 0
       income_recognized_cents = 0
@@ -95,7 +95,7 @@ module Accounting
         .where(accounts: { entity_id: prop.entity_id, key: %w[tenant_receivable security_deposits_held] })
         .where("journal_entries.occurred_on <= ?", date_range.as_of)
         .group("accounts.key")
-        .sum(:amount_cents)
+        .sum(:amount_cents) # : Hash[String, Integer]
 
       tenant_receivable_cents = point_in_time_raw.fetch("tenant_receivable", 0).to_i
       security_deposits_held_cents = -point_in_time_raw.fetch("security_deposits_held", 0).to_i

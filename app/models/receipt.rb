@@ -57,8 +57,7 @@ class Receipt < ApplicationRecord
                   destroy_message: "Cannot delete a posted receipt"
 
   def tenancy=(t)
-    super
-    self.entity ||= t.accounting_entity if t && t.respond_to?(:accounting_entity)
+    super.tap { self.entity ||= t.accounting_entity if t }
   end
 
   money_attribute :amount

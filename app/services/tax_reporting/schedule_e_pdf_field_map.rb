@@ -19,7 +19,8 @@ module TaxReporting
       taxes:                             [ 16, 55 ],
       utilities:                         [ 17, 58 ],
       depreciation_expense:              [ 18, 61 ]
-    }.freeze
+    }
+    EXPENSE_LINE_BASES_2019_PLUS.freeze
 
     EXPENSE_LINE_BASES_2016_2018 = {
       advertising:                       [ 5, 28 ],
@@ -36,7 +37,8 @@ module TaxReporting
       taxes:                             [ 16, 94 ],
       utilities:                         [ 17, 100 ],
       depreciation_expense:              [ 18, 106 ]
-    }.freeze
+    }
+    EXPENSE_LINE_BASES_2016_2018.freeze
 
     EXPENSE_COLS_2011_2015 = {
       advertising:                       [ 5,  %w[p1-t516 p1-t518 p1-t600] ],
@@ -53,7 +55,8 @@ module TaxReporting
       taxes:                             [ 16, %w[p1-t95 p1-t97 p1-t611] ],
       utilities:                         [ 17, %w[p1-t101 p1-t103 p1-t612] ],
       depreciation_expense:              [ 18, %w[p1-t150 p1-t152 p1-t613] ]
-    }.freeze
+    }
+    EXPENSE_COLS_2011_2015.freeze
 
     def self.for(year, column: 0)
       new(year.to_i).fields_for_column(column)

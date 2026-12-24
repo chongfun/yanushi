@@ -5,7 +5,8 @@ module NavigationHelper
     { key: :money,     label: "Money",     path_helper: :money_path },
     { key: :inbox,     label: "Inbox",     path_helper: :inbox_path },
     { key: :reports,   label: "Reports",   path_helper: :reports_path }
-  ].freeze
+  ]
+  PRIMARY_ITEMS.freeze
 
   def active_primary_navigation_key
     path = request.path.sub(%r{\A/e/\d+}, "")

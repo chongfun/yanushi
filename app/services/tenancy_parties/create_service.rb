@@ -23,7 +23,7 @@ module TenancyParties
         )
       end
 
-      created_party = nil
+      created_party = nil # : TenancyParty?
       Tenancy.transaction do
         rentable_unit = tenancy.rentable_unit
         rentable_unit.lock! if rentable_unit

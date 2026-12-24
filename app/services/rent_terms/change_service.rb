@@ -37,7 +37,7 @@ module RentTerms
         )
       end
 
-      new_term = nil
+      new_term = nil # : RentTerm?
 
       Tenancy.transaction do
         tenancy.reload

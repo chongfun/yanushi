@@ -47,7 +47,7 @@ module Accounting
                             .where(tenancy_id: tenancy.id)
                             .where("journal_entries.occurred_on > ? AND journal_entries.occurred_on <= ?", from, through)
                             .group("journal_entries.occurred_on")
-                            .sum(:amount_cents)
+                            .sum(:amount_cents) # : Hash[Date, Integer]
 
       daily_deltas.sort_by { |date, _| date }.each do |_date, delta_cents|
         running += delta_cents.to_i

@@ -110,7 +110,7 @@ module Charges
       end
 
       replacement_charge = nil # : Charge?
-      failure_result = nil # : ServiceResult?
+      failure_result = nil # : Dry::Monads::Result::Failure?
 
       Charge.transaction do
         expenses_to_lock = [] # : Array[Expense]

@@ -1,4 +1,6 @@
 class VendorRule < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   def matches?: (String text) -> bool
   def accounting_entity: () -> Entity?
 

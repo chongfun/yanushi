@@ -60,7 +60,7 @@ module Tenancies
         )
       end
 
-      created_rent_term = nil
+      created_rent_term = nil # : RentTerm?
 
       Tenancy.transaction do
         unit.lock!

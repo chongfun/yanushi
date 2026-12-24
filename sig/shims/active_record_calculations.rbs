@@ -1,0 +1,11 @@
+# ActiveRecord's own signature returns `untyped` from `sum`. Every column this app
+# sums is an integer number of cents, so an ungrouped sum is an Integer. A
+# grouped sum still starts from `group`, which returns `untyped`.
+module ActiveRecord
+  class Relation
+    module Methods[Model, PrimaryKey]
+      def sum: (Symbol column_name) -> Integer
+             | ...
+    end
+  end
+end

@@ -2,7 +2,7 @@ class PartiesController < ApplicationController
   include Pagination
   @parties: Array[Party]
   @party: Party
-  @tenancy_participations: TenancyParty::ActiveRecord_Relation
+  @tenancy_participations: TenancyParty::relation
   @portal_access: TenantPortalAccess?
   @can_invite_to_portal: bool
 

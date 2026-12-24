@@ -1,5 +1,22 @@
 class ScheduleEGenerator
+  # One property whose line 19 needs a description on the page being filled.
+  type line_19_item = { label: String, property: Property, result: TaxReporting::ScheduleEResult }
+
+  # One row of the supplemental line 19 statement.
+  type statement_entry = { property_label: String, property_address: String, detail: TaxReporting::ScheduleEResult::OtherExpenseDetail }
+
   CATEGORY_TO_FIELD: Hash[String, Symbol]
+
+  @portfolio_mode: bool
+  @properties: Array[Property]
+  @property: Property?
+  @tax_year_obj: TaxReporting::TaxYear
+  @year: Integer
+  @results_by_property_id: Hash[Integer, TaxReporting::ScheduleEResult]
+  @expenses_by_property_id: Hash[Integer, Hash[String, BigDecimal]]
+  @schedule_e_result: TaxReporting::ScheduleEResult?
+  @expenses_by_category: Hash[String, BigDecimal]?
+  @field_map: Hash[Symbol, String]?
 
   class TemplateMissingError < StandardError
   end
@@ -20,14 +37,14 @@ class ScheduleEGenerator
   private
 
   def validate_readiness!: () -> void
-  def fill_page_chunk: (untyped form, Array[Property] chunk, Integer chunk_idx, include_portfolio_totals: bool, statement_entries: Array[Hash[Symbol, untyped]]) -> void
+  def fill_page_chunk: (untyped form, Array[Property] chunk, Integer chunk_idx, include_portfolio_totals: bool, statement_entries: Array[statement_entry]) -> void
   def fill_property_column_info: (untyped form, Hash[Symbol, String] col_map, Property prop, PropertyTaxProfile? profile, String label, Array[String] other_type_descriptions) -> void
   def fill_property_column_income: (untyped form, Hash[Symbol, String] col_map, TaxReporting::ScheduleEResult result) -> Integer
   def fill_property_column_expenses: (untyped form, Hash[Symbol, String] col_map, Property prop, TaxReporting::ScheduleEResult _result) -> Integer
   def fill_property_column_net: (untyped form, Hash[Symbol, String] col_map, Integer rounded_rents, Integer rounded_expenses_total) -> void
-  def handle_page_line_19: (untyped form, Hash[Symbol, String] summary_map, Array[Hash[Symbol, untyped]] page_line19_items, Array[Hash[Symbol, untyped]] statement_entries) -> void
+  def handle_page_line_19: (untyped form, Hash[Symbol, String] summary_map, Array[line_19_item] page_line19_items, Array[statement_entry] statement_entries) -> void
   def fill_portfolio_summary_totals: (untyped form, Hash[Symbol, String] summary_map) -> void
-  def append_other_expenses_statement: (untyped doc, Array[Hash[Symbol, untyped]] statement_entries) -> void
+  def append_other_expenses_statement: (untyped doc, Array[statement_entry] statement_entries) -> void
   def set_field_on: (untyped form, Hash[Symbol, String] map, Symbol key, String | BigDecimal | Numeric | nil value) -> void
   def set_field: (untyped form, Symbol key, String | BigDecimal | Numeric | nil value) -> void
   def set_field_by_name: (untyped form, String? field_name, String | BigDecimal | Numeric | nil value) -> void

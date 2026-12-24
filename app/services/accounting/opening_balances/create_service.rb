@@ -151,35 +151,40 @@ module Accounting
         attr_reader :entity, :direction, :occurred_on, :memo
 
         def resolve_account
-          return @account if @account.is_a?(Account) && @account.entity_id == entity.id
+          given = @account
+          return given if given.is_a?(Account) && given.entity_id == entity.id
           return nil if @account_id.blank?
 
           entity.accounts.active.find_by(id: @account_id)
         end
 
         def resolve_tenancy
-          return @tenancy if @tenancy.is_a?(Tenancy) && @tenancy.accounting_entity&.id == entity.id
+          given = @tenancy
+          return given if given.is_a?(Tenancy) && given.accounting_entity&.id == entity.id
           return nil if @tenancy_id.blank?
 
           entity.tenancies.find_by(id: @tenancy_id)
         end
 
         def resolve_unit
-          return @rentable_unit if @rentable_unit.is_a?(RentableUnit) && @rentable_unit.property&.entity_id == entity.id
+          given = @rentable_unit
+          return given if given.is_a?(RentableUnit) && given.property&.entity_id == entity.id
           return nil if @rentable_unit_id.blank?
 
           entity.rentable_units.find_by(id: @rentable_unit_id)
         end
 
         def resolve_property
-          return @property if @property.is_a?(Property) && @property.entity_id == entity.id
+          given = @property
+          return given if given.is_a?(Property) && given.entity_id == entity.id
           return nil if @property_id.blank?
 
           entity.properties.find_by(id: @property_id)
         end
 
         def resolve_party
-          return @party if @party.is_a?(Party) && @party.entity_id == entity.id
+          given = @party
+          return given if given.is_a?(Party) && given.entity_id == entity.id
           return nil if @party_id.blank?
 
           entity.parties.find_by(id: @party_id)

@@ -1,4 +1,6 @@
 class CapitalAsset < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   DEFAULT_RECOVERY_TENTHS: Hash[String, Integer]
   ASSET_CLASSES: Array[String]
   ASSET_CLASS_LABELS: Hash[String, String]

@@ -1,4 +1,6 @@
 class Session < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   ABSOLUTE_TTL: ActiveSupport::Duration
   IDLE_TTL: ActiveSupport::Duration
   ACTIVITY_TOUCH_INTERVAL: ActiveSupport::Duration

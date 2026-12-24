@@ -24,7 +24,8 @@ class ImportedTransaction < ApplicationRecord
     [ "Bank transfer", "bank_transfer" ],
     [ "Credit card", "credit_card" ],
     [ "Other", "other" ]
-  ].freeze
+  ]
+  PAYMENT_METHOD_OPTIONS.freeze
 
   enum :direction, {
     inflow: "inflow",

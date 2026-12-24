@@ -1,4 +1,6 @@
 class PropertyTaxProfile < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   SCHEDULE_E_PROPERTY_TYPES: Array[String]
   IRS_CODE_MAP: Hash[String, Integer]
 

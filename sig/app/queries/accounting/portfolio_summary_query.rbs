@@ -50,8 +50,8 @@ module Accounting
     attr_reader date_range: DateRange
     attr_reader property_id: (Integer | String)?
 
-    def grouped_amounts: () -> Hash[[ String, String, String ], untyped]
-    def property_scope: () -> untyped
+    def grouped_amounts: () -> Hash[[ String, String, String ], Integer]
+    def property_scope: () -> Property::relation
     def empty_result: () -> PortfolioSummaryResult
   end
 end

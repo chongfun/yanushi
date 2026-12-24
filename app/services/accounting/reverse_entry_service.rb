@@ -43,7 +43,7 @@ module Accounting
       resolved_desc = description.presence || "Reversal of entry #{journal_entry.id}"
 
       begin
-        reversal = nil
+        reversal = nil # : JournalEntry?
 
         JournalEntry.transaction do
           journal_entry.lock!

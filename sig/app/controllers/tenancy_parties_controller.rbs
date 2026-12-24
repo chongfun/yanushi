@@ -1,7 +1,7 @@
 class TenancyPartiesController < ApplicationController
   @tenancy: Tenancy
   @tenancy_party: TenancyParty
-  @parties: Party::ActiveRecord_Relation
+  @parties: Party::relation
 
   def new: () -> void
   def edit: () -> void

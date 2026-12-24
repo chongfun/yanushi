@@ -1,4 +1,6 @@
 class Entity
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   ENTITY_TYPES: Array[String]
 
   def accounting_entity: () -> Entity

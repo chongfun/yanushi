@@ -1,10 +1,10 @@
 class OpeningBalancesController < ApplicationController
-  @opening_balances: OpeningBalance::ActiveRecord_Relation
+  @opening_balances: OpeningBalance::relation
   @opening_balance: OpeningBalance
-  @accounts: Account::ActiveRecord_Relation
-  @properties: Property::ActiveRecord_Relation
-  @tenancies: Tenancy::ActiveRecord_Relation
-  @parties: Party::ActiveRecord_Relation
+  @accounts: Account::relation
+  @properties: Property::relation
+  @tenancies: Tenancy::relation
+  @parties: Party::relation
 
   def index: () -> void
   def new: () -> void

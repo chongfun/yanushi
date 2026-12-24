@@ -1,0 +1,10 @@
+module Expenses
+  # One line of a split expense after its property, unit, and amount are resolved.
+  type split_line = {
+    property: Property,
+    rentable_unit: RentableUnit?,
+    line_kind: String,
+    amount_cents: Integer,
+    memo: String?
+  }
+end

@@ -6,7 +6,7 @@ module Authentication : ActionController::Base
     def allow_unauthenticated_access: (**untyped options) -> untyped
   end
 
-  def authenticated?: () -> Session?
+  def authenticated?: () -> bool
 
   def require_authentication: () -> untyped
 

@@ -1,4 +1,6 @@
 class DocumentAttachment < ApplicationRecord
+  type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
+
   ATTACHABLE_TYPES: Array[String]
   CATEGORIES: Array[String]
   CATEGORIES_BY_ATTACHABLE: Hash[String, Array[String]]
