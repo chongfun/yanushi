@@ -1,6 +1,6 @@
 module Expenses
   class CreateForm < BaseForm
-    def initialize: (entity: Entity, ?property: Property?, ?params: fields?) -> void
+    def initialize: (entity: Entity, ?property: Property?, ?params: BaseForm::fields?) -> void
 
     def save: () -> Expense?
 

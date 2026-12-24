@@ -1,6 +1,6 @@
 module Expenses
   class CorrectForm < BaseForm
-    def initialize: (expense: Expense, ?params: fields?) -> void
+    def initialize: (expense: Expense, ?params: BaseForm::fields?) -> void
 
     def save: () -> Expense?
 
