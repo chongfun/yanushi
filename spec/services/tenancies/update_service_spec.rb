@@ -225,5 +225,30 @@ RSpec.describe Tenancies::UpdateService do
       expect(result.failure.error).to include("Void that charge first")
       expect(short.reload.termination_date).to eq(Date.new(2026, 4, 15))
     end
+
+
+    it "shortens only the records that run past the new end date" do
+      unit2 = create(:rentable_unit, property: property, name: "Unit 2")
+      fixed = create(:tenancy, rentable_unit: unit2, agreement_type: "fixed_term", commencement_date: Date.new(2025, 1, 1), termination_date: Date.new(2025, 12, 15))
+      first_term = create(:rent_term, tenancy: fixed, amount_cents: 150_000, effective_from: Date.new(2025, 1, 1), effective_until: Date.new(2025, 3, 31))
+      last_term = create(:rent_term, tenancy: fixed, amount_cents: 160_000, effective_from: Date.new(2025, 4, 1), effective_until: Date.new(2025, 12, 15))
+      stays = create(:tenancy_party, tenancy: fixed, party: party, role: "tenant", effective_from: Date.new(2025, 1, 1), effective_until: Date.new(2025, 12, 15))
+      left_early = create(:tenancy_party, tenancy: fixed, party: create(:party, entity: user), role: "tenant", effective_from: Date.new(2025, 1, 1), effective_until: Date.new(2025, 2, 28))
+
+      result = described_class.call(entity: user, tenancy: fixed, params: { termination_date: Date.new(2025, 9, 30) })
+
+      expect(result).to be_success
+      expect([ first_term, last_term, left_early, stays ].map { |record| record.reload.effective_until }).to eq(
+        [ Date.new(2025, 3, 31), Date.new(2025, 9, 30), Date.new(2025, 2, 28), Date.new(2025, 9, 30) ]
+      )
+    end
+
+    it "leaves an open-ended tenancy open when the end date is sent blank" do
+      result = described_class.call(entity: user, tenancy: tenancy, params: { termination_date: "", late_period_days: 7 })
+
+      expect(result).to be_success
+      expect(tenancy.reload).to have_attributes(termination_date: nil, late_period_days: 7)
+      expect([ term, tenancy_party ].map { |record| record.reload.effective_until }).to eq([ nil, nil ])
+    end
   end
 end

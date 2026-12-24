@@ -1038,4 +1038,20 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response).to have_http_status(:not_found)
       end
   end
+
+
+  it "returns 404 when an update names another entity's tenant or tenancy" do
+    transaction = create(:imported_transaction, :unmatched, entity: user.default_entity, source_document: source_document)
+    foreign_property = create(:property, entity: other_user.default_entity)
+
+    {
+      matched_party_id: create(:party, entity: other_user.default_entity).id,
+      matched_tenancy_id: create(:tenancy, rentable_unit: create(:rentable_unit, property: foreign_property)).id
+    }.each do |field, foreign_id|
+      patch imported_transaction_path(transaction), params: { imported_transaction: { field => foreign_id } }
+
+      expect(response).to have_http_status(:not_found)
+      expect(transaction.reload[field]).to be_nil
+    end
+  end
 end

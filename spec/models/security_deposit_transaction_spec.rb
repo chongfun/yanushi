@@ -260,4 +260,15 @@ RSpec.describe SecurityDepositTransaction, type: :model do
       expect(orphan.accounting_entity).to be_nil
     end
   end
+
+
+  it "asks for what is missing instead of failing on an incomplete record" do
+    transaction = described_class.new(amount_cents: 1_000)
+    expect(transaction).not_to be_valid
+    expect(transaction.errors.attribute_names).to include(:security_deposit, :transaction_kind, :occurred_on)
+
+    refund = described_class.new(transaction_kind: "refunded", amount_cents: 1_000, occurred_on: Date.current)
+    expect(refund).not_to be_valid
+    expect(refund.errors[:payment_account]).to include("is required for deposit refund")
+  end
 end

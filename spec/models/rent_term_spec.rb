@@ -152,4 +152,12 @@ RSpec.describe RentTerm, type: :model do
       expect(orphan_term.accounting_entity).to be_nil
     end
   end
+
+
+  it "charges nothing for a period that ends before it starts" do
+    term = build(:rent_term, amount_cents: 150_000, proration_method: "actual_days")
+
+    expect(term.prorated_amount_cents(Date.new(2026, 4, 15), Date.new(2026, 4, 14))).to eq(0)
+    expect(term.prorated_amount_cents(Date.new(2026, 4, 15), Date.new(2026, 4, 15))).to eq(5_000)
+  end
 end
