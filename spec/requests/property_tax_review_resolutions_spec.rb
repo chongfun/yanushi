@@ -50,7 +50,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       }.to change(PropertyTaxReviewResolution, :count).by(1)
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2025))
-      expect(flash[:notice]).to include("Tax treatment for Journal Entry ##{entry.id} was successfully recorded.")
+      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} was successfully recorded.")
 
       resolution = PropertyTaxReviewResolution.last
       expect(resolution.treatment).to eq("include_in_rents")
@@ -230,7 +230,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       }
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2025))
-      expect(flash[:notice]).to include("Tax treatment for Journal Entry ##{entry.id} was successfully updated.")
+      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} was successfully updated.")
       expect(PropertyTaxReviewResolution.find_by(journal_entry: entry).treatment).to eq("exclude")
     end
 
@@ -247,7 +247,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       }.to change(PropertyTaxReviewResolution, :count).by(1)
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2026))
-      expect(flash[:notice]).to include("Tax treatment for Journal Entry ##{entry.id} was successfully recorded.")
+      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} was successfully recorded.")
     end
 
     it "handles invalid return_to_year gracefully by falling back to resolution tax_year" do

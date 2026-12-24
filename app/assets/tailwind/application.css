@@ -418,6 +418,11 @@
   font-weight: 600;
   border-bottom-color: var(--yn-ink);
 }
+/* Phones get tighter tabs, so a strip of three fits without scrolling. */
+@media (max-width: 639px) {
+  .yn-tabs { gap: 0; }
+  .yn-tab { padding-inline: 0.4rem; }
+}
 
 /* ---------------------------------------------------------------------------
  * Tables — dense data. Money columns: add `text-right tabular-nums`

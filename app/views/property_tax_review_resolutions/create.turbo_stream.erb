@@ -4,4 +4,4 @@
 <%= turbo_stream.replace "schedule_e_projection", partial: "properties/schedule_e/projection" %>
 <%= turbo_stream.append "flash-messages",
                         partial: "shared/toast",
-                        locals: { type: :notice, message: "Tax treatment for Journal Entry ##{@resolution.journal_entry_id} was successfully #{@action_verb || "recorded"}." } %>
+                        locals: { type: :notice, message: "Tax treatment for journal entry ##{@resolution.journal_entry_id} was successfully #{@action_verb || "recorded"}." } %>

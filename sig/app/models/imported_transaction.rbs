@@ -10,7 +10,6 @@ class ImportedTransaction < ApplicationRecord
   KINDS: Array[String]
   STATUSES: Array[String]
   STATEMENT_SOURCES: Array[String]
-  PAYMENT_METHOD_OPTIONS: Array[[ String, String ]]
 
   def confirmed_source: () -> source_record? | ...
   def lock_version: () -> Integer

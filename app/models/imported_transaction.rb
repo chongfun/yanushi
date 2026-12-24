@@ -14,18 +14,6 @@ class ImportedTransaction < ApplicationRecord
   ].freeze
   STATUSES = %w[pending matched unmatched ambiguous confirmed failed ignored].freeze
   STATEMENT_SOURCES = %w[csv_upload ofx_upload].freeze
-  PAYMENT_METHOD_OPTIONS = [
-    [ "All payment methods", "" ],
-    [ "Zelle", "zelle" ],
-    [ "Venmo", "venmo" ],
-    [ "P2P", "p2p" ],
-    [ "Check", "check" ],
-    [ "Cash", "cash" ],
-    [ "Bank transfer", "bank_transfer" ],
-    [ "Credit card", "credit_card" ],
-    [ "Other", "other" ]
-  ]
-  PAYMENT_METHOD_OPTIONS.freeze
 
   enum :direction, {
     inflow: "inflow",
