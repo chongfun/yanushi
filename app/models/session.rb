@@ -17,7 +17,7 @@ class Session < ApplicationRecord
     unless membership
       membership = user.memberships.includes(:entity).ordered_default.first
       if membership
-        update_column(:current_entity_id, membership.entity_id) if current_entity_id != membership.entity_id
+        update_column(:current_entity_id, membership.entity_id)
       elsif current_entity_id.present?
         update_column(:current_entity_id, nil)
       end

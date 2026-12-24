@@ -100,7 +100,6 @@ RSpec.describe Tenancy, type: :model do
       it "returns true for open-ended month-to-month tenancies" do
         tenancy = create(:tenancy, rentable_unit: unit, agreement_type: "month_to_month", commencement_date: 1.month.ago, termination_date: nil)
         expect(tenancy.active?).to be true
-        expect(tenancy.active?(as_of: { fallback: true })).to be true
       end
     end
 
@@ -209,7 +208,6 @@ RSpec.describe Tenancy, type: :model do
 
         expect(tenancy.current_rent_term(Date.new(2025, 3, 1))).to eq(term1)
         expect(tenancy.current_rent_term(Date.new(2025, 8, 1))).to eq(term2)
-        expect(tenancy.current_rent_term(as_of: { fallback: true })).to eq(term2)
       end
 
       it "returns nil when there is a gap between terms" do

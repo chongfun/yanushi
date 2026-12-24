@@ -65,7 +65,7 @@ class OpeningBalance < ApplicationRecord
 
       errors.add(:property, "must belong to the same entity") if prop && prop.entity_id != entity_id
 
-      if unit && unit.property&.entity_id != entity_id
+      if unit && unit.property.entity_id != entity_id
         errors.add(:rentable_unit, "must belong to the same entity")
       elsif prop && unit && unit.property_id != prop.id
         errors.add(:rentable_unit, "must belong to the selected property")

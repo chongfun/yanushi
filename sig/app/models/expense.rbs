@@ -20,7 +20,7 @@ class Expense < ApplicationRecord
   def reimbursable_cents: () -> Integer
   def total_active_reimbursement_cents: () -> Integer
   def remaining_reimbursable_cents: () -> Integer
-  def remaining_reimbursable_cents_for_tenancy: (Tenancy? tenancy) -> Integer
+  def remaining_reimbursable_cents_for_tenancy: (Tenancy tenancy) -> Integer
   def fully_reimbursed?: () -> bool
 
   def accounting_entity: () -> Entity?

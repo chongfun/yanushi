@@ -41,7 +41,7 @@ module Dashboards
     attr_reader tenancies: (Array[Tenancy] | Tenancy::relation)?
     attr_reader balances: Hash[Integer, Integer]?
     def default_date_range: () -> Accounting::DateRange
-    def compute_financials: () -> { income_cents: Integer, expenses_cents: Integer, net_income_cents: Integer }
+    def compute_financials: (Entity e) -> { income_cents: Integer, expenses_cents: Integer, net_income_cents: Integer }
     def empty_summary: () -> PortfolioSummary
   end
 end

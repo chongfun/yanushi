@@ -39,7 +39,7 @@ module Accounting
 
       if date_range.from
         scope = scope.where(occurred_on: date_range.from..date_range.through)
-      elsif date_range.through
+      else
         scope = scope.where("occurred_on <= ?", date_range.through)
       end
 

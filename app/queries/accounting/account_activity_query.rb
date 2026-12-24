@@ -57,10 +57,10 @@ module Accounting
         )
       end
 
-      opening_raw = compute_opening_raw_balance
+      opening_raw = compute_opening_raw_balance(acct)
       opening_natural = NaturalBalance.convert(acct, opening_raw)
 
-      period_postings = scoped_postings_query
+      period_postings = scoped_postings_query(acct)
       rows = [] # : Array[AccountPostingRow]
       current_raw = opening_raw
 
@@ -108,10 +108,7 @@ module Accounting
 
       attr_reader :account, :date_range, :property, :rentable_unit, :tenancy, :party
 
-      def base_scope
-        acct = account
-        return Posting.none unless acct
-
+      def base_scope(acct)
         scope = acct.postings.joins(:journal_entry)
         scope = scope.where(property_id: property.id) if property
         scope = scope.where(rentable_unit_id: rentable_unit.id) if rentable_unit
@@ -120,16 +117,16 @@ module Accounting
         scope
       end
 
-      def compute_opening_raw_balance
+      def compute_opening_raw_balance(acct)
         return 0 unless date_range.from
 
-        base_scope
+        base_scope(acct)
           .where("journal_entries.occurred_on < ?", date_range.from)
           .sum(:amount_cents)
       end
 
-      def scoped_postings_query
-        scope = base_scope
+      def scoped_postings_query(acct)
+        scope = base_scope(acct)
         if date_range.from
           scope = scope.where("journal_entries.occurred_on BETWEEN ? AND ?", date_range.from, date_range.through)
         else

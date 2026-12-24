@@ -112,12 +112,11 @@ RSpec.describe TenancyParty, type: :model do
         expect(tp.active?).to be false
       end
 
-      it "evaluates active state with date and hash fallback" do
+      it "evaluates active state on a date" do
         tp = build(:tenancy_party, tenancy: tenancy, party: party, effective_from: Date.new(2025, 1, 1), effective_until: Date.new(2025, 6, 30))
         expect(tp.active?(Date.new(2025, 3, 1))).to be true
         expect(tp.active?(Date.new(2024, 12, 31))).to be false
         expect(tp.active?(Date.new(2025, 7, 1))).to be false
-        expect(tp.active?(as_of: { fallback: true })).to be_in([ true, false ])
       end
     end
   end

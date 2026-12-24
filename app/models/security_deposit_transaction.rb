@@ -106,7 +106,7 @@ class SecurityDepositTransaction < ApplicationRecord
         if c.tenancy_id != security_deposit.tenancy_id
           errors.add(:charge, "must belong to the same tenancy as the security deposit")
         end
-        if c.tenancy&.accounting_entity != security_deposit.accounting_entity
+        if c.tenancy.accounting_entity != security_deposit.accounting_entity
           errors.add(:charge, "must belong to this entity")
         end
         if applied? && occurred_on.present? && c.charge_date.present? && occurred_on < c.charge_date

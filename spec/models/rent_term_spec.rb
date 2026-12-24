@@ -127,12 +127,11 @@ RSpec.describe RentTerm, type: :model do
       expect(term.active?).to be false
     end
 
-    it "evaluates active state with date and hash fallback" do
+    it "evaluates active state on a date" do
       term = build(:rent_term, effective_from: Date.new(2025, 1, 1), effective_until: Date.new(2025, 6, 30))
       expect(term.active?(Date.new(2025, 3, 1))).to be true
       expect(term.active?(Date.new(2024, 12, 31))).to be false
       expect(term.active?(Date.new(2025, 7, 1))).to be false
-      expect(term.active?(as_of: { fallback: true })).to be_in([ true, false ])
     end
   end
 

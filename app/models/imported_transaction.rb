@@ -80,7 +80,7 @@ class ImportedTransaction < ApplicationRecord
 
   validates :status, presence: true, inclusion: { in: STATUSES }
 
-  normalizes :payment_method, with: ->(m) { m&.strip&.downcase }
+  normalizes :payment_method, with: ->(m) { m.strip.downcase }
   normalizes :external_reference, with: ->(r) { r.presence&.strip }
 
   validates :source, presence: true
@@ -121,7 +121,7 @@ class ImportedTransaction < ApplicationRecord
   end
 
   def effective_payment_account_id
-    explicit_payment_account_id || entity&.default_operating_account&.id
+    explicit_payment_account_id || entity.default_operating_account&.id
   end
 
   # The account chosen on this transaction or on its statement, without the
@@ -132,7 +132,7 @@ class ImportedTransaction < ApplicationRecord
   end
 
   def explicit_payment_account_id
-    payment_account_id || source_document&.payment_account_id
+    payment_account_id || source_document.payment_account_id
   end
 
   def confirmable?
@@ -266,12 +266,12 @@ class ImportedTransaction < ApplicationRecord
           end
 
           deposit = deposit_txn.security_deposit
-          deposit_entity_id = deposit&.tenancy&.property&.entity_id
+          deposit_entity_id = deposit.tenancy.property&.entity_id
           expected_kind = security_deposit_refunded? ? "refunded" : "received"
 
           errors.add(:confirmed_source, "accounting entity must match imported transaction entity") if deposit_entity_id.present? && deposit_entity_id != entity_id
           errors.add(:confirmed_source, "transaction kind must be #{expected_kind}") if deposit_txn.transaction_kind != expected_kind
-          errors.add(:confirmed_source, "tenancy must match matched tenancy") if deposit&.tenancy_id != matched_tenancy_id
+          errors.add(:confirmed_source, "tenancy must match matched tenancy") if deposit.tenancy_id != matched_tenancy_id
           errors.add(:confirmed_source, "party must match matched party") if security_deposit_inflow? && deposit_txn.party_id != matched_party_id
           errors.add(:confirmed_source, "amount must match imported transaction amount") if deposit_txn.amount_cents != amount_cents
           errors.add(:confirmed_source, "occurred date must match imported transaction date") if deposit_txn.occurred_on != occurred_on
