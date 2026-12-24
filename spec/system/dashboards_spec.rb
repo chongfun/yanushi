@@ -99,7 +99,7 @@ RSpec.describe "Dashboards", type: :system, js: true do
       select "John Tenant", from: "receipt-payer"
     end
     expect(find("#receipt-amount").value.to_f).to eq(1000.0)
-    page.execute_script("document.getElementById('receipt-method').value = 'Zelle'")
+    select "Zelle", from: "receipt-method"
     page.execute_script("document.querySelector('form#receipt-form').requestSubmit()")
 
     expect(page).to have_text("Payment recorded successfully.")

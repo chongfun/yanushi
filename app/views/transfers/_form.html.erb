@@ -13,13 +13,13 @@
     <div>
       <%= form.label :from_account_id, "From account", class: "yn-label" %>
       <%= form.collection_select :from_account_id, @financial_accounts, :id, :select_label,
-            { prompt: "Select source account" },
+            { prompt: "Select account" },
             { class: "yn-select", required: true } %>
     </div>
     <div>
       <%= form.label :to_account_id, "To account", class: "yn-label" %>
       <%= form.collection_select :to_account_id, @financial_accounts, :id, :select_label,
-            { prompt: "Select destination account" },
+            { prompt: "Select account" },
             { class: "yn-select", required: true } %>
     </div>
   </div>
@@ -27,7 +27,10 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
       <%= form.label :amount, "Amount", class: "yn-label" %>
-      <%= form.text_field :amount, value: (transfer.amount ? sprintf("%.2f", transfer.amount) : nil), inputmode: "decimal", placeholder: "0.00", class: "yn-input tabular-nums", required: true %>
+      <div class="yn-money">
+        <span aria-hidden="true">$</span>
+        <%= form.text_field :amount, value: (transfer.amount ? sprintf("%.2f", transfer.amount) : nil), inputmode: "decimal", placeholder: "0.00", class: "yn-input", required: true %>
+      </div>
     </div>
     <div>
       <%= form.label :occurred_on, "Date", class: "yn-label" %>
@@ -37,16 +40,16 @@
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-      <%= form.label :external_reference, "Reference (optional)", class: "yn-label" %>
+      <%= form.label :external_reference, class: "yn-label" do %>Reference <span class="yn-optional">(optional)</span><% end %>
       <%= form.text_field :external_reference, class: "yn-input" %>
     </div>
     <div>
-      <%= form.label :memo, "Memo (optional)", class: "yn-label" %>
+      <%= form.label :memo, class: "yn-label" do %>Memo <span class="yn-optional">(optional)</span><% end %>
       <%= form.text_field :memo, class: "yn-input" %>
     </div>
   </div>
 
-  <div class="flex justify-end gap-2 pt-2">
+  <div class="yn-form-actions">
     <%= link_to "Cancel", cancel_path, class: "yn-btn yn-btn-ghost" %>
     <%= form.submit submit_label, class: "yn-btn yn-btn-primary" %>
   </div>

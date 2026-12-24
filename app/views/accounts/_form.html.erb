@@ -14,9 +14,9 @@
       <%= form.label :account_subtype, "Account type", class: "yn-label" %>
       <%= form.select :account_subtype,
             [
-              [ "Operating checking / savings (Asset)", "operating_cash" ],
-              [ "Security deposit escrow / trust (Asset)", "escrow_cash" ],
-              [ "Credit card (Liability)", "credit_card" ]
+              [ "Checking or savings", "operating_cash" ],
+              [ "Security deposit escrow", "escrow_cash" ],
+              [ "Credit card", "credit_card" ]
             ],
             {},
             class: "yn-select" %>
@@ -25,28 +25,31 @@
 
   <div>
     <%= form.label :name, "Account name", class: "yn-label" %>
-    <%= form.text_field :name, required: true, placeholder: "e.g., Chase Operating Checking", class: "yn-input" %>
+    <%= form.text_field :name, required: true, placeholder: "Chase operating checking", class: "yn-input" %>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-      <%= form.label :institution_name, "Institution (optional)", class: "yn-label" %>
-      <%= form.text_field :institution_name, placeholder: "e.g., Chase, Mercury", class: "yn-input" %>
+      <%= form.label :institution_name, class: "yn-label" do %>Institution <span class="yn-optional">(optional)</span><% end %>
+      <%= form.text_field :institution_name, placeholder: "Chase", class: "yn-input" %>
     </div>
     <div>
-      <%= form.label :last_four, "Last 4 digits (optional)", class: "yn-label" %>
+      <%= form.label :last_four, class: "yn-label" do %>Last 4 digits <span class="yn-optional">(optional)</span><% end %>
       <%= form.text_field :last_four, maxlength: 4, inputmode: "numeric", placeholder: "1234", class: "yn-input tabular-nums" %>
     </div>
   </div>
 
   <% if account.persisted? %>
-    <div class="flex items-center gap-2">
-      <%= form.check_box :active, class: "h-4 w-4" %>
-      <%= form.label :active, "Active (available in payment and transfer selectors)", class: "text-sm text-stone-700" %>
-    </div>
+    <label class="flex items-start gap-2.5 text-sm cursor-pointer">
+      <%= form.check_box :active, class: "mt-0.5 accent-stone-900" %>
+      <span>
+        <span class="font-medium text-stone-800">Active</span>
+        <span class="block text-[0.8125rem] text-stone-500">Offered when recording payments and transfers.</span>
+      </span>
+    </label>
   <% end %>
 
-  <div class="flex justify-end gap-2 pt-2">
+  <div class="yn-form-actions">
     <%= link_to "Cancel", accounts_path, class: "yn-btn yn-btn-ghost" %>
     <%= form.submit (account.new_record? ? "Create account" : "Save changes"), class: "yn-btn yn-btn-primary" %>
   </div>

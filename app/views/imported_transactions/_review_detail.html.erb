@@ -12,11 +12,12 @@
       <div class="flex items-start justify-between gap-4 mb-4">
         <div>
           <h2 class="text-base font-semibold m-0" id="review_detail_title" tabindex="-1">
-            <%= [transaction.payment_method&.titleize || "Imported transaction", transaction.occurred_on&.strftime("%b %d, %Y")].compact.join(" · ") %>
+            <%= imported_transaction_primary_label(transaction) %>
           </h2>
           <p class="text-sm text-stone-500 m-0 mt-0.5">
             <%= [
-                  transaction.outflow? ? (transaction.vendor_name || transaction.description)&.then { |v| "“#{v}”" } : (transaction.payer_name ? "“#{transaction.payer_name}”" : nil),
+                  imported_transaction_source_description(transaction).presence,
+                  transaction.occurred_on&.strftime("%b %-d, %Y"),
                   transaction.source_document ? "from #{transaction.source_document.attachment_filename}" : nil
                 ].compact.join(" · ") %>
           </p>

@@ -28,7 +28,7 @@
       <% error_for = ->(*attrs) { attrs.flat_map { |a| @charge.errors[a] }.first } %>
       <% if @charge.errors.any? %>
         <div class="yn-alert yn-alert-danger" role="alert">
-          Reimbursement couldn't be saved — <%= pluralize(@charge.errors.count, "field") %> needs a fix.
+          <%= form_error_summary("Reimbursement couldn't be saved", @charge.errors) %>
           <ul class="list-disc pl-5 mt-1 text-sm">
             <% @charge.errors.each do |error| %>
               <li><%= error.full_message %></li>
@@ -42,7 +42,7 @@
         <%= form.label :tenancy_id, "Tenancy to charge", class: "yn-label", for: "reimbursement-tenancy" %>
         <%= form.select :tenancy_id,
               @tenancies.map { |t| [ [ t.rentable_unit.display_name, t.all_tenant_parties.map(&:display_name).to_sentence.presence ].compact.join(" · "), t.id ] },
-              { include_blank: "Select a tenancy" },
+              { include_blank: "Select tenancy" },
               { class: "yn-select #{'yn-field-invalid' if tenancy_error}", id: "reimbursement-tenancy", required: true,
                 autofocus: (@charge.errors.empty? ? true : nil),
                 data: { reimbursement_cap_target: "tenancy", action: "change->reimbursement-cap#tenancyChanged" },
@@ -56,14 +56,17 @@
       <div>
         <% amount_error = error_for.call(:amount, :amount_cents) %>
         <%= form.label :amount, "Reimbursement amount", class: "yn-label", for: "reimbursement-amount" %>
-        <%= form.number_field :amount,
-              value: (@charge.amount_cents ? sprintf("%.2f", @charge.amount_cents / 100.0) : sprintf("%.2f", selected_cap_cents / 100.0)),
-              step: 0.01, min: 0.01, inputmode: "decimal",
-              max: (selected_cap_amount if selected_cap_cents > 0),
-              data: { reimbursement_cap_target: "amount" },
-              class: "yn-input tabular-nums #{'yn-field-invalid' if amount_error}", id: "reimbursement-amount", required: true,
-              "aria-invalid": amount_error ? "true" : nil,
-              "aria-describedby": amount_error ? "reimbursement-amount-error" : nil %>
+        <div class="yn-money">
+          <span aria-hidden="true">$</span>
+          <%= form.number_field :amount,
+                value: (@charge.amount_cents ? sprintf("%.2f", @charge.amount_cents / 100.0) : sprintf("%.2f", selected_cap_cents / 100.0)),
+                step: 0.01, min: 0.01, inputmode: "decimal",
+                max: (selected_cap_amount if selected_cap_cents > 0),
+                data: { reimbursement_cap_target: "amount" },
+                class: "yn-input #{'yn-field-invalid' if amount_error}", id: "reimbursement-amount", required: true,
+                "aria-invalid": amount_error ? "true" : nil,
+                "aria-describedby": amount_error ? "reimbursement-amount-error" : nil %>
+        </div>
         <% if amount_error %>
           <p id="reimbursement-amount-error" class="yn-error-text"><%= amount_error %></p>
         <% end %>
@@ -96,7 +99,7 @@
 
       <div>
         <% description_error = error_for.call(:description) %>
-        <%= form.label :description, "Description", class: "yn-label", for: "reimbursement-description" %>
+        <%= form.label :description, class: "yn-label", for: "reimbursement-description" do %>Description <span class="yn-optional">(optional)</span><% end %>
         <%= form.text_field :description, value: (@charge.description || @expense.description),
               placeholder: "Water bill share",
               class: "yn-input #{'yn-field-invalid' if description_error}", id: "reimbursement-description",
@@ -107,7 +110,7 @@
         <% end %>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="yn-form-actions">
         <%= link_to "Cancel", expense_path(@expense), class: "yn-btn yn-btn-ghost" %>
         <%= form.submit "Post reimbursement charge", class: "yn-btn yn-btn-primary" %>
       </div>

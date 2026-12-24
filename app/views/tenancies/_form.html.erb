@@ -1,8 +1,8 @@
-<%= form_with(model: tenancy, class: "space-y-6") do |form| %>
+<%= form_with(model: tenancy) do |form| %>
   <% if tenancy.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
+    <div class="yn-alert yn-alert-danger mb-6" role="alert">
       <div>
-        <h3 class="font-bold text-sm"><%= pluralize(tenancy.errors.count, "error") %> prohibited this tenancy from being saved:</h3>
+        <%= form_error_summary("Tenancy couldn't be saved", tenancy.errors) %>
         <ul class="list-disc pl-5 mt-1 text-sm">
           <% tenancy.errors.each do |error| %>
             <li><%= error.full_message %></li>
@@ -13,14 +13,11 @@
   <% end %>
 
   <% if tenancy.new_record? %>
-    <!-- Property & Unit Selection -->
-    <div class="bg-white border border-stone-200 rounded-lg p-6">
-      <h3 class="font-bold text-base text-stone-900 border-b border-stone-200 pb-3 mb-4">Property & Rentable Unit</h3>
-      
+    <section class="yn-form-section">
       <div>
-        <%= form.label :rentable_unit_id, "Rentable unit", class: "yn-label" %>
+        <%= form.label :rentable_unit_id, "Unit", class: "yn-label" %>
         <select name="tenancy[rentable_unit_id]" id="tenancy_rentable_unit_id" class="yn-select" required>
-          <option value="">-- Choose a Unit --</option>
+          <option value="">Select unit</option>
           <% @properties.each do |property| %>
             <optgroup label="<%= property.address %>">
               <% property.rentable_units.select(&:active?).each do |unit| %>
@@ -32,46 +29,48 @@
           <% end %>
         </select>
       </div>
-    </div>
+    </section>
 
-    <!-- Tenants & Participants Selection -->
-    <div class="bg-white border border-stone-200 rounded-lg p-6">
-      <h3 class="font-bold text-base text-stone-900 border-b border-stone-200 pb-3 mb-2">Tenants & Payers</h3>
-      <p class="text-xs text-stone-500 mb-4">Select at least one tenant who is financially and legally responsible for this agreement.</p>
+    <section class="yn-form-section" aria-labelledby="tenancy-tenants-heading">
+      <h2 id="tenancy-tenants-heading" class="yn-form-section-title">Tenants</h2>
+      <p class="yn-form-section-hint mb-4">Choose everyone who signed the agreement. Guarantors and other payers can be added afterwards.</p>
 
-      <div class="space-y-2 max-h-60 overflow-y-auto p-2 bg-stone-50 rounded-lg border border-stone-200">
-        <% if @parties.empty? %>
-          <div class="text-sm text-stone-500 p-2">
-            No tenants or payers registered yet. <%= link_to "Create a Party first", new_party_path, class: "yn-link font-semibold", target: "_blank" %>.
+      <% if @parties.empty? %>
+        <p class="text-sm text-stone-500 m-0">
+          No parties yet. <%= link_to "Add a party first", new_party_path, class: "yn-link" %>.
+        </p>
+      <% else %>
+        <fieldset class="m-0 p-0 border-0">
+          <legend class="sr-only">Tenants</legend>
+          <div class="max-h-64 overflow-y-auto rounded-lg border border-stone-200 divide-y divide-stone-200">
+            <% @parties.each do |party| %>
+              <label class="flex items-start gap-3 px-3 py-2.5 hover:bg-stone-50 cursor-pointer">
+                <input type="checkbox" name="tenancy[party_ids][]" value="<%= party.id %>" class="mt-0.5 accent-stone-900" <%= 'checked' if tenancy.parties.include?(party) %> />
+                <span class="min-w-0 text-sm">
+                  <span class="font-medium text-stone-900"><%= party.display_name %></span>
+                  <span class="block text-[0.8125rem] text-stone-500 truncate"><%= [ party.party_type.humanize, party.email_address.presence ].compact.join(" · ") %></span>
+                </span>
+              </label>
+            <% end %>
           </div>
-        <% else %>
-          <% @parties.each do |party| %>
-            <label class="flex items-center gap-3 bg-white p-2.5 rounded border border-stone-200 hover:bg-stone-50 cursor-pointer select-none">
-              <input type="checkbox" name="tenancy[party_ids][]" value="<%= party.id %>" class="rounded border-stone-300 text-stone-900 focus:ring-stone-400" <%= 'checked' if tenancy.parties.include?(party) %> />
-              <div>
-                <span class="text-sm font-bold text-stone-900"><%= party.display_name %></span>
-                <span class="text-xs text-stone-500 ml-2">(<%= party.party_type.titleize %><%= " — #{party.email_address}" if party.email_address.present? %>)</span>
-              </div>
-            </label>
-          <% end %>
-        <% end %>
-      </div>
-    </div>
+        </fieldset>
+      <% end %>
+    </section>
   <% end %>
 
-  <!-- Agreement Terms -->
-  <div class="bg-white border border-stone-200 rounded-lg p-6">
-    <h3 class="font-bold text-base text-stone-900 border-b border-stone-200 pb-3 mb-4">Agreement Details</h3>
+  <section class="yn-form-section" aria-labelledby="tenancy-agreement-heading">
+    <h2 id="tenancy-agreement-heading" class="yn-form-section-title mb-4">Agreement</h2>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
         <%= form.label :agreement_type, "Agreement type", class: "yn-label" %>
-        <%= form.select :agreement_type, Tenancy::AGREEMENT_TYPES.map { |k| [k.titleize, k] }, {}, { class: "yn-select", required: true } %>
+        <%= form.select :agreement_type, Tenancy::AGREEMENT_TYPES.map { |k| [ k.humanize, k ] }, {}, { class: "yn-select", required: true } %>
       </div>
 
       <div>
         <%= form.label :late_period_days, "Grace period (days)", class: "yn-label" %>
-        <%= form.number_field :late_period_days, class: "yn-input tabular-nums", min: 0 %>
+        <%= form.number_field :late_period_days, class: "yn-input tabular-nums", min: 0, "aria-describedby": "tenancy-grace-hint" %>
+        <p id="tenancy-grace-hint" class="yn-hint">Days after the due date before rent counts as late.</p>
       </div>
 
       <% if tenancy.new_record? %>
@@ -79,30 +78,30 @@
           <%= form.label :commencement_date, "Commencement date", class: "yn-label" %>
           <%= form.date_field :commencement_date, class: "yn-input", required: true %>
         </div>
-
-        <div>
-          <%= form.label :billing_start_date, "Start billing from (optional cutover)", class: "yn-label" %>
-          <%= form.date_field :billing_start_date, class: "yn-input" %>
-          <p class="yn-hint">Leave blank to generate rent charges from commencement date.</p>
-        </div>
       <% end %>
 
       <div>
-        <%= form.label :termination_date, "Termination date (leave blank for month-to-month)", class: "yn-label" %>
-        <%= form.date_field :termination_date, class: "yn-input" %>
+        <%= form.label :termination_date, class: "yn-label" do %>
+          Termination date <span class="yn-optional">(optional)</span>
+        <% end %>
+        <%= form.date_field :termination_date, class: "yn-input", "aria-describedby": "tenancy-termination-hint" %>
+        <p id="tenancy-termination-hint" class="yn-hint">Leave blank for month-to-month.</p>
       </div>
     </div>
-  </div>
+  </section>
 
   <% if tenancy.new_record? %>
-    <!-- Initial Rent Terms -->
-    <div class="bg-white border border-stone-200 rounded-lg p-6">
-      <h3 class="font-bold text-base text-stone-900 border-b border-stone-200 pb-3 mb-4">Initial Rent Terms</h3>
+    <section class="yn-form-section" aria-labelledby="tenancy-rent-heading">
+      <h2 id="tenancy-rent-heading" class="yn-form-section-title mb-4">Rent</h2>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="yn-label" for="tenancy_rent_amount">Monthly rent</label>
-          <input type="number" name="tenancy[rent_amount]" id="tenancy_rent_amount" step="0.01" min="0" placeholder="2000.00" class="yn-input tabular-nums" required />
+          <div class="yn-money">
+            <span aria-hidden="true">$</span>
+            <input type="number" name="tenancy[rent_amount]" id="tenancy_rent_amount" step="0.01" min="0" placeholder="0.00" inputmode="decimal" class="yn-input" required />
+          </div>
+          <input type="hidden" name="tenancy[frequency]" value="monthly" />
         </div>
 
         <div>
@@ -111,26 +110,27 @@
         </div>
 
         <div>
-          <label class="yn-label" for="tenancy_frequency">Frequency</label>
-          <select name="tenancy[frequency]" id="tenancy_frequency" class="yn-select">
-            <option value="monthly" selected>Monthly</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="yn-label" for="tenancy_proration_method">Proration</label>
+          <label class="yn-label" for="tenancy_proration_method">First and last month</label>
           <select name="tenancy[proration_method]" id="tenancy_proration_method" class="yn-select">
             <% RentTerm::PRORATION_METHOD_LABELS.each do |val, label| %>
               <option value="<%= val %>"><%= label %></option>
             <% end %>
           </select>
         </div>
+
+        <div>
+          <%= form.label :billing_start_date, class: "yn-label" do %>
+            Start billing from <span class="yn-optional">(optional)</span>
+          <% end %>
+          <%= form.date_field :billing_start_date, class: "yn-input", "aria-describedby": "tenancy-billing-hint" %>
+          <p id="tenancy-billing-hint" class="yn-hint">For a tenancy already under way. Leave blank to charge rent from the commencement date.</p>
+        </div>
       </div>
-    </div>
+    </section>
   <% end %>
 
-  <div class="flex justify-end gap-3 pt-2">
-    <%= link_to "Cancel", tenancies_path, class: "yn-btn yn-btn-secondary" %>
-    <%= form.submit (tenancy.persisted? ? "Save agreement" : "Create tenancy"), class: "yn-btn yn-btn-primary px-8" %>
+  <div class="yn-form-actions mt-6">
+    <%= link_to "Cancel", (tenancy.persisted? ? tenancy_agreement_path(tenancy) : tenancies_path), class: "yn-btn yn-btn-ghost" %>
+    <%= form.submit (tenancy.persisted? ? "Save agreement" : "Create tenancy"), class: "yn-btn yn-btn-primary" %>
   </div>
 <% end %>

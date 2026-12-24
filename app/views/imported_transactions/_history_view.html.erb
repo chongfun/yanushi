@@ -12,7 +12,7 @@
     </div>
     <div class="w-48">
       <%= f.select :payment_method,
-                   options_for_select(ImportedTransaction::PAYMENT_METHOD_OPTIONS, filters[:payment_method]),
+                   options_for_select([ [ "All payment methods", "" ] ] + payment_method_options(filters[:payment_method]), filters[:payment_method]),
                    {},
                    class: "yn-select",
                    "aria-label": "Filter by payment method" %>
@@ -50,7 +50,7 @@
               <%= txn.matched_party&.display_name || txn.vendor_name || txn.payer_name || "—" %>
             </td>
             <td class="text-stone-500">
-              <%= [txn.payment_method&.titleize, txn.source_document&.attachment_filename].compact.join(" · ") %>
+              <%= [payment_method_label(txn.payment_method), txn.source_document&.attachment_filename].compact.join(" · ") %>
             </td>
             <td>
               <% if txn.confirmed_source.is_a?(Receipt) %>
