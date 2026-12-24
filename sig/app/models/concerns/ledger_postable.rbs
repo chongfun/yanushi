@@ -14,6 +14,22 @@ module LedgerPostable : ActiveRecord::Base
     def ledger_postable: (immutable_attributes: Array[String], service_namespace: String, ?correctable: bool, ?label: String?, ?destroy_message: String?) -> void
   end
 
+  # The scopes that `included` adds to a model. `rbs_rails` only sees a scope that the model's own
+  # file declares, so each model extends this and includes it in its `GeneratedRelationMethods`.
+  # It exists only in the signatures.
+  module Scopes[Relation]
+    def posted: () -> Relation
+    def voided: () -> Relation
+    def active: () -> Relation
+  end
+
+  # The same, for a model that passes `correctable: true` to `ledger_postable`.
+  module CorrectableScopes[Relation]
+    include Scopes[Relation]
+
+    def superseded: () -> Relation
+  end
+
   def posted?: () -> bool
   def voided?: () -> bool
   def active?: () -> bool

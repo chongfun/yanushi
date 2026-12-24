@@ -8,7 +8,7 @@ This directory contains the type signatures used by [Steep](https://github.com/s
 |-----------|-----------|-------------|
 | `sig/app/` | Hand-written | Application code signatures, laid out like `app/` |
 | `sig/shims/` | Hand-written | Narrow local signatures for Rails, gems, or dynamic APIs not covered by collection signatures |
-| `sig/rbs_rails/` | Generated | Rails-aware signatures for models and route helpers (via `rbs_rails`). Five models also have a few hand-added lines, see [Maintenance](#maintenance) |
+| `sig/rbs_rails/` | Generated | Rails-aware signatures for models and route helpers (via `rbs_rails`). Don't edit these, because regenerating overwrites them |
 
 ## Quick Start
 
@@ -104,16 +104,22 @@ Regenerate Rails model and route helper signatures:
 bin/rails rbs_rails:all
 ```
 
-`rbs_rails` doesn't see the scopes that `LedgerPostable` adds (`posted`, `voided`, `active`, `superseded`), so their signatures were added by hand to `charge.rbs`, `charge_waiver.rbs`, `expense.rbs`, `receipt.rbs`, and `security_deposit_transaction.rbs` in `sig/rbs_rails/app/models/`. Regenerating removes them, and `steep check` then fails. Pick those hunks to restore before you commit:
-
-```bash
-git restore -p sig/rbs_rails
-```
-
 Then verify the regenerated output:
 
 ```bash
 bundle exec steep check
+```
+
+Commit the regenerated files as they come. `config/rbs_rails.rb` leaves out Active Storage's own models, which the collection signatures already cover.
+
+`rbs_rails` only sees a scope that the model's own file declares. A scope that a concern adds goes in `sig/app/` instead, as `LedgerPostable::Scopes` does in `sig/app/models/concerns/ledger_postable.rbs`. A model that includes `LedgerPostable` needs these lines in its own signature, with `CorrectableScopes` in place of `Scopes` if it passes `correctable: true`:
+
+```ruby
+extend LedgerPostable::Scopes[ActiveRecord_Relation]
+
+module GeneratedRelationMethods
+  include LedgerPostable::Scopes[ActiveRecord_Relation]
+end
 ```
 
 > **PR review checklist**: If a PR includes a migration or changes routes, verify that `rbs_rails` signatures have been regenerated.

@@ -701,13 +701,7 @@ class ::Receipt < ::ApplicationRecord
   end
   include ::Receipt::GeneratedAssociationMethods
 
-  def self.active: () -> ::Receipt::ActiveRecord_Relation
-  def self.voided: () -> ::Receipt::ActiveRecord_Relation
-
   module ::Receipt::GeneratedRelationMethods
-    def active: () -> ::Receipt::ActiveRecord_Relation
-
-    def voided: () -> ::Receipt::ActiveRecord_Relation
   end
 
   class ::Receipt::ActiveRecord_Relation < ::ActiveRecord::Relation

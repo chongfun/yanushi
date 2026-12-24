@@ -5,6 +5,11 @@ class Charge < ApplicationRecord
   extend HasMoneyAttribute::ClassMethods
   include LedgerPostable
   extend LedgerPostable::ClassMethods
+  extend LedgerPostable::CorrectableScopes[ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include LedgerPostable::CorrectableScopes[ActiveRecord_Relation]
+  end
 
   CHARGE_KINDS: Array[String]
   IMMUTABLE_POSTED_ATTRIBUTES: Array[String]
