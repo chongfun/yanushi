@@ -1,4 +1,9 @@
 class ExpenseReimbursementsController < ApplicationController
+  include ServiceErrorFields
+
+  # The start of each service message, and the form field it is about.
+  REIMBURSEMENT_ERROR_FIELDS = { "Reimbursement amount" => :amount }.freeze
+
   before_action :set_expense
   before_action :set_eligible_tenancies, only: %i[new create]
 
@@ -51,7 +56,7 @@ class ExpenseReimbursementsController < ApplicationController
       redirect_to @expense, notice: "Reimbursement charge posted."
     else
       @charge = result.failure.data&.fetch(:charge, nil) || Charge.new(reimbursement_params)
-      @charge.errors.add(:base, result.failure.error) if @charge.errors.empty?
+      add_service_error(@charge, result.failure.error, REIMBURSEMENT_ERROR_FIELDS) if @charge.errors.empty?
       @selected_remaining_cents = @tenancy_remaining_cents.fetch(tenancy.id, @expense.remaining_reimbursable_cents)
       render :new, status: :unprocessable_content
     end

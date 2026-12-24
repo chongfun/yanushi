@@ -1,4 +1,8 @@
 class SourceDocumentsController < ApplicationController
+  include ServiceErrorFields
+
+  UPLOAD_ERROR_FIELDS: Hash[String, Symbol]
+
   @source_document: SourceDocument
   @financial_accounts: Account::relation
 

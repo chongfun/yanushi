@@ -1,0 +1,7 @@
+module ServiceErrorFields
+  extend ActiveSupport::Concern
+
+  private
+
+  def add_service_error: (ActiveRecord::Base record, String? message, Hash[String, Symbol] prefixes, ?fallback: Symbol) -> ActiveModel::Error
+end

@@ -27,14 +27,7 @@
     <%= form_with(model: [@expense, @charge], url: expense_reimbursements_path(@expense), class: "space-y-4") do |form| %>
       <% error_for = ->(*attrs) { attrs.flat_map { |a| @charge.errors[a] }.first } %>
       <% if @charge.errors.any? %>
-        <div class="yn-alert yn-alert-danger" role="alert">
-          <%= form_error_summary("Reimbursement couldn't be saved", @charge.errors) %>
-          <ul class="list-disc pl-5 mt-1 text-sm">
-            <% form_error_messages(@charge.errors).each do |message| %>
-              <li><%= message %></li>
-            <% end %>
-          </ul>
-        </div>
+        <%= render "shared/form_errors", lead: "Reimbursement couldn't be saved", errors: @charge.errors %>
       <% end %>
 
       <div>

@@ -52,9 +52,15 @@ export default class extends Controller {
         // Prevent Turbo from trying to find a built-in action and failing
         event.preventDefault()
       } else if (target === "modal-frame" || target === "modal-content") {
-        requestAnimationFrame(() => {
-          this._focusFirstInvalidOrAutofocus()
-        })
+        // Turbo fires this event before it swaps the new form in, so focus
+        // moves once the stream has rendered and the failed fields exist. It
+        // waits one more frame, since Turbo then puts focus back on the field
+        // that had it before the swap.
+        const render = event.detail.render
+        event.detail.render = async (streamElement) => {
+          await render(streamElement)
+          requestAnimationFrame(() => this._focusFirstInvalidOrAutofocus())
+        }
       }
     }
     document.addEventListener("turbo:before-stream-render", this.streamListener)
@@ -131,13 +137,18 @@ export default class extends Controller {
 
   _focusFirstInvalidOrAutofocus() {
     if (!this.dialogTarget.open) return
-    const firstInvalid = this.dialogTarget.querySelector("[aria-invalid='true'], .yn-field-invalid")
+    // A field inside a folded section is invalid but cannot take focus, so
+    // only a field on screen counts.
+    const firstInvalid = Array.from(this.dialogTarget.querySelectorAll("[aria-invalid='true'], .yn-field-invalid"))
+      .find((el) => el.getClientRects().length > 0)
     if (firstInvalid) {
       firstInvalid.focus()
       return
     }
+    // The close button comes first in the dialog, so a form with no autofocus
+    // field starts on its own first control instead.
     const autofocusEl = this.dialogTarget.querySelector("[autofocus]")
-    const firstFocusable = autofocusEl || this._firstFocusable()
+    const firstFocusable = autofocusEl || this._firstFocusable(this.contentTarget) || this._firstFocusable()
     if (firstFocusable) firstFocusable.focus()
   }
 
@@ -219,16 +230,16 @@ export default class extends Controller {
     }
   }
 
-  _focusableElements() {
+  _focusableElements(root = this.dialogTarget) {
     return Array.from(
-      this.dialogTarget.querySelectorAll(
+      root.querySelectorAll(
         'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
       )
-    )
+    ).filter((el) => el.getClientRects().length > 0)
   }
 
-  _firstFocusable() {
-    const elements = this._focusableElements()
+  _firstFocusable(root = this.dialogTarget) {
+    const elements = this._focusableElements(root)
     return elements.length > 0 ? elements[0] : null
   }
 }

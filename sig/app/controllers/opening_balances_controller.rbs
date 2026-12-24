@@ -1,4 +1,8 @@
 class OpeningBalancesController < ApplicationController
+  include ServiceErrorFields
+
+  OPENING_BALANCE_ERROR_FIELDS: Hash[String, Symbol]
+
   @opening_balances: OpeningBalance::relation
   @opening_balance: OpeningBalance
   @accounts: Account::relation

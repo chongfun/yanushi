@@ -1,12 +1,6 @@
 <%= form_with(model: account, class: "space-y-4") do |form| %>
   <% if account.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <ul class="list-disc pl-5 text-sm">
-        <% form_error_messages(account.errors).each do |msg| %>
-          <li><%= msg %></li>
-        <% end %>
-      </ul>
-    </div>
+    <%= render "shared/form_errors", lead: "Account couldn't be saved", errors: account.errors %>
   <% end %>
 
   <% if account.new_record? %>

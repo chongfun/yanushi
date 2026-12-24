@@ -72,7 +72,7 @@
       <% elsif max_cents.positive? || error %>
         <%= form_with url: charge_waivers_path(charge), scope: :waiver, method: :post, class: "space-y-3" do |f| %>
           <% if error %>
-            <div class="yn-alert yn-alert-danger" role="alert" id="waiver-error"><%= error %></div>
+            <div class="yn-alert yn-alert-danger" role="alert" id="waiver-error" tabindex="-1" data-controller="form-errors"><%= error %></div>
           <% end %>
 
           <p class="text-sm text-stone-600">

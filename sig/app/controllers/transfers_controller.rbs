@@ -1,4 +1,8 @@
 class TransfersController < ApplicationController
+  include ServiceErrorFields
+
+  TRANSFER_ERROR_FIELDS: Hash[String, Symbol]
+
   @transfers: ActiveRecord::Relation
   @transfer: Transfer
   @replacement_transfer: Transfer

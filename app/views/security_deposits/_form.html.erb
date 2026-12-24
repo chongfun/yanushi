@@ -3,14 +3,7 @@
 <%= form_with model: security_deposit, url: tenancy_security_deposit_path(@tenancy),
               method: (security_deposit.persisted? ? :patch : :post), class: "space-y-4" do |f| %>
   <% if security_deposit.errors.any? %>
-    <div class="yn-alert yn-alert-danger" role="alert">
-      <%= form_error_summary("Deposit requirement couldn't be saved", security_deposit.errors) %>
-      <ul class="list-disc pl-5 mt-1 text-sm">
-        <% form_error_messages(security_deposit.errors).each do |msg| %>
-          <li><%= msg %></li>
-        <% end %>
-      </ul>
-    </div>
+    <%= render "shared/form_errors", lead: "Deposit requirement couldn't be saved", errors: security_deposit.errors %>
   <% end %>
 
   <div>

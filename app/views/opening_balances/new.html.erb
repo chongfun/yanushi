@@ -8,6 +8,10 @@
 
   <div class="yn-surface p-6">
     <%= form_with model: @opening_balance, url: opening_balances_path, class: "space-y-4" do |f| %>
+      <% if @opening_balance.errors.any? %>
+        <%= render "shared/form_errors", lead: "Opening balance couldn't be posted", errors: @opening_balance.errors %>
+      <% end %>
+
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
           <%= f.label :account_id, "Account", class: "yn-label" %>

@@ -229,16 +229,17 @@ class ReceiptsController < ApplicationController
     end
 
     # Reject submitted blank required fields
+    # The model has already said "is not a number" about a blank amount, and
+    # "can't be blank" about a blank date or method. One message a field.
     if receipt_params.key?(:amount) && receipt_params[:amount].blank?
-      @replacement_receipt.errors.add(:amount, "can't be blank")
+      @replacement_receipt.errors.delete(:amount_cents)
+      @replacement_receipt.errors.add(:amount, :blank)
     end
 
-    if receipt_params.key?(:received_on) && receipt_params[:received_on].blank?
-      @replacement_receipt.errors.add(:received_on, "can't be blank")
-    end
+    %i[received_on payment_method].each do |field|
+      next unless receipt_params.key?(field) && receipt_params[field].blank?
 
-    if receipt_params.key?(:payment_method) && receipt_params[:payment_method].blank?
-      @replacement_receipt.errors.add(:payment_method, "can't be blank")
+      @replacement_receipt.errors.add(field, :blank) unless @replacement_receipt.errors.added?(field, :blank)
     end
 
     if @replacement_receipt.errors.any?

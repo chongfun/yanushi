@@ -79,16 +79,22 @@ RSpec.describe "SourceDocuments", type: :request do
       expect(user.default_entity.source_documents.last.attachment_content_type).to eq("application/pdf")
     end
 
-    it "redirects to new on upload failure" do
+    it "shows the form again with the error on the file field when the upload fails" do
       post source_documents_path, params: {
         source_document: {
           pdf_file: nil
         }
       }
 
-      expect(response).to redirect_to(new_source_document_path)
-      follow_redirect!
-      expect(response.body).to include("Please select a PDF, CSV, or OFX/QFX file to upload.")
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(flash[:alert]).to be_nil
+
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("[role='alert']").text).to include("Statement couldn't be uploaded. 1 field needs a fix.")
+      expect(doc.css("[role='alert'] li").map(&:text)).to eq([ "Please select a PDF, CSV, or OFX/QFX file to upload." ])
+      field = doc.at_css("#source_document_pdf_file")
+      expect(field["aria-invalid"]).to eq("true")
+      expect(field["aria-describedby"].split).to include("source_document_pdf_hint", "source_document_pdf_file-error")
     end
 
     it "uploads CSV and OFX files linked to a financial account" do

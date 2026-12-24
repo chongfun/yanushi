@@ -1,4 +1,8 @@
 module FormErrorsHelper
+  include ActionView::Helpers::TagHelper
+  include ActionView::Helpers::OutputSafetyHelper
+
   def form_error_summary: (String lead, ActiveModel::Errors errors) -> String
   def form_error_messages: (ActiveModel::Errors errors) -> Array[String]
+  def mark_invalid_field: (String html_tag, String? message) -> String
 end

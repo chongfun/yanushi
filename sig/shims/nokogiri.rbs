@@ -1,0 +1,7 @@
+# The collection's Nokogiri signatures stop at 1.11 and leave out the HTML5
+# parser. FormErrorsHelper parses a single form field with it.
+module Nokogiri
+  module HTML5
+    def self.fragment: (String string) -> Nokogiri::HTML::DocumentFragment
+  end
+end

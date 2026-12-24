@@ -1,4 +1,14 @@
 class TransfersController < ApplicationController
+  include ServiceErrorFields
+
+  # The start of each service message, and the form field it is about.
+  TRANSFER_ERROR_FIELDS = {
+    "Transfer date" => :occurred_on,
+    "Amount" => :amount,
+    "Source account" => :from_account_id,
+    "Destination account" => :to_account_id
+  }.freeze
+
   before_action :set_transfer, only: %i[show correction correct void]
 
   def index
@@ -32,7 +42,7 @@ class TransfersController < ApplicationController
       redirect_to transfer_path(created), notice: "Transfer recorded.", status: :see_other
     else
       @transfer = current_entity.transfers.new(transfer_params)
-      @transfer.errors.add(:base, result.failure.error) if @transfer.errors.empty?
+      add_service_error(@transfer, result.failure.error, TRANSFER_ERROR_FIELDS) if @transfer.errors.empty?
       load_financial_accounts
       render :new, status: :unprocessable_content
     end
@@ -74,7 +84,7 @@ class TransfersController < ApplicationController
       redirect_to transfer_path(replacement), notice: "Transfer corrected.", status: :see_other
     else
       @replacement_transfer = current_entity.transfers.new(transfer_params)
-      @replacement_transfer.errors.add(:base, result.failure.error)
+      add_service_error(@replacement_transfer, result.failure.error, TRANSFER_ERROR_FIELDS)
       load_financial_accounts(@transfer.from_account, @transfer.to_account)
       render :correction, status: :unprocessable_content
     end

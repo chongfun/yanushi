@@ -153,7 +153,15 @@ RSpec.describe "SecurityDepositTransactions", type: :request do
       }
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(flash[:alert]).to include("Charge not found")
+      expect(flash[:alert]).to be_nil
+
+      # The message shows once in the summary and once under the field it is
+      # about, and the field is marked for assistive tech.
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.css("[role='alert'] li").map(&:text)).to eq([ "Charge not found" ])
+      field = doc.at_css("#security_deposit_transaction_charge_id")
+      expect(field["aria-invalid"]).to eq("true")
+      expect(doc.at_css("##{field['aria-describedby']}").text).to eq("Charge not found")
     end
   end
 

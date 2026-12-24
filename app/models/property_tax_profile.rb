@@ -13,13 +13,14 @@ class PropertyTaxProfile < ApplicationRecord
     other
   ].freeze
 
-  enum :schedule_e_property_type, SCHEDULE_E_PROPERTY_TYPES.index_by(&:itself), prefix: false, validate: true
+  enum :schedule_e_property_type, SCHEDULE_E_PROPERTY_TYPES.index_by(&:itself), prefix: false, validate: { allow_nil: true }
 
   validates :tax_year, presence: true,
                        numericality: {
                          only_integer: true,
                          greater_than_or_equal_to: TaxReporting::TaxYear::MIN_YEAR,
-                         less_than_or_equal_to: TaxReporting::TaxYear::MAX_YEAR
+                         less_than_or_equal_to: TaxReporting::TaxYear::MAX_YEAR,
+                         allow_nil: true
                        },
                        uniqueness: { scope: :property_id }
   validates :schedule_e_property_type, presence: true

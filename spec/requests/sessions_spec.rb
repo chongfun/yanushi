@@ -35,17 +35,24 @@ RSpec.describe "Sessions", type: :request do
     end
 
     context "with invalid credentials" do
-      it "redirects to new session path and does not set session cookie" do
+      it "shows the form again with the error in it and does not set session cookie" do
         post session_path, params: { email: user.email, password: "wrong" }
-        expect(response).to redirect_to(new_session_path)
+
+        expect(response).to have_http_status(:unprocessable_content)
         expect(cookies[:session_id]).to be_nil
+
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css("form [role='alert']").text.strip).to eq("Try another email address or password.")
+        expect(doc.css("#flash-messages [role='alert']")).to be_empty
+        expect(doc.at_css("#email")["value"]).to eq(user.email)
       end
 
-      it "renders turbo_stream error on login failure" do
+      it "answers a Turbo form submit with the same page, not a toast" do
         post session_path, params: { email: user.email, password: "wrong" }, as: :turbo_stream
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("turbo-stream")
-        expect(response.body).to include("flash-messages")
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.media_type).to eq("text/html")
+        expect(response.body).not_to include("turbo-stream")
       end
     end
   end
