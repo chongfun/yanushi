@@ -99,7 +99,7 @@ RSpec.describe "Search", type: :request do
 
         get search_url(q: "bobby o")
         expect(response.body).to include(party_path(party))
-        expect(response.body).to include("aka Bobby O")
+        expect(response.body).to include("Also pays as Bobby O")
 
         get search_url(q: "bobby@example")
         expect(response.body).to include(party_path(party))

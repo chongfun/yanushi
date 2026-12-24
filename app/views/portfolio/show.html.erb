@@ -9,8 +9,8 @@
         <thead>
           <tr>
             <th scope="col">Property</th>
-            <th scope="col">Units</th>
-            <th scope="col">Occupancy</th>
+            <th scope="col" class="max-sm:hidden">Units</th>
+            <th scope="col" class="max-sm:hidden">Occupancy</th>
             <th scope="col" class="text-right tabular-nums">Balance</th>
           </tr>
         </thead>
@@ -24,10 +24,19 @@
             <tr>
               <td>
                 <%= link_to row.property.address, property_path(row.property), class: "yn-row-link" %>
-                <span class="block text-[13px] text-stone-500"><%= row.property.asset_type.humanize %></span>
+                <span class="yn-cell-sub"><%= row.property.asset_type.humanize %></span>
+                <span class="yn-cell-sub sm:hidden">
+                  <% if total_units.zero? %>
+                    No units yet
+                  <% elsif total_units == 1 %>
+                    <%= occupied_units == 1 ? "Occupied" : "Vacant" %>
+                  <% else %>
+                    <%= occupied_units %> of <%= total_units %> units occupied
+                  <% end %>
+                </span>
               </td>
-              <td class="tabular-nums"><%= total_units %></td>
-              <td>
+              <td class="tabular-nums max-sm:hidden"><%= total_units %></td>
+              <td class="max-sm:hidden">
                 <% if total_units.zero? %>
                   <span class="text-stone-500">No units yet</span>
                 <% elsif total_units == 1 %>

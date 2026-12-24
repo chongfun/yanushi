@@ -4,7 +4,7 @@
   <%= render "money/header", current_tab: :activity %>
 
   <!-- GET filters -->
-  <%= form_with url: money_path, method: :get, class: "flex flex-wrap items-end gap-3 mb-6" do |f| %>
+  <%= form_with url: money_path, method: :get, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :property_id, "Property", class: "yn-label", for: "ma-property" %>
       <%= f.select :property_id,
@@ -56,9 +56,9 @@
           <tr>
             <th scope="col">Date</th>
             <th scope="col">Event</th>
-            <th scope="col">Property</th>
+            <th scope="col" class="max-sm:hidden">Property</th>
             <th scope="col" class="text-right tabular-nums">Amount</th>
-            <th scope="col"><span class="sr-only">Audit</span></th>
+            <th scope="col" class="max-sm:hidden"><span class="sr-only">Audit</span></th>
           </tr>
         </thead>
         <tbody>

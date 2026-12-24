@@ -66,7 +66,7 @@ RSpec.describe "Reports", type: :system do
       click_on "View"
     end
 
-    expect(page).to have_text("Schedule E — 2025")
+    expect(page).to have_text("Schedule E, 2025")
     expect(page).to have_text("742 Evergreen Terrace")
     expect(page).to have_text("Rents received")
     expect(page).to have_text("$2,000.00")

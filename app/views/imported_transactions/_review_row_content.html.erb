@@ -13,7 +13,7 @@
     <%= imported_transaction_source_description(transaction) %>
   </span>
   <span class="text-[13px] text-stone-500 whitespace-nowrap">
-    <%= transaction.occurred_on&.strftime("%b %d") || "—" %>
+    <%= transaction.occurred_on&.strftime("%b %-d") || "—" %>
   </span>
 </span>
 <span class="yn-status yn-status-sm mt-1.5">
@@ -30,7 +30,7 @@
     <% when "unmatched" %>
       <span class="yn-dot yn-dot-warn"></span>Security deposit · Unmatched payer
     <% else %>
-      <span class="yn-dot"></span>Security deposit · <%= transaction.status.titleize %>
+      <span class="yn-dot"></span>Security deposit · <%= transaction.status.humanize %>
     <% end %>
   <% elsif transaction.tenant_receipt? %>
     <% case transaction.status %>
@@ -41,7 +41,7 @@
     <% when "unmatched" %>
       <span class="yn-dot yn-dot-warn"></span>Tenant receipt · Unmatched payer
     <% else %>
-      <span class="yn-dot"></span>Tenant receipt · <%= transaction.status.titleize %>
+      <span class="yn-dot"></span>Tenant receipt · <%= transaction.status.humanize %>
     <% end %>
   <% elsif transaction.expense? %>
     <span class="yn-dot <%= transaction.matched? ? 'yn-dot-ok' : 'yn-dot-warn' %>"></span>Expense · <%= transaction.matched_property&.address || "Needs property" %>
@@ -50,6 +50,6 @@
   <% elsif transaction.security_deposit_refunded? %>
     <span class="yn-dot <%= transaction.matched? ? 'yn-dot-ok' : 'yn-dot-warn' %>"></span>Deposit refund
   <% else %>
-    <span class="yn-dot"></span><%= transaction.status.titleize %>
+    <span class="yn-dot"></span><%= transaction.status.humanize %>
   <% end %>
 </span>

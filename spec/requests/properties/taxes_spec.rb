@@ -45,12 +45,12 @@ RSpec.describe "Properties::Taxes", type: :request do
 
         get property_tax_path(property, year: 2025)
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Single family residence")
+        expect(response.body).to include("Single-family residence")
         expect(response.body).to include("Schedule E, 2025")
         expect(response.body).to include("Ready")
         expect(response.body).to include("View Schedule E")
         expect(response.body).to include("Download PDF")
-        expect(response.body).not_to include("PDF export isn’t available")
+        expect(response.body).not_to include("there is no PDF to download")
       end
 
       it "renders Review Schedule E when profile exists and items need review" do
@@ -67,7 +67,7 @@ RSpec.describe "Properties::Taxes", type: :request do
 
         get property_tax_path(property, year: 2025)
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Single family residence")
+        expect(response.body).to include("Single-family residence")
         expect(response.body).to include("1 item needs review")
         expect(response.body).to include("Review Schedule E")
         expect(response.body).to include(schedule_e_property_path(property, year: 2025))
@@ -83,11 +83,11 @@ RSpec.describe "Properties::Taxes", type: :request do
 
         get property_tax_path(property, year: 2026)
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Single family residence")
+        expect(response.body).to include("Single-family residence")
         expect(response.body).to include("Schedule E, 2026")
         expect(response.body).to include("Ready")
         expect(response.body).to include("View Schedule E")
-        expect(response.body).to include("PDF export isn’t available for 2026.")
+        expect(response.body).to include("The 2026 IRS form is not out yet, so there is no PDF to download.")
         expect(response.body).not_to include("Download PDF")
       end
 

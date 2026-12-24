@@ -11,7 +11,7 @@
     end
   elsif @tenancy.termination_date.present? && @tenancy.termination_date < Date.current
     tag.span(class: "yn-status yn-status-sm") do
-      tag.span(class: "yn-dot") + "Ended #{@tenancy.termination_date.strftime("%b %d, %Y")}"
+      tag.span(class: "yn-dot") + "Ended #{@tenancy.termination_date.strftime("%b %-d, %Y")}"
     end
   elsif @tenancy.commencement_date.present? && @tenancy.commencement_date > Date.current
     tag.span(class: "yn-status yn-status-sm") do

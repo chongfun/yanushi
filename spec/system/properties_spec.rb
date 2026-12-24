@@ -120,7 +120,7 @@ RSpec.describe "Properties", type: :system do
 
     within("tr", text: "Journey rent") { click_on "Journal" }
 
-    expect(page).to have_css("h1", text: "Journal Entry")
+    expect(page).to have_css("h1", text: "Journal entry")
     expect(page).to have_text("Tenant Receivable")
     expect(page).to have_text("$1,800.00")
   end

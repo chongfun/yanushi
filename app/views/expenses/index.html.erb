@@ -4,7 +4,7 @@
   <%= render "money/header", current_tab: :expenses %>
 
   <!-- GET filters -->
-  <%= form_with url: expenses_path, method: :get, class: "flex flex-wrap items-end gap-3 mb-6" do |f| %>
+  <%= form_with url: expenses_path, method: :get, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :property_id, "Property", class: "yn-label", for: "ex-property" %>
       <%= f.select :property_id,
@@ -67,28 +67,23 @@
         <thead>
           <tr>
             <th scope="col">Date</th>
-            <th scope="col">Property</th>
-            <th scope="col">Expense</th>
-            <th scope="col">Category</th>
+            <th scope="col">Paid to</th>
+            <th scope="col" class="max-sm:hidden">Property</th>
+            <th scope="col" class="max-sm:hidden">Category</th>
             <th scope="col" class="text-right tabular-nums">Amount</th>
           </tr>
         </thead>
         <tbody>
+          <% date_format = @filters[:year].present? ? "%b %-d" : "%b %-d, %Y" %>
           <% @expenses.each do |expense| %>
             <tr id="<%= dom_id(expense) %>">
-              <td class="whitespace-nowrap text-stone-500 w-20"><%= expense.paid_on.strftime("%b %-d") %></td>
-              <td class="whitespace-nowrap">
-                <%= expense.property_label %>
-                <% if expense.rentable_unit %>
-                  <span class="text-stone-500 text-[13px]">· <%= expense.rentable_unit.name %></span>
-                <% end %>
-              </td>
+              <td class="whitespace-nowrap text-stone-500"><%= expense.paid_on.strftime(date_format) %></td>
               <td>
                 <% if expense.voided? || expense.superseded? %>
                   <%= link_to (expense.vendor_name.presence || expense.display_category), expense_path(expense), class: "yn-row-link text-stone-500 line-through" %>
                   <span class="yn-status yn-status-sm ml-1"><span class="yn-dot"></span>Voided</span>
                   <% if expense.superseded_by.present? %>
-                    <span class="block text-[13px] text-stone-500">
+                    <span class="yn-cell-sub">
                       <%= link_to "Corrected #{expense.superseded_by.paid_on.strftime('%b %-d')}", expense_path(expense.superseded_by), class: "yn-link" %>
                     </span>
                   <% end %>
@@ -96,18 +91,25 @@
                   <%= link_to (expense.vendor_name.presence || expense.display_category), expense_path(expense), class: "yn-row-link" %>
                   <% active_reimbursements = expense.reimbursement_charges.select(&:active?) %>
                   <% if active_reimbursements.any? %>
-                    <span class="block text-[13px] text-stone-500">
+                    <span class="yn-cell-sub">
                       <%= link_to "#{format_money_cents(active_reimbursements.sum(&:amount_cents))} billed to tenant", charge_path(active_reimbursements.first), class: "yn-link" %>
                     </span>
-                  <% elsif expense.external_reference.present? %>
-                    <span class="block text-[13px] text-stone-500"><%= expense.external_reference %></span>
                   <% elsif expense.description.present? && expense.description != expense.vendor_name %>
-                    <span class="block text-[13px] text-stone-500"><%= expense.description %></span>
+                    <span class="yn-cell-sub"><%= expense.description %></span>
+                  <% elsif expense.external_reference.present? %>
+                    <span class="yn-cell-sub"><%= expense.external_reference %></span>
                   <% end %>
                 <% end %>
+                <span class="yn-cell-sub sm:hidden"><%= [ expense.property_label, expense.display_category ].compact.join(" · ") %></span>
               </td>
-              <td class="text-stone-500"><%= expense.display_category %></td>
-              <td class="text-right tabular-nums whitespace-nowrap <%= (expense.voided? || expense.superseded?) ? 'text-stone-500 line-through' : '' %>">
+              <td class="whitespace-nowrap max-sm:hidden">
+                <%= expense.property_label %>
+                <% if expense.rentable_unit %>
+                  <span class="text-stone-500 text-[13px]">· <%= expense.rentable_unit.name %></span>
+                <% end %>
+              </td>
+              <td class="text-stone-500 max-sm:hidden"><%= expense.display_category %></td>
+              <td class="text-right tabular-nums <%= (expense.voided? || expense.superseded?) ? 'text-stone-500 line-through' : '' %>">
                 <%= format_money_cents(expense.amount_cents) %>
               </td>
             </tr>
@@ -127,7 +129,7 @@
   <% else %>
     <%= render "shared/empty_state",
           title: "No expenses recorded yet",
-          body: "Record property operating expenses to track cash outflows.",
+          body: "An expense is money spent on a property, such as a repair, insurance or a utility bill. Record one here, or upload a statement to the Inbox.",
           action: link_to("Record expense", new_expense_path, class: "yn-btn yn-btn-primary yn-btn-sm mt-3") %>
   <% end %>
 </div>

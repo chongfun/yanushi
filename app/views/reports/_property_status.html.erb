@@ -6,8 +6,8 @@
 %>
 
 <% if variant == :property_tax_row %>
-  <div class="flex items-center gap-4 px-4 py-3.5" id="property_<%= property.id %>_schedule_e_status">
-    <div class="min-w-0 flex-1">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5" id="property_<%= property.id %>_schedule_e_status">
+    <div class="min-w-40 flex-1">
       <p class="text-sm font-medium m-0">Schedule E, <%= year %></p>
       <p class="text-sm m-0">
         <% case status.state %>
@@ -19,10 +19,13 @@
         <% when :ready %>
           <span class="yn-status yn-status-sm">
             <span class="yn-dot yn-dot-ok"></span>
-            Ready &middot; <%= signed_money_cents(status.net_income_cents) %>
+            Ready &middot; net income <%= signed_money_cents(status.net_income_cents) %>
           </span>
         <% end %>
       </p>
+      <% if status.state == :ready && !pdf_available %>
+        <p class="yn-hint m-0">The <%= year %> IRS form is not out yet, so there is no PDF to download.</p>
+      <% end %>
     </div>
     <div class="flex items-center gap-2">
       <% case status.state %>
@@ -33,21 +36,20 @@
           <%= link_to "View Schedule E", schedule_e_property_path(property, year: year), class: "yn-btn yn-btn-secondary yn-btn-sm" %>
           <%= link_to "Download PDF", schedule_e_pdf_property_path(property, year: year), class: "yn-btn yn-btn-primary yn-btn-sm", data: { turbo: false } %>
         <% else %>
-          <span class="text-xs text-stone-500 whitespace-nowrap">PDF export isn’t available for <%= year %>.</span>
           <%= link_to "View Schedule E", schedule_e_property_path(property, year: year), class: "yn-btn yn-btn-primary yn-btn-sm" %>
         <% end %>
       <% end %>
     </div>
   </div>
 <% else %>
-  <div class="flex items-center gap-4 px-4 py-4" id="property_<%= property.id %>_schedule_e_status">
-    <div class="min-w-0 flex-1">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4" id="property_<%= property.id %>_schedule_e_status">
+    <div class="min-w-40 flex-1">
       <p class="text-sm font-medium m-0"><%= property.address %></p>
       <p class="text-sm m-0 mt-0.5">
         <% case status.state %>
         <% when :needs_review %>
           <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-warn"></span><%= status.unresolved_review_count == 1 ? "1 item needs review" : "#{status.unresolved_review_count} items need review" %></span>
-          <span class="text-stone-500"> · profile configured</span>
+          
         <% when :needs_profile %>
           <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-warn"></span>Needs tax profile</span>
           <span class="text-stone-500"> · Schedule E can’t be prepared yet</span>

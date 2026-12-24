@@ -92,7 +92,7 @@ RSpec.describe "Properties::Tenancies", type: :request do
         get property_tenancies_path(property)
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Bob Current")
-        expect(response.body).to include("+ 1 other party")
+        expect(response.body).to include("and 1 other")
         expect(response.body).not_to include("Alice Former")
       end
     end

@@ -52,7 +52,7 @@ RSpec.describe "Entities and URL Scoping", type: :request do
       get new_entity_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("New Entity")
+      expect(response.body).to include("New entity")
     end
 
     it "creates a new entity with an owner membership, updates session default, and redirects to its dashboard" do

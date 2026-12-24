@@ -60,7 +60,7 @@ RSpec.describe "Tenant Portal", type: :request do
     expect(invite_url).to eq(tenant_invitation_url(token: raw_token))
 
     follow_redirect!
-    expect(response.body).to include("One-time invitation link")
+    expect(response.body).to include("Invitation link")
     toasts = Nokogiri::HTML(response.body).at_css("#flash-messages").text
     expect(toasts).to include("Tenant portal invitation sent.")
     expect(toasts).not_to include(raw_token)

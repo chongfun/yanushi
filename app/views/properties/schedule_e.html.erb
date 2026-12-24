@@ -1,4 +1,4 @@
-<% content_for :title, "Schedule E — #{@year}" %>
+<% content_for :title, "Schedule E, #{@year}" %>
 <% content_for :head do %>
   <meta name="turbo-cache-control" content="no-cache">
 <% end %>
@@ -13,7 +13,7 @@
 
     <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div class="min-w-0">
-        <h1 class="text-2xl font-semibold tracking-tight text-stone-900">Schedule E — <%= @year %></h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-stone-900">Schedule E, <%= @year %></h1>
         <%= render "properties/schedule_e/readiness" %>
       </div>
       <%= render "properties/schedule_e/export" %>
@@ -26,9 +26,9 @@
 
     <!-- Disclaimers / Scope -->
     <div class="yn-surface p-4 text-xs text-stone-500 space-y-1 max-w-2xl">
-      <p class="font-medium text-stone-700 m-0">Important Tax Information & Scope</p>
-      <p class="m-0">This worksheet summarizes tracked cash rental receipts, operating expenses, and recorded Line 18 depreciation entries from the double-entry accounting ledger.</p>
-      <p class="font-medium text-stone-700 mt-2 m-0">Not computed automatically by Yanushi:</p>
+      <p class="font-medium text-stone-700 m-0">What this worksheet covers</p>
+      <p class="m-0">It adds up the rent you received, the expenses you paid and the depreciation you posted for line 18, all taken from your ledger.</p>
+      <p class="font-medium text-stone-700 mt-2 m-0">Yanushi does not work out:</p>
       <ul class="list-disc list-inside space-y-0.5 pl-1 m-0">
         <li>Passive activity loss limitations and Form 8582 calculations</li>
         <li>Personal-use vs. rental percentage allocations</li>

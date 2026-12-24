@@ -3,7 +3,7 @@
 <%
   details = [ party.party_type.humanize ]
   aliases = party.party_aliases.map(&:alias_name)
-  details << "aka #{aliases.to_sentence}" if aliases.any?
+  details << "Also pays as #{aliases.to_sentence}" if aliases.any?
   details << party.email_address if party.email_address.present?
   details << party.phone_number if party.phone_number.present?
 %>

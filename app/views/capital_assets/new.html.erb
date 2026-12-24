@@ -1,10 +1,10 @@
-<% content_for :title, "New Capital Asset" %>
+<% content_for :title, "New capital asset" %>
 
 <div class="max-w-2xl">
   <%= render "shared/page_header",
         eyebrow: link_to(@property.address, property_tax_path(@property), class: "hover:text-stone-700 no-underline text-inherit"),
-        title: "Record capital improvement / fixed asset",
-        meta: "Posts to Fixed Assets on the balance sheet so capital improvements never inflate Schedule E Line 14 repairs." %>
+        title: "Add capital asset",
+        meta: "A major improvement such as a new roof. It is depreciated over time and stays out of repairs on Schedule E line 14." %>
 
   <div class="yn-surface p-6">
     <%= render "capital_assets/form", is_correction: false %>

@@ -2,9 +2,13 @@
 
 <div class="max-w-5xl">
   <%= render "shared/page_header",
-        eyebrow: link_to("Chart of Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit"),
-        title: "Internal Transfers",
-        meta: "Move funds between checking, escrow, and credit card accounts without affecting income or expenses.",
+        eyebrow: capture { %>
+          Accounting
+          <span class="mx-1 text-stone-300">/</span>
+          <%= link_to "Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
+        <% },
+        title: "Transfers",
+        meta: "Money moved between your own accounts, such as checking to escrow or a credit card payment. A transfer is not income or an expense.",
         actions: link_to("New transfer", new_transfer_path, class: "yn-btn yn-btn-primary") %>
 
   <% if @transfers.any? %>
@@ -14,8 +18,8 @@
           <tr>
             <th scope="col">Date</th>
             <th scope="col">From</th>
-            <th scope="col">To</th>
-            <th scope="col">Status</th>
+            <th scope="col" class="max-sm:hidden">To</th>
+            <th scope="col" class="max-sm:hidden">Status</th>
             <th scope="col" class="text-right tabular-nums">Amount</th>
           </tr>
         </thead>
@@ -23,9 +27,12 @@
           <% @transfers.each do |transfer| %>
             <tr>
               <td class="whitespace-nowrap"><%= link_to transfer.occurred_on.strftime("%b %-d, %Y"), transfer_path(transfer), class: "yn-row-link" %></td>
-              <td><%= transfer.from_account.display_label %></td>
-              <td><%= transfer.to_account.display_label %></td>
               <td>
+                <%= transfer.from_account.display_label %>
+                <span class="yn-cell-sub sm:hidden">to <%= transfer.to_account.display_label %><%= " · Corrected" if transfer.superseded? %><%= " · Voided" if transfer.voided? && !transfer.superseded? %></span>
+              </td>
+              <td class="max-sm:hidden"><%= transfer.to_account.display_label %></td>
+              <td class="max-sm:hidden">
                 <% if transfer.superseded? %>
                   <%= render "shared/status", text: "Corrected", tone: :neutral, size: :sm %>
                 <% elsif transfer.voided? %>
@@ -42,8 +49,8 @@
     <% end %>
   <% else %>
     <%= render "shared/empty_state",
-          title: "No transfers recorded",
-          body: "Record internal transfers between bank, escrow, and credit card accounts.",
+          title: "No transfers yet",
+          body: "Record one when you move money between your own accounts, such as funding escrow or paying off a credit card.",
           action: link_to("New transfer", new_transfer_path, class: "yn-btn yn-btn-primary yn-btn-sm") %>
   <% end %>
 </div>

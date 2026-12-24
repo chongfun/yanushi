@@ -13,7 +13,7 @@ RSpec.describe "Capital Assets and Depreciation Workflows", type: :request do
   it "supports creating, showing, correcting, voiding capital assets and posting/voiding Line 18 depreciation" do
     get property_tax_path(property, year: 2025)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Capital Assets &amp; Depreciation (Line 18)")
+    expect(response.body).to include("Capital assets and depreciation")
 
     get new_property_capital_asset_path(property)
     expect(response).to have_http_status(:ok)

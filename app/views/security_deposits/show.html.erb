@@ -257,44 +257,46 @@
           <tr>
             <th scope="col">Date</th>
             <th scope="col">Type</th>
-            <th scope="col">Party or charge</th>
-            <th scope="col">Reference and memo</th>
-            <th scope="col" class="text-right">Amount</th>
-            <th scope="col">Status</th>
+            <th scope="col" class="max-sm:hidden">From, to or for</th>
+            <th scope="col" class="max-sm:hidden">Reference and memo</th>
+            <th scope="col" class="text-right tabular-nums">Amount</th>
+            <th scope="col" class="max-sm:hidden">Status</th>
             <th scope="col" class="text-right"><span class="sr-only">Open</span></th>
           </tr>
         </thead>
         <tbody>
           <% if @transactions.any? %>
             <% @transactions.each do |txn| %>
+              <%
+                status_text, status_dot =
+                  if txn.superseded? then [ "Corrected", "yn-dot-warn" ]
+                  elsif txn.voided? then [ "Voided", "yn-dot-danger" ]
+                  elsif txn.superseded_transaction.present? then [ "Replacement", "" ]
+                  else [ "Active", "yn-dot-ok" ]
+                  end
+                counterpart = (txn.received? || txn.refunded?) ? txn.party&.display_name : (txn.charge&.description.presence || txn.charge&.charge_kind&.humanize)
+              %>
               <tr class="<%= 'opacity-60 bg-stone-50' if txn.voided? %>">
-                <td class="text-sm font-medium whitespace-nowrap"><%= txn.occurred_on.strftime("%b %-d, %Y") %></td>
+                <td class="whitespace-nowrap text-stone-500"><%= txn.occurred_on.strftime("%b %-d, %Y") %></td>
                 <td>
-                  <%= txn.transaction_kind.humanize %>
+                  <span class="font-medium"><%= txn.transaction_kind.humanize %></span>
+                  <span class="yn-cell-sub sm:hidden"><%= [ counterpart, (status_text unless status_text == "Active") ].compact.join(" · ") %></span>
                 </td>
-                <td class="text-sm">
+                <td class="max-sm:hidden">
                   <% if txn.received? || txn.refunded? %>
                     <%= txn.party&.display_name %>
                   <% elsif txn.applied? %>
                     <%= link_to (txn.charge&.description.presence || txn.charge&.charge_kind&.humanize || "Charge ##{txn.charge_id}"), charge_path(txn.charge_id), class: "yn-link" if txn.charge_id %>
                   <% end %>
                 </td>
-                <td class="text-xs text-stone-500">
-                  <%= [ txn.external_reference.presence, txn.memo.presence ].compact.join(" · ").presence || "—" %>
+                <td class="text-[13px] text-stone-500 max-sm:hidden">
+                  <%= [ txn.external_reference.presence, txn.memo.presence ].compact.join(" · ") %>
                 </td>
                 <td class="text-right tabular-nums font-medium <%= txn.voided? ? 'line-through text-stone-500' : 'text-stone-900' %>">
                   <%= signed_money_cents(txn.received? ? txn.amount_cents : -txn.amount_cents, plus: true) %>
                 </td>
-                <td>
-                  <% if txn.superseded? %>
-                    <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-warn"></span>Corrected</span>
-                  <% elsif txn.voided? %>
-                    <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-danger"></span>Voided</span>
-                  <% elsif txn.superseded_transaction.present? %>
-                    <span class="yn-status yn-status-sm"><span class="yn-dot"></span>Replacement</span>
-                  <% else %>
-                    <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-ok"></span>Active</span>
-                  <% end %>
+                <td class="max-sm:hidden">
+                  <span class="yn-status yn-status-sm"><span class="yn-dot <%= status_dot %>"></span><%= status_text %></span>
                 </td>
                 <td class="text-right whitespace-nowrap">
                   <%= link_to "View", security_deposit_transaction_path(txn), class: "yn-link text-[13px]" %>

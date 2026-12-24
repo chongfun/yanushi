@@ -29,7 +29,7 @@ RSpec.describe "JournalEntries", type: :request do
 
       get journal_entry_path(entry)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Journal Entry ##{entry.id}")
+      expect(response.body).to include("Journal entry ##{entry.id}")
       expect(response.body).to include("Tenant Receivable")
       expect(response.body).to include("Rental Income")
       expect(response.body).to include("$2,000.00")
@@ -72,7 +72,7 @@ RSpec.describe "JournalEntries", type: :request do
       # 2. View reversal entry: links to original entry
       get journal_entry_path(rev_entry)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Reversal of")
+      expect(response.body).to include("Reverses")
       expect(response.body).to include(journal_entry_path(orig_entry))
     end
   end

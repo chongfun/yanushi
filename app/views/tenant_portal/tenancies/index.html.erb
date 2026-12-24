@@ -11,8 +11,8 @@
       <table class="yn-table">
         <thead>
           <tr>
-            <th scope="col">Property / Unit</th>
-            <th scope="col">Term</th>
+            <th scope="col">Property and unit</th>
+            <th scope="col" class="max-sm:hidden">Term</th>
             <th scope="col" class="text-right tabular-nums">Balance</th>
           </tr>
         </thead>
@@ -22,9 +22,12 @@
             <tr>
               <td>
                 <%= link_to tenancy.property.address, tenant_tenancy_path(tenancy), class: "yn-row-link" %>
-                <span class="block text-[13px] text-stone-500"><%= tenancy.rentable_unit.display_name %></span>
+                <span class="yn-cell-sub"><%= tenancy.rentable_unit.display_name %></span>
+                <span class="yn-cell-sub sm:hidden">
+                  <%= tenancy.commencement_date.strftime("%b %-d, %Y") %> – <%= tenancy.termination_date&.strftime("%b %-d, %Y") || "present" %>
+                </span>
               </td>
-              <td class="text-stone-500 whitespace-nowrap">
+              <td class="text-stone-500 whitespace-nowrap max-sm:hidden">
                 <%= tenancy.commencement_date.strftime("%b %-d, %Y") %> –
                 <%= tenancy.termination_date&.strftime("%b %-d, %Y") || "present" %>
               </td>

@@ -4,7 +4,7 @@
   <%= render "money/header", current_tab: :receipts %>
 
   <!-- GET filters -->
-  <%= form_with url: receipts_path, method: :get, class: "flex flex-wrap items-end gap-3 mb-6" do |f| %>
+  <%= form_with url: receipts_path, method: :get, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :property_id, "Property", class: "yn-label", for: "rc-property" %>
       <%= f.select :property_id,
@@ -60,38 +60,39 @@
           <tr>
             <th scope="col">Date</th>
             <th scope="col">Payer</th>
-            <th scope="col">Tenancy</th>
-            <th scope="col">Method</th>
+            <th scope="col" class="max-sm:hidden">Tenancy</th>
+            <th scope="col" class="max-sm:hidden">Method</th>
             <th scope="col" class="text-right tabular-nums">Amount</th>
           </tr>
         </thead>
         <tbody>
+          <% date_format = @filters[:year].present? ? "%b %-d" : "%b %-d, %Y" %>
           <% @receipts.each do |receipt| %>
+            <% where = [ receipt.tenancy.property.address, receipt.tenancy.rentable_unit&.name ].compact.join(" · ") %>
             <tr id="<%= dom_id(receipt) %>">
-              <td class="whitespace-nowrap text-stone-500 w-20"><%= receipt.received_on.strftime("%b %-d") %></td>
+              <td class="whitespace-nowrap text-stone-500"><%= receipt.received_on.strftime(date_format) %></td>
               <td>
                 <% if receipt.voided? %>
                   <%= link_to (receipt.payer_party&.display_name || "Receipt"), receipt_path(receipt), class: "yn-row-link text-stone-500 line-through" %>
                   <span class="yn-status yn-status-sm ml-1"><span class="yn-dot"></span>Voided</span>
                   <% if receipt.superseded_by.present? %>
-                    <span class="block text-[13px] text-stone-500">
+                    <span class="yn-cell-sub">
                       <%= link_to "Corrected #{receipt.superseded_by.received_on.strftime('%b %-d')}", receipt_path(receipt.superseded_by), class: "yn-link" %>
                     </span>
                   <% end %>
                 <% else %>
                   <%= link_to (receipt.payer_party&.display_name || "—"), receipt_path(receipt), class: "yn-row-link" %>
                 <% end %>
+                <span class="yn-cell-sub sm:hidden"><%= [ where, payment_method_label(receipt.payment_method) ].compact.join(" · ") %></span>
               </td>
-              <td class="text-stone-500">
-                <%= receipt.tenancy.property.address %> — <%= receipt.tenancy.rentable_unit&.name || "Tenancy" %>
-              </td>
-              <td class="text-stone-500">
+              <td class="text-stone-500 max-sm:hidden"><%= where %></td>
+              <td class="text-stone-500 max-sm:hidden">
                 <%= payment_method_label(receipt.payment_method) %>
                 <% if receipt.imported_transaction.present? %>
                   <span class="text-stone-500">· imported</span>
                 <% end %>
               </td>
-              <td class="text-right tabular-nums whitespace-nowrap <%= receipt.voided? ? 'text-stone-500 line-through' : '' %>">
+              <td class="text-right tabular-nums <%= receipt.voided? ? 'text-stone-500 line-through' : '' %>">
                 <%= format_money_cents(receipt.amount_cents) %>
               </td>
             </tr>
@@ -111,7 +112,7 @@
   <% else %>
     <%= render "shared/empty_state",
           title: "No receipts recorded yet",
-          body: "Record payment receipts from your tenants to track income.",
+          body: "A receipt is money a tenant paid you. Record one here, or upload a bank statement to the Inbox and confirm what it finds.",
           action: link_to("Record receipt", new_receipt_path, class: "yn-btn yn-btn-primary yn-btn-sm mt-3") %>
   <% end %>
 </div>

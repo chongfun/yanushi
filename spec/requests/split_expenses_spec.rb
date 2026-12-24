@@ -36,7 +36,7 @@ RSpec.describe "Split Expenses Workflows", type: :request do
 
     get expense_path(piti)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Split Allocation Breakdown")
+    expect(response.body).to include("How it was split")
     expect(response.body).to include("Mortgage Principal")
     expect(response.body).to include("Mortgage Interest")
     expect(response.body).to include("Lender Escrow Funding")

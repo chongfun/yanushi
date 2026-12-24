@@ -62,7 +62,7 @@
       <div>
         <% freq_error = error_for.call(:frequency) %>
         <%= form.label :frequency, "Frequency", class: "yn-label", for: "rent-term-frequency" %>
-        <%= form.select :frequency, RentTerm::FREQUENCIES.map { |f| [f.titleize, f] }, {},
+        <%= form.select :frequency, RentTerm::FREQUENCIES.map { |f| [f.humanize, f] }, {},
               { class: "yn-select #{'yn-field-invalid' if freq_error}", id: "rent-term-frequency",
                 "aria-invalid": freq_error ? "true" : nil,
                 "aria-describedby": freq_error ? "rent-term-frequency-error" : nil } %>

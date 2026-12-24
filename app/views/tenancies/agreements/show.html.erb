@@ -11,22 +11,22 @@
         <h2 id="terms-heading" class="text-sm font-semibold">Terms</h2>
         <%= link_to "Edit", edit_tenancy_path(@tenancy), class: "yn-link text-sm" %>
       </div>
-      <dl class="grid sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+      <dl class="grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
         <div>
           <dt class="text-stone-500">Agreement type</dt>
           <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.agreement_type.humanize %></dd>
         </div>
         <div>
-          <dt class="text-stone-500">Late period</dt>
+          <dt class="text-stone-500">Grace period</dt>
           <dd class="m-0 mt-0.5 font-medium"><%= pluralize(@tenancy.late_period_days, "day") %></dd>
         </div>
         <div>
-          <dt class="text-stone-500">Commencement</dt>
+          <dt class="text-stone-500">Starts</dt>
           <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.commencement_date.strftime("%B %-d, %Y") %></dd>
         </div>
         <div>
-          <dt class="text-stone-500">Termination</dt>
-          <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.termination_date&.strftime("%B %-d, %Y") || "Month-to-month" %></dd>
+          <dt class="text-stone-500">Ends</dt>
+          <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.termination_date&.strftime("%B %-d, %Y") || "No end date" %></dd>
         </div>
       </dl>
     </section>
@@ -41,9 +41,9 @@
         <table class="yn-table">
           <thead>
             <tr>
-              <th scope="col">Party</th>
-              <th scope="col">Role</th>
-              <th scope="col">Effective</th>
+              <th scope="col">Name</th>
+              <th scope="col" class="max-sm:hidden">Role</th>
+              <th scope="col" class="max-sm:hidden">On the tenancy</th>
               <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -61,17 +61,20 @@
                     <% end %>
                   <% end %>
                   <% if tp.party.email_address.present? %>
-                    <span class="block text-[13px] text-stone-500"><%= tp.party.email_address %></span>
+                    <span class="yn-cell-sub break-all"><%= tp.party.email_address %></span>
                   <% end %>
+                  <span class="yn-cell-sub sm:hidden">
+                    <%= tp.role.humanize %> &middot; <%= tp.effective_from.strftime("%b %-d, %Y") %> – <%= tp.effective_until&.strftime("%b %-d, %Y") || "present" %>
+                  </span>
                 </td>
-                <td><%= tp.role.humanize %></td>
-                <td class="text-stone-500 whitespace-nowrap">
+                <td class="max-sm:hidden"><%= tp.role.humanize %></td>
+                <td class="text-stone-500 whitespace-nowrap max-sm:hidden">
                   <%= tp.effective_from.strftime("%b %-d, %Y") %> –
                   <%= tp.effective_until&.strftime("%b %-d, %Y") || "present" %>
                 </td>
                 <td class="text-right whitespace-nowrap">
                   <%= link_to "Edit", edit_tenancy_tenancy_party_path(@tenancy, tp), class: "yn-link text-[13px]" %>
-                  <%= button_to "Remove", tenancy_tenancy_party_path(@tenancy, tp), method: :delete, class: "yn-link text-[13px] ml-3 text-red-700", form: { data: { turbo_confirm: "Are you sure you want to remove this participant?" } } %>
+                  <%= button_to "Remove", tenancy_tenancy_party_path(@tenancy, tp), method: :delete, class: "yn-link text-[13px] ml-3 text-red-700", form: { class: "inline", data: { turbo_confirm: "Remove #{tp.party.display_name} from this tenancy?" } } %>
                 </td>
               </tr>
             <% end %>
@@ -92,10 +95,9 @@
         <table class="yn-table">
           <thead>
             <tr>
-              <th scope="col" class="text-right tabular-nums">Amount</th>
-              <th scope="col">Due</th>
-              <th scope="col">Frequency</th>
-              <th scope="col">Effective</th>
+              <th scope="col" class="tabular-nums">Rent</th>
+              <th scope="col" class="max-sm:hidden">Due</th>
+              <th scope="col">In effect</th>
               <th scope="col">Status</th>
             </tr>
           </thead>
@@ -107,12 +109,12 @@
                 row_class = is_current ? "" : "text-stone-500"
               %>
               <tr>
-                <td class="text-right tabular-nums whitespace-nowrap <%= is_current ? 'font-medium' : 'text-stone-500' %>">
-                  <%= format_money_cents(term.amount_cents) %>
+                <td class="tabular-nums whitespace-nowrap <%= is_current ? 'font-medium' : 'text-stone-500' %>">
+                  <%= format_money_cents(term.amount_cents) %><span class="text-stone-500 font-normal">/<%= term.frequency == "monthly" ? "mo" : term.frequency.humanize.downcase %></span>
+                  <span class="yn-cell-sub sm:hidden">Due on day <%= term.due_day %></span>
                 </td>
-                <td class="whitespace-nowrap <%= row_class %>">Day <%= term.due_day %></td>
-                <td class="<%= row_class %>"><%= term.frequency.humanize %></td>
-                <td class="text-stone-500 whitespace-nowrap">
+                <td class="whitespace-nowrap max-sm:hidden <%= row_class %>">Day <%= term.due_day %> of the month</td>
+                <td class="text-stone-500 sm:whitespace-nowrap">
                   <%= term.effective_from.strftime("%b %-d, %Y") %> –
                   <%= term.effective_until&.strftime("%b %-d, %Y") || "present" %>
                 </td>
@@ -122,7 +124,7 @@
                   <% elsif is_upcoming %>
                     <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-warn"></span>Upcoming</span>
                   <% else %>
-                    <span class="yn-status yn-status-sm"><span class="yn-dot"></span>Superseded</span>
+                    <span class="yn-status yn-status-sm"><span class="yn-dot"></span>Past</span>
                   <% end %>
                 </td>
               </tr>
@@ -143,7 +145,7 @@
         <% end %>
       </div>
       <% if @tenancy.security_deposit&.persisted? %>
-        <dl class="grid sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+        <dl class="grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
           <div>
             <dt class="text-stone-500">Required</dt>
             <dd class="m-0 mt-0.5 font-medium tabular-nums">
@@ -168,7 +170,7 @@
           document_attachments: @document_attachments,
           upload_url: tenancy_document_attachments_path(@tenancy),
           section_class: "",
-          subtitle: "Attach signed lease agreements or addenda (PDF, JPEG, PNG, WebP up to 10 MB)." %>
+          subtitle: "The signed lease and any addenda." %>
 
   </div>
 </div>

@@ -1,7 +1,7 @@
 <%
   charge = @charge
   tenancy = @tenancy
-  title_text = charge.description.presence || charge.charge_kind.titleize
+  title_text = charge.description.presence || charge.charge_kind.humanize
   inactive = charge.voided? || charge.superseded?
   status_text, status_tone = if charge.superseded?
     [ "Corrected (Superseded)", :neutral ]
@@ -21,7 +21,7 @@
         title: title_text,
         meta: capture { %>
           <span class="tabular-nums <%= 'line-through' if inactive %>"><%= format_money_cents(charge.amount_cents) %></span> &middot;
-          <%= charge.charge_kind.titleize %> &middot;
+          <%= charge.charge_kind.humanize %> &middot;
           charged <%= charge.charge_date.strftime("%b %-d, %Y") %> &middot;
           <%= render "shared/status", text: status_text, tone: status_tone, size: :sm %>
         <% },
@@ -81,7 +81,7 @@
         <% end %>
         <div class="flex justify-between gap-6 py-2.5">
           <dt class="text-stone-500">Type</dt>
-          <dd class="m-0"><%= charge.charge_kind.titleize %></dd>
+          <dd class="m-0"><%= charge.charge_kind.humanize %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
           <dt class="text-stone-500">Charged on</dt>

@@ -11,8 +11,16 @@
 
   balance_display = balance_phrase_cents(row.running_balance_cents)
 
+  # A payment's description ends in its method, and a charge's often starts
+  # with its own label. Say each thing once.
+  payment = row.description.to_s.match?(/\APayment received - /i)
+  title = payment ? "Payment received" : row.description
   description_sub = []
-  description_sub << row.label.capitalize if row.label.present? && row.label != row.description
+  if payment
+    description_sub << activity_detail(row.label, row.description)
+  elsif row.label.present? && !row.description.to_s.downcase.start_with?(row.label.downcase)
+    description_sub << activity_label(row.label)
+  end
   if row.reversal
     description_sub << (row.kind == "waiver" ? "Waiver" : "Correction")
   end
@@ -28,17 +36,20 @@
   <td class="whitespace-nowrap text-stone-500 w-20"><%= row.occurred_on.strftime("%b %-d") %></td>
   <td>
     <% if row.source.present? %>
-      <%= link_to row.description, activity_source_path(row), class: "yn-row-link" %>
+      <%= link_to title, activity_source_path(row), class: "yn-row-link" %>
     <% else %>
-      <%= row.description %>
+      <%= title %>
     <% end %>
     <% if description_sub.any? %>
-      <span class="block text-[13px] text-stone-500"><%= description_sub.join(" · ") %></span>
+      <span class="yn-cell-sub"><%= description_sub.compact.join(" · ") %></span>
     <% end %>
   </td>
-  <td class="text-right tabular-nums whitespace-nowrap"><%= amount_display %></td>
-  <td class="text-right tabular-nums whitespace-nowrap text-stone-500"><%= balance_display %></td>
-  <td class="text-right">
+  <td class="text-right tabular-nums">
+    <%= amount_display %>
+    <span class="yn-cell-sub sm:hidden"><%= balance_display %></span>
+  </td>
+  <td class="text-right tabular-nums text-stone-500 max-sm:hidden"><%= balance_display %></td>
+  <td class="text-right max-sm:hidden">
     <% if row.journal_entry.present? %>
       <%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link text-[13px]" %>
     <% end %>

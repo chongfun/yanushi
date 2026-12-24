@@ -1,0 +1,7 @@
+module TaxProfilesHelper
+  SCHEDULE_E_PROPERTY_TYPE_LABELS: Hash[String, String]
+
+  def schedule_e_property_type_label: (String? type) -> String
+
+  def schedule_e_property_type_options: () -> Array[Array[String]]
+end

@@ -1,4 +1,4 @@
-<% content_for :title, "Inbox - Yanushi" %>
+<% content_for :title, "Inbox" %>
 
 <%= tag.turbo_cable_stream_source channel: "EntityInboxChannel", data: { entity_id: Current.entity.id } %>
 
