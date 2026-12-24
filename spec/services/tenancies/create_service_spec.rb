@@ -245,6 +245,27 @@ RSpec.describe Tenancies::CreateService do
 
         expect(result).to be_failure
         expect(result.failure.data[:rent_term]).to be_present
+        expect(result.failure.error).to eq("Monthly rent must be greater than 0")
+        expect(result.failure.data[:tenancy].errors.full_messages).to eq([ "Monthly rent must be greater than 0" ])
+      end
+    end
+
+    context "when a tenant's dates start before the tenancy" do
+      it "creates nothing and puts the reason on the tenancy" do
+        result = nil
+        expect {
+          result = described_class.call(
+            entity: user,
+            tenancy_params: { rentable_unit_id: unit.id, agreement_type: "month_to_month", commencement_date: Date.new(2025, 1, 1) },
+            participants: [ { party_id: party1.id, role: "tenant", effective_from: Date.new(2024, 12, 1) } ],
+            initial_rent: { amount_cents: 100_000 }
+          )
+        }.not_to change(Tenancy, :count)
+
+        expect(result).to be_failure
+        expect(result.failure.data[:tenancy].errors.full_messages).to eq([
+          "Effective from cannot be before tenancy commencement date (2025-01-01)"
+        ])
       end
     end
 
