@@ -56,7 +56,7 @@
           <dd class="m-0 text-right"><%= party.mailing_address.presence || "—" %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Payment aliases</dt>
+          <dt class="text-stone-500">Names on payments</dt>
           <dd class="m-0 text-right">
             <% if party.party_aliases.any? %>
               <%= party.party_aliases.map(&:alias_name).join(", ") %>
@@ -73,8 +73,8 @@
 
       <% if flash[:tenant_invite_url].present? %>
         <div class="yn-surface p-4 mb-4 border-emerald-200 bg-emerald-50/50 space-y-2" data-controller="clipboard">
-          <p class="text-sm font-medium text-stone-900 m-0">One-time invitation link (shown once)</p>
-          <p class="text-xs text-stone-600 m-0">We also emailed this link. Copy and share it directly if needed; it expires in 7 days.</p>
+          <p class="text-sm font-medium text-stone-900 m-0">Invitation link</p>
+          <p class="text-[13px] text-stone-600 m-0">This link was emailed too. It is shown only this once and expires in 7 days, so copy it now if you want to send it yourself.</p>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" readonly value="<%= flash[:tenant_invite_url] %>" class="yn-input text-xs flex-1 min-w-0 font-mono" aria-label="Tenant portal invitation link" data-clipboard-target="source">
             <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-clipboard-target="button" data-action="click->clipboard#copy">Copy link</button>
@@ -131,19 +131,19 @@
       <% elsif @can_invite_to_portal %>
         <div class="yn-surface p-4 space-y-3 max-w-xl">
           <p class="text-sm text-stone-600 m-0">
-            Invite <%= party.display_name %> to view their balance, receivable statements, payment history, and download rent receipts.
+            Invite <%= party.display_name %> to the tenant portal. They can see what they owe, their payment history and statements, and download receipts.
           </p>
           <%= form_with url: party_portal_access_path(party), method: :post, class: "flex flex-wrap items-end gap-2" do |form| %>
             <div class="flex-1 min-w-48">
               <%= form.label :email, "Email address", class: "yn-label", for: "portal-invite-email" %>
               <%= form.email_field :email, value: party.email_address, required: true, placeholder: "tenant@example.com", class: "yn-input", id: "portal-invite-email" %>
             </div>
-            <%= form.submit "Send portal invite", class: "yn-btn yn-btn-primary" %>
+            <%= form.submit "Send portal invite", class: "yn-btn yn-btn-secondary" %>
           <% end %>
         </div>
       <% else %>
         <p class="text-sm text-stone-500 m-0">
-          Add this party with a <strong>Tenant</strong> role on a tenancy to enable tenant portal invitations.
+          Only tenants can use the portal. Add this party to a tenancy as a tenant to invite them.
         </p>
       <% end %>
     </section>
@@ -156,9 +156,9 @@
           <table class="yn-table">
             <thead>
               <tr>
-                <th scope="col">Property / Unit</th>
-                <th scope="col">Role</th>
-                <th scope="col">Participating</th>
+                <th scope="col">Property and unit</th>
+                <th scope="col" class="max-sm:hidden">Role</th>
+                <th scope="col" class="max-sm:hidden">On the tenancy</th>
               </tr>
             </thead>
             <tbody>
@@ -167,10 +167,13 @@
                 <tr>
                   <td>
                     <%= link_to tenancy.property.address, tenancy_path(tenancy), class: "yn-row-link" %>
-                    <span class="block text-[13px] text-stone-500"><%= tenancy.rentable_unit.display_name %></span>
+                    <span class="yn-cell-sub"><%= tenancy.rentable_unit.display_name %></span>
+                    <span class="yn-cell-sub sm:hidden">
+                      <%= tp.role.humanize %> &middot; <%= tp.effective_from.strftime("%b %-d, %Y") %> – <%= tp.effective_until&.strftime("%b %-d, %Y") || "present" %>
+                    </span>
                   </td>
-                  <td><%= tp.role.humanize %></td>
-                  <td class="text-stone-500 whitespace-nowrap">
+                  <td class="max-sm:hidden"><%= tp.role.humanize %></td>
+                  <td class="text-stone-500 whitespace-nowrap max-sm:hidden">
                     <%= tp.effective_from.strftime("%b %-d, %Y") %> –
                     <%= tp.effective_until&.strftime("%b %-d, %Y") || "present" %>
                   </td>

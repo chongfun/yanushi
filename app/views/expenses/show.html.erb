@@ -87,7 +87,7 @@
           <dd class="m-0"><%= expense.display_category %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Payment account</dt>
+          <dt class="text-stone-500">Paid from</dt>
           <dd class="m-0"><%= expense.payment_account.display_label %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
@@ -157,7 +157,7 @@
 
   <% if lines.size > 1 || expense.split? %>
     <section class="mb-10" aria-labelledby="split-lines-heading">
-      <h2 id="split-lines-heading" class="text-sm font-semibold mb-3">Split Allocation Breakdown</h2>
+      <h2 id="split-lines-heading" class="text-sm font-semibold mb-3">How it was split</h2>
       <%= render layout: "shared/table_scroll", locals: { label: "Split lines" } do %>
         <table class="yn-table">
           <thead>
@@ -252,5 +252,5 @@
         attachable: @expense,
         document_attachments: @document_attachments,
         upload_url: expense_document_attachments_path(@expense),
-        subtitle: "Attach vendor receipts or invoices (PDF, JPEG, PNG, WebP up to 10 MB)." %>
+        subtitle: "The vendor's receipt or invoice." %>
 </div>

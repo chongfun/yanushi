@@ -31,15 +31,7 @@
   <div>
     <%= f.label :schedule_e_property_type, "IRS Schedule E property type (Box 1b)", class: "yn-label" %>
     <%= f.select :schedule_e_property_type,
-                 [
-                   ["1 — Single-Family Residence", "single_family_residence"],
-                   ["2 — Multi-Family Residence", "multi_family_residence"],
-                   ["3 — Vacation / Short-Term Rental", "vacation_short_term_rental"],
-                   ["4 — Commercial", "commercial"],
-                   ["5 — Land", "land"],
-                   ["7 — Self-Rental", "self_rental"],
-                   ["8 — Other", "other"]
-                 ],
+                 schedule_e_property_type_options,
                  { include_blank: "Select property type" },
                  class: "yn-select",
                  required: true,

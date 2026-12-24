@@ -42,11 +42,11 @@
   <div class="yn-surface p-6 mb-6">
     <dl class="text-sm divide-y divide-stone-200">
       <div class="flex justify-between gap-6 py-2.5">
-        <dt class="text-stone-500">From account</dt>
+        <dt class="text-stone-500">From</dt>
         <dd class="m-0 font-medium"><%= link_to transfer.from_account.display_label, account_path(transfer.from_account), class: "yn-link" %></dd>
       </div>
       <div class="flex justify-between gap-6 py-2.5">
-        <dt class="text-stone-500">To account</dt>
+        <dt class="text-stone-500">To</dt>
         <dd class="m-0 font-medium"><%= link_to transfer.to_account.display_label, account_path(transfer.to_account), class: "yn-link" %></dd>
       </div>
       <div class="flex justify-between gap-6 py-2.5">
@@ -54,7 +54,7 @@
         <dd class="m-0 tabular-nums font-medium"><%= format_money_cents(transfer.amount_cents) %></dd>
       </div>
       <div class="flex justify-between gap-6 py-2.5">
-        <dt class="text-stone-500">Transfer date</dt>
+        <dt class="text-stone-500">Date</dt>
         <dd class="m-0"><%= transfer.occurred_on.strftime("%B %-d, %Y") %></dd>
       </div>
       <% if transfer.external_reference.present? %>
@@ -74,7 +74,7 @@
 
   <% if @journal_entries.any? %>
     <section>
-      <h2 class="text-sm font-semibold mb-3">Journal Entries</h2>
+      <h2 class="text-sm font-semibold mb-3">Journal entries</h2>
       <% @journal_entries.each do |entry| %>
         <div class="yn-surface p-4 mb-3 text-sm">
           <div class="flex justify-between text-xs text-stone-500 mb-2">

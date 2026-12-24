@@ -81,7 +81,7 @@
               <th scope="col">Date</th>
               <th scope="col">Activity</th>
               <th scope="col" class="text-right tabular-nums">Amount</th>
-              <th scope="col" class="text-right tabular-nums">Balance</th>
+              <th scope="col" class="text-right tabular-nums max-sm:hidden">Balance</th>
             </tr>
           </thead>
           <tbody>
@@ -103,8 +103,8 @@
           <thead>
             <tr>
               <th scope="col">Date</th>
-              <th scope="col">Payer</th>
-              <th scope="col">Method</th>
+              <th scope="col">Paid by</th>
+              <th scope="col" class="max-sm:hidden">Method</th>
               <th scope="col" class="text-right tabular-nums">Amount</th>
               <th scope="col" class="text-right">Receipt</th>
             </tr>
@@ -113,8 +113,11 @@
             <% @receipts.each do |receipt| %>
               <tr>
                 <td class="whitespace-nowrap text-stone-500"><%= receipt.received_on.strftime("%b %-d, %Y") %></td>
-                <td><%= receipt.payer_party&.display_name || "—" %></td>
-                <td><%= payment_method_label(receipt.payment_method) %></td>
+                <td>
+                  <%= receipt.payer_party&.display_name || "—" %>
+                  <span class="yn-cell-sub sm:hidden"><%= payment_method_label(receipt.payment_method) %></span>
+                </td>
+                <td class="max-sm:hidden"><%= payment_method_label(receipt.payment_method) %></td>
                 <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(receipt.amount_cents) %></td>
                 <td class="text-right whitespace-nowrap">
                   <%= link_to "View", tenant_tenancy_receipt_path(@tenancy, receipt), class: "yn-link text-sm" %>
@@ -140,7 +143,7 @@
             <tr>
               <th scope="col">Date</th>
               <th scope="col">Type</th>
-              <th scope="col">Memo</th>
+              <th scope="col" class="max-sm:hidden">Memo</th>
               <th scope="col" class="text-right tabular-nums">Amount</th>
             </tr>
           </thead>
@@ -148,8 +151,13 @@
             <% @deposit_transactions.each do |tx| %>
               <tr>
                 <td class="whitespace-nowrap text-stone-500"><%= tx.occurred_on.strftime("%b %-d, %Y") %></td>
-                <td><%= tx.transaction_kind.humanize %></td>
-                <td class="text-stone-500"><%= tx.memo.presence || "—" %></td>
+                <td>
+                  <%= tx.transaction_kind.humanize %>
+                  <% if tx.memo.present? %>
+                    <span class="yn-cell-sub sm:hidden"><%= tx.memo %></span>
+                  <% end %>
+                </td>
+                <td class="text-stone-500 max-sm:hidden"><%= tx.memo %></td>
                 <td class="text-right tabular-nums whitespace-nowrap"><%= format_money_cents(tx.amount_cents) %></td>
               </tr>
             <% end %>

@@ -34,7 +34,7 @@
   <%= render "shared/tabs", items: tab_items, aria_label: "Statement views" %>
 
   <!-- GET filters -->
-  <%= form_with url: statement_tenancy_path(@tenancy), method: :get, data: { controller: "date-range-filter" }, class: "flex flex-wrap items-end gap-3 mt-6 mb-6" do |f| %>
+  <%= form_with url: statement_tenancy_path(@tenancy), method: :get, data: { controller: "date-range-filter" }, class: "yn-filters mt-6 mb-6" do |f| %>
     <%= f.hidden_field :view, value: view_mode if view_mode == "all" %>
     <div>
       <%= f.label :year, "Year", class: "yn-label", for: "stmt-year" %>
@@ -67,7 +67,7 @@
       %>
       <dl class="grid grid-cols-2 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-6 max-w-xl">
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening Balance</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening balance</dt>
           <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= balance_phrase_cents(opening_cents) %></dd>
           <dd class="text-xs text-stone-500 m-0">
             <% if opening_cents.positive? %>
@@ -80,7 +80,7 @@
           </dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing Balance</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing balance</dt>
           <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= balance_phrase_cents(closing_cents) %></dd>
           <dd class="text-xs text-stone-500 m-0">
             <% if closing_cents.positive? %>
@@ -102,8 +102,8 @@
                 <th scope="col">Date</th>
                 <th scope="col">Activity</th>
                 <th scope="col" class="text-right tabular-nums">Amount</th>
-                <th scope="col" class="text-right tabular-nums">Balance</th>
-                <th scope="col"><span class="sr-only">Audit</span></th>
+                <th scope="col" class="text-right tabular-nums max-sm:hidden">Balance</th>
+                <th scope="col" class="max-sm:hidden"><span class="sr-only">Audit</span></th>
               </tr>
             </thead>
             <tbody>
@@ -122,9 +122,9 @@
               <tr>
                 <th scope="col">Date</th>
                 <th scope="col">Event</th>
-                <th scope="col">Participant</th>
+                <th scope="col" class="max-sm:hidden">Participant</th>
                 <th scope="col" class="text-right tabular-nums">Amount</th>
-                <th scope="col"><span class="sr-only">Audit</span></th>
+                <th scope="col" class="max-sm:hidden"><span class="sr-only">Audit</span></th>
               </tr>
             </thead>
             <tbody>

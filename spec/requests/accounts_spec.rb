@@ -29,7 +29,7 @@ RSpec.describe "Accounts", type: :request do
 
       get accounts_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Chart of Accounts")
+      expect(response.body).to include("Bank and card accounts")
       expect(response.body).to include("Cash")
       expect(response.body).to include("Tenant Receivable")
       expect(response.body).to include("Security Deposits Held")
@@ -50,8 +50,8 @@ RSpec.describe "Accounts", type: :request do
       get account_path(account)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(account.name)
-      expect(response.body).to include("Opening Balance")
-      expect(response.body).to include("Closing Balance")
+      expect(response.body).to include("Opening balance")
+      expect(response.body).to include("Closing balance")
     end
 
     it "filters by date range" do
@@ -99,9 +99,9 @@ RSpec.describe "Accounts", type: :request do
       get account_path(account, from: "2026-12-31", through: "2026-01-01")
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("From date cannot be after through date")
-      expect(response.body).to include("Unable to calculate account ledger")
-      expect(response.body).not_to include("Opening Balance")
-      expect(response.body).not_to include("Closing Balance")
+      expect(response.body).to include("The ledger can't be shown")
+      expect(response.body).not_to include("Opening balance")
+      expect(response.body).not_to include("Closing balance")
     end
 
     it "fails closed (404) when filtering by non-existent or other user's property/tenancy" do
@@ -162,7 +162,7 @@ RSpec.describe "Accounts", type: :request do
       end
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Payment received - Check")
+      expect(response.body).to include("Payment received · Check")
       # Query count remains small and bounded (session/entity auth, sidebar portal check, account lookup, active years, property dropdown, ledger aggregates + preloads)
       expect(queries.size).to be <= 18
     end

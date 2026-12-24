@@ -1,10 +1,10 @@
-<% content_for :title, "New Financial Account" %>
+<% content_for :title, "Add bank or card account" %>
 
 <div class="max-w-xl">
   <%= render "shared/page_header",
         eyebrow: link_to("Chart of Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit"),
-        title: "New financial account",
-        meta: "Add an operating bank account, segregated escrow account, or credit card." %>
+        title: "Add bank or card account",
+        meta: "A checking or savings account, an escrow account for deposits, or a credit card." %>
 
   <div class="yn-surface p-6">
     <%= render "form", account: @account %>

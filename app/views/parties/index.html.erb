@@ -9,9 +9,9 @@
         <thead>
           <tr>
             <th scope="col">Name</th>
-            <th scope="col">Type</th>
-            <th scope="col">Contact</th>
-            <th scope="col">Tenancies</th>
+            <th scope="col" class="max-sm:hidden">Type</th>
+            <th scope="col" class="max-sm:hidden">Contact</th>
+            <th scope="col" class="text-right tabular-nums">Tenancies</th>
           </tr>
         </thead>
         <tbody id="parties">
@@ -19,16 +19,17 @@
             <tr id="<%= dom_id party %>">
               <td>
                 <%= link_to party.display_name, party_path(party), class: "yn-row-link" %>
-                <% if party.party_aliases.any? %>
-                  <span class="block text-[13px] text-stone-500">aka <%= party.party_aliases.map(&:alias_name).join(", ") %></span>
-                <% end %>
-              </td>
-              <td><%= party.party_type.humanize %></td>
-              <td class="text-stone-500 text-sm">
                 <% contact_parts = [party.email_address, party.phone_number].compact.reject(&:blank?) %>
+                <% if party.party_aliases.any? %>
+                  <span class="yn-cell-sub">Also pays as <%= party.party_aliases.map(&:alias_name).join(", ") %></span>
+                <% end %>
+                <span class="yn-cell-sub sm:hidden break-all"><%= ([ party.party_type.humanize ] + contact_parts).join(" · ") %></span>
+              </td>
+              <td class="max-sm:hidden"><%= party.party_type.humanize %></td>
+              <td class="text-stone-500 text-sm max-sm:hidden">
                 <%= contact_parts.any? ? contact_parts.join(" · ") : "—" %>
               </td>
-              <td class="tabular-nums"><%= party.tenancy_parties.map(&:tenancy_id).uniq.size %></td>
+              <td class="text-right tabular-nums"><%= party.tenancy_parties.map(&:tenancy_id).uniq.size %></td>
             </tr>
           <% end %>
         </tbody>

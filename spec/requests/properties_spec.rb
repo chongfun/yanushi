@@ -269,11 +269,11 @@ RSpec.describe "Properties", type: :request do
       create(:property_tax_profile, property: property, tax_year: 2026, schedule_e_property_type: "multi_family_residence")
       get schedule_e_property_url(property, year: 2026)
       expect(response).to be_successful
-      expect(response.body).to include("Schedule E — 2026")
-      expect(response.body).to include("Multi family residence")
+      expect(response.body).to include("Schedule E, 2026")
+      expect(response.body).to include("Multi-family residence")
       expect(response.body).to include("Projected Schedule E")
       expect(response.body).to include("Rents received")
-      expect(response.body).to include("Not computed automatically by Yanushi")
+      expect(response.body).to include("Yanushi does not work out:")
     end
 
     it "shows prompt to configure tax profile when not configured for requested year" do

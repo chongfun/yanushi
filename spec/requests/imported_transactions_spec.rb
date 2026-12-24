@@ -49,7 +49,7 @@ RSpec.describe "ImportedTransactions", type: :request do
       get inbox_path(view: "history", payment_method: "zelle")
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("History")
-      expect(response.body).to include("Receipt — #{property.address}")
+      expect(response.body).to include("Receipt · #{property.address}")
     end
 
     it "does not query confirmed history records when rendering review view" do
@@ -962,7 +962,7 @@ RSpec.describe "ImportedTransactions", type: :request do
 
         get inbox_path(view: "history")
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Checking → Escrow")
+        expect(response.body).to include("Checking to Escrow")
 
         # Update & invalid confirmation on outflow
         unit = create(:rentable_unit, property: property)

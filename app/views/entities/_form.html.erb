@@ -20,7 +20,7 @@
   <div>
     <%= form.label :entity_type, "Entity type", class: "yn-label" %>
     <%= form.select :entity_type,
-          Entity::ENTITY_TYPES.map { |t| [t == "llc" ? "LLC" : t.titleize, t] },
+          Entity::ENTITY_TYPES.map { |t| [t == "llc" ? "LLC" : t.humanize, t] },
           {},
           { class: "yn-select" } %>
   </div>

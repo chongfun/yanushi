@@ -1,10 +1,14 @@
-<% content_for :title, "Opening Balances" %>
+<% content_for :title, "Opening balances" %>
 
 <div class="max-w-5xl">
   <%= render "shared/page_header",
-        eyebrow: link_to("Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit"),
-        title: "Opening Balances",
-        meta: "Initialize Day-0 bank, tenant receivable, and security deposit balances against Opening Balance Equity without affecting Schedule E.",
+        eyebrow: capture { %>
+          Accounting
+          <span class="mx-1 text-stone-300">/</span>
+          <%= link_to "Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
+        <% },
+        title: "Opening balances",
+        meta: "What you already had on the day you started using Yanushi, such as cash in the bank, rent a tenant owed, or deposits you held. These are not income or expenses, so they stay off Schedule E.",
         actions: capture { %>
           <%= link_to "New opening balance", new_opening_balance_path, class: "yn-btn yn-btn-primary" %>
         <% } %>
@@ -16,9 +20,9 @@
           <tr>
             <th scope="col">Date</th>
             <th scope="col">Account</th>
-            <th scope="col">Direction</th>
-            <th scope="col">Context</th>
-            <th scope="col">Status</th>
+            <th scope="col" class="max-sm:hidden">Balance type</th>
+            <th scope="col" class="max-sm:hidden">For</th>
+            <th scope="col" class="max-sm:hidden">Status</th>
             <th scope="col" class="text-right tabular-nums">Amount</th>
             <th scope="col" class="text-right"><span class="sr-only">Actions</span></th>
           </tr>
@@ -30,22 +34,23 @@
               <td>
                 <span class="font-medium text-stone-900"><%= ob.account.display_label %></span>
                 <% if ob.memo.present? %>
-                  <span class="block text-[13px] text-stone-500"><%= ob.memo %></span>
+                  <span class="yn-cell-sub"><%= ob.memo %></span>
                 <% end %>
+                <span class="yn-cell-sub sm:hidden">
+                  <%= [ ob.direction.humanize, ob.property&.address, ob.party&.display_name, ("Voided" if ob.voided?) ].compact.join(" · ") %>
+                </span>
               </td>
-              <td><%= ob.direction.titleize %></td>
-              <td class="text-stone-600">
-                <%= [ ob.property&.address, ob.party&.display_name ].compact.join(" · ").presence || "Entity-wide" %>
+              <td class="max-sm:hidden"><%= ob.direction.humanize %></td>
+              <td class="text-stone-600 max-sm:hidden">
+                <%= [ ob.property&.address, ob.party&.display_name ].compact.join(" · ").presence || "Not tied to a property" %>
               </td>
-              <td>
-                <%= render "shared/status", text: ob.voided? ? "Voided" : "Posted", tone: ob.voided? ? :danger : :ok %>
+              <td class="max-sm:hidden">
+                <%= render "shared/status", text: ob.voided? ? "Voided" : "Posted", tone: ob.voided? ? :neutral : :ok, size: :sm %>
               </td>
-              <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(ob.amount_cents) %></td>
+              <td class="text-right tabular-nums font-medium <%= "line-through text-stone-500" if ob.voided? %>"><%= format_money_cents(ob.amount_cents) %></td>
               <td class="text-right whitespace-nowrap">
                 <% if ob.active? %>
                   <%= button_to "Void", void_opening_balance_path(ob), method: :post, class: "yn-link text-red-700 text-xs", form: { class: "inline", data: { turbo_confirm: "Void this opening balance entry?" } } %>
-                <% else %>
-                  <span class="text-xs text-stone-400">—</span>
                 <% end %>
               </td>
             </tr>
@@ -54,8 +59,9 @@
       </table>
     <% end %>
   <% else %>
-    <div class="yn-surface p-6 text-sm text-stone-600">
-      <p class="m-0">No opening balances posted yet. Use opening balances when onboarding mid-year bank cash, prior tenant balances, or security deposits held.</p>
-    </div>
+    <%= render "shared/empty_state",
+          title: "No opening balances yet",
+          body: "Add one for each balance you carried in when you started: cash in each bank account, rent a tenant already owed, and security deposits you already held.",
+          action: link_to("New opening balance", new_opening_balance_path, class: "yn-btn yn-btn-primary yn-btn-sm") %>
   <% end %>
 </div>

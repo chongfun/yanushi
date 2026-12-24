@@ -24,7 +24,7 @@
         <div class="min-w-0 flex-1">
           <p class="text-sm font-medium m-0">Tax profile</p>
           <p class="text-sm text-stone-500 m-0">
-            <%= @tax_profile.schedule_e_property_type.humanize %>
+            <%= schedule_e_property_type_label(@tax_profile.schedule_e_property_type) %>
             <% if @tax_profile.other_description.present? %>
               (<%= @tax_profile.other_description %>)
             <% end %>
@@ -51,8 +51,8 @@
   <section class="mt-8 max-w-4xl" aria-labelledby="capex-heading">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div>
-        <h2 id="capex-heading" class="text-base font-semibold text-stone-900 m-0">Capital Assets &amp; Depreciation (Line 18)</h2>
-        <p class="text-sm text-stone-500 m-0">Capitalize major improvements and post annual depreciation to Schedule E Line 18.</p>
+        <h2 id="capex-heading" class="text-base font-semibold text-stone-900 m-0">Capital assets and depreciation</h2>
+        <p class="text-sm text-stone-500 m-0">Record major improvements here, then post each year's depreciation. It goes on Schedule E line 18.</p>
       </div>
       <%= link_to "Add capital asset", new_property_capital_asset_path(@property), class: "yn-btn yn-btn-secondary yn-btn-sm" %>
     </div>
@@ -64,10 +64,10 @@
           <thead>
             <tr>
               <th scope="col">Asset</th>
-              <th scope="col">In Service</th>
-              <th scope="col" class="text-right tabular-nums">Depreciable Basis</th>
-              <th scope="col" class="text-right tabular-nums">Remaining</th>
-              <th scope="col" class="text-right"><%= @year %> Line 18</th>
+              <th scope="col" class="max-sm:hidden">In service</th>
+              <th scope="col" class="text-right tabular-nums max-sm:hidden">Depreciable basis</th>
+              <th scope="col" class="text-right tabular-nums max-sm:hidden">Remaining</th>
+              <th scope="col" class="text-right"><%= @year %> depreciation</th>
             </tr>
           </thead>
           <tbody>
@@ -77,11 +77,12 @@
               <tr>
                 <td>
                   <%= link_to asset.description, property_capital_asset_path(@property, asset), class: "yn-row-link" %>
-                  <span class="block text-[13px] text-stone-500"><%= asset.asset_class_label %></span>
+                  <span class="yn-cell-sub"><%= asset.asset_class_label %></span>
+                  <span class="yn-cell-sub sm:hidden"><%= format_money_cents(asset.remaining_basis_cents) %> of <%= format_money_cents(asset.depreciable_basis_cents) %> left to depreciate</span>
                 </td>
-                <td class="whitespace-nowrap"><%= asset.placed_in_service_on.strftime("%b %-d, %Y") %></td>
-                <td class="text-right tabular-nums whitespace-nowrap"><%= format_money_cents(asset.depreciable_basis_cents) %></td>
-                <td class="text-right tabular-nums whitespace-nowrap"><%= format_money_cents(asset.remaining_basis_cents) %></td>
+                <td class="whitespace-nowrap max-sm:hidden"><%= asset.placed_in_service_on.strftime("%b %-d, %Y") %></td>
+                <td class="text-right tabular-nums max-sm:hidden"><%= format_money_cents(asset.depreciable_basis_cents) %></td>
+                <td class="text-right tabular-nums max-sm:hidden"><%= format_money_cents(asset.remaining_basis_cents) %></td>
                 <td class="text-right whitespace-nowrap">
                   <% if year_entry %>
                     <span class="tabular-nums font-medium"><%= format_money_cents(year_entry.amount_cents) %></span>
@@ -102,7 +103,7 @@
         </table>
       <% end %>
     <% else %>
-      <p class="text-sm text-stone-500">No capital assets recorded for this property yet.</p>
+      <p class="text-sm text-stone-500">No capital assets recorded for this property yet. A new roof or a kitchen remodel belongs here, not under expenses.</p>
     <% end %>
   </section>
 
@@ -111,5 +112,5 @@
         document_attachments: @document_attachments,
         upload_url: property_document_attachments_path(@property),
         default_tax_year: @year,
-        subtitle: "Attach insurance policies, property tax bills, or Form 1098 statements (PDF, JPEG, PNG, WebP up to 10 MB)." %>
+        subtitle: "Insurance policies, property tax bills and Form 1098 statements." %>
 </div>

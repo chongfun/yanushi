@@ -2,6 +2,8 @@
   account = @account
   result = @activity_result
   filters_applied = params[:property_id].present? || params[:tenancy_id].present? || params[:from].present? || params[:through].present?
+  one_year = @date_range.from && @date_range.through && @date_range.from.year == @date_range.through.year
+  date_format = one_year ? "%b %-d" : "%b %-d, %Y"
 %>
 <% content_for :title, "#{account.name} ledger" %>
 
@@ -14,15 +16,12 @@
         <% },
         title: account.name,
         meta: capture { %>
-          <%= render "shared/status",
-                text: account.account_type.titleize,
-                tone: (%w[asset income].include?(account.account_type) ? :ok : (%w[liability expense].include?(account.account_type) ? :warn : :neutral)),
-                size: :sm %>
-          &middot; <%= account.key %>
-        <% } %>
+          <%= [ account.account_type.humanize, (account.account_subtype.humanize if account.financial?), account.institution_name.presence, ("Inactive" unless account.active?) ].compact.join(" · ") %>
+        <% },
+        actions: (link_to("Edit", edit_account_path(account), class: "yn-btn yn-btn-secondary") if account.financial?) %>
 
   <!-- GET filters -->
-  <%= form_with url: account_path(account), method: :get, class: "flex flex-wrap items-end gap-3 mb-6" do |f| %>
+  <%= form_with url: account_path(account), method: :get, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :property_id, "Property", class: "yn-label", for: "acct-property" %>
       <%= f.select :property_id,
@@ -54,12 +53,12 @@
   <% if @date_range.valid? %>
     <dl class="grid grid-cols-2 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-6 max-w-xl">
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening Balance</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.opening_natural_balance_cents) %></dd>
-        <dd class="text-xs text-stone-500 m-0">Prior to <%= @date_range.from&.strftime("%b %-d, %Y") || "the first entry" %></dd>
+        <dd class="text-xs text-stone-500 m-0">Before <%= @date_range.from&.strftime("%b %-d, %Y") || "the first entry" %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing Balance</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.closing_natural_balance_cents) %></dd>
         <dd class="text-xs text-stone-500 m-0">As of <%= (@date_range.through || Date.current).strftime("%b %-d, %Y") %></dd>
       </div>
@@ -72,32 +71,38 @@
             <tr>
               <th scope="col">Date</th>
               <th scope="col">Description</th>
-              <th scope="col">Context</th>
-              <th scope="col" class="text-right tabular-nums">Debit</th>
-              <th scope="col" class="text-right tabular-nums">Credit</th>
+              <th scope="col" class="max-sm:hidden">For</th>
+              <th scope="col" class="text-right tabular-nums max-sm:hidden">Debit</th>
+              <th scope="col" class="text-right tabular-nums max-sm:hidden">Credit</th>
               <th scope="col" class="text-right tabular-nums">Balance</th>
-              <th scope="col"><span class="sr-only">Audit</span></th>
+              <th scope="col" class="max-sm:hidden"><span class="sr-only">Audit</span></th>
             </tr>
           </thead>
           <tbody>
             <% result.rows.each do |row| %>
               <tr>
-                <td class="whitespace-nowrap text-stone-500 w-20"><%= row.occurred_on.strftime("%b %-d") %></td>
+                <td class="whitespace-nowrap text-stone-500"><%= row.occurred_on.strftime(date_format) %></td>
                 <td>
-                  <%= row.description %>
+                  <%= link_to activity_description(row.description), journal_entry_path(row.journal_entry), class: "yn-row-link" %>
                   <% if row.memo.present? %>
-                    <span class="block text-[13px] text-stone-500"><%= row.memo %></span>
+                    <span class="yn-cell-sub"><%= row.memo %></span>
                   <% end %>
+                  <span class="yn-cell-sub sm:hidden">
+                    <%= [ row.property&.address, row.party&.display_name ].compact.join(" · ") %>
+                  </span>
+                  <span class="yn-cell-sub sm:hidden tabular-nums">
+                    <%= row.debit_cents.positive? ? "Debit #{format_money_cents(row.debit_cents)}" : "Credit #{format_money_cents(row.credit_cents)}" %>
+                  </span>
                 </td>
-                <td class="text-[13px] text-stone-500">
+                <td class="text-[13px] text-stone-500 max-sm:hidden">
                   <% if row.property %><div><%= row.property.address %></div><% end %>
                   <% if row.tenancy %><div><%= row.tenancy.rentable_unit&.display_name || "Tenancy" %></div><% end %>
                   <% if row.party %><div><%= row.party.display_name %></div><% end %>
                 </td>
-                <td class="text-right tabular-nums whitespace-nowrap"><%= row.debit_cents.positive? ? format_money_cents(row.debit_cents) : "—" %></td>
-                <td class="text-right tabular-nums whitespace-nowrap"><%= row.credit_cents.positive? ? format_money_cents(row.credit_cents) : "—" %></td>
-                <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(row.running_natural_balance_cents) %></td>
-                <td class="text-right whitespace-nowrap"><%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link text-[13px]" %></td>
+                <td class="text-right tabular-nums max-sm:hidden"><%= row.debit_cents.positive? ? format_money_cents(row.debit_cents) : "" %></td>
+                <td class="text-right tabular-nums max-sm:hidden"><%= row.credit_cents.positive? ? format_money_cents(row.credit_cents) : "" %></td>
+                <td class="text-right tabular-nums font-medium"><%= format_money_cents(row.running_natural_balance_cents) %></td>
+                <td class="text-right whitespace-nowrap max-sm:hidden"><%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link text-[13px]" %></td>
               </tr>
             <% end %>
           </tbody>
@@ -105,18 +110,18 @@
       <% end %>
     <% else %>
       <div class="yn-empty">
-        <p class="yn-empty-title">No ledger activity in this period</p>
+        <p class="yn-empty-title">Nothing in this period</p>
         <% if filters_applied %>
-          <p class="yn-empty-body">No postings match the selected filters.</p>
+          <p class="yn-empty-body">No entries match these filters.</p>
           <%= link_to "Clear filters", account_path(account), class: "yn-btn yn-btn-secondary yn-btn-sm mt-3" %>
         <% else %>
-          <p class="yn-empty-body">Postings appear here as receipts, charges, and expenses are recorded.</p>
+          <p class="yn-empty-body">Entries appear here as receipts, charges and expenses are recorded.</p>
         <% end %>
       </div>
     <% end %>
   <% else %>
     <div class="yn-alert yn-alert-warn" role="alert">
-      <span>Unable to calculate account ledger: <%= @date_range.errors.to_sentence.presence || "the From date cannot be after the Through date" %>. Adjust the dates above.</span>
+      <span>The ledger can't be shown because <%= @date_range.errors.to_sentence.presence || "the From date is after the Through date" %>. Change the dates above.</span>
     </div>
   <% end %>
 </div>

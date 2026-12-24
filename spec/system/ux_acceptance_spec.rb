@@ -80,7 +80,7 @@ RSpec.describe "UX Acceptance", type: :system do
 
       # 7. Secondary: Accounts
       page.execute_script("document.querySelector('aside.yn-sidebar a[href=\"#{accounts_path}\"]').click()")
-      expect(page).to have_css("main#main h1", text: "Chart of Accounts")
+      expect(page).to have_css("main#main h1", text: "Accounts")
       expect(page).to have_current_path(accounts_path)
       within("aside.yn-sidebar") do
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Accounts")

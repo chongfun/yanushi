@@ -25,7 +25,7 @@ RSpec.describe "SecurityDepositTransactions", type: :request do
 
       get security_deposit_transaction_path(txn)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Deposit Received")
+      expect(response.body).to include("Deposit received")
       expect(response.body).to include("$1,000.00")
     end
   end

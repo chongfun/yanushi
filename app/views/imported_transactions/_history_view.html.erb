@@ -6,9 +6,9 @@
     <div class="flex-1 min-w-[200px]">
       <%= f.text_field :search,
                        value: filters[:search],
-                       placeholder: "Search payer or reference…",
+                       placeholder: "Name or reference",
                        class: "yn-input",
-                       "aria-label": "Search payer or reference" %>
+                       "aria-label": "Search by name or reference" %>
     </div>
     <div class="w-48">
       <%= f.select :payment_method,
@@ -17,64 +17,69 @@
                    class: "yn-select",
                    "aria-label": "Filter by payment method" %>
     </div>
-    <%= f.submit "Filter", class: "yn-btn yn-btn-secondary" %>
+    <%= f.submit "Apply", class: "yn-btn yn-btn-secondary" %>
     <% if filters.present? && filters.values.any?(&:present?) %>
-      <%= link_to "Clear", inbox_path(view: "history"), class: "yn-btn yn-btn-ghost" %>
+      <%= link_to "Clear filters", inbox_path(view: "history"), class: "yn-btn yn-btn-ghost" %>
     <% end %>
   <% end %>
 </div>
 
 <% if confirmed_transactions.empty? %>
-  <p class="text-sm text-stone-500 mt-2">
-    <span class="yn-status"><span class="yn-dot"></span>No confirmed transactions found.</span>
-  </p>
+  <% if filters.present? && filters.values.any?(&:present?) %>
+    <p class="text-sm text-stone-500 mt-2">No confirmed transactions match these filters.</p>
+  <% else %>
+    <p class="text-sm text-stone-500 mt-2">Nothing confirmed yet. Each imported transaction you confirm is listed here with the record it created.</p>
+  <% end %>
 <% else %>
   <%= render layout: "shared/table_scroll", locals: { label: "Confirmed transactions" } do %>
     <table class="yn-table max-w-4xl">
       <thead>
         <tr>
           <th scope="col">Date</th>
-          <th scope="col">Payer</th>
-          <th scope="col">Source</th>
-          <th scope="col">Recorded as</th>
+          <th scope="col">Name</th>
+          <th scope="col" class="max-sm:hidden">Imported from</th>
+          <th scope="col" class="max-sm:hidden">Recorded as</th>
           <th scope="col" class="text-right tabular-nums">Amount</th>
         </tr>
       </thead>
       <tbody>
         <% confirmed_transactions.each do |txn| %>
+          <%
+            source = txn.confirmed_source
+            recorded_label, recorded_path =
+              case source
+              when Receipt then [ "Receipt · #{source.tenancy.property.address}", receipt_path(source) ]
+              when SecurityDepositTransaction then [ "Security deposit · #{source.security_deposit.tenancy.property.address}", security_deposit_transaction_path(source) ]
+              when Expense then [ "Expense · #{source.property&.address || source.expense_kind.humanize}", expense_path(source) ]
+              when Transfer then [ "Transfer · #{source.from_account.name} to #{source.to_account.name}", transfer_path(source) ]
+              end
+          %>
           <tr>
-            <td class="whitespace-nowrap text-stone-500 w-20">
-              <%= txn.occurred_on&.strftime("%b %d") || "—" %>
+            <td class="whitespace-nowrap text-stone-500">
+              <%= txn.occurred_on&.strftime("%b %-d, %Y") || "—" %>
             </td>
             <td>
-              <%= txn.matched_party&.display_name || txn.vendor_name || txn.payer_name || "—" %>
+              <span class="font-medium"><%= txn.matched_party&.display_name || txn.vendor_name || txn.payer_name || "—" %></span>
+              <span class="yn-cell-sub sm:hidden">
+                <% if recorded_path %>
+                  <%= link_to recorded_label, recorded_path, class: "yn-link" %>
+                <% else %>
+                  Confirmed
+                <% end %>
+              </span>
             </td>
-            <td class="text-stone-500">
+            <td class="text-stone-500 max-sm:hidden">
               <%= [payment_method_label(txn.payment_method), txn.source_document&.attachment_filename].compact.join(" · ") %>
             </td>
-            <td>
-              <% if txn.confirmed_source.is_a?(Receipt) %>
-                <%= link_to receipt_path(txn.confirmed_source), class: "yn-link" do %>
-                  Receipt — <%= txn.confirmed_source.tenancy.property.address %>
-                <% end %>
-              <% elsif txn.confirmed_source.is_a?(SecurityDepositTransaction) %>
-                <%= link_to security_deposit_transaction_path(txn.confirmed_source), class: "yn-link" do %>
-                  Security deposit — <%= txn.confirmed_source.security_deposit.tenancy.property.address %>
-                <% end %>
-              <% elsif txn.confirmed_source.is_a?(Expense) %>
-                <%= link_to expense_path(txn.confirmed_source), class: "yn-link" do %>
-                  Expense — <%= txn.confirmed_source.property&.address || txn.confirmed_source.expense_kind.humanize %>
-                <% end %>
-              <% elsif txn.confirmed_source.is_a?(Transfer) %>
-                <%= link_to transfer_path(txn.confirmed_source), class: "yn-link" do %>
-                  Transfer — <%= txn.confirmed_source.from_account.name %> → <%= txn.confirmed_source.to_account.name %>
-                <% end %>
+            <td class="max-sm:hidden">
+              <% if recorded_path %>
+                <%= link_to recorded_label, recorded_path, class: "yn-link" %>
               <% else %>
                 <span class="text-stone-500">Confirmed</span>
               <% end %>
             </td>
-            <td class="text-right tabular-nums whitespace-nowrap font-medium">
-              <%= "-" if txn.outflow? %><%= format_money_cents(txn.amount_cents) %>
+            <td class="text-right tabular-nums font-medium">
+              <%= signed_money_cents(txn.outflow? ? -txn.amount_cents : txn.amount_cents) %>
             </td>
           </tr>
         <% end %>

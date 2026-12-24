@@ -22,11 +22,11 @@
   <% unless is_ready %>
     <div class="yn-alert yn-alert-warn mt-4 mb-8" role="status">
       <% if @tax_profile.blank? %>
-        <span>PDF export is unavailable — <strong>tax profile</strong> must be configured for <%= @year %> before exporting.</span>
+        <span>There is no PDF yet. Set up the <strong>tax profile</strong> for <%= @year %> first.</span>
       <% elsif unresolved_count.positive? %>
-        <span>PDF export is unavailable — <%= link_to "#{pluralize(unresolved_count, "review item")} below", "#schedule_e_review", class: "yn-link" %> still <%= unresolved_count == 1 ? "needs a decision" : "need decisions" %>.</span>
+        <span>There is no PDF yet. <%= link_to "#{pluralize(unresolved_count, "review item")} below", "#schedule_e_review", class: "yn-link" %> still <%= unresolved_count == 1 ? "needs a decision" : "need decisions" %>.</span>
       <% elsif !template_available %>
-        <span>PDF export is unavailable — Schedule E PDF template for <%= @year %> is not yet available; view the projected worksheet below.</span>
+        <span>The <%= @year %> IRS form is not out yet, so there is no PDF to download. The worksheet below shows the same numbers.</span>
       <% end %>
     </div>
   <% else %>

@@ -348,8 +348,8 @@ RSpec.describe "Tenancies", type: :request do
       get statement_tenancy_path(tenancy)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Tenant account statement")
-      expect(response.body).to include("Opening Balance")
-      expect(response.body).to include("Closing Balance")
+      expect(response.body).to include("Opening balance")
+      expect(response.body).to include("Closing balance")
       expect(response.body).to include("Rent")
       expect(response.body).to include("$1,500.00")
       expect(response.body).to include("Custom Range")
@@ -365,8 +365,8 @@ RSpec.describe "Tenancies", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("From date cannot be after through date")
       expect(response.body).to include("Unable to generate financial report")
-      expect(response.body).not_to include("Opening Balance")
-      expect(response.body).not_to include("Closing Balance")
+      expect(response.body).not_to include("Opening balance")
+      expect(response.body).not_to include("Closing balance")
       expect(response.body).not_to include("Paid in full")
       expect(response.body).not_to include("Settled")
     end
@@ -391,9 +391,9 @@ RSpec.describe "Tenancies", type: :request do
 
       get statement_tenancy_path(tenancy)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Closing Balance")
+      expect(response.body).to include("Closing balance")
       expect(response.body).to include("Tenant credit")
-      expect(response.body).not_to include("Closing Balance (Owed)")
+      expect(response.body).not_to include("Closing balance (Owed)")
       expect(response.body).not_to include("(Owed)")
     end
 
@@ -415,18 +415,18 @@ RSpec.describe "Tenancies", type: :request do
         memo: "Holding Deposit"
       )
 
-      # 1. Receivable Statement: includes Rent, excludes Deposit Received
+      # 1. Receivable Statement: includes rent, excludes the deposit
       get statement_tenancy_path(tenancy)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Monthly Rent")
       expect(response.body).not_to include("Holding Deposit")
 
-      # 2. All Financial Activity: includes both Rent and Deposit Received
+      # 2. All Financial Activity: includes both rent and the deposit
       get statement_tenancy_path(tenancy, view: "all")
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Monthly Rent")
       expect(response.body).to include("Holding Deposit")
-      expect(response.body).to include("Deposit Received")
+      expect(response.body).to include("Security deposit received")
     end
 
     it "offers both downloads in the page header, carrying the period" do

@@ -96,7 +96,7 @@ RSpec.describe "Money", type: :system do
     within("tr", text: "Sink repair") do
       click_link "Journal"
     end
-    expect(page).to have_text("Journal Entry")
+    expect(page).to have_text("Journal entry")
     expect(page).to have_text("Repairs")
     expect(page).to have_text("$450.00")
   end

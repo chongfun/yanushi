@@ -2,7 +2,7 @@
   <%= render "properties/header", current_tab: :activity %>
 
   <!-- Filter bar (GET form) -->
-  <%= form_with url: property_activity_path(@property), method: :get, data: { controller: "date-range-filter" }, class: "flex flex-wrap items-end gap-3 mb-6" do |f| %>
+  <%= form_with url: property_activity_path(@property), method: :get, data: { controller: "date-range-filter" }, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :year, "Year", class: "yn-label", for: "pa-year" %>
       <%= f.select :year,
@@ -52,9 +52,9 @@
             <tr>
               <th scope="col">Date</th>
               <th scope="col">Event</th>
-              <th scope="col">Context</th>
+              <th scope="col" class="max-sm:hidden">Unit</th>
               <th scope="col" class="text-right tabular-nums">Amount</th>
-              <th scope="col"><span class="sr-only">Audit</span></th>
+              <th scope="col" class="max-sm:hidden"><span class="sr-only">Audit</span></th>
             </tr>
           </thead>
           <tbody>

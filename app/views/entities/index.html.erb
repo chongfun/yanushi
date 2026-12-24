@@ -22,7 +22,7 @@
             <span class="rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700"><%= membership.role.humanize %></span>
           </div>
           <p class="mt-0.5 text-xs text-stone-500">
-            <%= entity.entity_type == "llc" ? "LLC" : entity.entity_type.titleize %> &middot; <%= entity.timezone %>
+            <%= entity.entity_type == "llc" ? "LLC" : entity.entity_type.humanize %> &middot; <%= entity.timezone %>
           </p>
         </div>
 

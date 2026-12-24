@@ -5,7 +5,7 @@
         eyebrow: capture { %>
           <%= link_to @property.address, property_path(@property), class: "hover:text-stone-700 no-underline text-inherit" %>
           <span class="mx-1 text-stone-300">/</span>
-          <%= link_to "Tax & Schedule E", property_tax_path(@property, year: @capital_asset.placed_in_service_on.year), class: "hover:text-stone-700 no-underline text-inherit" %>
+          <%= link_to "Tax", property_tax_path(@property, year: @capital_asset.placed_in_service_on.year), class: "hover:text-stone-700 no-underline text-inherit" %>
         <% },
         title: @capital_asset.description,
         meta: "#{@capital_asset.asset_class_label} · Placed in service #{@capital_asset.placed_in_service_on.strftime('%b %-d, %Y')}",
@@ -19,32 +19,32 @@
           <% end %>
         <% } %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 yn-surface p-4">
+  <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-8">
     <div>
-      <p class="text-xs uppercase tracking-wider text-stone-500 m-0">Depreciable basis</p>
-      <p class="text-lg font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@capital_asset.depreciable_basis_cents) %></p>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Depreciable basis</dt>
+      <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@capital_asset.depreciable_basis_cents) %></dd>
     </div>
     <div>
-      <p class="text-xs uppercase tracking-wider text-stone-500 m-0">Accumulated depreciation</p>
-      <p class="text-lg font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@capital_asset.accumulated_depreciation_cents) %></p>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Depreciated so far</dt>
+      <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@capital_asset.accumulated_depreciation_cents) %></dd>
     </div>
     <div>
-      <p class="text-xs uppercase tracking-wider text-stone-500 m-0">Remaining basis</p>
-      <p class="text-lg font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@capital_asset.remaining_basis_cents) %></p>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Left to depreciate</dt>
+      <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@capital_asset.remaining_basis_cents) %></dd>
     </div>
-  </div>
+  </dl>
 
   <section class="mb-8">
-    <h2 class="text-sm font-semibold mb-3">Depreciation Schedule</h2>
+    <h2 class="text-sm font-semibold mb-3">Depreciation posted</h2>
     <% if @depreciation_entries.any? %>
       <table class="yn-table">
         <thead>
           <tr>
-            <th scope="col">Tax Year</th>
+            <th scope="col">Tax year</th>
             <th scope="col">Date</th>
             <th scope="col">Status</th>
             <th scope="col" class="text-right tabular-nums">Amount</th>
-            <th scope="col" class="text-right">Actions</th>
+            <th scope="col" class="text-right"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>

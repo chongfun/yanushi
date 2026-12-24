@@ -117,7 +117,9 @@ RSpec.describe "Application Shell Navigation", type: :system do
   describe "keyboard access to horizontally scrolling tables", js: true do
     let!(:property) { create(:property, entity: user.default_entity, address: "100 Elm Street") }
     let!(:unit) { create(:rentable_unit, property: property, name: "Unit A With A Long Name") }
-    let!(:party) { create(:party, entity: user.default_entity, display_name: "Alexander Montgomery-Smith") }
+    # The name has no break point, so the participants table stays wider than
+    # a phone screen. Its other columns fold away at that width.
+    let!(:party) { create(:party, entity: user.default_entity, display_name: "Alexander#{'Montgomery' * 2}Smith") }
     let!(:tenancy) do
       create(:tenancy, :month_to_month, property: property, rentable_unit: unit,
         commencement_date: Date.current - 2.months)

@@ -246,7 +246,7 @@ RSpec.describe "Inbox", type: :system do
       # Fill in classification, payer, tenancy, payment method, reference
       select "Tenant receipt", from: "rev-kind-#{unmatched_txn.id}"
       select "Homer Simpson", from: "rev-party-#{unmatched_txn.id}"
-      select "742 Evergreen Terrace — Main", from: "rev-tenancy-#{unmatched_txn.id}"
+      select "742 Evergreen Terrace · Main", from: "rev-tenancy-#{unmatched_txn.id}"
       page.execute_script("document.querySelector('#rev-method-#{unmatched_txn.id}').value = 'check'")
       page.execute_script("document.querySelector('#rev-ref-#{unmatched_txn.id}').value = 'CHK-777'")
 
@@ -540,7 +540,7 @@ RSpec.describe "Inbox", type: :system do
       # Fill in classification and fields on standalone page and confirm
       select "Tenant receipt", from: "rev-kind-#{txn1.id}"
       select "Homer Simpson", from: "rev-party-#{txn1.id}"
-      select "742 Evergreen Terrace — Main", from: "rev-tenancy-#{txn1.id}"
+      select "742 Evergreen Terrace · Main", from: "rev-tenancy-#{txn1.id}"
       page.execute_script("document.querySelector('#rev-method-#{txn1.id}').value = 'zelle'")
       page.execute_script("document.querySelector('#rev-ref-#{txn1.id}').value = 'ZL-999'")
 
@@ -614,7 +614,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Document row is removed from Processing tab in real time
       expect(page).to have_no_css("#source_document_#{processing_doc.id}")
-      expect(page).to have_content("No uploads in flight and no failures.")
+      expect(page).to have_content("Nothing is processing and nothing has failed.")
 
       # Active tab remains Processing & failed (does NOT switch to Needs review)
       expect(page).to have_css("#inbox_tab_processing[aria-current='page']")
@@ -622,7 +622,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Persisted state on reload is identical
       page.refresh
-      expect(page).to have_content("No uploads in flight and no failures.")
+      expect(page).to have_content("Nothing is processing and nothing has failed.")
       expect(page).to have_no_css("#source_document_#{processing_doc.id}")
       expect(page).to have_css("#inbox_tab_processing[aria-current='page']")
     end
@@ -987,7 +987,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Session 1 receives real-time broadcast removal
       expect(page).to have_no_css("#source_document_#{failed_doc.id}")
-      expect(page).to have_content("No uploads in flight and no failures.")
+      expect(page).to have_content("Nothing is processing and nothing has failed.")
     end
 
     it "reconciles a remote removal of an item this tab saved earlier, once the save response has settled" do
@@ -1305,7 +1305,7 @@ RSpec.describe "Inbox", type: :system do
 
     it "displays a newly uploaded processing document in an already-open Processing tab before completion" do
       visit inbox_path(view: "processing")
-      expect(page).to have_content("No uploads in flight and no failures.")
+      expect(page).to have_content("Nothing is processing and nothing has failed.")
 
       # Another session uploads a PDF
       new_doc = create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "statement_aug.pdf")
@@ -1315,7 +1315,7 @@ RSpec.describe "Inbox", type: :system do
       # Open processing tab immediately displays the newly uploaded processing row
       expect(page).to have_content("statement_aug.pdf")
       expect(page).to have_content("Processing")
-      expect(page).to have_no_content("No uploads in flight and no failures.")
+      expect(page).to have_no_content("Nothing is processing and nothing has failed.")
     end
 
     it "reconciles and refreshes canonical state on the Processing tab when a stale broadcast arrives" do
@@ -1852,7 +1852,7 @@ RSpec.describe "Inbox", type: :system do
 
       # Filter by payment method Zelle
       select "Zelle", from: "payment_method"
-      click_button "Filter"
+      click_button "Apply"
 
       # Tab badge retains total count while text shows filtered count
       expect(page).to have_css("#tab_history_count", text: "25")

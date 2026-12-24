@@ -158,8 +158,8 @@ RSpec.describe "Financial Accounts and Transfers", type: :request do
 
       get accounts_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Escrow Custody Check:")
-      expect(response.body).to include("Shortfall of")
+      expect(response.body).to include("Escrow is")
+      expect(response.body).to include("short.")
 
       # Move $1000 to escrow -> Escrow Custody becomes funded
       post transfers_path, params: {
@@ -174,8 +174,7 @@ RSpec.describe "Financial Accounts and Transfers", type: :request do
 
       get accounts_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Escrow Custody Check:")
-      expect(response.body).to include("Funded")
+      expect(response.body).to include("Security deposits are covered.")
 
       # 5. Schedule E reflects $2000 rents received and $320 repairs, zero transfer impact
       schedule_e = TaxReporting::ScheduleEQuery.call(property: property, tax_year: 2026)
@@ -188,7 +187,7 @@ RSpec.describe "Financial Accounts and Transfers", type: :request do
       # 6. Transfers index, show, correction, and void
       get transfers_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Internal Transfers")
+      expect(response.body).to include("A transfer is not income or an expense.")
       expect(response.body).to include("Amex Landlord")
 
       get transfer_path(transfer)

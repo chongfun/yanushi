@@ -131,7 +131,7 @@ class Expense < ApplicationRecord
 
   def display_category
     if (kind = expense_kind.presence)
-      return kind.titleize
+      return kind.humanize
     end
 
     lines = expense_lines.reject(&:marked_for_destruction?)

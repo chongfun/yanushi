@@ -61,10 +61,10 @@ RSpec.describe "ScheduleE", type: :system do
 
     visit schedule_e_property_path(property, year: year)
 
-    expect(page).to have_text("Schedule E — #{year}")
+    expect(page).to have_text("Schedule E, #{year}")
     expect(page).to have_text("Rents received")
     expect(page).to have_text("$5,150.00")
-    expect(page).to have_text("Multi family residence")
+    expect(page).to have_text("Multi-family residence")
 
     categories.each_with_index do |_kind, index|
       amount = 100.00 + (index * 10)

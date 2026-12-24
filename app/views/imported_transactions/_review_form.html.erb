@@ -81,7 +81,7 @@
     <div>
       <%= f.label :matched_tenancy_id, "Tenancy", class: "yn-label", for: "rev-tenancy-#{transaction.id}" %>
       <%= f.select :matched_tenancy_id,
-                   tenancies.map { |t| ["#{t.property.address} — #{t.rentable_unit&.unit_identifier || t.agreement_type.titleize}", t.id] },
+                   tenancies.map { |t| ["#{t.property.address} · #{t.rentable_unit&.unit_identifier || t.agreement_type.humanize}", t.id] },
                    { include_blank: "Select tenancy" },
                    {
                      class: "yn-select #{'yn-field-invalid' if transaction.errors[:matched_tenancy_id].any?}",

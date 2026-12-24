@@ -4,7 +4,7 @@
   total_debits = postings.sum { |p| p.amount_cents.positive? ? p.amount_cents : 0 }
   total_credits = postings.sum { |p| p.amount_cents.negative? ? p.amount_cents.abs : 0 }
 %>
-<% content_for :title, "Journal Entry ##{entry.id}" %>
+<% content_for :title, "Journal entry ##{entry.id}" %>
 
 <div class="max-w-5xl">
   <%= render "shared/page_header",
@@ -13,11 +13,11 @@
           <span class="mx-1 text-stone-300">/</span>
           <%= link_to "Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
         <% },
-        title: "Journal Entry ##{entry.id}",
+        title: "Journal entry ##{entry.id}",
         meta: capture { %>
-          <%= entry.event_type.titleize %> &middot;
+          <%= entry.event_type.humanize %> &middot;
           <%= entry.occurred_on.strftime("%b %-d, %Y") %>
-          <% if entry.description.present? %>&middot; <%= entry.description %><% end %>
+          <% if entry.description.present? %>&middot; <%= activity_description(entry.description) %><% end %>
         <% } %>
 
   <div class="space-y-10">
@@ -25,15 +25,15 @@
       <h2 id="entry-meta-heading" class="sr-only">Entry details</h2>
       <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 border-y border-stone-200 py-4 text-sm">
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Occurred on</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Date</dt>
           <dd class="mt-0.5 m-0 font-medium"><%= entry.occurred_on.strftime("%b %-d, %Y") %></dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Posted at</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Recorded</dt>
           <dd class="mt-0.5 m-0 font-medium"><%= entry.posted_at.strftime("%b %-d, %Y at %-l:%M %p") %></dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Source</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Recorded from</dt>
           <dd class="mt-0.5 m-0 font-medium">
             <% case entry.source %>
             <% when Charge %>
@@ -56,12 +56,12 @@
           </dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Reversal</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Status</dt>
           <dd class="mt-0.5 m-0 font-medium">
             <% if entry.reversal? && entry.reversal_of %>
-              Reversal of <%= link_to "Entry ##{entry.reversal_of_id}", journal_entry_path(entry.reversal_of_id), class: "yn-link" %>
+              Reverses <%= link_to "entry ##{entry.reversal_of_id}", journal_entry_path(entry.reversal_of_id), class: "yn-link" %>
             <% elsif entry.reversed? && entry.reversal %>
-              Reversed by <%= link_to "Entry ##{entry.reversal.id}", journal_entry_path(entry.reversal), class: "yn-link" %>
+              Reversed by <%= link_to "entry ##{entry.reversal.id}", journal_entry_path(entry.reversal), class: "yn-link" %>
             <% elsif entry.reversed? %>
               <%= render "shared/status", text: "Reversed", tone: :warn, size: :sm %>
             <% else %>
@@ -73,14 +73,14 @@
     </section>
 
     <section aria-labelledby="postings-heading">
-      <h2 id="postings-heading" class="text-sm font-semibold mb-3">Postings</h2>
+      <h2 id="postings-heading" class="text-sm font-semibold mb-3">Lines</h2>
       <%= render layout: "shared/table_scroll", locals: { labelledby: "postings-heading" } do %>
         <table class="yn-table">
           <thead>
             <tr>
               <th scope="col">Account</th>
-              <th scope="col">Dimensions</th>
-              <th scope="col">Memo</th>
+              <th scope="col" class="max-sm:hidden">For</th>
+              <th scope="col" class="max-sm:hidden">Memo</th>
               <th scope="col" class="text-right tabular-nums">Debit</th>
               <th scope="col" class="text-right tabular-nums">Credit</th>
             </tr>
@@ -92,9 +92,11 @@
               <tr>
                 <td>
                   <%= link_to posting.account.name, account_path(posting.account), class: "yn-row-link" %>
-                  <span class="block text-[13px] text-stone-500"><%= posting.account.key %></span>
+                  <span class="yn-cell-sub sm:hidden">
+                    <%= [ posting.property&.address, posting.party&.display_name, posting.memo.presence ].compact.join(" · ") %>
+                  </span>
                 </td>
-                <td class="text-[13px] text-stone-500">
+                <td class="text-[13px] text-stone-500 max-sm:hidden">
                   <% if posting.property %>
                     <div><%= link_to posting.property.address, property_path(posting.property), class: "yn-link" %></div>
                   <% end %>
@@ -105,15 +107,17 @@
                     <div><%= link_to posting.party.display_name, party_path(posting.party), class: "yn-link" %></div>
                   <% end %>
                 </td>
-                <td class="text-stone-500"><%= posting.memo.presence || "—" %></td>
-                <td class="text-right tabular-nums whitespace-nowrap"><%= debit.positive? ? format_money_cents(debit) : "—" %></td>
-                <td class="text-right tabular-nums whitespace-nowrap"><%= credit.positive? ? format_money_cents(credit) : "—" %></td>
+                <td class="text-stone-500 max-sm:hidden"><%= posting.memo %></td>
+                <td class="text-right tabular-nums"><%= debit.positive? ? format_money_cents(debit) : "" %></td>
+                <td class="text-right tabular-nums"><%= credit.positive? ? format_money_cents(credit) : "" %></td>
               </tr>
             <% end %>
           </tbody>
           <tfoot>
             <tr class="border-t border-stone-300">
-              <td colspan="3" class="text-right font-medium text-stone-700">Total</td>
+              <td class="font-medium text-stone-700">Total</td>
+              <td class="max-sm:hidden"></td>
+              <td class="max-sm:hidden"></td>
               <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(total_debits) %></td>
               <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(total_credits) %></td>
             </tr>

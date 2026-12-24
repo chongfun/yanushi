@@ -11,8 +11,8 @@
   else
     [ "Ended", :neutral ]
   end
-  started_on = tenancy.commencement_date.strftime("%b %d, %Y")
-  period = tenancy.termination_date ? "#{started_on} – #{tenancy.termination_date.strftime("%b %d, %Y")}" : "#{started_on} onward"
+  started_on = tenancy.commencement_date.strftime("%b %-d, %Y")
+  period = tenancy.termination_date ? "#{started_on} – #{tenancy.termination_date.strftime("%b %-d, %Y")}" : "Since #{started_on}"
 %>
 <li class="py-2.5">
   <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
