@@ -50,6 +50,7 @@ RSpec.describe Charges::CreateFeeService do
 
       expect(result).to be_failure
       expect(result.failure.code).to eq(:invalid_input)
+      expect(result.failure.field).to eq(:charge_kind)
     end
   end
 end

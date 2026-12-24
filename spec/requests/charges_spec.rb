@@ -215,7 +215,7 @@ RSpec.describe "Charges", type: :request do
 
     it "maps charge date and due date errors to fields properly" do
       allow(Charges::CreateFeeService).to receive(:call).and_return(
-        ServiceResult.failure(error: "Charge date is invalid", code: :validation_error)
+        ServiceResult.failure(error: "Charge date is invalid", code: :validation_error, field: :charge_date)
       )
       post tenancy_charges_path(tenancy), params: {
         charge: { charge_kind: "late_fee", amount: "50.00" }
@@ -225,7 +225,7 @@ RSpec.describe "Charges", type: :request do
       expect(response.body).to include('id="charge-date-error"')
 
       allow(Charges::CreateFeeService).to receive(:call).and_return(
-        ServiceResult.failure(error: "Due date cannot be before charge date", code: :validation_error)
+        ServiceResult.failure(error: "Due date cannot be before charge date", code: :validation_error, field: :due_on)
       )
       post tenancy_charges_path(tenancy), params: {
         charge: { charge_kind: "late_fee", amount: "50.00" }
@@ -233,6 +233,66 @@ RSpec.describe "Charges", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include('aria-describedby="charge-due-error"')
       expect(response.body).to include('id="charge-due-error"')
+    end
+
+    it "marks the amount when the service can't use it" do
+      { "0" => "Amount must be greater than zero", "not-money" => "Invalid amount format" }.each do |amount, message|
+        post tenancy_charges_path(tenancy, format: :html), params: {
+          charge: { charge_kind: "late_fee", amount: amount, charge_date: Date.current, due_on: Date.current }
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css("#charge-amount-error").text).to eq(message)
+        expect(doc.css("[aria-invalid='true']").map { |field| field["id"] }).to eq([ "charge-amount" ])
+      end
+    end
+
+    it "marks the charge type when it isn't one this form offers" do
+      expect {
+        post tenancy_charges_path(tenancy, format: :html), params: {
+          charge: { charge_kind: "rent", amount: "50.00", charge_date: Date.current, due_on: Date.current }
+        }
+      }.not_to change(Charge, :count)
+
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("#charge-kind-error").text).to eq("Charge type must be late_fee or other")
+      expect(doc.at_css("#charge-amount")["value"]).to eq("50.00")
+    end
+
+    it "marks the charge date and keeps what was typed when the books are closed" do
+      user.default_entity.update!(books_closed_through: Date.new(2026, 2, 28))
+
+      expect {
+        post tenancy_charges_path(tenancy, format: :html), params: {
+          charge: { charge_kind: "other", amount: "50.00", charge_date: "2026-02-01", due_on: "2026-03-01", description: "Lost key" }
+        }
+      }.not_to change { [ Charge.count, JournalEntry.count ] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("#charge-date-error").text).to start_with("Accounting period is closed through 2026-02-28.")
+      expect(doc.css("[aria-invalid='true']").map { |field| field["id"] }).to eq([ "charge-date" ])
+      expect(doc.at_css("#charge-kind option[selected]")["value"]).to eq("other")
+      expect(doc.at_css("#charge-amount")["value"]).to eq("50.00")
+      expect(doc.at_css("#charge-date")["value"]).to eq("2026-02-01")
+      expect(doc.at_css("#charge-due")["value"]).to eq("2026-03-01")
+      expect(doc.at_css("#charge-desc")["value"]).to eq("Lost key")
+    end
+
+    it "puts an error that names no field on the form as a whole" do
+      allow(Accounting::PostEntryService).to receive(:call).and_return(
+        ServiceResult.failure(error: "The amount due on this charge date was refused", code: :posting_failed)
+      )
+
+      post tenancy_charges_path(tenancy, format: :html), params: {
+        charge: { charge_kind: "late_fee", amount: "50.00", charge_date: Date.current, due_on: Date.current }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.css("[role=alert] li").map(&:text)).to eq([ "The amount due on this charge date was refused" ])
+      expect(doc.css("[aria-invalid='true']")).to be_empty
     end
 
     it "rejects creating charge on another user's tenancy" do
