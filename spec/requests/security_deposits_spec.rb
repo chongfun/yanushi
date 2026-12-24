@@ -46,6 +46,37 @@ RSpec.describe "SecurityDeposits", type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.body).to include("Set up security deposit")
     end
+
+    # A set-up form left open in a second tab can still be submitted after the
+    # deposit exists.
+    context "when the tenancy already has a deposit" do
+      let!(:deposit) { create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000, due_on: Date.new(2026, 1, 1)) }
+
+      it "explains the conflict and leaves the deposit as it was" do
+        expect {
+          post tenancy_security_deposit_path(tenancy), params: {
+            security_deposit: { required_amount: "2500.00", due_on: "2026-02-01" }
+          }
+        }.not_to change { SecurityDeposit.pluck(:id, :tenancy_id, :required_amount_cents, :due_on) }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        page = Nokogiri::HTML(response.body)
+        expect(page.css("[role=alert] li").map(&:text)).to eq([ "A security deposit requirement already exists for this tenancy with different terms" ])
+        expect(page.at_css("#security_deposit_required_amount")["value"]).to eq("2500.00")
+        expect(page.at_css("#security_deposit_due_on")["value"]).to eq("2026-02-01")
+      end
+
+      it "explains an invalid amount and leaves the deposit as it was" do
+        expect {
+          post tenancy_security_deposit_path(tenancy), params: {
+            security_deposit: { required_amount: "0", due_on: "2026-02-01" }
+          }
+        }.not_to change { SecurityDeposit.pluck(:id, :tenancy_id, :required_amount_cents, :due_on) }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("Required amount must be greater than zero")
+      end
+    end
   end
 
   describe "GET /tenancies/:tenancy_id/security_deposit" do
