@@ -52,6 +52,9 @@ class ReceiptsController < ApplicationController
       @receipt.amount = balance_cents > 0 ? format("%.2f", balance_cents / 100.0) : nil
       primary_tenants = t.primary_tenant_parties
       @receipt.payer_party = primary_tenants.first if primary_tenants.size == 1
+      # Tenants tend to pay the same way every month, so default to the method on the latest receipt.
+      last_method = t.receipts.order(received_on: :desc, id: :desc).first&.payment_method
+      @receipt.payment_method = last_method if last_method
     end
   end
 

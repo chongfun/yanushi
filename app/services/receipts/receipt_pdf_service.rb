@@ -29,7 +29,7 @@ module Receipts
       pdf.text "Payment Date: #{receipt.received_on.strftime('%B %d, %Y')}"
       pdf.text "Amount: #{view_context.number_to_currency(receipt.amount)}"
       pdf.text "Payer: #{receipt.payer_party&.display_name}"
-      pdf.text "Method: #{receipt.payment_method.titleize}"
+      pdf.text "Method: #{PaymentMethodsHelper.payment_method_label(receipt.payment_method)}"
       pdf.text "Transaction / Reference: #{receipt.external_reference}" if receipt.external_reference.present?
       pdf.text "Memo: #{receipt.memo}" if receipt.memo.present?
       pdf.move_down 10

@@ -62,15 +62,15 @@
   <% end %>
 
   <% if forgivable %>
-    <details class="yn-surface p-4" <%= "open" if error %>>
-      <summary class="cursor-pointer text-sm font-medium">Forgive part of this charge</summary>
+    <details class="yn-disclosure yn-surface p-4" <%= "open" if error %>>
+      <summary>Forgive part of this charge</summary>
 
       <% if not_yet_charged && !error %>
         <p class="mt-3 text-sm text-stone-600">
           This charge cannot be forgiven before its charge date (<%= charge.charge_date.strftime("%b %-d, %Y") %>).
         </p>
       <% elsif max_cents.positive? || error %>
-        <%= form_with url: charge_waivers_path(charge), scope: :waiver, method: :post, class: "mt-4 space-y-3" do |f| %>
+        <%= form_with url: charge_waivers_path(charge), scope: :waiver, method: :post, class: "space-y-3" do |f| %>
           <% if error %>
             <div class="yn-alert yn-alert-danger" role="alert" id="waiver-error"><%= error %></div>
           <% end %>
@@ -82,10 +82,13 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <%= f.label :amount, "Amount to forgive ($)", class: "yn-label", for: "waiver-amount" %>
-              <%= f.number_field :amount, value: default_amount, step: "0.01", min: "0.01",
-                    class: "yn-input tabular-nums", id: "waiver-amount", required: true,
-                    "aria-invalid": (error ? "true" : nil), "aria-describedby": (error ? "waiver-error" : nil) %>
+              <%= f.label :amount, "Amount to forgive", class: "yn-label", for: "waiver-amount" %>
+              <div class="yn-money">
+                <span aria-hidden="true">$</span>
+                <%= f.number_field :amount, value: default_amount, step: "0.01", min: "0.01",
+                      class: "yn-input", id: "waiver-amount", required: true,
+                      "aria-invalid": (error ? "true" : nil), "aria-describedby": (error ? "waiver-error" : nil) %>
+              </div>
             </div>
             <div>
               <%= f.label :occurred_on, "Date", class: "yn-label", for: "waiver-occurred-on" %>
@@ -96,12 +99,14 @@
           </div>
 
           <div>
-            <%= f.label :memo, "Memo (optional)", class: "yn-label", for: "waiver-memo" %>
-            <%= f.text_field :memo, value: values[:memo], placeholder: "Forgave shortfall across split payments",
+            <%= f.label :memo, class: "yn-label", for: "waiver-memo" do %>Memo <span class="yn-optional">(optional)</span><% end %>
+            <%= f.text_field :memo, value: values[:memo], 
                   class: "yn-input", id: "waiver-memo" %>
           </div>
 
-          <%= f.submit "Forgive amount", class: "yn-btn yn-btn-primary" %>
+          <div class="yn-form-actions">
+            <%= f.submit "Forgive amount", class: "yn-btn yn-btn-primary" %>
+          </div>
         <% end %>
       <% else %>
         <p class="mt-3 text-sm text-stone-600">

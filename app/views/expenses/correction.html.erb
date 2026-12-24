@@ -15,7 +15,7 @@
         <% },
         title: "Correct expense" %>
 
-  <div class="yn-alert yn-alert-warn mb-6" role="status">
+  <div class="yn-alert mb-6" role="status">
     <span>This reverses the original ledger entry dated <%= @expense.paid_on.strftime("%B %-d, %Y") %> and creates a replacement record with the corrected details.</span>
   </div>
 
@@ -43,7 +43,7 @@
           <% if flash[:alert].present? %>
             <%= flash[:alert] %>
           <% else %>
-            Correction couldn't be saved — <%= pluralize(rep.errors.count, "field") %> needs a fix.
+            <%= form_error_summary("Correction couldn't be saved", rep.errors) %>
           <% end %>
           <% if rep.errors.any? %>
             <ul class="list-disc pl-5 mt-1 text-sm">
@@ -78,11 +78,11 @@
 
           <div>
             <% has_unit_error = rep.errors[:rentable_unit_id].any? || rep.errors[:rentable_unit].any? %>
-            <%= label_tag "expense[rentable_unit_id]", class: "yn-label", for: "expense_rentable_unit_id" do %>Unit <span class="font-normal text-stone-500">(optional)</span><% end %>
+            <%= label_tag "expense[rentable_unit_id]", class: "yn-label", for: "expense_rentable_unit_id" do %>Unit <span class="yn-optional">(optional)</span><% end %>
             <% prop_units = (rep.property_id.present? ? @properties.find { |p| p.id.to_s == rep.property_id.to_s }&.rentable_units : nil) || [] %>
             <%= select_tag "expense[rentable_unit_id]",
                   options_from_collection_for_select(prop_units, :id, :display_name, rep.rentable_unit_id),
-                  include_blank: "Entire property / No specific unit",
+                  include_blank: "Whole property",
                   class: "yn-select #{'yn-field-invalid' if has_unit_error}",
                   id: "expense_rentable_unit_id",
                   "aria-invalid": (has_unit_error ? "true" : nil),
@@ -98,7 +98,7 @@
           <% has_kind_error = rep.errors[:expense_kind].any? %>
           <label class="yn-label" for="expense_expense_kind">Category</label>
           <%= select_tag "expense[expense_kind]",
-                options_for_select(Expense::EXPENSE_KINDS.map { |k| [k.titleize, k] }, rep.expense_kind),
+                options_for_select(Expense::EXPENSE_KINDS.map { |k| [ k.humanize, k ] }, rep.expense_kind),
                 prompt: "Select a category",
                 class: "yn-select #{'yn-field-invalid' if has_kind_error}",
                 id: "expense_expense_kind",
@@ -123,7 +123,7 @@
           has_account_error = rep.errors[:payment_account].any? || rep.errors[:payment_account_id].any?
           account_error = rep.errors[:payment_account].first || rep.errors[:payment_account_id].first
         %>
-        <label class="yn-label" for="expense_payment_account_id">Payment account</label>
+        <label class="yn-label" for="expense_payment_account_id">Paid from</label>
         <%= select_tag "expense[payment_account_id]",
               options_from_collection_for_select(payment_accounts, :id, :select_label, rep.payment_account_id || @expense.payment_account_id),
               class: "yn-select #{'yn-field-invalid' if has_account_error}",
@@ -142,16 +142,19 @@
         <div>
           <% has_amount_error = rep.errors[:amount].any? || rep.errors[:amount_cents].any? %>
           <label class="yn-label" for="expense_amount">Amount</label>
-          <%= text_field_tag "expense[amount]",
-                rep.formatted_amount,
-                inputmode: "decimal",
-                placeholder: "0.00",
-                class: "yn-input tabular-nums #{'yn-field-invalid' if has_amount_error}",
-                id: "expense_amount",
-                required: true,
-                data: { expense_split_target: "totalAmount", action: "input->expense-split#recalculate" },
-                "aria-invalid": (has_amount_error ? "true" : nil),
-                "aria-describedby": (has_amount_error ? "expense-correct-amount-error" : nil) %>
+          <div class="yn-money">
+            <span aria-hidden="true">$</span>
+            <%= text_field_tag "expense[amount]",
+                  rep.formatted_amount,
+                  inputmode: "decimal",
+                  placeholder: "0.00",
+                  class: "yn-input #{'yn-field-invalid' if has_amount_error}",
+                  id: "expense_amount",
+                  required: true,
+                  data: { expense_split_target: "totalAmount", action: "input->expense-split#recalculate" },
+                  "aria-invalid": (has_amount_error ? "true" : nil),
+                  "aria-describedby": (has_amount_error ? "expense-correct-amount-error" : nil) %>
+          </div>
           <% if has_amount_error %>
             <p id="expense-correct-amount-error" class="yn-error-text"><%= rep.errors[:amount].first || rep.errors[:amount_cents].first %></p>
           <% end %>
@@ -176,7 +179,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <% has_vendor_error = rep.errors[:vendor_name].any? %>
-          <label class="yn-label" for="expense_vendor_name">Vendor</label>
+          <label class="yn-label" for="expense_vendor_name">Vendor <span class="yn-optional">(optional)</span></label>
           <%= text_field_tag "expense[vendor_name]",
                 rep.vendor_name,
                 class: "yn-input #{'yn-field-invalid' if has_vendor_error}",
@@ -190,7 +193,7 @@
 
         <div>
           <% has_ref_error = rep.errors[:external_reference].any? %>
-          <label class="yn-label" for="expense_external_reference">Reference</label>
+          <label class="yn-label" for="expense_external_reference">Reference <span class="yn-optional">(optional)</span></label>
           <%= text_field_tag "expense[external_reference]",
                 rep.external_reference,
                 class: "yn-input #{'yn-field-invalid' if has_ref_error}",
@@ -205,7 +208,7 @@
 
       <div>
         <% has_desc_error = rep.errors[:description].any? %>
-        <label class="yn-label" for="expense_description">Description</label>
+        <label class="yn-label" for="expense_description">Description <span class="yn-optional">(optional)</span></label>
         <%= text_area_tag "expense[description]",
               rep.description,
               rows: 3,
@@ -218,7 +221,7 @@
         <% end %>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="yn-form-actions">
         <%= link_to "Cancel", expense_path(@expense), class: "yn-btn yn-btn-ghost" %>
         <%= submit_tag "Save correction", class: "yn-btn yn-btn-primary" %>
       </div>
