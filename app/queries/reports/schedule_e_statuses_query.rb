@@ -1,7 +1,7 @@
 module Reports
   class ScheduleEStatusesQuery
     # States that still require action from the owner, in the order the Reports
-    # landing should surface them (PRD 13.1: which properties require work).
+    # landing should surface them.
     NEEDS_WORK_STATES = [ :needs_profile, :needs_review ].freeze
 
     # Sort weight per state; unknown states sort last.

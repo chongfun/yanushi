@@ -16,7 +16,7 @@ const KEYBOARD_LOAD_DELAY = 120
 //    the canonical next item. Mutations this tab submitted itself are left to
 //    the response streams, which are authoritative for the originating tab.
 // 3. Keyboard parity for the review loop: moving through the queue and
-//    confirming the open item without reaching for the mouse (PRD 15.4).
+//    confirming the open item without reaching for the mouse.
 export default class extends Controller {
   static targets = ["link", "hint"]
 

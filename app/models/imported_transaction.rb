@@ -124,13 +124,13 @@ class ImportedTransaction < ApplicationRecord
     explicit_payment_account_id || entity.default_operating_account&.id
   end
 
-  # The account chosen on this transaction or on its statement, without the
-  # operating-account fallback. Security-deposit postings use this so the
-  # ledger model can fall back to the escrow account instead.
   def statement_source?
     source.in?(STATEMENT_SOURCES)
   end
 
+  # The account chosen on this transaction or on its statement, without the
+  # operating-account fallback. Security-deposit postings use this so the
+  # ledger model can fall back to the escrow account instead.
   def explicit_payment_account_id
     payment_account_id || source_document.payment_account_id
   end

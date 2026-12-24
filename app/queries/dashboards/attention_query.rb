@@ -134,7 +134,7 @@ module Dashboards
         end
       end
 
-      # PRD 8.2: unresolved Schedule E work, as one aggregate item so the queue
+      # Unresolved Schedule E work, as one aggregate item so the queue
       # stays readable. The year that matters is the one being filed: the most
       # recent year with ledger activity that is already over.
       def schedule_e_items(u)

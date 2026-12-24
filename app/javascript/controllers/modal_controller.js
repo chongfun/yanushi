@@ -60,7 +60,7 @@ export default class extends Controller {
     document.addEventListener("turbo:before-stream-render", this.streamListener)
 
     // Track the trigger for focus restoration, and mark it busy so the click
-    // has visible feedback while the frame request is in flight (PRD 19). The
+    // has visible feedback while the frame request is in flight. The
     // pending state lives on the trigger, not inside the dialog, so it cannot
     // interfere with where focus lands when the form arrives.
     this._clickListener = (event) => {
