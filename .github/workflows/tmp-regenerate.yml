@@ -1,0 +1,60 @@
+name: tmp regenerate signatures
+on:
+  push:
+    branches: [ tmp/regenerate-signatures ]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.3
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: password
+    steps:
+      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips postgresql-client
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Keep the gems outside the app, as on a normal machine
+        run: |
+          mv vendor/bundle /tmp/bundle
+          bundle config set --local path /tmp/bundle
+          bundle config
+      - run: bundle exec rbs collection install
+      - run: bin/rails db:create db:schema:load
+      - name: Regenerate
+        run: |
+          mkdir -p out
+          set -o pipefail; bin/rails rbs_rails:all 2>&1 | tee out/generate.txt
+          git status --short | tee out/status.txt
+          git diff --stat -- sig db | tee out/stat.txt
+      - name: Steep with the regenerated files
+        run: set -o pipefail; bundle exec steep check --jobs 4 2>&1 | tee out/steep_after.txt | tail -60
+      - name: Second run is stable
+        run: |
+          cp -r sig/rbs_rails /tmp/first
+          bin/rails rbs_rails:all
+          diff -r /tmp/first sig/rbs_rails > out/second_run_diff.txt && echo "no difference" >> out/second_run_diff.txt || true
+      - run: cat $(bundle show rbs_rails)/lib/rbs_rails/cli/configuration.rb > out/configuration.rb.txt
+        if: always()
+      - name: Push the result
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A sig/rbs_rails && git add -f out
+          git commit -m "Regenerated output"
+          git push origin HEAD:tmp/regenerate-signatures
