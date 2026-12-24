@@ -28,13 +28,13 @@ module TaxReporting
     attr_reader preloaded_resolutions: Hash[Integer, PropertyTaxReviewResolution]?
     attr_reader preloaded_postings: postings?
 
-    def load_resolutions: () -> Hash[Integer, PropertyTaxReviewResolution]
+    def load_resolutions: (Property) -> Hash[Integer, PropertyTaxReviewResolution]
     def start_date: () -> Date
     def end_date: () -> Date
-    def load_period_postings: () -> Posting::relation
+    def load_period_postings: (Property) -> Posting::relation
     def calculate_rents_received: (postings, ?Hash[Integer, PropertyTaxReviewResolution]) -> [Integer, Array[ScheduleEResult::IncomeDrilldownItem]]
     def extract_review_item_amount: (JournalEntry, Array[Posting]) -> Integer
-    def calculate_expenses: (postings, ?Hash[Integer, PropertyTaxReviewResolution]) -> [Hash[Symbol, Integer], Integer, Array[ScheduleEResult::OtherExpenseDetail], Hash[Symbol, Array[ScheduleEResult::ExpenseDrilldownItem]], Array[ScheduleEResult::TaxReviewItem]]
+    def calculate_expenses: (Property, postings, ?Hash[Integer, PropertyTaxReviewResolution]) -> [Hash[Symbol, Integer], Integer, Array[ScheduleEResult::OtherExpenseDetail], Hash[Symbol, Array[ScheduleEResult::ExpenseDrilldownItem]], Array[ScheduleEResult::TaxReviewItem]]
     def collect_review_items: (postings, ?Array[ScheduleEResult::TaxReviewItem], ?Hash[Integer, PropertyTaxReviewResolution]) -> Array[ScheduleEResult::TaxReviewItem]
     def empty_result: () -> ScheduleEResult
   end

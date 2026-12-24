@@ -85,7 +85,7 @@ module TaxReporting
       # Non-review_required events (e.g. expense_posted) are only reviewable
       # if they touch an expense account not mapped in ScheduleEAccountMap.
       postings.any? do |p|
-        p.account&.account_type == "expense" && ScheduleEAccountMap.category_for(p.account&.key).nil?
+        p.account.account_type == "expense" && ScheduleEAccountMap.category_for(p.account.key).nil?
       end
     end
   end
