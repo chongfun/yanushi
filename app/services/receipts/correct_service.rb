@@ -44,7 +44,7 @@ module Receipts
       end
 
       if raw_received_on.present? && received_on.nil?
-        return ServiceResult.failure(error: "Received on must be a valid date", code: :invalid_input)
+        return ServiceResult.failure(error: "Received on must be a valid date", code: :invalid_input, field: :received_on)
       end
 
       target_tenancy = tenancy || receipt.tenancy
@@ -54,14 +54,16 @@ module Receipts
       unless target_tenancy.accounting_entity == owner
         return ServiceResult.failure(
           error: "Cannot move receipt to another entity's tenancy",
-          code: :ownership_mismatch
+          code: :ownership_mismatch,
+          field: :tenancy_id
         )
       end
 
       unless target_payer.entity == owner
         return ServiceResult.failure(
           error: "Cannot assign payer belonging to another entity",
-          code: :ownership_mismatch
+          code: :ownership_mismatch,
+          field: :payer_party_id
         )
       end
 
@@ -69,14 +71,14 @@ module Receipts
         payment_account
       elsif payment_account_id.present?
         account = owner.accounts.find_by(id: payment_account_id)
-        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error) if account.nil?
+        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error, field: :payment_account_id) if account.nil?
         account
       else
         receipt.payment_account
       end
 
       if target_payment_account.entity_id != owner.id
-        return ServiceResult.failure(error: "Cannot assign payment account belonging to another entity", code: :ownership_mismatch)
+        return ServiceResult.failure(error: "Cannot assign payment account belonging to another entity", code: :ownership_mismatch, field: :payment_account_id)
       end
 
       target_received_on = received_on || receipt.received_on
@@ -86,7 +88,7 @@ module Receipts
 
       resolved_cents, parse_error = resolve_amount_cents
       if parse_error
-        return ServiceResult.failure(error: parse_error, code: :invalid_amount)
+        return ServiceResult.failure(error: parse_error, code: :invalid_amount, field: :amount)
       end
 
       replacement_receipt = nil # : Receipt?
@@ -123,7 +125,12 @@ module Receipts
         )
 
         if reverse_failure
-          failure_result = reverse_failure
+          failure_result = ServiceResult.failure(
+            data: reverse_failure.failure.data,
+            error: reverse_failure.failure.error,
+            code: reverse_failure.failure.code,
+            field: (:received_on if reverse_failure.failure.code == :period_closed)
+          )
           raise ActiveRecord::Rollback
         end
 

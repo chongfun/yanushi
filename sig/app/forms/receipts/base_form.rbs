@@ -1,0 +1,23 @@
+module Receipts
+  class BaseForm < ApplicationForm
+    @tenancy: Tenancy?
+    @payer_party: Party?
+
+    attr_accessor tenancy_id: Integer?
+    attr_accessor payer_party_id: Integer?
+    attr_accessor payment_account_id: Integer?
+    attr_accessor amount: MoneyParser::input
+    attr_accessor received_on: DateParser::input
+    attr_accessor payment_method: String?
+    attr_accessor external_reference: String?
+    attr_accessor memo: String?
+
+    def initialize: (entity: Entity) -> void
+
+    private
+
+    attr_reader entity: Entity
+    def tenancy: () -> Tenancy?
+    def payer_party: () -> Party?
+  end
+end

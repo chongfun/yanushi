@@ -1,6 +1,6 @@
 <%
   receipt = @receipt
-  replacement = @replacement_receipt
+  replacement = @correction_form
   payer_name = receipt.payer_party&.display_name || "Unknown payer"
   error_for = ->(*attrs) { attrs.flat_map { |a| replacement.errors[a] }.first }
 %>
@@ -79,7 +79,7 @@
           <%= f.label :amount, "Amount", class: "yn-label", for: "receipt_correction_amount" %>
           <div class="yn-money">
             <span aria-hidden="true">$</span>
-            <%= f.text_field :amount, value: replacement.formatted_amount, inputmode: "decimal", placeholder: "0.00",
+            <%= f.text_field :amount, inputmode: "decimal", placeholder: "0.00",
                   class: "yn-input #{'yn-field-invalid' if amount_error}", id: "receipt_correction_amount", required: true,
                   autofocus: (replacement.errors.empty? ? true : nil),
                   "aria-invalid": (amount_error ? "true" : nil),

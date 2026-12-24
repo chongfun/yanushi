@@ -812,6 +812,45 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include("Payer was not found")
     end
 
+    it "marks the date and keeps what was typed when the books are closed" do
+      user.default_entity.update!(books_closed_through: Date.new(2026, 2, 28))
+
+      post tenancy_receipts_url(tenancy, format: :html), params: {
+        receipt: { payer_party_id: party.id, amount: "1200.00", received_on: "2026-02-01", payment_method: "zelle" }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("#receipt-date-error").text).to start_with("Accounting period is closed through 2026-02-28.")
+      expect(doc.at_css("#receipt-date")["value"]).to eq("2026-02-01")
+      expect(doc.at_css("#receipt-amount")["value"]).to eq("1200.00")
+      expect(doc.at_css("#receipt-payer option[selected]")["value"]).to eq(party.id.to_s)
+      expect(doc.at_css("#receipt-method option[selected]")["value"]).to eq("zelle")
+    end
+
+    it "marks a deposit account that isn't in the entity or is inactive" do
+      foreign = create(:account, :operating_cash, entity: other_user.default_entity)
+      inactive = create(:account, :operating_cash, entity: user.default_entity, active: false)
+
+      { foreign => "Payment account was not found", inactive => "must be active" }.each do |account, message|
+        post receipts_url, params: {
+          receipt: {
+            tenancy_id: tenancy.id,
+            payer_party_id: party.id,
+            payment_account_id: account.id,
+            amount: "100.00",
+            received_on: "2026-02-01",
+            payment_method: "zelle"
+          }
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css("#receipt-payment-account")["aria-invalid"]).to eq("true")
+        expect(doc.css("#receipt-payment-account-error").map(&:text)).to eq([ message ])
+      end
+    end
+
     it "rejects create with missing tenancy_id" do
       post receipts_url, params: {
         receipt: {
@@ -1019,9 +1058,9 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include('id="receipt-correct-method-error"')
     end
 
-    it "maps service failure messages to specific receipt correction field errors" do
+    it "puts a service failure on the receipt correction field it names" do
       allow(Receipts::CorrectService).to receive(:call).and_return(
-        ServiceResult.failure(error: "Payment method is invalid", code: :validation_error)
+        ServiceResult.failure(error: "Payment method is invalid", code: :validation_error, field: :payment_method)
       )
       post correct_receipt_url(receipt), params: {
         receipt: { amount: "100.00", received_on: "2026-01-10", payment_method: "zelle" }
@@ -1029,7 +1068,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include('id="receipt-correct-method-error"')
 
       allow(Receipts::CorrectService).to receive(:call).and_return(
-        ServiceResult.failure(error: "Received on date is invalid", code: :validation_error)
+        ServiceResult.failure(error: "Received on date is invalid", code: :validation_error, field: :received_on)
       )
       post correct_receipt_url(receipt), params: {
         receipt: { amount: "100.00", received_on: "2026-01-10", payment_method: "zelle" }
@@ -1037,7 +1076,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include('id="receipt-correct-date-error"')
 
       allow(Receipts::CorrectService).to receive(:call).and_return(
-        ServiceResult.failure(error: "External reference is duplicate", code: :validation_error)
+        ServiceResult.failure(error: "External reference is duplicate", code: :validation_error, field: :external_reference)
       )
       post correct_receipt_url(receipt), params: {
         receipt: { amount: "100.00", received_on: "2026-01-10", payment_method: "zelle" }
@@ -1045,7 +1084,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include('id="receipt-correct-ref-error"')
 
       allow(Receipts::CorrectService).to receive(:call).and_return(
-        ServiceResult.failure(error: "Tenancy is invalid", code: :validation_error)
+        ServiceResult.failure(error: "Tenancy is invalid", code: :validation_error, field: :tenancy_id)
       )
       post correct_receipt_url(receipt), params: {
         receipt: { amount: "100.00", received_on: "2026-01-10", payment_method: "zelle" }
@@ -1053,7 +1092,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include('id="receipt-correct-tenancy-error"')
 
       allow(Receipts::CorrectService).to receive(:call).and_return(
-        ServiceResult.failure(error: "Payer party is invalid", code: :validation_error)
+        ServiceResult.failure(error: "Payer party is invalid", code: :validation_error, field: :payer_party_id)
       )
       post correct_receipt_url(receipt), params: {
         receipt: { amount: "100.00", received_on: "2026-01-10", payment_method: "zelle" }

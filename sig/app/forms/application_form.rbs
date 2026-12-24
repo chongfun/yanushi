@@ -1,0 +1,13 @@
+class ApplicationForm
+  include ActiveModel::Model
+  include ActiveModel::Attributes
+  extend ActiveModel::Attributes::ClassMethods
+  extend ActiveModel::AttributeRegistration::ClassMethods
+  extend ActiveModel::Validations::ClassMethods
+  extend ActiveModel::Naming
+  extend ActiveModel::Translation
+
+  private
+
+  def add_failure: (ServiceResult[ServiceResult::failure_data?, String, Symbol] failure, ?record: ActiveRecord::Base?) -> nil
+end
