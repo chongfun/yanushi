@@ -12,7 +12,7 @@ class RentableUnit < ApplicationRecord
   validates :unit_identifier, uniqueness: { scope: :property_id, case_sensitive: false }, allow_nil: true
 
   normalizes :unit_identifier, with: ->(id) { id.presence&.strip }
-  normalizes :name, with: ->(n) { n&.strip }
+  normalizes :name, with: ->(n) { n.strip }
 
   def display_name
     unit_identifier.present? ? "#{name} (#{unit_identifier})" : name

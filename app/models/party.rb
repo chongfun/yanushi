@@ -21,7 +21,7 @@ class Party < ApplicationRecord
   validates :party_type, presence: true
   validates :email_address, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
 
-  normalizes :display_name, with: ->(n) { n&.strip }
+  normalizes :display_name, with: ->(n) { n.strip }
   normalizes :email_address, with: ->(e) { e.presence&.strip&.downcase }
 
   accepts_nested_attributes_for :party_aliases, allow_destroy: true, reject_if: :all_blank

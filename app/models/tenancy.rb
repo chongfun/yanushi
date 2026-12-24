@@ -45,7 +45,6 @@ class Tenancy < ApplicationRecord
 
   def active?(date = Date.current, as_of: nil)
     target_date = as_of || date
-    target_date = Date.current if target_date.is_a?(Hash)
     starts_on = commencement_date
     ends_on = termination_date
     return false unless starts_on
@@ -55,7 +54,6 @@ class Tenancy < ApplicationRecord
 
   def upcoming?(date = Date.current, as_of: nil)
     target_date = as_of || date
-    target_date = Date.current if target_date.is_a?(Hash)
     starts_on = commencement_date
     return false unless starts_on
 
@@ -64,7 +62,6 @@ class Tenancy < ApplicationRecord
 
   def past?(date = Date.current, as_of: nil)
     target_date = as_of || date
-    target_date = Date.current if target_date.is_a?(Hash)
     ends_on = termination_date
     return false unless ends_on
 
@@ -112,7 +109,6 @@ class Tenancy < ApplicationRecord
 
   def current_rent_term(date = Date.current, as_of: nil)
     target_date = as_of || date
-    target_date = Date.current if target_date.is_a?(Hash)
     rent_terms.find { |term| term.active?(target_date) }
   end
 
@@ -128,7 +124,7 @@ class Tenancy < ApplicationRecord
 
   def tenant_parties_as_of(date = Date.current, as_of: nil)
     target_date = as_of || date
-    target_date = Date.current if target_date.is_a?(Hash) || target_date.nil?
+    target_date ||= Date.current
     ordered_tenancy_parties.select { |tp| tp.tenant? && tp.active?(target_date) }.map(&:party).compact.uniq
   end
 
@@ -153,7 +149,7 @@ class Tenancy < ApplicationRecord
 
   def non_tenant_parties_as_of(date = Date.current, as_of: nil)
     target_date = as_of || date
-    target_date = Date.current if target_date.is_a?(Hash) || target_date.nil?
+    target_date ||= Date.current
     active_non_tenants = ordered_tenancy_parties.select { |tp| !tp.tenant? && tp.active?(target_date) }.map(&:party).compact.uniq
     active_non_tenants - tenant_parties_as_of(target_date)
   end

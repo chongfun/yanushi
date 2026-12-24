@@ -30,10 +30,10 @@ module Dashboards
     attr_reader entity: Entity?
     attr_reader tenancies: (Array[Tenancy] | Tenancy::relation)?
     attr_reader balances: Hash[Integer, Integer]?
-    def inbox_review_items: () -> Array[AttentionItem]
-    def import_failed_items: () -> Array[AttentionItem]
-    def overdue_balance_items: () -> Array[AttentionItem]
-    def schedule_e_items: () -> Array[AttentionItem]
+    def inbox_review_items: (Entity u) -> Array[AttentionItem]
+    def import_failed_items: (Entity u) -> Array[AttentionItem]
+    def overdue_balance_items: (Entity u) -> Array[AttentionItem]
+    def schedule_e_items: (Entity u) -> Array[AttentionItem]
     def schedule_e_summary: (Entity u, Integer year) -> { property_count: Integer, profile_count: Integer, review_count: Integer }
     def filing_tax_year: (Entity u) -> Integer?
   end

@@ -61,7 +61,7 @@ module Dashboards
         b.values.select(&:positive?).sum
       end
 
-      financials = compute_financials
+      financials = compute_financials(e)
 
       PortfolioSummary.new(
         properties_count: properties_count,
@@ -86,10 +86,7 @@ module Dashboards
         )
       end
 
-      def compute_financials
-        e = entity
-        return { income_cents: 0, expenses_cents: 0, net_income_cents: 0 } unless e
-
+      def compute_financials(e)
         period_scope = Posting.joins(:account, :journal_entry)
                               .where(journal_entries: { entity_id: e.id })
 
@@ -99,21 +96,11 @@ module Dashboards
           period_scope = period_scope.where("journal_entries.occurred_on <= ?", date_range.through)
         end
 
-        income_cents = 0
-        expenses_cents = 0
-
-        period_scope.where(accounts: { account_type: %w[income expense] })
-                    .group("accounts.account_type")
-                    .sum(:amount_cents)
-                    .each do |account_type, raw_cents|
-                      case account_type
-                      when "income"
-                        income_cents = -raw_cents
-                      when "expense"
-                        expenses_cents = raw_cents
-                      end
-                    end
-
+        totals = period_scope.where(accounts: { account_type: %w[income expense] })
+                             .group("accounts.account_type")
+                             .sum(:amount_cents) # : Hash[String, Integer]
+        income_cents = -totals.fetch("income", 0)
+        expenses_cents = totals.fetch("expense", 0)
         net_income_cents = income_cents - expenses_cents
 
         {

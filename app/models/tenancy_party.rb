@@ -24,7 +24,6 @@ class TenancyParty < ApplicationRecord
 
   def active?(date = Date.current, as_of: nil)
     target_date = as_of || date
-    target_date = Date.current if target_date.is_a?(Hash)
     starts_on = effective_from
     ends_on = effective_until
     return false unless starts_on

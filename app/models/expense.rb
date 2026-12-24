@@ -90,9 +90,7 @@ class Expense < ApplicationRecord
   end
 
   def remaining_reimbursable_cents_for_tenancy(tenancy)
-    return 0 unless tenancy
-
-    remaining_reimbursable_cents_for_property(tenancy.property&.id, tenancy.rentable_unit_id)
+    remaining_reimbursable_cents_for_property(tenancy.rentable_unit.property_id, tenancy.rentable_unit_id)
   end
 
   def reimbursed?

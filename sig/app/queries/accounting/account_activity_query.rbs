@@ -69,8 +69,8 @@ module Accounting
     attr_reader tenancy: Tenancy?
     attr_reader party: Party?
 
-    def base_scope: () -> Posting::relation
-    def compute_opening_raw_balance: () -> Integer
-    def scoped_postings_query: () -> Posting::relation
+    def base_scope: (Account) -> Posting::relation
+    def compute_opening_raw_balance: (Account) -> Integer
+    def scoped_postings_query: (Account) -> Posting::relation
   end
 end

@@ -14,13 +14,14 @@ module Dashboards
     end
 
     def call
-      return [] unless entity
+      u = entity
+      return [] unless u
 
       items = [] # : Array[AttentionItem]
-      items.concat(inbox_review_items)
-      items.concat(import_failed_items)
-      items.concat(overdue_balance_items)
-      items.concat(schedule_e_items)
+      items.concat(inbox_review_items(u))
+      items.concat(import_failed_items(u))
+      items.concat(overdue_balance_items(u))
+      items.concat(schedule_e_items(u))
       items
     end
 
@@ -28,10 +29,7 @@ module Dashboards
 
       attr_reader :entity, :tenancies, :balances
 
-      def inbox_review_items
-        u = entity
-        return [] unless u
-
+      def inbox_review_items(u)
         reviewable_scope = u.imported_transactions.reviewable
         count = reviewable_scope.count
         return [] if count.zero?
@@ -64,10 +62,7 @@ module Dashboards
         ]
       end
 
-      def import_failed_items
-        u = entity
-        return [] unless u
-
+      def import_failed_items(u)
         failed_docs = u.source_documents.failed.order(created_at: :desc)
         failed_docs.map do |doc|
           msg = doc.error_message.presence || "Processing failed"
@@ -85,10 +80,7 @@ module Dashboards
       # own is normal for the days between a rent charge posting and the payment
       # clearing; surfacing it would fill this list every month and teach the
       # owner to ignore it. The portfolio summary still counts every balance.
-      def overdue_balance_items
-        u = entity
-        return [] unless u
-
+      def overdue_balance_items(u)
         entity_tenancies = tenancies || Tenancy.joins(rentable_unit: :property)
                                              .where(properties: { entity_id: u.id })
                                              .includes({ tenancy_parties: :party }, rentable_unit: :property)
@@ -118,8 +110,8 @@ module Dashboards
           tenant_parties = active_tenants.presence || tenancy.all_tenant_parties
           party_names = tenant_parties.map(&:display_name).compact.presence
           tenant_label = party_names ? party_names.to_sentence : "Tenant"
-          property_name = tenancy.rentable_unit&.property&.address || "Property"
-          unit_name = tenancy.rentable_unit&.name || "Unit"
+          property_name = tenancy.rentable_unit.property.address
+          unit_name = tenancy.rentable_unit.name
 
           parts = [ property_name, unit_name ] # : Array[String]
           if tenancy.upcoming?
@@ -145,10 +137,7 @@ module Dashboards
       # PRD 8.2: unresolved Schedule E work, as one aggregate item so the queue
       # stays readable. The year that matters is the one being filed: the most
       # recent year with ledger activity that is already over.
-      def schedule_e_items
-        u = entity
-        return [] unless u
-
+      def schedule_e_items(u)
         year = filing_tax_year(u)
         return [] unless year
 

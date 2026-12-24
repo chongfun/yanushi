@@ -33,7 +33,7 @@ class PropertyTaxProfile < ApplicationRecord
   before_save :prevent_mutation_if_tax_year_closed
   before_destroy :prevent_mutation_if_tax_year_closed
 
-  normalizes :other_description, with: ->(desc) { desc&.strip.presence }
+  normalizes :other_description, with: ->(desc) { desc.strip.presence }
 
   IRS_CODE_MAP = {
     "single_family_residence" => 1,

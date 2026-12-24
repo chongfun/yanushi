@@ -24,7 +24,7 @@ class Receipt < ApplicationRecord
   has_one :imported_transaction, as: :confirmed_source
   has_many :journal_entries, as: :source, dependent: :restrict_with_error
 
-  normalizes :payment_method, with: ->(m) { m&.strip&.downcase }
+  normalizes :payment_method, with: ->(m) { m.strip.downcase }
   normalizes :external_reference, with: ->(r) { r.presence&.strip }
 
   validates :entity, presence: true

@@ -41,7 +41,7 @@ class VendorRule < ApplicationRecord
       return unless unit
 
       prop = property
-      if entity && unit.property&.entity_id != entity_id
+      if entity && unit.property.entity_id != entity_id
         errors.add(:rentable_unit, "must belong to the same entity")
       elsif prop && unit.property_id != prop.id
         errors.add(:rentable_unit, "must belong to the selected property")

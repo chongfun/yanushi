@@ -83,8 +83,6 @@ module ImportedTransactions
       end
 
       def normalize_filters(filters)
-        return {} unless filters.is_a?(Hash) || filters.respond_to?(:to_h)
-
         raw = filters.to_h # : Hash[Symbol | String, String?]
         {
           search: raw[:search].presence || raw["search"].presence,

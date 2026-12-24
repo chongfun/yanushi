@@ -119,7 +119,7 @@ module Accounting
       def base_scope(account)
         account.postings
                .joins(:journal_entry)
-               .where(tenancy_id: tenancy&.id)
+               .where(tenancy: tenancy)
       end
 
       def compute_opening_balance(account)

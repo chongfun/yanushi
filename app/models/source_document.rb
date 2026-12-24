@@ -119,7 +119,6 @@ class SourceDocument < ApplicationRecord
     end
 
     def prevent_mutation_if_confirmed_transactions_exist
-      return unless persisted?
       return unless imported_transactions.where(status: "confirmed").exists?
 
       changed = changes_to_save.keys - %w[updated_at]
