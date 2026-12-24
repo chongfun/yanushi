@@ -235,7 +235,7 @@ module ImportedTransactions
         when String
           File.exist?(path_or_io) ? File.binread(path_or_io) : path_or_io
         when Pathname
-          path_or_io.read
+          path_or_io.binread
         else
           path_or_io.rewind
           bytes = path_or_io.read.to_s
