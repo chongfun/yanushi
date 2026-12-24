@@ -647,4 +647,66 @@ RSpec.describe ImportedTransaction, type: :model do
       expect(rule.reload.property_id).to be_nil
     end
   end
+
+
+  describe "a confirmed expense or transfer that differs from its bank row" do
+    let(:other_entity) { create(:entity) }
+    let(:date) { Date.new(2026, 4, 1) }
+
+    def confirmed(kind, source, **attributes)
+      build(
+        :imported_transaction,
+        entity: user, direction: "outflow", status: "confirmed", transaction_kind: kind,
+        amount_cents: 12_000, occurred_on: date, confirmed_source: source, **attributes
+      )
+    end
+
+    it "rejects an expense from another entity or with another date" do
+      expense = create(:expense, entity: user, property: create(:property, entity: user), amount_cents: 12_000, paid_on: date)
+      expect(confirmed("expense", expense)).to be_valid
+
+      wrong_date = confirmed("expense", expense, occurred_on: date + 1)
+      expect(wrong_date).not_to be_valid
+      expect(wrong_date.errors[:confirmed_source]).to eq([ "paid date must match imported transaction date" ])
+
+      foreign_expense = create(:expense, entity: other_entity, property: create(:property, entity: other_entity), amount_cents: 12_000, paid_on: date)
+      foreign = confirmed("expense", foreign_expense)
+      expect(foreign).not_to be_valid
+      expect(foreign.errors[:confirmed_source]).to eq([ "accounting entity must match imported transaction entity" ])
+    end
+
+    it "rejects a transfer from another entity or with another date" do
+      transfer = create(:transfer, entity: user, amount_cents: 12_000, occurred_on: date)
+      expect(confirmed("transfer", transfer)).to be_valid
+
+      wrong_date = confirmed("transfer", transfer, occurred_on: date + 1)
+      expect(wrong_date).not_to be_valid
+      expect(wrong_date.errors[:confirmed_source]).to eq([ "occurred date must match imported transaction date" ])
+
+      foreign = confirmed("transfer", create(:transfer, entity: other_entity, amount_cents: 12_000, occurred_on: date))
+      expect(foreign).not_to be_valid
+      expect(foreign.errors[:confirmed_source]).to eq([ "accounting entity must match imported transaction entity" ])
+    end
+  end
+
+  it "can't be confirmed as a deposit until it has a tenant and a tenancy" do
+    tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, entity: user)))
+    create(:security_deposit, tenancy: tenancy)
+    deposit = build(
+      :imported_transaction, :security_deposit,
+      entity: user, direction: "inflow", amount_cents: 5_000, occurred_on: Date.current,
+      matched_party: create(:party, entity: user), matched_tenancy: tenancy
+    )
+    expect(deposit).to be_confirmable
+
+    deposit.matched_party = nil
+    expect(deposit).not_to be_confirmable
+  end
+
+  it "reports a missing source document as a validation error" do
+    transaction = build(:imported_transaction, entity: user, source_document: nil)
+
+    expect(transaction).not_to be_valid
+    expect(transaction.errors[:source_document]).to include("must exist")
+  end
 end
