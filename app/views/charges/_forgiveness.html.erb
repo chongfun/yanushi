@@ -49,7 +49,7 @@
               <td class="text-right whitespace-nowrap">
                 <% if waiver.active? %>
                   <%= button_to "Void", void_charge_waiver_path(charge, waiver), method: :post,
-                        class: "yn-link text-[13px]",
+                        class: "yn-link yn-tap text-[13px]",
                         aria: { label: "Void #{format_money_cents(waiver.amount_cents)} forgiven on #{waiver.occurred_on.strftime('%b %-d, %Y')}" },
                         data: { turbo_confirm: "Void this forgiveness? The tenant will owe #{format_money_cents(waiver.amount_cents)} again." } %>
                 <% end %>

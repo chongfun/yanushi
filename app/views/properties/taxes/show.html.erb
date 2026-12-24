@@ -40,7 +40,7 @@
             <p class="text-xs text-amber-800 mt-1 mb-0">Mixed-use notice: personal use exceeds 14 days or 10% of fair rental days (IRC &sect;280A).</p>
           <% end %>
         </div>
-        <%= link_to "Edit profile", edit_property_tax_profile_path(@property, @tax_profile, year: @year), class: "yn-link text-sm whitespace-nowrap" %>
+        <%= link_to "Edit profile", edit_property_tax_profile_path(@property, @tax_profile, year: @year), class: "yn-link yn-tap text-sm whitespace-nowrap" %>
       </div>
 
       <!-- Readiness row: shared status partial -->
@@ -94,7 +94,7 @@
                       <%= submit_tag "Post", class: "yn-btn yn-btn-primary yn-btn-sm" %>
                     <% end %>
                   <% else %>
-                    <span class="text-stone-400 text-xs">—</span>
+                    <span class="text-stone-500 text-xs">—</span>
                   <% end %>
                 </td>
               </tr>

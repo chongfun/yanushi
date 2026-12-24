@@ -45,7 +45,7 @@
                   </td>
                   <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
                     <% if balance_cents.zero? %>
-                      <span class="text-stone-400">—</span>
+                      <span class="text-stone-500">—</span>
                     <% else %>
                       <%= balance_phrase_cents(balance_cents) %>
                     <% end %>
@@ -108,7 +108,7 @@
                   </td>
                   <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
                     <% if balance_cents.zero? %>
-                      <span class="text-stone-400">—</span>
+                      <span class="text-stone-500">—</span>
                     <% else %>
                       <%= balance_phrase_cents(balance_cents) %>
                     <% end %>
