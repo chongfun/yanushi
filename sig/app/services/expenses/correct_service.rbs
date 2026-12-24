@@ -65,6 +65,6 @@ module Expenses
     def matches_replacement?: (Expense replacement, Property? target_prop, (String | Symbol)? target_kind, Integer cents, Date date, RentableUnit? unit, Account account, String? vendor, String? ref, String? desc, Array[split_line]? split_lines) -> bool
     def format_money: (Integer cents) -> String
     def success: (data) -> ServiceResult::succeeded[data]
-    def failure: (String error, Symbol code) -> ServiceResult::failed
+    def failure: (String error, Symbol code, ?field: Symbol?) -> ServiceResult::failed
   end
 end

@@ -35,10 +35,10 @@ module Expenses
     end
 
     def call
-      return failure("Date paid is required", :invalid_input) unless raw_paid_on.present?
+      return failure("Date paid is required", :invalid_input, field: :paid_on) unless raw_paid_on.present?
 
       paid_on_date = DateParser.parse(raw_paid_on)
-      return failure("Invalid paid_on date", :invalid_input) unless paid_on_date
+      return failure("Invalid paid_on date", :invalid_input, field: :paid_on) unless paid_on_date
 
       if raw_lines.present?
         built_lines_res = build_split_lines
@@ -51,7 +51,7 @@ module Expenses
 
         resolved_cents = if raw_amount_cents.present? || raw_amount.present?
           parsed = parse_cents(amount_cents: raw_amount_cents, amount: raw_amount)
-          return failure("Expense amount must be greater than zero", :invalid_amount) if parsed.nil? || parsed <= 0
+          return failure("Expense amount must be greater than zero", :invalid_amount, field: :amount) if parsed.nil? || parsed <= 0
           if parsed != lines_total_cents
             return failure("Split lines total must equal the expense amount", :split_total_mismatch)
           end
@@ -61,7 +61,7 @@ module Expenses
         end
 
         resolved_account = resolve_payment_account(target_entity)
-        return failure("Payment account was not found", :validation_error) if resolved_account == :not_found
+        return failure("Payment account was not found", :validation_error, field: :payment_account_id) if resolved_account == :not_found
 
         expense = Expense.new(
           entity: target_entity,
@@ -83,21 +83,21 @@ module Expenses
           )
         end
       else
-        return failure("Property is required", :invalid_input) unless property
-        return failure("Expense category is required", :invalid_input) unless expense_kind
+        return failure("Property is required", :invalid_input, field: :property_id) unless property
+        return failure("Expense category is required", :invalid_input, field: :expense_kind) unless expense_kind
 
         target_entity = entity || property.entity
-        return failure("Property does not belong to entity", :ownership_mismatch) if property.entity_id != target_entity.id
+        return failure("Property does not belong to entity", :ownership_mismatch, field: :property_id) if property.entity_id != target_entity.id
 
         resolved_cents = parse_cents(amount_cents: raw_amount_cents, amount: raw_amount)
-        return failure("Expense amount must be greater than zero", :invalid_amount) if resolved_cents.nil? || resolved_cents <= 0
+        return failure("Expense amount must be greater than zero", :invalid_amount, field: :amount) if resolved_cents.nil? || resolved_cents <= 0
 
         if rentable_unit.present? && rentable_unit.property_id != property.id
-          return failure("Unit must belong to the property", :property_mismatch)
+          return failure("Unit must belong to the property", :property_mismatch, field: :rentable_unit_id)
         end
 
         resolved_account = resolve_payment_account(target_entity)
-        return failure("Payment account was not found", :validation_error) if resolved_account == :not_found
+        return failure("Payment account was not found", :validation_error, field: :payment_account_id) if resolved_account == :not_found
 
         expense = Expense.new(
           entity: target_entity,
@@ -235,8 +235,8 @@ module Expenses
         ServiceResult.success(data)
       end
 
-      def failure(error, code, data = {})
-        ServiceResult.failure(error: error, code: code, data: data)
+      def failure(error, code, data = {}, field: nil)
+        ServiceResult.failure(error: error, code: code, data: data, field: field)
       end
   end
 end

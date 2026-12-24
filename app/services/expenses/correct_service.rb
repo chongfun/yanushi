@@ -54,17 +54,17 @@ module Expenses
       if resolved_split_lines.nil?
         target_prop = target_property
         unless target_prop
-          return failure("Property is required", :invalid_input)
+          return failure("Property is required", :invalid_input, field: :property_id)
         end
 
         target_kind = target_expense_kind
         unless target_kind
-          return failure("Expense category is required", :invalid_input)
+          return failure("Expense category is required", :invalid_input, field: :expense_kind)
         end
 
         target_owner = target_prop.accounting_entity
         if target_owner.nil? || target_owner != owner_entity
-          return failure("Cannot transfer expense to another entity's property", :ownership_mismatch)
+          return failure("Cannot transfer expense to another entity's property", :ownership_mismatch, field: :property_id)
         end
 
         resolved_unit = if raw_rentable_unit.is_a?(Symbol)
@@ -74,7 +74,7 @@ module Expenses
         end
 
         if resolved_unit.present? && resolved_unit.property_id != target_prop.id
-          return failure("Unit must belong to the selected property", :property_mismatch)
+          return failure("Unit must belong to the selected property", :property_mismatch, field: :rentable_unit_id)
         end
       else
         target_prop = nil
@@ -92,14 +92,14 @@ module Expenses
         expense.payment_account
       end
 
-      return failure("Payment account was not found", :validation_error) if target_account.nil?
+      return failure("Payment account was not found", :validation_error, field: :payment_account_id) if target_account.nil?
 
       if target_account.entity_id != owner_entity.id
-        return failure("Cannot assign payment account belonging to another entity", :ownership_mismatch)
+        return failure("Cannot assign payment account belonging to another entity", :ownership_mismatch, field: :payment_account_id)
       end
 
       paid_on_date = DateParser.parse(raw_paid_on)
-      return failure("Invalid paid_on date", :invalid_input) unless paid_on_date
+      return failure("Invalid paid_on date", :invalid_input, field: :paid_on) unless paid_on_date
 
       resolved_cents = if resolved_split_lines && raw_amount_cents.nil? && raw_amount.nil?
         resolved_split_lines.sum { |l| l[:amount_cents] }
@@ -108,7 +108,7 @@ module Expenses
       end
 
       if resolved_cents.nil? || resolved_cents <= 0
-        return failure("Expense amount must be greater than zero", :invalid_amount)
+        return failure("Expense amount must be greater than zero", :invalid_amount, field: :amount)
       end
 
       if resolved_split_lines && resolved_cents != resolved_split_lines.sum { |l| l[:amount_cents] }
@@ -143,7 +143,8 @@ module Expenses
         if resolved_cents < total_reimbursements_cents
           return failure(
             "Corrected expense amount (#{format_money(resolved_cents)}) is less than total active reimbursements (#{format_money(total_reimbursements_cents)})",
-            :exceeds_expense_amount
+            :exceeds_expense_amount,
+            field: :amount
           )
         end
 
@@ -406,14 +407,16 @@ module Expenses
           if target_prop && reimb_tenancy.rentable_unit.property_id != target_prop.id
             return failure(
               "Active reimbursement charge ##{reimb.id} belongs to a tenancy on the original property and cannot be transferred to a different property",
-              :property_mismatch
+              :property_mismatch,
+              field: :property_id
             )
           end
 
           if resolved_unit.present? && reimb_tenancy.rentable_unit_id != resolved_unit.id
             return failure(
               "Active reimbursement charge ##{reimb.id} belongs to a tenancy on a different unit than the corrected unit-scoped expense",
-              :unit_mismatch
+              :unit_mismatch,
+              field: :rentable_unit_id
             )
           end
         end
@@ -473,8 +476,8 @@ module Expenses
         ServiceResult.success(data)
       end
 
-      def failure(error, code)
-        ServiceResult.failure(error: error, code: code)
+      def failure(error, code, field: nil)
+        ServiceResult.failure(error: error, code: code, field: field)
       end
   end
 end
