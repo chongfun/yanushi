@@ -99,6 +99,7 @@ class TenanciesController < ApplicationController
         head :not_found
       else
         @tenancy = (result.failure.data && result.failure.data[:tenancy]) || Tenancy.new(tenancy_create_params)
+        @submitted_tenancy = params[:tenancy]
         respond_to do |format|
           format.html { render :new, status: :unprocessable_content }
           format.json { render json: @tenancy.errors, status: :unprocessable_content }

@@ -147,6 +147,52 @@ RSpec.describe "Tenancies", type: :request do
       expect(response).to redirect_to(tenancy_url(Tenancy.last))
     end
 
+    context "when the tenancy is fine but its first rent isn't" do
+      let(:second_tenant) { create(:party, entity: user.default_entity) }
+      let(:attributes) do
+        {
+          rentable_unit_id: new_unit.id, agreement_type: "month_to_month", commencement_date: "2026-02-01", late_period_days: 4,
+          party_ids: [ party.id, second_tenant.id ], rent_amount: "1850.00", due_day: 5, frequency: "monthly", proration_method: "thirty_day"
+        }
+      end
+
+      {
+        "$0 rent" => [ { rent_amount: "0" }, "Monthly rent must be greater than 0" ],
+        "no rent" => [ { rent_amount: "" }, "Monthly rent can't be blank" ],
+        "a due day no month has" => [ { due_day: 45 }, "Due day must be less than or equal to 31" ]
+      }.each do |name, (change, message)|
+        it "creates nothing and says why for #{name} (HTML & JSON)" do
+          params = { tenancy: attributes.merge(change) }
+
+          expect {
+            post tenancies_url, params: params
+            expect(response).to have_http_status(:unprocessable_content)
+            expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([ message ])
+
+            post tenancies_url(format: :json), params: params
+            expect(response).to have_http_status(:unprocessable_content)
+            expect(response.parsed_body).to eq("base" => [ message ])
+          }.not_to change { [ Tenancy, TenancyParty, RentTerm, Charge ].map(&:count) }
+        end
+      end
+
+      it "keeps everything that was filled in" do
+        create(:party, entity: user.default_entity)
+
+        post tenancies_url, params: { tenancy: attributes.merge(rent_amount: "0") }
+
+        form = Nokogiri::HTML(response.body).at_css("form[action='#{tenancies_path}']")
+        expect(form.at_css("[name=_method]")).to be_nil
+        expect(form.at_css("#tenancy_rentable_unit_id option[selected]")["value"]).to eq(new_unit.id.to_s)
+        expect(form.css("[name='tenancy[party_ids][]'][checked]").map { |box| box["value"].to_i }).to contain_exactly(party.id, second_tenant.id)
+        expect(form.at_css("#tenancy_commencement_date")["value"]).to eq("2026-02-01")
+        expect(form.at_css("#tenancy_late_period_days")["value"]).to eq("4")
+        expect(form.at_css("#tenancy_rent_amount")["value"]).to eq("0")
+        expect(form.at_css("#tenancy_due_day")["value"]).to eq("5")
+        expect(form.at_css("#tenancy_proration_method option[selected]")["value"]).to eq("thirty_day")
+      end
+    end
+
     it "should not create tenancy with other user's unit" do
       expect {
         post tenancies_url, params: {
