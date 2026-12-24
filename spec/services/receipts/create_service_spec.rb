@@ -280,6 +280,7 @@ RSpec.describe Receipts::CreateService, type: :service do
       )
       expect(race_result).to be_failure
       expect(race_result.failure.code).to eq(:duplicate)
+      expect(race_result.failure.field).to eq(:external_reference)
     end
 
     it "returns failure for invalid non-numeric amount" do

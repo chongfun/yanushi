@@ -203,6 +203,7 @@ RSpec.describe Receipts::CorrectService, type: :service do
         expect(result).to be_failure
         expect(result.failure.code).to eq(:ownership_mismatch)
         expect(result.failure.error).to eq("Cannot move receipt to another entity's tenancy")
+        expect(result.failure.field).to eq(:tenancy_id)
       }.not_to change(Receipt, :count)
 
       expect(receipt.reload.active?).to be true
@@ -223,6 +224,7 @@ RSpec.describe Receipts::CorrectService, type: :service do
         expect(result).to be_failure
         expect(result.failure.code).to eq(:ownership_mismatch)
         expect(result.failure.error).to eq("Cannot assign payer belonging to another entity")
+        expect(result.failure.field).to eq(:payer_party_id)
       }.not_to change(Receipt, :count)
 
       expect(receipt.reload.active?).to be true

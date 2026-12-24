@@ -16,5 +16,12 @@ RSpec.describe ServiceResult do
     expect(result.failure).to be_a(described_class)
     expect(result.failure.error).to eq("Invalid input")
     expect(result.failure.code).to eq(:validation_error)
+    expect(result.failure.field).to be_nil
+  end
+
+  it "carries the form field a failure is about" do
+    result = described_class.failure(error: "Payer is required", code: :invalid_input, field: :payer_party_id)
+
+    expect(result.failure.field).to eq(:payer_party_id)
   end
 end

@@ -31,33 +31,33 @@ module Receipts
 
     def call
       unless tenancy && tenancy.is_a?(Tenancy) && tenancy.persisted? && !tenancy.destroyed?
-        return ServiceResult.failure(error: "Tenancy is required", code: :invalid_input)
+        return ServiceResult.failure(error: "Tenancy is required", code: :invalid_input, field: :tenancy_id)
       end
 
       unless payer_party && payer_party.is_a?(Party) && payer_party.persisted? && !payer_party.destroyed?
-        return ServiceResult.failure(error: "Payer is required", code: :invalid_input)
+        return ServiceResult.failure(error: "Payer is required", code: :invalid_input, field: :payer_party_id)
       end
 
       if raw_received_on.blank?
-        return ServiceResult.failure(error: "Received on date is required", code: :invalid_input)
+        return ServiceResult.failure(error: "Received on date is required", code: :invalid_input, field: :received_on)
       end
 
       unless received_on
-        return ServiceResult.failure(error: "Received on must be a valid date", code: :invalid_input)
+        return ServiceResult.failure(error: "Received on must be a valid date", code: :invalid_input, field: :received_on)
       end
 
       if payment_method.blank?
-        return ServiceResult.failure(error: "Payment method is required", code: :invalid_input)
+        return ServiceResult.failure(error: "Payment method is required", code: :invalid_input, field: :payment_method)
       end
 
       resolved_cents, parse_error = resolve_amount_cents
       if parse_error
-        return ServiceResult.failure(error: parse_error, code: :invalid_amount)
+        return ServiceResult.failure(error: parse_error, code: :invalid_amount, field: :amount)
       end
 
       resolved_account = resolve_payment_account(tenancy.accounting_entity)
       if (@payment_account || @payment_account_id.present?) && resolved_account.nil?
-        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error)
+        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error, field: :payment_account_id)
       end
 
       created_receipt = nil # : Receipt?
@@ -92,7 +92,8 @@ module Receipts
             failure_result = ServiceResult.failure(
               data: { receipt: receipt },
               error: post_result.failure.error,
-              code: post_result.failure.code
+              code: post_result.failure.code,
+              field: (:received_on if post_result.failure.code == :period_closed)
             )
             raise ActiveRecord::Rollback
           end
@@ -106,7 +107,8 @@ module Receipts
       rescue ActiveRecord::RecordNotUnique
         return ServiceResult.failure(
           error: "A payment with this payment method and reference already exists",
-          code: :duplicate
+          code: :duplicate,
+          field: :external_reference
         )
       end
 

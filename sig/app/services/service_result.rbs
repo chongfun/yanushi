@@ -32,9 +32,10 @@ class ServiceResult[out Data, out Error = String?, out Code = Symbol?] < Dry::St
   def self.success: () -> succeeded[nil]
                   | [Data] (Data data) -> succeeded[Data]
 
-  def self.failure: (error: String, code: Symbol, ?data: failure_data?) -> failed
+  def self.failure: (error: String, code: Symbol, ?data: failure_data?, ?field: Symbol?) -> failed
 
   def data: %a{pure} () -> Data
   def error: %a{pure} () -> Error
   def code: %a{pure} () -> Code
+  def field: %a{pure} () -> Symbol?
 end
