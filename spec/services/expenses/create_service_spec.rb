@@ -96,6 +96,34 @@ RSpec.describe Expenses::CreateService do
     }.not_to change(Expense, :count)
   end
 
+  context "when the books are closed for the date paid" do
+    let(:reason) { "Accounting period is closed through 2025-12-31. Reopen the period to post entries on or before that date." }
+
+    before { user.update!(books_closed_through: Date.new(2025, 12, 31)) }
+
+    {
+      "an expense" => { expense_kind: "utilities", amount_cents: 10_000 },
+      "a split expense" => {
+        lines: [
+          { line_kind: "mortgage_interest", amount_cents: 7_000 },
+          { line_kind: "mortgage_principal", amount_cents: 3_000 }
+        ]
+      }
+    }.each do |name, attributes|
+      it "records nothing and says why for #{name}" do
+        result = nil
+        expect {
+          result = described_class.call(property: property, paid_on: Date.new(2025, 12, 31), **attributes)
+        }.not_to change { [ Expense, ExpenseLine, JournalEntry, Posting ].map(&:count) }
+
+        expect(result).to be_failure
+        expect(result.failure.error).to eq(reason)
+        expect(result.failure.code).to eq(:period_closed)
+        expect(result.failure.data[:expense]).to be_new_record
+      end
+    end
+  end
+
   it "rejects missing property, category, or invalid paid_on date" do
     expect(described_class.call(property: nil, expense_kind: "utilities", paid_on: Date.current, amount_cents: 10_000)).to be_failure
     expect(described_class.call(property: property, expense_kind: nil, paid_on: Date.current, amount_cents: 10_000)).to be_failure

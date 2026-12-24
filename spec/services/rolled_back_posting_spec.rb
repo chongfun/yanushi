@@ -37,7 +37,7 @@ RSpec.describe "Services whose posting is rolled back", type: :service do
   end
 
   def ledger_counts
-    [ Charge, Receipt, SecurityDepositTransaction, Transfer, CapitalAsset, DepreciationEntry, JournalEntry, Posting ].map(&:count)
+    [ Charge, Receipt, SecurityDepositTransaction, Transfer, Expense, CapitalAsset, DepreciationEntry, JournalEntry, Posting ].map(&:count)
   end
 
   def expect_failure_with_nothing_recorded(code)
@@ -69,6 +69,9 @@ RSpec.describe "Services whose posting is rolled back", type: :service do
         )
       } ],
       "a transfer" => [ :creation_failed, -> { Transfers::CreateService.call(**transfer_attributes) } ],
+      "an expense" => [ :posting_failed, -> {
+        Expenses::CreateService.call(property: property, expense_kind: "repairs", amount_cents: 10_000, paid_on: Date.new(2026, 1, 3))
+      } ],
       "a capital asset" => [ :posting_failed, -> { CapitalAssets::CreateService.call(**asset_attributes) } ],
       "a year of depreciation" => [ :posting_failed, -> {
         DepreciationEntries::CreateService.call(capital_asset: asset, tax_year: 2026, amount_cents: 10_000, occurred_on: Date.new(2026, 1, 31))
