@@ -68,8 +68,6 @@ class Expense < ApplicationRecord
                   label: "expense",
                   destroy_message: "Cannot delete a posted expense. Void the expense instead."
 
-  attr_accessor :force_split_mode
-
   money_attribute :amount, zero_as_nil: true
 
   def reimbursable_cents

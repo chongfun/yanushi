@@ -80,12 +80,13 @@ Type what a service accepts by what its callers send it:
 - A controller's `*_params` method returns `form_fields`, so each field reads as `String?`.
 - Attributes that go straight to a record are `form_attributes`, and each value in them is a `form_value`. When the service reads them itself, name the keys as a record type and assign the symbolized hash to it with `# : attributes`.
 
-A form object in `app/forms/` sits between a controller and a service. `Receipts::CreateForm` and `Receipts::CorrectForm` are the examples:
+A form object in `app/forms/` sits between a controller and a service. The forms in `Receipts` and `Expenses` are the examples:
 
 - The form keeps the submitted values, finds the records they name inside one entity, calls the service, and puts each error on its field. The controller reads params, calls `save`, and renders.
 - Rules about what can be saved stay in the models and services. A service names the field that a failure is about with `ServiceResult.failure(..., field: :payer_party_id)`. A failure that names none goes on the form as a whole.
 - `save` returns the record, or `nil` with the reasons in `errors`, so its type is `() -> Receipt?`.
 - `attribute` defines methods that Steep can't see. Declare each one as an `attr_accessor` with the type it casts to. A value that the service parses, like an amount or a date, has no cast, so type it as the parser's `input`.
+- Rows that are saved together with the form, like the lines of a split expense, each get a small form of their own. `Expenses::LineForm` holds one line as typed, and `Expenses::BaseForm` holds the list.
 
 ### 3. Check the Steepfile
 

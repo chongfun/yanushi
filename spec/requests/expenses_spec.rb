@@ -549,10 +549,26 @@ RSpec.describe "Expenses", type: :request do
       end
     end
 
-    it "maps service failure messages to specific field errors" do
-      err_struct = Struct.new(:error, :data)
+    it "marks a payment account that isn't in the entity or is inactive" do
+      foreign = create(:account, :operating_cash, entity: other_user.default_entity)
+      inactive = create(:account, :operating_cash, entity: user.default_entity, active: false)
+
+      { foreign => "must belong to the expense entity", inactive => "must be active" }.each do |account, message|
+        post expenses_url(format: :html), params: {
+          expense: { amount: "100.00", expense_kind: "repairs", paid_on: Date.today, property_id: property.id, payment_account_id: account.id }
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        page = Nokogiri::HTML(response.body)
+        expect(page.css("[role=alert] li").map(&:text)).to eq([ "Payment account #{message}" ])
+        expect(page.at_css("#expense-payment-account")["aria-invalid"]).to eq("true")
+        expect(page.at_css("#expense-payment-account-error").text).to eq(message)
+      end
+    end
+
+    it "marks the field that a service failure names" do
       allow(Expenses::CreateService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Paid date cannot be in future", {}))
+        ServiceResult.failure(error: "Paid date cannot be in future", code: :invalid_input, field: :paid_on)
       )
       post expenses_url(format: :html), params: {
         expense: { amount: "100.00", expense_kind: "repairs", paid_on: Date.today, property_id: property.id }
@@ -560,7 +576,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-date-error"')
 
       allow(Expenses::CreateService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Vendor name is invalid", {}))
+        ServiceResult.failure(error: "Vendor name is invalid", code: :invalid_input, field: :vendor_name)
       )
       post expenses_url(format: :html), params: {
         expense: { amount: "100.00", expense_kind: "repairs", paid_on: Date.today, property_id: property.id }
@@ -568,7 +584,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-vendor-error"')
 
       allow(Expenses::CreateService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("External reference is duplicate", {}))
+        ServiceResult.failure(error: "External reference is duplicate", code: :invalid_input, field: :external_reference)
       )
       post expenses_url(format: :html), params: {
         expense: { amount: "100.00", expense_kind: "repairs", paid_on: Date.today, property_id: property.id }
@@ -576,7 +592,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-ref-error"')
 
       allow(Expenses::CreateService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Generic ledger error", {}))
+        ServiceResult.failure(error: "Generic ledger error", code: :invalid_input)
       )
       post expenses_url(format: :html), params: {
         expense: { amount: "100.00", expense_kind: "repairs", paid_on: Date.today, property_id: property.id }
@@ -851,10 +867,9 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('Updated notes')
     end
 
-    it "maps service failure messages to specific correction field errors" do
-      err_struct = Struct.new(:error, :data)
+    it "marks the correction field that a service failure names" do
       allow(Expenses::CorrectService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Category is required", {}))
+        ServiceResult.failure(error: "Category is required", code: :invalid_input, field: :expense_kind)
       )
       post correct_expense_url(expense), params: {
         expense: { property_id: property.id, expense_kind: "repairs", paid_on: Date.today, amount: "50.00" }
@@ -862,7 +877,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-correct-kind-error"')
 
       allow(Expenses::CorrectService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Paid date cannot be in future", {}))
+        ServiceResult.failure(error: "Paid date cannot be in future", code: :invalid_input, field: :paid_on)
       )
       post correct_expense_url(expense), params: {
         expense: { property_id: property.id, expense_kind: "repairs", paid_on: Date.today, amount: "50.00" }
@@ -870,7 +885,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-correct-date-error"')
 
       allow(Expenses::CorrectService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Vendor name is invalid", {}))
+        ServiceResult.failure(error: "Vendor name is invalid", code: :invalid_input, field: :vendor_name)
       )
       post correct_expense_url(expense), params: {
         expense: { property_id: property.id, expense_kind: "repairs", paid_on: Date.today, amount: "50.00" }
@@ -878,7 +893,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-correct-vendor-error"')
 
       allow(Expenses::CorrectService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Reference is duplicate", {}))
+        ServiceResult.failure(error: "Reference is duplicate", code: :invalid_input, field: :external_reference)
       )
       post correct_expense_url(expense), params: {
         expense: { property_id: property.id, expense_kind: "repairs", paid_on: Date.today, amount: "50.00" }
@@ -886,7 +901,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-correct-ref-error"')
 
       allow(Expenses::CorrectService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Property is invalid", {}))
+        ServiceResult.failure(error: "Property is invalid", code: :invalid_input, field: :property_id)
       )
       post correct_expense_url(expense), params: {
         expense: { property_id: property.id, expense_kind: "repairs", paid_on: Date.today, amount: "50.00" }
@@ -894,7 +909,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-correct-property-error"')
 
       allow(Expenses::CorrectService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Unit is invalid", {}))
+        ServiceResult.failure(error: "Unit is invalid", code: :invalid_input, field: :rentable_unit_id)
       )
       post correct_expense_url(expense), params: {
         expense: { property_id: property.id, expense_kind: "repairs", paid_on: Date.today, amount: "50.00" }
@@ -902,7 +917,7 @@ RSpec.describe "Expenses", type: :request do
       expect(response.body).to include('id="expense-correct-unit-error"')
 
       allow(Expenses::CorrectService).to receive(:call).and_return(
-        Dry::Monads::Failure(err_struct.new("Generic unmapped error", {}))
+        ServiceResult.failure(error: "Generic unmapped error", code: :invalid_input)
       )
       post correct_expense_url(expense), params: {
         expense: { property_id: property.id, expense_kind: "repairs", paid_on: Date.today, amount: "50.00" }

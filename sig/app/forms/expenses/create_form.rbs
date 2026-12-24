@@ -1,0 +1,17 @@
+module Expenses
+  class CreateForm < BaseForm
+    def initialize: (entity: Entity, ?property: Property?, ?params: fields?) -> void
+
+    def save: () -> Expense?
+
+    private
+
+    attr_reader page_property: Property?
+    def property: () -> Property?
+    def single_expense_is_valid: () -> void
+    def lines_match_page: () -> void
+    def add_failure: (ServiceResult[ServiceResult::failure_data?, String, Symbol] failure, ?record: ActiveRecord::Base?) -> nil
+    def unsaved_split: () -> Expense
+    def already_named?: (ServiceResult[ServiceResult::failure_data?, String, Symbol] failure) -> bool
+  end
+end
