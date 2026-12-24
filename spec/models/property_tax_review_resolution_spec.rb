@@ -428,4 +428,15 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
       expect(stale_resolution.errors[:base].join).to include("Tax year 2025 is closed")
     end
   end
+
+
+  it "checks the treatment against the whole entry when no property is given" do
+    fee = create(:journal_entry, entity: user, occurred_on: Date.new(2025, 6, 1), event_type: "custom_fee", source: property)
+    create(:posting, journal_entry: fee, property: property, amount_cents: 5_000, account: expense_account)
+    resolution = described_class.new(journal_entry: fee, tax_year: 2025, treatment: "include_in_rents")
+
+    expect(resolution).not_to be_valid
+    expect(resolution.errors[:property]).to include("must exist")
+    expect(resolution.errors[:treatment]).to include("cannot include an expense or non-cash/deposit entry in rental income")
+  end
 end

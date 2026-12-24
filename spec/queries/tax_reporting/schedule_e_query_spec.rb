@@ -1544,4 +1544,120 @@ RSpec.describe TaxReporting::ScheduleEQuery do
       expect(after_void.total_expenses_cents).to eq(0)
     end
   end
+
+
+  describe "voided deposit applications counted as rent" do
+    it "takes the rent back out and names the tenant, who isn't on the deposit's own entry" do
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 100_000)
+      SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: deposit, party: party, amount_cents: 100_000, occurred_on: Date.new(2026, 1, 1)
+      ).value!
+      charge = Charges::CreateFeeService.call(
+        tenancy: tenancy, amount_cents: 50_000, charge_date: Date.new(2026, 2, 1), description: "Late fee"
+      ).value!.data[:charge]
+      applied = SecurityDepositTransactions::ApplyService.call(
+        security_deposit: deposit, charge: charge, amount_cents: 50_000, occurred_on: Date.new(2026, 2, 2)
+      ).value!.data
+      create(
+        :property_tax_review_resolution,
+        property: property,
+        journal_entry: applied[:journal_entry],
+        tax_year: 2026,
+        treatment: "include_in_rents"
+      )
+      expect(described_class.call(property: property, tax_year: 2026).rents_received_cents).to eq(50_000)
+
+      SecurityDepositTransactions::VoidService.call(transaction: applied[:transaction]).value!
+
+      result = described_class.call(property: property, tax_year: 2026)
+      expect(result.rents_received_cents).to eq(0)
+      reversal = result.rents_received_drilldown.find(&:reversal)
+      expect(reversal).to have_attributes(amount_cents: -50_000, party: party)
+    end
+  end
+
+  describe "expenses reversed in a later year" do
+    let(:landscaping) { create(:account, entity: user, name: "Landscaping", key: "expense_landscaping", account_type: "expense") }
+    let(:expense) { create(:expense, property: property) }
+    let(:original) { post_landscaping(10_000, occurred_on: Date.new(2025, 12, 15), event_type: "expense_posted", source: expense) }
+
+    def post_landscaping(amount_cents, **attributes)
+      entry = create(:journal_entry, entity: user, **attributes)
+      create(:posting, journal_entry: entry, account: landscaping, property: property, amount_cents: amount_cents)
+      create(:posting, journal_entry: entry, account: user.accounts.find_by!(key: "cash"), property: property, amount_cents: -amount_cents)
+      entry
+    end
+
+    def reverse_original
+      post_landscaping(-10_000, occurred_on: Date.new(2026, 1, 10), event_type: "reversal", source: original, reversal_of: original)
+    end
+
+    it "uses the category chosen for the original and lists the reversal as already reviewed" do
+      create(
+        :property_tax_review_resolution,
+        property: property,
+        journal_entry: original,
+        tax_year: 2025,
+        treatment: "map_to_schedule_e_category",
+        schedule_e_category: "repairs"
+      )
+      reversal = reverse_original
+
+      result = described_class.call(property: property, tax_year: 2026)
+
+      expect(result.cents_for(:repairs)).to eq(-10_000)
+      expect(result.has_unresolved_reviews?).to be(false)
+      expect(result.review_items).to contain_exactly(
+        have_attributes(id: reversal.id, amount_cents: 10_000, reason: a_string_including("Reversal of 2025 unmapped expense 'Landscaping'"))
+      )
+    end
+
+    it "keeps the reversal out when the original was excluded" do
+      create(:property_tax_review_resolution, property: property, journal_entry: original, tax_year: 2025, treatment: "exclude")
+      reverse_original
+
+      result = described_class.call(property: property, tax_year: 2026)
+
+      expect(result.total_expenses_cents).to eq(0)
+      expect(result.has_unresolved_reviews?).to be(false)
+    end
+
+    it "asks for a review when the original never got a category" do
+      reversal = reverse_original
+
+      result = described_class.call(property: property, tax_year: 2026)
+
+      expect(result.total_expenses_cents).to eq(0)
+      expect(result.has_unresolved_reviews?).to be(true)
+      expect(result.review_items).to contain_exactly(
+        have_attributes(id: reversal.id, amount_cents: 10_000, reason: "Reversal of unmapped expense account 'Landscaping'")
+      )
+    end
+  end
+
+  it "doesn't count another property's lines when they name a unit and a tenancy" do
+    other_property = create(:property, entity: user)
+    other_unit = create(:rentable_unit, property: other_property)
+    other_tenancy = create(:tenancy, rentable_unit: other_unit)
+    landscaping = create(:account, entity: user, name: "Landscaping", key: "expense_landscaping", account_type: "expense")
+    surveying = create(:account, entity: user, name: "Surveying", key: "expense_surveying", account_type: "expense")
+    entry = create(
+      :journal_entry,
+      entity: user, occurred_on: Date.new(2026, 4, 1), event_type: "expense_posted", source: create(:expense, property: property)
+    )
+    create(:posting, journal_entry: entry, account: landscaping, property: property, amount_cents: 10_000)
+    create(
+      :posting,
+      journal_entry: entry, account: surveying, property: other_property, rentable_unit: other_unit, tenancy: other_tenancy, amount_cents: 20_000
+    )
+
+    # Two unmapped accounts on one property can't be resolved together. One on
+    # each property can.
+    { property => [ "Landscaping", 10_000 ], other_property => [ "Surveying", 20_000 ] }.each do |owner, (account_name, cents)|
+      items = described_class.call(property: owner, tax_year: 2026).review_items
+      expect(items).to contain_exactly(
+        have_attributes(amount_cents: cents, reason: "Unmapped expense account '#{account_name}'; no Schedule E category")
+      )
+    end
+  end
 end

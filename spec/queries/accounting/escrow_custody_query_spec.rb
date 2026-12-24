@@ -86,4 +86,20 @@ RSpec.describe Accounting::EscrowCustodyQuery, type: :query do
     expect(restored_res.difference_cents).to eq(0)
     expect(restored_res.funded?).to be(true)
   end
+
+
+  it "counts escrow as fully funded when the entity has no deposits account" do
+    escrow = create(:account, :escrow_cash, entity: entity)
+    entity.accounts.find_by!(key: "security_deposits_held").delete
+    Transfers::CreateService.call(
+      entity: entity, from_account: entity.default_operating_account, to_account: escrow, amount_cents: 50_000, occurred_on: Date.new(2026, 1, 5)
+    ).value!
+
+    expect(described_class.call(entity: entity, as_of: Date.new(2026, 1, 31))).to have_attributes(
+      escrow_balance_cents: 50_000,
+      security_deposits_held_cents: 0,
+      difference_cents: 50_000,
+      funded?: true
+    )
+  end
 end

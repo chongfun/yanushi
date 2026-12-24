@@ -354,4 +354,24 @@ RSpec.describe Accounting::PropertySummaryQuery do
       expect(summary.net_income_cents).to eq(150_000)
     end
   end
+
+
+  it "counts an opening receivable as owed, not as income or cash" do
+    Accounting::OpeningBalances::CreateService.call(
+      entity: user,
+      account: user.accounts.find_by!(key: "tenant_receivable"),
+      direction: "debit",
+      occurred_on: Date.new(2026, 1, 1),
+      amount_cents: 120_000,
+      tenancy: tenancy,
+      party: party
+    ).value!
+
+    expect(described_class.call(property: property, year: 2026)).to have_attributes(
+      tenant_receivable_cents: 120_000,
+      income_recognized_cents: 0,
+      operating_expenses_cents: 0,
+      net_cash_movement_cents: 0
+    )
+  end
 end

@@ -477,4 +477,71 @@ RSpec.describe Accounting::ActivityProjector do
       expect(reversal_row.amount_cents).to eq(37)
     end
   end
+
+
+  it "projects a transfer as the amount that arrived, from the account that received it" do
+    escrow = create(:account, :escrow_cash, entity: user)
+    data = Transfers::CreateService.call(
+      entity: user,
+      from_account: user.default_operating_account,
+      to_account: escrow,
+      amount_cents: 45_000,
+      occurred_on: Date.new(2026, 1, 8),
+      memo: "Move deposits to escrow"
+    ).value!.data
+
+    row = described_class.project(data[:journal_entry])
+
+    expect(row).to have_attributes(
+      kind: "transfer",
+      label: "Transfer",
+      amount_cents: 45_000,
+      description: "Move deposits to escrow",
+      source: data[:transfer],
+      lifecycle_status: :active
+    )
+  end
+
+  describe "entries without the account their kind is read from" do
+    let(:cash) { user.accounts.find_by!(key: "cash") }
+
+    def entry_with_one_posting(event_type, account: cash, amount_cents: 10_000)
+      entry = create(:journal_entry, entity: user, event_type: event_type)
+      create(:posting, journal_entry: entry, account: account, amount_cents: amount_cents, property: property)
+      entry
+    end
+
+    it "still shows forgiveness and depreciation as money taken off" do
+      expect(described_class.project(entry_with_one_posting("charge_waived")))
+        .to have_attributes(kind: "waiver", label: "Charge Forgiven", amount_cents: -10_000)
+      expect(described_class.project(entry_with_one_posting("depreciation_posted")))
+        .to have_attributes(kind: "depreciation", amount_cents: -10_000, property: property)
+    end
+
+    it "still shows a capital improvement as money spent" do
+      fixed_assets = user.accounts.find_by!(key: "fixed_assets")
+
+      expect(described_class.project(entry_with_one_posting("capital_asset_acquired", account: fixed_assets)))
+        .to have_attributes(kind: "capital_asset", amount_cents: -10_000, property: property)
+    end
+
+    it "names the equity account when an opening balance has no other side" do
+      equity = user.accounts.find_by!(key: "opening_balance_equity")
+
+      expect(described_class.project(entry_with_one_posting("opening_balance_posted", account: equity, amount_cents: -10_000)))
+        .to have_attributes(label: a_string_including(equity.display_label), amount_cents: -10_000)
+    end
+  end
+
+  it "takes the property from its own line when a shared entry is viewed for one property" do
+    other_property = create(:property, entity: user)
+    cash = user.accounts.find_by!(key: "cash")
+    entry = create(:journal_entry, entity: user, event_type: "custom_event")
+    [ property, other_property ].each do |owner|
+      create(:posting, journal_entry: entry, account: cash, amount_cents: 10_000, property: owner)
+    end
+
+    expect(described_class.project(entry, property_id: property.id).property).to eq(property)
+    expect(described_class.project(entry, property_id: other_property.id).property).to eq(other_property)
+  end
 end

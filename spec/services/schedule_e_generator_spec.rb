@@ -725,4 +725,13 @@ RSpec.describe ScheduleEGenerator do
       expect(cont_line26).to be_nil.or(eq(""))
     end
   end
+
+
+  describe TaxReporting::ScheduleEPdfFieldMap do
+    it "labels properties A onward and refuses a column the page doesn't have" do
+      expect([ 0, 2, 3 ].map { |index| described_class.column_label(index) }).to eq(%w[A C D])
+      expect { described_class.column_label(-1) }.to raise_error(ArgumentError, "Column index must be >= 0")
+      expect { described_class.for(2025, column: 3) }.to raise_error(ArgumentError, "Column index must be 0, 1, or 2")
+    end
+  end
 end
