@@ -44,7 +44,7 @@ RSpec.describe "Charges UI", type: :system do
     page.execute_script("document.getElementById('charge-desc').value = 'Late payment fee'")
     page.execute_script("document.querySelector('form#charge-form').requestSubmit()")
 
-    expect(page).to have_content("Charge was successfully created.")
+    expect(page).to have_content("Charge added.")
     expect(page).to have_current_path(tenancy_path(tenancy))
     expect(page).to have_css("#tenancy_activity", text: "Late payment fee")
   end
@@ -71,7 +71,7 @@ RSpec.describe "Charges UI", type: :system do
       click_button "Confirm"
     end
 
-    expect(page).to have_content("was successfully voided")
+    expect(page).to have_content("Charge ##{charge.id} voided.")
     expect(charge.reload).to be_voided
   end
 

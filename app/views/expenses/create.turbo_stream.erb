@@ -2,7 +2,7 @@
 
 <%= turbo_stream.append "flash-messages",
                         partial: "shared/toast",
-                        locals: { type: :notice, message: "Expense was successfully created." } %>
+                        locals: { type: :notice, message: "Expense recorded." } %>
 
 <% if @nested_property.present? %>
   <%= turbo_stream.replace "property_summary",

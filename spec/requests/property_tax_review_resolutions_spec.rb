@@ -50,7 +50,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       }.to change(PropertyTaxReviewResolution, :count).by(1)
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2025))
-      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} was successfully recorded.")
+      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} recorded.")
 
       resolution = PropertyTaxReviewResolution.last
       expect(resolution.treatment).to eq("include_in_rents")
@@ -101,7 +101,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       expect(response.body).to include("aria-describedby=\"category_#{expense_entry.id}_error\"")
       expect(response.body).to include("id=\"category_#{expense_entry.id}_error\"")
       expect(response.body).to include('data-schedule-e-review-auto-focus-value="true"')
-      expect(response.body).not_to include("Tax treatment was successfully recorded")
+      expect(response.body).not_to include("Tax treatment for journal entry")
       expect(response.body).not_to include('target="schedule_e_readiness"')
     end
 
@@ -230,7 +230,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       }
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2025))
-      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} was successfully updated.")
+      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} updated.")
       expect(PropertyTaxReviewResolution.find_by(journal_entry: entry).treatment).to eq("exclude")
     end
 
@@ -247,7 +247,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       }.to change(PropertyTaxReviewResolution, :count).by(1)
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2026))
-      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} was successfully recorded.")
+      expect(flash[:notice]).to include("Tax treatment for journal entry ##{entry.id} recorded.")
     end
 
     it "handles invalid return_to_year gracefully by falling back to resolution tax_year" do

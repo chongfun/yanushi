@@ -320,7 +320,7 @@ RSpec.describe "Receipts", type: :request do
 
       created = Receipt.last
       expect(response).to redirect_to(receipt_path(created))
-      expect(flash[:notice]).to eq("Payment recorded successfully.")
+      expect(flash[:notice]).to eq("Payment recorded.")
       expect(created.amount_cents).to eq(150_000)
     end
 
@@ -590,7 +590,7 @@ RSpec.describe "Receipts", type: :request do
 
       expect(response).to have_http_status(:see_other)
       expect(response).to redirect_to(tenancy_path(tenancy))
-      expect(flash[:notice]).to eq("Payment recorded successfully.")
+      expect(flash[:notice]).to eq("Payment recorded.")
     end
 
     it "renders 422 unprocessable_content on invalid standalone format: :html submission and preserves .html action URL" do
@@ -627,7 +627,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to include("target=\"tenancy_delete_action\"")
       expect(response.body).not_to include("target=\"tenancy_actions\"")
       expect(response.body).to include("target=\"flash-messages\"")
-      expect(response.body).to include("Payment recorded successfully.")
+      expect(response.body).to include("Payment recorded.")
     end
 
     it "creates receipt via turbo_stream format on past tenancy with partial payment and preserves tenancy_actions" do
@@ -870,7 +870,7 @@ RSpec.describe "Receipts", type: :request do
 
       replacement = Receipt.last
       expect(response).to redirect_to(receipt_path(replacement))
-      expect(flash[:notice]).to include("Payment corrected successfully")
+      expect(flash[:notice]).to include("Payment corrected.")
       expect(receipt.reload.voided?).to be true
       expect(receipt.superseded_by).to eq(replacement)
     end

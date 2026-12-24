@@ -12,7 +12,7 @@ class PropertyTaxProfilesController < ApplicationController
 
     if @tax_profile.save
       redirect_to schedule_e_property_path(@property, year: @tax_profile.tax_year),
-                  notice: "Tax classification for #{@tax_profile.tax_year} was successfully configured."
+                  notice: "Tax classification for #{@tax_profile.tax_year} saved."
     else
       render :new, status: :unprocessable_content
     end
@@ -29,7 +29,7 @@ class PropertyTaxProfilesController < ApplicationController
   def update
     if @tax_profile.update(update_tax_profile_params)
       redirect_to schedule_e_property_path(@property, year: @tax_profile.tax_year),
-                  notice: "Tax classification for #{@tax_profile.tax_year} was successfully updated."
+                  notice: "Tax classification for #{@tax_profile.tax_year} updated."
     else
       render :edit, status: :unprocessable_content
     end

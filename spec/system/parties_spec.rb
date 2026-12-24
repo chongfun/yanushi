@@ -22,7 +22,7 @@ RSpec.describe "Parties", type: :system do
 
     click_on "Add party"
 
-    expect(page).to have_text("Party was successfully created")
+    expect(page).to have_text("Party created")
     expect(page).to have_text("Jane Doe")
   end
 end

@@ -31,7 +31,7 @@ RSpec.describe "SourceDocuments", type: :request do
       expect(response).to redirect_to(inbox_path(view: "processing"))
       expect(response).to have_http_status(:see_other)
       follow_redirect!
-      expect(response.body).to include("Document uploaded successfully")
+      expect(response.body).to include("Document uploaded. It is being processed")
     end
 
     it "shows informative notice when re-uploading an already processing document" do

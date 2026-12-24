@@ -18,5 +18,5 @@
 <% end %>
 <%= turbo_stream.action :close_modal, "modal-frame" %>
 <%= turbo_stream.append "flash-messages" do %>
-  <%= render partial: "shared/toast", locals: { type: "notice", message: "Payment recorded successfully." } %>
+  <%= render partial: "shared/toast", locals: { type: "notice", message: "Payment recorded." } %>
 <% end %>

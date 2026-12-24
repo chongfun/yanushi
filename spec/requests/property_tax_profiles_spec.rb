@@ -43,7 +43,7 @@ RSpec.describe "PropertyTaxProfiles", type: :request do
 
       expect(response).to redirect_to(schedule_e_property_path(property, year: 2026))
       follow_redirect!
-      expect(response.body).to include("Tax classification for 2026 was successfully configured.")
+      expect(response.body).to include("Tax classification for 2026 saved.")
     end
 
     it "creates an 'other' tax profile with required description" do
