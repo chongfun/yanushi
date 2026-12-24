@@ -1,8 +1,4 @@
 class SecurityDepositTransactionsController < ApplicationController
-  include ServiceErrorFields
-
-  DEPOSIT_CORRECTION_ERROR_FIELDS: Hash[String, Symbol]
-
   @transaction: SecurityDepositTransaction
   @journal_entries: JournalEntry::relation
   @parties: Party::relation

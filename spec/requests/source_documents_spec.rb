@@ -97,6 +97,18 @@ RSpec.describe "SourceDocuments", type: :request do
       expect(field["aria-describedby"].split).to include("source_document_pdf_hint", "source_document_pdf_file-error")
     end
 
+    it "puts the error on the account field when the account can't be found" do
+      post source_documents_path, params: {
+        source_document: { pdf_file: fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf"), payment_account_id: 999_999 }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("#source_document_payment_account_id")["aria-invalid"]).to eq("true")
+      expect(doc.at_css("#source_document_payment_account_id-error").text).to eq("Selected financial account was not found.")
+      expect(doc.at_css("#source_document_pdf_file")["aria-invalid"]).to be_nil
+    end
+
     it "uploads CSV and OFX files linked to a financial account" do
       bank = create(:account, :operating_cash, entity: user.default_entity, name: "Operating Checking")
       csv_file = Tempfile.new([ "chase", ".csv" ])

@@ -1,16 +1,4 @@
 class CapitalAssetsController < ApplicationController
-  include ServiceErrorFields
-
-  # The start of each service message, and the form field it is about.
-  CAPITAL_ASSET_ERROR_FIELDS = {
-    "Description" => :description,
-    "Placed-in-service date" => :placed_in_service_on,
-    "Cost basis" => :cost,
-    "Land basis" => :land_basis,
-    "Recovery period" => :recovery_years,
-    "Payment account" => :payment_account_id
-  }.freeze
-
   before_action :set_property
   before_action :set_capital_asset, only: %i[show correction correct void]
   before_action :set_form_data, only: %i[new create correction correct]
@@ -51,7 +39,8 @@ class CapitalAssetsController < ApplicationController
       asset = result.value!.data[:capital_asset]
       redirect_to property_capital_asset_path(@property, asset), notice: "Capital asset recorded and posted.", status: :see_other
     else
-      @capital_asset = result.failure.data&.fetch(:capital_asset, nil) || @property.capital_assets.new(
+      failure = result.failure
+      @capital_asset = failure.data&.fetch(:capital_asset, nil) || @property.capital_assets.new(
         description: capital_asset_params[:description],
         asset_class: capital_asset_params[:asset_class],
         placed_in_service_on: capital_asset_params[:placed_in_service_on],
@@ -60,7 +49,8 @@ class CapitalAssetsController < ApplicationController
         payment_account_id: capital_asset_params[:payment_account_id],
         entity: current_entity
       )
-      add_service_error(@capital_asset, result.failure.error, CAPITAL_ASSET_ERROR_FIELDS) if @capital_asset.errors.empty?
+      # An asset that failed its own validations already has an error on each field.
+      @capital_asset.errors.add(failure.field || :base, failure.error) if @capital_asset.errors.empty?
       render :new, status: :unprocessable_content
     end
   end
@@ -97,7 +87,8 @@ class CapitalAssetsController < ApplicationController
       replacement = result.value!.data[:replacement]
       redirect_to property_capital_asset_path(@property, replacement), notice: "Capital asset corrected.", status: :see_other
     else
-      add_service_error(@capital_asset, result.failure.error, CAPITAL_ASSET_ERROR_FIELDS)
+      failure = result.failure
+      @capital_asset.errors.add(failure.field || :base, failure.error)
       render :correction, status: :unprocessable_content
     end
   end

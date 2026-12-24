@@ -40,14 +40,14 @@ module Transfers
       end
 
       if raw_occurred_on.present? && occurred_on.nil?
-        return ServiceResult.failure(error: "Transfer date must be a valid date", code: :invalid_input)
+        return ServiceResult.failure(error: "Transfer date must be a valid date", code: :invalid_input, field: :occurred_on)
       end
 
       entity = transfer.entity
-      target_from = resolve_target_account(entity, from_account, from_account_id, transfer.from_account, "Source")
+      target_from = resolve_target_account(entity, from_account, from_account_id, transfer.from_account, "Source", :from_account_id)
       return target_from if target_from.is_a?(Dry::Monads::Result::Failure)
 
-      target_to = resolve_target_account(entity, to_account, to_account_id, transfer.to_account, "Destination")
+      target_to = resolve_target_account(entity, to_account, to_account_id, transfer.to_account, "Destination", :to_account_id)
       return target_to if target_to.is_a?(Dry::Monads::Result::Failure)
 
       target_date = occurred_on || transfer.occurred_on
@@ -55,7 +55,7 @@ module Transfers
       target_ref = raw_external_reference == :not_set ? transfer.external_reference : raw_external_reference.to_s.strip.presence
 
       resolved_cents = resolve_amount_cents
-      return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_amount) if resolved_cents.nil? || resolved_cents <= 0
+      return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_amount, field: :amount) if resolved_cents.nil? || resolved_cents <= 0
 
       replacement = nil # : Transfer?
       failure_result = nil # : ServiceResult::failed?
@@ -122,17 +122,17 @@ module Transfers
                   :raw_amount, :raw_amount_cents, :raw_occurred_on, :occurred_on,
                   :raw_memo, :raw_external_reference
 
-      def resolve_target_account(entity, account_obj, account_id_val, fallback, label)
+      def resolve_target_account(entity, account_obj, account_id_val, fallback, label, field)
         if account_obj.present?
-          return ServiceResult.failure(error: "#{label} account was not found", code: :validation_error) unless account_obj.is_a?(Account)
-          return ServiceResult.failure(error: "#{label} account does not belong to entity", code: :ownership_mismatch) if account_obj.entity_id != entity.id
+          return ServiceResult.failure(error: "#{label} account was not found", code: :validation_error, field: field) unless account_obj.is_a?(Account)
+          return ServiceResult.failure(error: "#{label} account does not belong to entity", code: :ownership_mismatch, field: field) if account_obj.entity_id != entity.id
 
           return account_obj
         end
 
         if account_id_val.present?
           account = entity.accounts.find_by(id: account_id_val)
-          return ServiceResult.failure(error: "#{label} account was not found", code: :validation_error) if account.nil?
+          return ServiceResult.failure(error: "#{label} account was not found", code: :validation_error, field: field) if account.nil?
 
           return account
         end

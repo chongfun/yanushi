@@ -33,7 +33,8 @@ module RentTerms
         return ServiceResult.failure(
           data: nil,
           error: "Effective from date is required",
-          code: :validation_error
+          code: :validation_error,
+          field: :effective_from
         )
       end
 
@@ -47,7 +48,8 @@ module RentTerms
           return ServiceResult.failure(
             data: nil,
             error: "Effective from date cannot precede tenancy commencement date",
-            code: :validation_error
+            code: :validation_error,
+            field: :effective_from
           )
         end
 
@@ -55,7 +57,8 @@ module RentTerms
           return ServiceResult.failure(
             data: nil,
             error: "Effective from date cannot exceed tenancy termination date",
-            code: :validation_error
+            code: :validation_error,
+            field: :effective_from
           )
         end
 
@@ -67,7 +70,8 @@ module RentTerms
           return ServiceResult.failure(
             data: nil,
             error: "Rent change effective date must be the first day of a month (proration is not supported)",
-            code: :validation_error
+            code: :validation_error,
+            field: :effective_from
           )
         end
 
@@ -78,7 +82,8 @@ module RentTerms
           return ServiceResult.failure(
             data: nil,
             error: "The current rent term isn't prorated, so a mid-month change would charge its full month plus the new rent. Start the change on the first of a month instead.",
-            code: :validation_error
+            code: :validation_error,
+            field: :effective_from
           )
         end
 
@@ -97,7 +102,8 @@ module RentTerms
             return ServiceResult.failure(
               data: nil,
               error: "New rent term effective date must be after prior term start date (#{previous_term.effective_from})",
-              code: :validation_error
+              code: :validation_error,
+              field: :effective_from
             )
           end
 
@@ -109,7 +115,8 @@ module RentTerms
 
         resolved_due_day = due_day || previous_term&.due_day || 1
 
-        created = tenancy.rent_terms.create!(
+        # Kept before it saves, so a failure can hand back its errors.
+        new_term = created = tenancy.rent_terms.new(
           amount_cents: amount_cents,
           effective_from: effective_from,
           effective_until: tenancy.termination_date,
@@ -117,7 +124,7 @@ module RentTerms
           frequency: frequency,
           proration_method: effective_proration
         )
-        new_term = created
+        created.save!
 
         if effective_from <= Date.current
           gen_result = RentCharges::GenerateThroughService.call(tenancy: tenancy, through: Date.current)

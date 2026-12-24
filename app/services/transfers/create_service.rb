@@ -31,17 +31,17 @@ module Transfers
 
     def call
       return ServiceResult.failure(error: "Entity is required", code: :invalid_input) unless entity.is_a?(Entity)
-      return ServiceResult.failure(error: "Transfer date is required", code: :invalid_input) if raw_occurred_on.blank?
-      return ServiceResult.failure(error: "Transfer date must be a valid date", code: :invalid_input) unless occurred_on
+      return ServiceResult.failure(error: "Transfer date is required", code: :invalid_input, field: :occurred_on) if raw_occurred_on.blank?
+      return ServiceResult.failure(error: "Transfer date must be a valid date", code: :invalid_input, field: :occurred_on) unless occurred_on
 
       resolved_cents = resolve_amount_cents
-      return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_amount) if resolved_cents.nil? || resolved_cents <= 0
+      return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_amount, field: :amount) if resolved_cents.nil? || resolved_cents <= 0
 
       resolved_from = resolve_account(from_account, from_account_id)
-      return ServiceResult.failure(error: "Source account not found", code: :invalid_input) unless resolved_from
+      return ServiceResult.failure(error: "Source account not found", code: :invalid_input, field: :from_account_id) unless resolved_from
 
       resolved_to = resolve_account(to_account, to_account_id)
-      return ServiceResult.failure(error: "Destination account not found", code: :invalid_input) unless resolved_to
+      return ServiceResult.failure(error: "Destination account not found", code: :invalid_input, field: :to_account_id) unless resolved_to
 
       created_transfer = nil # : Transfer?
       journal_entry = nil # : JournalEntry?
@@ -61,7 +61,8 @@ module Transfers
           failure_result = ServiceResult.failure(
             data: { transfer: transfer },
             error: transfer.errors.full_messages.to_sentence,
-            code: :validation_error
+            code: :validation_error,
+            field: failed_account_field(transfer)
           )
           raise ActiveRecord::Rollback
         end
@@ -92,7 +93,8 @@ module Transfers
           failure_result = ServiceResult.failure(
             data: { transfer: transfer },
             error: post_res.failure.error,
-            code: post_res.failure.code
+            code: post_res.failure.code,
+            field: (:occurred_on if post_res.failure.code == :period_closed)
           )
           raise ActiveRecord::Rollback
         end
@@ -122,6 +124,14 @@ module Transfers
         return entity.accounts.find_by(id: account_id_val) if account_id_val.present?
 
         nil
+      end
+
+      # Nil when both accounts fail, since one message then covers two fields.
+      def failed_account_field(transfer)
+        case transfer.errors.attribute_names
+        when [ :from_account ] then :from_account_id
+        when [ :to_account ] then :to_account_id
+        end
       end
 
       def resolve_amount_cents

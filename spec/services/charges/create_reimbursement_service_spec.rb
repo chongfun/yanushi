@@ -173,6 +173,18 @@ RSpec.describe Charges::CreateReimbursementService do
       expect(described_class.call(expense: expense, tenancy: tenancy, amount: "not_a_number")).to be_failure
     end
 
+    it "names the form field each failure is about" do
+      zero = described_class.call(expense: expense, tenancy: tenancy, amount: "0")
+      expect(zero.failure).to have_attributes(code: :invalid_amount, field: :amount)
+
+      too_much = described_class.call(expense: expense, tenancy: tenancy, amount: "300.01")
+      expect(too_much.failure).to have_attributes(code: :exceeds_expense_amount, field: :amount)
+
+      user.update!(books_closed_through: Date.new(2026, 1, 31))
+      closed = described_class.call(expense: expense, tenancy: tenancy, amount: "10", charge_date: Date.new(2026, 1, 15))
+      expect(closed.failure).to have_attributes(code: :period_closed, field: :charge_date)
+    end
+
     it "leaves no charge behind when the charge date is in a closed period" do
       expense
       user.update!(books_closed_through: Date.new(2026, 6, 30))

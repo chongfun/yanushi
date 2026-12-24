@@ -1,13 +1,4 @@
 class RentTermsController < ApplicationController
-  include ServiceErrorFields
-
-  # The start of each service message, and the form field it is about.
-  RENT_TERM_ERROR_FIELDS = {
-    "Effective from date" => :effective_from,
-    "Rent change effective date" => :effective_from,
-    "New rent term effective date" => :effective_from
-  }.freeze
-
   before_action :set_tenancy
 
   def new
@@ -42,8 +33,10 @@ class RentTermsController < ApplicationController
         format.json { render json: @rent_term, status: :created }
       end
     else
-      @rent_term = (result.failure.data && result.failure.data[:rent_term]) || @tenancy.rent_terms.new(rent_term_params)
-      add_service_error(@rent_term, result.failure.error, RENT_TERM_ERROR_FIELDS) if @rent_term.errors.empty?
+      failure = result.failure
+      @rent_term = failure.data&.fetch(:rent_term, nil) || @tenancy.rent_terms.new(rent_term_params)
+      # A term that failed its own validations already has an error on each field.
+      @rent_term.errors.add(failure.field || :base, failure.error) if @rent_term.errors.empty?
       respond_to do |format|
         format.html { render :new, status: :unprocessable_content }
         format.json { render json: @rent_term.errors, status: :unprocessable_content }

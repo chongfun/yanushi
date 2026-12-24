@@ -28,6 +28,16 @@ RSpec.describe SourceDocuments::UploadService do
       expect(result.failure.code).to eq(:missing_file)
     end
 
+    it "names the account field for an account it can't find, and the file for anything else" do
+      pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
+
+      unknown_account = described_class.call(entity: user, pdf_param: pdf_file, payment_account_id: 999_999)
+      expect(unknown_account.failure).to have_attributes(code: :invalid_payment_account, field: :payment_account_id)
+
+      no_file = described_class.call(entity: user, pdf_param: nil)
+      expect(no_file.failure).to have_attributes(code: :missing_file, field: :pdf_file)
+    end
+
     it "rejects non-PDF file header" do
       file = StringIO.new("not a real pdf header")
       def file.original_filename; "test.txt"; end

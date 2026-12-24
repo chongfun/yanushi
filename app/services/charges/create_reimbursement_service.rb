@@ -38,7 +38,8 @@ module Charges
       if resolved_cents.nil? || resolved_cents <= 0
         return ServiceResult.failure(
           error: "Reimbursement amount must be greater than zero",
-          code: :invalid_amount
+          code: :invalid_amount,
+          field: :amount
         )
       end
 
@@ -64,7 +65,8 @@ module Charges
           remaining_dollars = sprintf("%.2f", [ remaining_cents, 0 ].max / 100.0)
           return ServiceResult.failure(
             error: "Reimbursement amount exceeds remaining reimbursable amount for this expense ($#{remaining_dollars})",
-            code: :exceeds_expense_amount
+            code: :exceeds_expense_amount,
+            field: :amount
           )
         end
 

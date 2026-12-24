@@ -251,6 +251,23 @@ RSpec.describe RentTerms::ChangeService do
       end
     end
 
+    it "names the effective date for each failure about it, and no field for a month already charged" do
+      failure_for = ->(changes) { described_class.call(tenancy: tenancy, amount_cents: 200_000, **changes).failure }
+
+      expect(failure_for.call({ effective_from: nil }).field).to eq(:effective_from)
+      expect(failure_for.call({ effective_from: Date.new(2024, 12, 1) }).field).to eq(:effective_from)
+      expect(failure_for.call({ effective_from: Date.new(2026, 1, 1) }).field).to eq(:effective_from)
+      expect(failure_for.call({ effective_from: Date.new(2025, 7, 15) }).field).to eq(:effective_from)
+      expect(failure_for.call({ effective_from: Date.new(2025, 7, 15), proration_method: "actual_days" }).field).to eq(:effective_from)
+      expect(failure_for.call({ effective_from: initial_term.effective_from }).field).to eq(:effective_from)
+
+      Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "rent", amount_cents: 180_000,
+        charge_date: Date.new(2025, 7, 1), due_on: Date.new(2025, 7, 1), rent_term: initial_term
+      ).value!
+      expect(failure_for.call({ effective_from: Date.new(2025, 7, 1) })).to have_attributes(code: :conflict, field: nil)
+    end
+
     context "when new rent term has validation errors" do
       it "returns failure with validation errors on invalid amount" do
         result = described_class.call(
@@ -260,6 +277,9 @@ RSpec.describe RentTerms::ChangeService do
         )
         expect(result).to be_failure
         expect(result.failure.code).to eq(:validation_error)
+        # The term comes back unsaved, with its error on the field that failed.
+        expect(result.failure.data[:rent_term]).to be_new_record
+        expect(result.failure.data[:rent_term].errors.attribute_names).to eq([ :amount_cents ])
       end
 
       it "returns failure with validation errors on invalid frequency in params" do
