@@ -718,10 +718,6 @@ class ::SecurityDepositTransaction < ::ApplicationRecord
   def self.not_refunded: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
   def self.applied: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
   def self.not_applied: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-  def self.active: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-  def self.posted: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-  def self.voided: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-  def self.superseded: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
 
   module ::SecurityDepositTransaction::GeneratedRelationMethods
     def transaction_kinds: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
@@ -737,14 +733,6 @@ class ::SecurityDepositTransaction < ::ApplicationRecord
     def applied: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
 
     def not_applied: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-
-    def active: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-
-    def posted: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-
-    def voided: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
-
-    def superseded: () -> ::SecurityDepositTransaction::ActiveRecord_Relation
   end
 
   class ::SecurityDepositTransaction::ActiveRecord_Relation < ::ActiveRecord::Relation

@@ -599,13 +599,10 @@ class ::TenantPortalAccess < ::ApplicationRecord
   end
   include ::TenantPortalAccess::GeneratedAssociationMethods
 
-  def self.not_revoked: () -> ::TenantPortalAccess::ActiveRecord_Relation
   def self.active: () -> ::TenantPortalAccess::ActiveRecord_Relation
   def self.pending: () -> ::TenantPortalAccess::ActiveRecord_Relation
 
   module ::TenantPortalAccess::GeneratedRelationMethods
-    def not_revoked: () -> ::TenantPortalAccess::ActiveRecord_Relation
-
     def active: () -> ::TenantPortalAccess::ActiveRecord_Relation
 
     def pending: () -> ::TenantPortalAccess::ActiveRecord_Relation

@@ -754,9 +754,6 @@ class ::Charge < ::ApplicationRecord
   def self.not_reimbursement: () -> ::Charge::ActiveRecord_Relation
   def self.other: () -> ::Charge::ActiveRecord_Relation
   def self.not_other: () -> ::Charge::ActiveRecord_Relation
-  def self.active: () -> ::Charge::ActiveRecord_Relation
-  def self.voided: () -> ::Charge::ActiveRecord_Relation
-  def self.posted: () -> ::Charge::ActiveRecord_Relation
 
   module ::Charge::GeneratedRelationMethods
     def charge_kinds: () -> ::ActiveSupport::HashWithIndifferentAccess[::String, ::String]
@@ -776,12 +773,6 @@ class ::Charge < ::ApplicationRecord
     def other: () -> ::Charge::ActiveRecord_Relation
 
     def not_other: () -> ::Charge::ActiveRecord_Relation
-
-    def active: () -> ::Charge::ActiveRecord_Relation
-
-    def voided: () -> ::Charge::ActiveRecord_Relation
-
-    def posted: () -> ::Charge::ActiveRecord_Relation
   end
 
   class ::Charge::ActiveRecord_Relation < ::ActiveRecord::Relation
