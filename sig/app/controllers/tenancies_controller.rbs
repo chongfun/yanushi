@@ -3,6 +3,7 @@ class TenanciesController < ApplicationController
   @tenancies: Array[Tenancy]
   @balances: Hash[Integer, Integer]
   @tenancy: Tenancy
+  @submitted_tenancy: ActionController::Parameters?
   @properties: Property::relation
   @parties: Party::relation
   @recent_statement: Accounting::TenantReceivableActivityQuery::StatementResult

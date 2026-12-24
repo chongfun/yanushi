@@ -118,7 +118,11 @@ module Tenancies
     rescue ActiveRecord::RecordInvalid => e
       failed_record = e.record || tenancy
       term_obj = failed_record.is_a?(RentTerm) ? failed_record : nil
-      ServiceResult.failure(data: { tenancy: tenancy, rent_term: term_obj }, error: failed_record.errors.full_messages.to_sentence, code: :validation_error)
+      # The form shows the tenancy's errors, so a refused rent term or tenant has to leave its reason there.
+      unless failed_record.equal?(tenancy)
+        failed_record.errors.group_by_attribute.each_value { |errors| tenancy.errors.add(:base, errors.first.full_message) }
+      end
+      ServiceResult.failure(data: { tenancy: tenancy, rent_term: term_obj }, error: tenancy.errors.full_messages.to_sentence, code: :validation_error)
     rescue ActiveRecord::RecordNotFound => e
       ServiceResult.failure(data: { tenancy: tenancy }, error: e.message, code: :not_found)
     end
