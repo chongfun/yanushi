@@ -92,4 +92,15 @@ RSpec.describe ImportedTransactions::Parsers::Ofx do
     expect(err_res.first).to be_failure
     expect(err_res.first.failure.error_message).to eq("Bad OFX")
   end
+
+
+  it "keeps a transaction whose posted date can't be read, with no date" do
+    dates = %w[20260230 April].map do |posted|
+      results = parser.parse("OFXHEADER:100\n<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>#{posted}<TRNAMT>-40.00<FITID>#{posted}<NAME>CITY WATER</STMTTRN></OFX>")
+      expect(results.size).to eq(1)
+      results.first.value!.occurred_on
+    end
+
+    expect(dates).to eq([ nil, nil ])
+  end
 end

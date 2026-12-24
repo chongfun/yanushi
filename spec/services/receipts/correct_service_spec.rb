@@ -259,5 +259,16 @@ RSpec.describe Receipts::CorrectService, type: :service do
       expect(rep.payment_method).to eq("venmo")
       expect(rep.external_reference).to eq("VEN123")
     end
+
+    it "reads a string amount in cents, and rejects one that isn't a whole number" do
+      bad = described_class.call(receipt: receipt, amount_cents: "2100.50")
+      expect(bad).to be_failure
+      expect(bad.failure.code).to eq(:invalid_amount)
+      expect(receipt.reload).to be_active
+
+      result = described_class.call(receipt: receipt, amount_cents: "0210000")
+      expect(result).to be_success
+      expect(result.value!.data[:receipt].amount_cents).to eq(210_000)
+    end
   end
 end

@@ -62,4 +62,16 @@ RSpec.describe Accounting::ReopenPeriodService do
     expect(res).to be_success
     expect(entity.reload.books_closed_through).to eq(Date.new(2024, 12, 31))
   end
+
+  it "keeps the books closed when the entity can't be saved" do
+    entity.update_columns(name: "")
+
+    expect {
+      res = described_class.call(entity: entity, performed_by: user, reason: "Amend")
+      expect(res).to be_failure
+      expect(res.failure.code).to eq(:validation_error)
+      expect(res.failure.error).to eq("Name can't be blank")
+    }.not_to change(AccountingPeriodEvent, :count)
+    expect(entity.reload.books_closed_through).to eq(Date.new(2025, 12, 31))
+  end
 end

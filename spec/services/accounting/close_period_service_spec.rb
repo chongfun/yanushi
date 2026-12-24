@@ -43,4 +43,16 @@ RSpec.describe Accounting::ClosePeriodService do
     expect(res).to be_success
     expect(entity.reload.books_closed_through).to eq(Date.new(2025, 12, 31))
   end
+
+  it "leaves the books open when the entity can't be saved" do
+    entity.update_columns(name: "")
+
+    expect {
+      res = described_class.call(entity: entity, closed_through: Date.new(2025, 12, 31), performed_by: user)
+      expect(res).to be_failure
+      expect(res.failure.code).to eq(:validation_error)
+      expect(res.failure.error).to eq("Name can't be blank")
+    }.not_to change(AccountingPeriodEvent, :count)
+    expect(entity.reload.books_closed_through).to be_nil
+  end
 end

@@ -160,5 +160,34 @@ RSpec.describe Charges::CreateService do
 
       expect(JournalEntry.count).to eq(0)
     end
+
+    it "posts a numeric dollar amount to the cent" do
+      result = described_class.call(
+        tenancy: tenancy, charge_kind: "other", amount: 150.25, charge_date: Date.new(2026, 5, 10)
+      )
+
+      expect(result).to be_success
+      expect(result.value!.data[:charge].amount_cents).to eq(15_025)
+      expect(result.value!.data[:journal_entry].postings.pluck(:amount_cents)).to contain_exactly(15_025, -15_025)
+    end
+
+    it "reports missing or unreadable input as validation errors without saving a charge" do
+      expect {
+        no_amount = described_class.call(tenancy: tenancy, charge_kind: "other", charge_date: Date.new(2026, 5, 10))
+        expect(no_amount).to be_failure
+        expect(no_amount.failure.code).to eq(:validation_error)
+        expect(no_amount.failure.data[:charge].errors).to include(:amount_cents)
+
+        bad_date = described_class.call(tenancy: tenancy, charge_kind: "rent", amount_cents: 100_000, charge_date: "not a date")
+        expect(bad_date).to be_failure
+        expect(bad_date.failure.code).to eq(:validation_error)
+        expect(bad_date.failure.data[:charge].errors).to include(:charge_date, :service_period_start, :service_period_end)
+
+        no_tenancy = described_class.call(tenancy: nil, charge_kind: "rent", amount_cents: 100_000, charge_date: Date.new(2026, 5, 1))
+        expect(no_tenancy).to be_failure
+        expect(no_tenancy.failure.code).to eq(:validation_error)
+        expect(no_tenancy.failure.data[:charge].errors).to include(:tenancy, :rent_term)
+      }.not_to change(Charge, :count)
+    end
   end
 end

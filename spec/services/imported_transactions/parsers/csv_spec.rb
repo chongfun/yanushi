@@ -121,4 +121,46 @@ RSpec.describe ImportedTransactions::Parsers::Csv do
     expect(results[2].value!.payment_method).to eq("credit_card")
     expect(results[3].value!.payment_method).to eq("bank_transfer")
   end
+
+
+  it "finds nothing when the header row is blank" do
+    expect(parser.parse(",,\n2026-04-01,Cafe,-5.00\n")).to eq([])
+  end
+
+  it "ignores a column that has no header" do
+    results = parser.parse("Date,,Description,Amount\n2026-04-01,ignored,Cafe,-5.00\n")
+
+    expect(results.map { |r| r.value!.description }).to eq([ "Cafe" ])
+  end
+
+  it "skips a row whose debit and credit are both zero" do
+    csv = <<~CSV
+      Date,Payee,Debit,Credit
+      2026-04-10,Interest,,0.00
+      2026-04-11,Trillian McMillan,0.00,500.00
+    CSV
+
+    results = parser.parse(csv).map(&:value!)
+    expect(results.map { |r| [ r.direction, r.amount_cents ] }).to eq([ [ "inflow", 50_000 ] ])
+  end
+
+  it "keeps a row whose date is missing or impossible, with no date" do
+    csv = <<~CSV
+      Date,Description,Amount
+      ,Cafe,-5.00
+      02/30/2026,Bakery,-6.00
+    CSV
+
+    results = parser.parse(csv).map(&:value!)
+    expect(results.map { |r| [ r.amount_cents, r.occurred_on ] }).to eq([ [ 500, nil ], [ 600, nil ] ])
+  end
+
+  it "keeps the whole Zelle sender name when the description has no confirmation number" do
+    csv = <<~CSV
+      Date,Description,Amount
+      2026-04-02,Zelle Payment From Arthur Dent,2200.00
+    CSV
+
+    expect(parser.parse(csv).first.value!).to have_attributes(payer_name: "Arthur Dent", external_reference: nil)
+  end
 end

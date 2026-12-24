@@ -119,6 +119,30 @@ RSpec.describe Transfer, type: :model do
       expect(transfer.errors[:base]).to be_present
     end
 
+    it "names only the field that changed when a posted transfer is edited" do
+      transfer = create(:transfer, entity: entity, from_account: operating, to_account: escrow)
+      other_transfer = create(:transfer, entity: entity, from_account: operating, to_account: escrow)
+      transfer.update_columns(posted_at: 1.day.ago)
+
+      { voided_at: Time.current, posted_at: Time.current, superseded_by_id: other_transfer.id }.each do |attribute, value|
+        transfer.reload
+        expect(transfer.update(attribute => value)).to be(false)
+        expect(transfer.errors.attribute_names).to eq([ attribute ])
+      end
+
+      transfer.reload
+      expect(transfer.update(memo: "Changed")).to be(false)
+      expect(transfer.errors.attribute_names).to eq([ :base ])
+    end
+
+    it "can't be deleted once it is marked posted" do
+      transfer = create(:transfer, entity: entity, from_account: operating, to_account: escrow)
+      transfer.update_columns(posted_at: Time.current)
+
+      expect { expect(transfer.destroy).to be(false) }.not_to change(Transfer, :count)
+      expect(transfer.errors[:base]).to eq([ "Cannot delete a posted transfer. Void it instead." ])
+    end
+
     it "permits updating and destroying unposted draft transfers and skips relational checks on blank ids" do
       blank = Transfer.new
       expect(blank).not_to be_valid

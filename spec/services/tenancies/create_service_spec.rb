@@ -294,5 +294,42 @@ RSpec.describe Tenancies::CreateService do
         expect(failures.first.failure.error).to include("already exists for this unit")
       end
     end
+
+
+    context "when the first charges can't be posted" do
+      it "creates nothing and passes on the reason" do
+        user.update!(books_closed_through: Date.current)
+
+        expect {
+          result = described_class.call(
+            entity: user,
+            params: {
+              rentable_unit_id: unit.id, agreement_type: "month_to_month", commencement_date: Date.current.beginning_of_month,
+              party_ids: [ party1.id ], rent_amount: "2150.00"
+            }
+          )
+          expect(result).to be_failure
+          expect(result.failure.code).to eq(:validation_error)
+          expect(result.failure.error).to include("closed")
+        }.not_to change { [ Tenancy, TenancyParty, RentTerm, Charge ].map(&:count) }
+      end
+    end
+
+    context "with party records, blank ids, and a proration method" do
+      it "uses the parties it is given, skips the blanks, and prorates the first month" do
+        params = {
+          rentable_unit_id: unit.id, agreement_type: "fixed_term",
+          commencement_date: Date.new(2026, 4, 16), termination_date: Date.new(2026, 6, 30),
+          rent_amount: "3000.00", proration_method: "actual_days"
+        }
+
+        result = described_class.call(entity: user, participants: [ { party: party1, role: "tenant" }, "" ], params: params)
+
+        expect(result).to be_success
+        tenancy = result.value!.data[:tenancy]
+        expect(tenancy.parties).to contain_exactly(party1)
+        expect(tenancy.charges.rent.order(:service_period_start).map(&:amount_cents)).to eq([ 150_000, 300_000, 300_000 ])
+      end
+    end
   end
 end

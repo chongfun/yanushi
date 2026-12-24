@@ -959,5 +959,45 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(result).to be_success
       expect(result.value!.data[:imported_transactions].map(&:amount_cents)).to contain_exactly(120_000, 130_000)
     end
+
+
+    it "leaves the tenancy blank when the payer has no tenancy on the payment date" do
+      tenancy.update!(termination_date: Date.new(2025, 12, 31), agreement_type: "fixed_term")
+      io = StringIO.new("Date,Description,Amount\n2026-04-02,Zelle Payment From Jane Doe Pnc999,2200.00\n")
+      io.define_singleton_method(:original_filename) { "statement.csv" }
+
+      transaction = described_class.call(entity: user, pdf_path_or_io: io).value!.data[:imported_transactions].sole
+
+      expect(transaction).to have_attributes(matched_party: party, matched_tenancy: nil)
+    end
+
+    it "keeps the source it is given" do
+      io = StringIO.new("Date,Description,Amount\n2026-04-02,Cafe,-5.00\n")
+      io.define_singleton_method(:original_filename) { "statement.csv" }
+
+      result = described_class.call(entity: user, pdf_path_or_io: io, source: "email")
+
+      expect(result.value!.data[:imported_transactions].map(&:source)).to eq([ "email" ])
+    end
+
+    it "names a document after the file it was read from" do
+      Tempfile.create([ "april", ".csv" ]) do |file|
+        file.write("Date,Description,Amount\n2026-04-02,Cafe,-5.00\n")
+        file.flush
+
+        document = described_class.call(entity: user, pdf_path_or_io: file).value!.data[:source_document]
+        expect(document).to have_attributes(attachment_filename: File.basename(file.path), attachment_content_type: "text/csv")
+      end
+    end
+
+    it "refuses an empty file and a document whose attachment is gone" do
+      expect { described_class.call(entity: user, pdf_path_or_io: StringIO.new("")) }.to raise_error(ArgumentError, "Empty PDF provided")
+
+      document = create(:source_document, entity: user, status: "processing")
+      document.file.purge
+      expect { described_class.call(entity: user, pdf_path_or_io: document) }
+        .to raise_error(StandardError, "Source document is missing attachment data")
+      expect(document.reload.status).to eq("processing")
+    end
   end
 end

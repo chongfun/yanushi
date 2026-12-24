@@ -73,6 +73,17 @@ RSpec.describe "Tenancies", type: :request do
   describe "POST /tenancies" do
     let(:new_unit) { create(:rentable_unit, property: property) }
 
+    it "asks for a tenant when none is chosen" do
+      expect {
+        post tenancies_url, params: {
+          tenancy: { rentable_unit_id: new_unit.id, agreement_type: "month_to_month", commencement_date: Date.current, rent_amount: "1850.00" }
+        }
+      }.not_to change(Tenancy, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("At least one tenant participant is required")
+    end
+
     it "creates a tenancy with valid attributes (HTML & JSON)" do
       expect {
         post tenancies_url, params: {
@@ -458,6 +469,20 @@ RSpec.describe "Tenancies", type: :request do
       expect(response.content_type).to eq("application/pdf")
       expect(response.body).to start_with("%PDF-")
       expect(response.headers["Content-Disposition"]).to include("tenant-account-statement")
+    end
+
+    it "downloads all activity as a CSV when that is the view on the page" do
+      create(:security_deposit, tenancy: tenancy).then do |deposit|
+        SecurityDepositTransactions::ReceiveService.call(
+          security_deposit: deposit, party: party, amount_cents: 100_000, occurred_on: Date.current
+        ).value!
+      end
+
+      get statement_tenancy_path(tenancy, format: :csv, view: "all")
+
+      expect(response).to be_successful
+      expect(response.body).to include("Security Deposit Received")
+      expect(response.headers["Content-Disposition"]).to include("tenancy-financial-activity")
     end
 
     it "downloads the statement as a CSV naming the tenancy, the period, and the balances" do

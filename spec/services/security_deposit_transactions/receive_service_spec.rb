@@ -132,4 +132,11 @@ RSpec.describe SecurityDepositTransactions::ReceiveService do
     expect(res2).to be_failure
     expect(res2.failure.code).to eq(:invalid_party)
   end
+
+  it "requires a party" do
+    result = described_class.call(security_deposit: security_deposit, party_id: "", amount_cents: 10_000, occurred_on: Date.current)
+    expect(result).to be_failure
+    expect(result.failure.code).to eq(:invalid_party)
+    expect(security_deposit.transactions).to be_empty
+  end
 end

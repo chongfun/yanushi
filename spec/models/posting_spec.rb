@@ -158,4 +158,10 @@ RSpec.describe Posting, type: :model do
       expect(orphan.accounting_entity).to be_nil
     end
   end
+
+
+  it "shows an amount on the debit or the credit side, never both" do
+    expect(build(:posting, journal_entry: journal_entry, account: account, amount_cents: 2_500)).to have_attributes(debit_amount: 2_500, credit_amount: nil)
+    expect(build(:posting, journal_entry: journal_entry, account: account, amount_cents: -2_500)).to have_attributes(debit_amount: nil, credit_amount: 2_500)
+  end
 end

@@ -197,4 +197,24 @@ RSpec.describe "Split Expenses Workflows", type: :request do
     expect(response).to redirect_to(expense_path(rep2))
     expect(rep2.reload).to be_voided
   end
+
+
+  it "accepts split lines sent as a list" do
+    post expenses_path, params: {
+      expense: {
+        split_mode: "1",
+        payment_account_id: operating.id,
+        amount: "900.00",
+        paid_on: "2026-03-05",
+        expense_lines_attributes: [
+          { property_id: prop_a.id, line_kind: "insurance", amount: "500.00" },
+          { property_id: prop_b.id, line_kind: "insurance", amount: "400.00" }
+        ]
+      }
+    }
+
+    expense = entity.expenses.sole
+    expect(response).to redirect_to(expense_path(expense))
+    expect(expense.expense_lines.map { |line| [ line.property, line.amount_cents ] }).to contain_exactly([ prop_a, 50_000 ], [ prop_b, 40_000 ])
+  end
 end
