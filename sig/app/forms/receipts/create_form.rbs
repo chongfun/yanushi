@@ -1,0 +1,16 @@
+module Receipts
+  class CreateForm < BaseForm
+    def self.prefilled: (entity: Entity, ?tenancy: Tenancy?, ?balance_cents: Integer?) -> CreateForm
+
+    def initialize: (entity: Entity, ?tenancy: Tenancy?, ?params: form_attributes?) -> void
+
+    def save: () -> Receipt?
+
+    private
+
+    attr_reader page_tenancy: Tenancy?
+    def tenancy: () -> Tenancy?
+    def tenancy_is_known: () -> void
+    def payer_is_known: () -> void
+  end
+end

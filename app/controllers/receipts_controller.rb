@@ -40,248 +40,31 @@ class ReceiptsController < ApplicationController
   end
 
   def new
-    @receipt = Receipt.new(
-      tenancy: @tenancy,
-      received_on: Date.current
-    )
-
     load_form_collections
-
-    if (t = @tenancy)
-      balance_cents = @balance_cents.to_i
-      @receipt.amount = balance_cents > 0 ? format("%.2f", balance_cents / 100.0) : nil
-      primary_tenants = t.primary_tenant_parties
-      @receipt.payer_party = primary_tenants.first if primary_tenants.size == 1
-      # Tenants tend to pay the same way every month, so default to the method on the latest receipt.
-      last_method = t.receipts.order(received_on: :desc, id: :desc).first&.payment_method
-      @receipt.payment_method = last_method if last_method
-    end
+    @receipt_form = Receipts::CreateForm.prefilled(entity: current_entity, tenancy: @tenancy, balance_cents: @balance_cents)
   end
 
   def create
-    # Look the payer up through the current entity, so another entity's party can't be used
-    target_payer = if receipt_params[:payer_party_id].present?
-      current_entity.parties.find_by(id: receipt_params[:payer_party_id])
-    end
+    @receipt_form = Receipts::CreateForm.new(entity: current_entity, tenancy: @tenancy, params: receipt_params)
 
-    if (t = @tenancy)
-      if receipt_params[:tenancy_id].present? && receipt_params[:tenancy_id].to_s != t.id.to_s
-        @receipt = Receipt.new(receipt_params.except(:tenancy_id, :payer_party_id))
-        @receipt.tenancy = t
-        @receipt.payer_party = target_payer
-        @receipt.errors.add(:tenancy_id, "Submitted tenancy does not match route tenancy")
-        return render_receipt_failure
-      end
-      target_tenancy = t
+    if (receipt = @receipt_form.save)
+      render_recorded_receipt(receipt)
     else
-      if receipt_params[:tenancy_id].blank?
-        @receipt = Receipt.new(receipt_params.except(:tenancy_id, :payer_party_id))
-        @receipt.tenancy = nil
-        @receipt.payer_party = target_payer
-        @receipt.errors.add(:tenancy_id, "Tenancy is required")
-        return render_receipt_failure
-      end
-
-      target_tenancy = current_entity.tenancies.find_by(id: receipt_params[:tenancy_id])
-      unless target_tenancy
-        @receipt = Receipt.new(receipt_params.except(:tenancy_id, :payer_party_id))
-        @receipt.tenancy = nil
-        @receipt.payer_party = target_payer
-        @receipt.errors.add(:tenancy_id, "Tenancy was not found")
-        return render_receipt_failure
-      end
-    end
-
-    if receipt_params[:payer_party_id].present? && target_payer.nil?
-      @receipt = Receipt.new(receipt_params.except(:tenancy_id, :payer_party_id))
-      @receipt.tenancy = target_tenancy
-      @receipt.payer_party = nil
-      @receipt.errors.add(:payer_party_id, "Payer was not found")
-      return render_receipt_failure
-    end
-
-    result = Receipts::CreateService.call(
-      tenancy: target_tenancy,
-      payer_party: target_payer,
-      payment_account_id: receipt_params[:payment_account_id],
-      amount: receipt_params[:amount],
-      received_on: receipt_params[:received_on],
-      payment_method: receipt_params[:payment_method],
-      external_reference: receipt_params[:external_reference],
-      memo: receipt_params[:memo]
-    )
-
-    if result.success?
-      created_receipt = result.value!.data[:receipt]
-      respond_to do |format|
-        format.html do
-          redirect_path = @tenancy ? tenancy_path(@tenancy) : receipt_path(created_receipt)
-          redirect_to redirect_path, notice: "Payment recorded.", status: :see_other
-        end
-        format.turbo_stream do
-          if (t = @tenancy)
-            @balance_cents = Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: t, as_of: Date.current)
-            @recent_activity_rows = Accounting::RecentTenantReceivableActivityQuery.call(tenancy: t)
-            render "receipts/create", formats: [ :turbo_stream ]
-          else
-            redirect_to receipt_path(created_receipt), notice: "Payment recorded.", status: :see_other
-          end
-        end
-      end
-    else
-      @receipt = if result.failure.data && result.failure.data[:receipt]
-        result.failure.data[:receipt]
-      else
-        Receipt.new(receipt_params.except(:tenancy_id, :payer_party_id)).tap do |r|
-          r.tenancy = target_tenancy
-          r.payer_party = target_payer
-        end
-      end
-      if @receipt.errors.empty?
-        error_msg = result.failure.error.to_s
-        err_lower = error_msg.downcase
-        if err_lower.include?("amount")
-          @receipt.errors.add(:amount, error_msg)
-        elsif err_lower.include?("payer")
-          @receipt.errors.add(:payer_party_id, error_msg)
-        elsif err_lower.include?("received on") || err_lower.include?("date")
-          @receipt.errors.add(:received_on, error_msg)
-        elsif err_lower.include?("payment method")
-          @receipt.errors.add(:payment_method, error_msg)
-        elsif err_lower.include?("reference")
-          @receipt.errors.add(:external_reference, error_msg)
-        else
-          @receipt.errors.add(:base, error_msg)
-        end
-      end
       render_receipt_failure
     end
   end
 
   def correction
-    @replacement_receipt = Receipt.new(
-      tenancy: @receipt.tenancy,
-      payer_party: @receipt.payer_party,
-      payment_account_id: @receipt.payment_account_id,
-      amount_cents: @receipt.amount_cents,
-      received_on: @receipt.received_on,
-      payment_method: @receipt.payment_method,
-      external_reference: @receipt.external_reference,
-      memo: @receipt.memo
-    )
+    @correction_form = Receipts::CorrectForm.new(receipt: @receipt)
     load_form_collections
   end
 
   def correct
-    # Build replacement without untrusted association IDs
-    safe_params = receipt_params.except(:tenancy_id, :payer_party_id)
-    @replacement_receipt = Receipt.new(safe_params)
-    @replacement_receipt.entity = current_entity
+    @correction_form = Receipts::CorrectForm.new(receipt: @receipt, params: receipt_params)
 
-    # Preserve current tenancy if omitted
-    target_tenancy = if receipt_params.key?(:tenancy_id)
-      if receipt_params[:tenancy_id].present?
-        current_entity.tenancies.find_by(id: receipt_params[:tenancy_id])
-      end
-    else
-      @receipt.tenancy
-    end
-    @replacement_receipt.tenancy = target_tenancy
-
-    # Preserve current payer if omitted
-    target_payer = if receipt_params.key?(:payer_party_id)
-      if receipt_params[:payer_party_id].present?
-        current_entity.parties.find_by(id: receipt_params[:payer_party_id])
-      end
-    else
-      @receipt.payer_party
-    end
-    @replacement_receipt.payer_party = target_payer
-
-    # Default omitted fields to current values for validation
-    @replacement_receipt.payment_account_id = @receipt.payment_account_id unless receipt_params.key?(:payment_account_id)
-    @replacement_receipt.amount_cents = @receipt.amount_cents unless receipt_params.key?(:amount)
-    @replacement_receipt.received_on = @receipt.received_on unless receipt_params.key?(:received_on)
-    @replacement_receipt.payment_method = @receipt.payment_method unless receipt_params.key?(:payment_method)
-
-    @replacement_receipt.valid?
-
-    # Retaining existing reference is valid as original will be voided
-    if @replacement_receipt.external_reference == @receipt.external_reference &&
-       @replacement_receipt.payment_method == @receipt.payment_method
-      @replacement_receipt.errors.delete(:external_reference)
-    end
-
-    if receipt_params.key?(:tenancy_id) && receipt_params[:tenancy_id].present? && target_tenancy.nil?
-      @replacement_receipt.errors.delete(:tenancy)
-      @replacement_receipt.errors.add(:tenancy_id, "Tenancy was not found")
-    elsif receipt_params.key?(:tenancy_id) && receipt_params[:tenancy_id].blank?
-      @replacement_receipt.errors.delete(:tenancy)
-      @replacement_receipt.errors.add(:tenancy_id, "must be selected")
-    end
-
-    if receipt_params.key?(:payer_party_id) && receipt_params[:payer_party_id].present? && target_payer.nil?
-      @replacement_receipt.errors.delete(:payer_party)
-      @replacement_receipt.errors.add(:payer_party_id, "Payer was not found")
-    elsif receipt_params.key?(:payer_party_id) && receipt_params[:payer_party_id].blank?
-      @replacement_receipt.errors.delete(:payer_party)
-      @replacement_receipt.errors.add(:payer_party_id, "must be selected")
-    end
-
-    # Reject submitted blank required fields
-    # The model has already said "is not a number" about a blank amount, and
-    # "can't be blank" about a blank date or method. One message a field.
-    if receipt_params.key?(:amount) && receipt_params[:amount].blank?
-      @replacement_receipt.errors.delete(:amount_cents)
-      @replacement_receipt.errors.add(:amount, :blank)
-    end
-
-    %i[received_on payment_method].each do |field|
-      next unless receipt_params.key?(field) && receipt_params[field].blank?
-
-      @replacement_receipt.errors.add(field, :blank) unless @replacement_receipt.errors.added?(field, :blank)
-    end
-
-    if @replacement_receipt.errors.any?
-      load_form_collections
-      return render :correction, status: :unprocessable_content
-    end
-
-    result = Receipts::CorrectService.call(
-      receipt: @receipt,
-      tenancy: target_tenancy,
-      payer_party: target_payer,
-      payment_account_id: receipt_params.key?(:payment_account_id) ? receipt_params[:payment_account_id] : @receipt.payment_account_id,
-      amount: receipt_params[:amount],
-      amount_cents: receipt_params.key?(:amount) ? nil : @receipt.amount_cents,
-      received_on: receipt_params[:received_on] || @receipt.received_on,
-      payment_method: receipt_params[:payment_method] || @receipt.payment_method,
-      external_reference: receipt_params.key?(:external_reference) ? receipt_params[:external_reference] : @receipt.external_reference,
-      memo: receipt_params.key?(:memo) ? receipt_params[:memo] : @receipt.memo
-    )
-
-    if result.success?
-      replacement = result.value!.data[:receipt]
+    if (replacement = @correction_form.save)
       redirect_to receipt_path(replacement), notice: "Payment corrected. Original payment ##{@receipt.id} has been reversed.", status: :see_other
     else
-      @replacement_receipt.valid?
-      error_msg = result.failure.error.to_s
-      err_lower = error_msg.downcase
-      if err_lower.include?("amount")
-        @replacement_receipt.errors.add(:amount, error_msg)
-      elsif err_lower.include?("method")
-        @replacement_receipt.errors.add(:payment_method, error_msg)
-      elsif err_lower.include?("date") || err_lower.include?("received")
-        @replacement_receipt.errors.add(:received_on, error_msg)
-      elsif err_lower.include?("tenancy")
-        @replacement_receipt.errors.add(:tenancy_id, error_msg)
-      elsif err_lower.include?("payer") || err_lower.include?("party")
-        @replacement_receipt.errors.add(:payer_party_id, error_msg)
-      elsif err_lower.include?("reference")
-        @replacement_receipt.errors.add(:external_reference, error_msg)
-      else
-        @replacement_receipt.errors.add(:base, error_msg)
-      end
       load_form_collections
       render :correction, status: :unprocessable_content
     end
@@ -374,6 +157,24 @@ class ReceiptsController < ApplicationController
       end
     end
 
+    def render_recorded_receipt(receipt)
+      respond_to do |format|
+        format.html do
+          redirect_path = @tenancy ? tenancy_path(@tenancy) : receipt_path(receipt)
+          redirect_to redirect_path, notice: "Payment recorded.", status: :see_other
+        end
+        format.turbo_stream do
+          if (t = @tenancy)
+            @balance_cents = Accounting::TenancyBalanceQuery.balance_cents_as_of(tenancy: t, as_of: Date.current)
+            @recent_activity_rows = Accounting::RecentTenantReceivableActivityQuery.call(tenancy: t)
+            render "receipts/create", formats: [ :turbo_stream ]
+          else
+            redirect_to receipt_path(receipt), notice: "Payment recorded.", status: :see_other
+          end
+        end
+      end
+    end
+
     # Validation failures render the same form the request came from: the
     # dialog re-renders inside the modal frame with a 422; standalone pages
     # (which submit to an explicit .html action URL) re-render the full page.
@@ -385,7 +186,7 @@ class ReceiptsController < ApplicationController
           if (t = @tenancy)
             render turbo_stream: turbo_stream.update("modal-frame",
                      partial: "receipts/form",
-                     locals: { receipt: @receipt, fixed_tenancy: t, form_context: :dialog, parties: @parties, balance_cents: @balance_cents }),
+                     locals: { receipt_form: @receipt_form, fixed_tenancy: t, form_context: :dialog, parties: @parties, balance_cents: @balance_cents }),
                    status: :unprocessable_content
           else
             render :new, formats: [ :html ], content_type: "text/html", status: :unprocessable_content

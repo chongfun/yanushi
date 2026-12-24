@@ -1,0 +1,14 @@
+module Receipts
+  class CorrectForm < BaseForm
+    def initialize: (receipt: Receipt, ?params: form_attributes?) -> void
+
+    def save: () -> Receipt?
+
+    private
+
+    attr_reader original: Receipt
+    def tenancy_is_chosen: () -> void
+    def payer_is_chosen: () -> void
+    def replacement_is_valid: () -> void
+  end
+end

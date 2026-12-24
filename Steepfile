@@ -12,6 +12,7 @@ target :app do
 
   check "app/channels"
   check "app/controllers"
+  check "app/forms"
   check "app/helpers"
   check "app/jobs"
   check "app/mailers"

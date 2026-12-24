@@ -5,11 +5,10 @@
     standalone : /receipts/new (tenancy chosen in the form)
 
   Locals:
-    receipt       : Receipt
+    receipt_form  : Receipts::CreateForm
     fixed_tenancy : Tenancy when the page belongs to one tenancy; nil when the
-                    user picks the tenancy in the form. Required, so an explicit
-                    nil is honored even after a failed submit has attached a
-                    tenancy to the receipt.
+                    user picks the tenancy in the form. Required, so that a page
+                    can't leave it out by mistake.
     form_context  : :dialog | :standalone
     parties       : payer choices (loaded by the controller)
     tenancies     : tenancy choices, only when fixed_tenancy is nil
@@ -39,16 +38,16 @@
     groups = []
     groups << [ "On this tenancy", on_tenancy.map { |p| [ p.display_name, p.id ] } ] if on_tenancy.any?
     groups << [ "Other parties", others.map { |p| [ p.display_name, p.id ] } ] if others.any?
-    grouped_options_for_select(groups, receipt.payer_party_id)
+    grouped_options_for_select(groups, receipt_form.payer_party_id)
   else
-    options_from_collection_for_select(parties, :id, :display_name, receipt.payer_party_id)
+    options_from_collection_for_select(parties, :id, :display_name, receipt_form.payer_party_id)
   end
-  field_error = ->(*attrs) { attrs.flat_map { |a| receipt.errors[a] }.first }
+  field_error = ->(*attrs) { attrs.flat_map { |a| receipt_form.errors[a] }.first }
 %>
 
-<%= form_with(model: receipt, url: action_url, class: "space-y-4", id: "receipt-form") do |form| %>
-  <% if receipt.errors.any? %>
-    <%= render "shared/form_errors", lead: "Receipt couldn't be recorded", errors: receipt.errors %>
+<%= form_with(model: receipt_form, url: action_url, class: "space-y-4", id: "receipt-form") do |form| %>
+  <% if receipt_form.errors.any? %>
+    <%= render "shared/form_errors", lead: "Receipt couldn't be recorded", errors: receipt_form.errors %>
   <% end %>
 
   <% if tenancy %>
@@ -76,7 +75,7 @@
             ->(t) { [ t.property.address, t.rentable_unit&.display_name, t.all_tenant_parties.map(&:display_name).to_sentence.presence ].compact.join(" · ") },
             { include_blank: "Select tenancy" },
             { class: "yn-select #{'yn-field-invalid' if tenancy_error}", id: "receipt-tenancy",
-              autofocus: (receipt.errors.empty? ? true : nil),
+              autofocus: (receipt_form.errors.empty? ? true : nil),
               "aria-invalid": tenancy_error ? "true" : nil,
               "aria-describedby": tenancy_error ? "receipt-tenancy-error" : nil } %>
       <% if tenancy_error %>
@@ -104,9 +103,9 @@
       <%= form.label :amount, "Amount", class: "yn-label", for: "receipt-amount" %>
       <div class="yn-money">
         <span aria-hidden="true">$</span>
-        <%= form.text_field :amount, value: receipt.formatted_amount, inputmode: "decimal", placeholder: "0.00",
+        <%= form.text_field :amount, inputmode: "decimal", placeholder: "0.00",
               class: "yn-input #{'yn-field-invalid' if amount_error}", id: "receipt-amount",
-              autofocus: (tenancy && receipt.errors.empty? ? true : nil),
+              autofocus: (tenancy && receipt_form.errors.empty? ? true : nil),
               "aria-invalid": amount_error ? "true" : nil,
               "aria-describedby": amount_error ? "receipt-amount-error" : nil %>
       </div>
@@ -130,7 +129,7 @@
     <div>
       <% method_error = field_error.call(:payment_method) %>
       <%= form.label :payment_method, "Payment method", class: "yn-label", for: "receipt-method" %>
-      <%= form.select :payment_method, payment_method_options(receipt.payment_method),
+      <%= form.select :payment_method, payment_method_options(receipt_form.payment_method),
             { include_blank: "Select method" },
             class: "yn-select #{'yn-field-invalid' if method_error}", id: "receipt-method",
             "aria-invalid": method_error ? "true" : nil,
@@ -157,7 +156,7 @@
   <div>
     <%= form.label :payment_account_id, "Deposit into", class: "yn-label", for: "receipt-payment-account" %>
     <%= form.collection_select :payment_account_id, current_entity.accounts.payment_sources_for_cash, :id, :display_label,
-          { selected: receipt.payment_account_id || current_entity.default_operating_account&.id },
+          { selected: receipt_form.payment_account_id || current_entity.default_operating_account&.id },
           { class: "yn-select", id: "receipt-payment-account" } %>
   </div>
 

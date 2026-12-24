@@ -5,7 +5,8 @@ class ReceiptsController < ApplicationController
   include Pagination
   @receipts: ActiveRecord::Relation
   @receipt: Receipt
-  @replacement_receipt: Receipt
+  @receipt_form: Receipts::CreateForm
+  @correction_form: Receipts::CorrectForm
   @tenancy: Tenancy?
   @tenancies: ActiveRecord::Relation
   @parties: ActiveRecord::Relation
@@ -33,5 +34,6 @@ class ReceiptsController < ApplicationController
   def set_receipt: () -> void
   def receipt_params: () -> form_fields
   def load_form_collections: () -> void
+  def render_recorded_receipt: (Receipt receipt) -> void
   def render_receipt_failure: () -> void
 end
