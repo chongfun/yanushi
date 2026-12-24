@@ -1,7 +1,7 @@
 <%# Tab navigation partial for Inbox %>
 <nav class="yn-tabs mt-4" aria-label="Inbox views" id="inbox_tab_counts">
   <%= link_to inbox_path(view: "review"), class: "yn-tab", "aria-current": (view == "review" ? "page" : nil), id: "inbox_tab_review" do %>
-    Needs review
+    <span class="sm:hidden">Review</span><span class="max-sm:hidden">Needs review</span>
     <%= render "imported_transactions/tab_badge", target_id: "tab_review_count", count: review_count %>
   <% end %>
 

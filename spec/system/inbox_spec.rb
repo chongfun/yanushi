@@ -574,13 +574,21 @@ RSpec.describe "Inbox", type: :system do
 
       within("#inbox_tab_counts") do
         expect(page).to have_link("History")
+        expect(page).to have_css("#inbox_tab_review", text: "Review")
         expect(page).to have_css("#inbox_tab_processing", text: "Processing")
+        expect(page).to have_no_text("Needs review")
         expect(page).to have_no_text("& failed")
       end
+      # The spec adds up the tab widths, so it can require spare room for
+      # wider fonts and longer counts. The scroll width cannot show that.
       widths = page.evaluate_script(<<~JS)
-        (() => { const nav = document.getElementById("inbox_tab_counts"); return [nav.scrollWidth, nav.clientWidth]; })()
+        (() => {
+          const nav = document.getElementById("inbox_tab_counts");
+          const tabs = [...nav.children].reduce((sum, tab) => sum + tab.getBoundingClientRect().width, 0);
+          return [tabs, nav.clientWidth];
+        })()
       JS
-      expect(widths[0]).to be <= widths[1]
+      expect(widths[0]).to be <= widths[1] - 24
     end
   end
 
