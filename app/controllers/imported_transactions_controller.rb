@@ -126,11 +126,11 @@ class ImportedTransactionsController < ApplicationController
       if result.success?
         format.html do
           if @transaction
-            redirect_to imported_transaction_path(@transaction), notice: "Transaction record updated successfully.", status: :see_other
+            redirect_to imported_transaction_path(@transaction), notice: "Transaction updated.", status: :see_other
           elsif @next_transaction
-            redirect_to imported_transaction_path(@next_transaction), notice: "Transaction record updated successfully.", status: :see_other
+            redirect_to imported_transaction_path(@next_transaction), notice: "Transaction updated.", status: :see_other
           else
-            redirect_to inbox_path, notice: "Transaction record updated successfully.", status: :see_other
+            redirect_to inbox_path, notice: "Transaction updated.", status: :see_other
           end
         end
         format.turbo_stream { render :update }
@@ -166,7 +166,7 @@ class ImportedTransactionsController < ApplicationController
       vendor_rule_pattern: params[:vendor_rule_pattern]
     )
     set_counts_and_form_data
-    notice_text = txn.ignored? ? "Imported transaction dismissed as ignored." : "Transaction confirmed and recorded successfully."
+    notice_text = txn.ignored? ? "Imported transaction dismissed as ignored." : "Transaction confirmed and recorded."
 
     respond_to do |format|
       if result.success?

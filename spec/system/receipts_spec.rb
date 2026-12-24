@@ -33,7 +33,7 @@ RSpec.describe "Receipts", type: :system do
 
     page.execute_script("document.querySelector('main form').requestSubmit()")
 
-    expect(page).to have_text("Payment recorded successfully.")
+    expect(page).to have_text("Payment recorded.")
     expect(page).to have_text("$1,000.00")
     expect(page).to have_text("Ledger Tester")
     expect(page).to have_text("ZEL-1001")
@@ -50,7 +50,7 @@ RSpec.describe "Receipts", type: :system do
 
     click_button "Record receipt"
 
-    expect(page).to have_text("Payment recorded successfully.")
+    expect(page).to have_text("Payment recorded.")
     expect(page).to have_current_path(tenancy_path(tenancy))
     expect(page).to have_css("#tenancy_balance", text: "credit")
     expect(page).to have_css("#tenancy_activity", text: "Check")
@@ -75,7 +75,7 @@ RSpec.describe "Receipts", type: :system do
 
     click_on "Save correction"
 
-    expect(page).to have_text("Payment corrected successfully.")
+    expect(page).to have_text("Payment corrected.")
     expect(page).to have_text("$1,100.00")
   end
 

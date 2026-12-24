@@ -21,7 +21,7 @@ class SourceDocumentsController < ApplicationController
       when :retry_required
         redirect_to inbox_path(view: "processing"), alert: "This document previously failed processing. Use Retry on the Processing tab to run it again.", status: :see_other
       else
-        redirect_to inbox_path(view: "processing"), notice: "Document uploaded successfully and is being processed in the background.", status: :see_other
+        redirect_to inbox_path(view: "processing"), notice: "Document uploaded. It is being processed in the background.", status: :see_other
       end
     else
       redirect_to new_source_document_path, alert: result.failure.error, status: :see_other

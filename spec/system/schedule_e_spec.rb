@@ -118,7 +118,7 @@ RSpec.describe "ScheduleE", type: :system do
       page.execute_script("document.querySelector('#review_item_#{entry.id} input[type=\"submit\"]').click()")
     end
 
-    expect(page).to have_text("was successfully recorded.", wait: 10)
+    expect(page).to have_text(/Tax treatment for journal entry #\d+ recorded\./, wait: 10)
     expect(page).to have_text("included in Line 3 Rents")
     expect(page).to have_link("Download PDF")
   end
@@ -147,7 +147,7 @@ RSpec.describe "ScheduleE", type: :system do
       click_on "Resolve"
     end
 
-    expect(page).to have_text("was successfully recorded.", wait: 10)
+    expect(page).to have_text(/Tax treatment for journal entry #\d+ recorded\./, wait: 10)
     expect(page).to have_text("mapped to Repairs")
     expect(page).to have_link("Download PDF")
   end
@@ -179,7 +179,7 @@ RSpec.describe "ScheduleE", type: :system do
       click_on "Resolve"
     end
 
-    expect(page).to have_text("was successfully recorded.", wait: 10)
+    expect(page).to have_text(/Tax treatment for journal entry #\d+ recorded\./, wait: 10)
     expect(page).to have_text("excluded from Schedule E")
     expect(page).to have_link("Download PDF")
   end
@@ -210,7 +210,7 @@ RSpec.describe "ScheduleE", type: :system do
 
     # Verifies error banner is displayed, no false success toast, and form inputs are preserved
     expect(page).to have_css(".yn-alert-danger", text: "Schedule e category can't be blank", wait: 5)
-    expect(page).not_to have_text("was successfully recorded.")
+    expect(page).not_to have_text(/Tax treatment for journal entry #\d+ recorded\./)
     within("#schedule_e_review") do
       expect(page).to have_select("Treatment", selected: "Map to a Schedule E expense category")
 
@@ -259,7 +259,7 @@ RSpec.describe "ScheduleE", type: :system do
 
     # 1. Resolve item 1 -> another unresolved item (entry2) remains
     page.execute_script("document.querySelector('#review_item_#{entry1.id} input[type=\"submit\"]').click()")
-    expect(page).to have_text("was successfully recorded.", wait: 10)
+    expect(page).to have_text(/Tax treatment for journal entry #\d+ recorded\./, wait: 10)
     expect(page).to have_text("1 item needs review")
 
     # Focus must stay within review section, landing on the first useful control of item 2
@@ -270,7 +270,7 @@ RSpec.describe "ScheduleE", type: :system do
       select "Repairs", from: "Category"
     end
     page.execute_script("document.querySelector('#review_item_#{entry2.id} input[type=\"submit\"]').click()")
-    expect(page).to have_text("Tax treatment for journal entry ##{entry2.id} was successfully recorded.", wait: 10)
+    expect(page).to have_text("Tax treatment for journal entry ##{entry2.id} recorded.", wait: 10)
 
     # Focus must fall back to the tabindex="-1" review heading
     expect(page).to have_css("#se-review-heading:focus", wait: 5)

@@ -75,7 +75,7 @@ class PropertiesController < ApplicationController
     if result.success?
       @property = result.value!.data[:property]
       respond_to do |format|
-        format.html { redirect_to @property, notice: "Property was successfully created." }
+        format.html { redirect_to @property, notice: "Property created." }
         format.json { render :show, status: :created, location: @property }
       end
     else
@@ -90,7 +90,7 @@ class PropertiesController < ApplicationController
   def update
     respond_to do |format|
       if @property.update(property_params)
-        format.html { redirect_to @property, notice: "Property was successfully updated.", status: :see_other }
+        format.html { redirect_to @property, notice: "Property updated.", status: :see_other }
         format.json { render :show, status: :ok, location: @property }
       else
         format.html { render :edit, status: :unprocessable_content }
@@ -102,7 +102,7 @@ class PropertiesController < ApplicationController
   def destroy
     if @property.destroy
       respond_to do |format|
-        format.html { redirect_to portfolio_path, notice: "Property was successfully destroyed.", status: :see_other }
+        format.html { redirect_to portfolio_path, notice: "Property deleted.", status: :see_other }
         format.json { head :no_content }
       end
     else

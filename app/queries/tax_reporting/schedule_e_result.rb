@@ -40,7 +40,7 @@ module TaxReporting
 
       def cross_year_reversal?
         target = resolution_target
-        return false unless target && journal_entry&.reversal?
+        return false unless target && journal_entry.reversal?
 
         target.occurred_on.year != occurred_on.year
       end
@@ -49,7 +49,7 @@ module TaxReporting
         target = resolution_target
         return false unless target
 
-        target.postings.any? { |p| p.account&.account_type == "expense" }
+        target.postings.any? { |p| p.account.account_type == "expense" }
       end
 
       def can_include_in_rents?
@@ -58,10 +58,10 @@ module TaxReporting
 
         is_deposit = target.event_type == "deposit_applied"
         has_cash_inflow = target.postings.any? do |p|
-          p.account&.cash_account? && p.amount_cents.to_i.positive?
+          p.account.cash_account? && p.amount_cents.to_i.positive?
         end
         is_expense_module_event = target.event_type == "expense_posted" || target.source_type == "Expense"
-        is_pure_expense = target.postings.all? { |p| p.account&.account_type == "expense" || p.account&.account_type == "liability" }
+        is_pure_expense = target.postings.all? { |p| p.account.account_type == "expense" || p.account.account_type == "liability" }
 
         !is_expense_module_event && !is_pure_expense && (is_deposit || has_cash_inflow)
       end

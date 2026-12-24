@@ -29,11 +29,11 @@ module TaxReporting
       end
       status = tax_profile ? :ok : :tax_profile_required
 
-      resolutions = preloaded_resolutions || load_resolutions
-      period_postings = preloaded_postings || load_period_postings
+      resolutions = preloaded_resolutions || load_resolutions(prop)
+      period_postings = preloaded_postings || load_period_postings(prop)
 
       rents_received_cents, rents_drilldown = calculate_rents_received(period_postings, resolutions)
-      expenses_by_category, total_expenses_cents, other_details, expense_drilldown, unmapped_reviews = calculate_expenses(period_postings, resolutions)
+      expenses_by_category, total_expenses_cents, other_details, expense_drilldown, unmapped_reviews = calculate_expenses(prop, period_postings, resolutions)
       review_items = collect_review_items(period_postings, unmapped_reviews, resolutions)
 
       net_income_cents = rents_received_cents - total_expenses_cents
@@ -58,10 +58,7 @@ module TaxReporting
 
       attr_reader :property, :tax_year, :preloaded_tax_profile, :preloaded_resolutions, :preloaded_postings
 
-      def load_resolutions
-        prop = property
-        return {} unless prop
-
+      def load_resolutions(prop)
         prop.tax_review_resolutions.reload.index_by(&:journal_entry_id)
       end
 
@@ -73,10 +70,7 @@ module TaxReporting
         Date.new(tax_year, 12, 31)
       end
 
-      def load_period_postings
-        prop = property
-        return Posting.none unless prop
-
+      def load_period_postings(prop)
         prop.accounting_postings
             .joins(:journal_entry)
             .where(journal_entries: { occurred_on: start_date..end_date })
@@ -88,7 +82,7 @@ module TaxReporting
         rents_cents = 0
         drilldown = [] # : Array[ScheduleEResult::IncomeDrilldownItem]
 
-        cash_postings = postings.select { |p| p.account&.cash_account? }
+        cash_postings = postings.select { |p| p.account.cash_account? }
 
         cash_postings.each do |posting|
           entry = posting.journal_entry
@@ -194,10 +188,10 @@ module TaxReporting
 
       def extract_review_item_amount(entry, entry_postings)
         if entry.event_type == "deposit_applied" || (entry.reversal? && entry.reversal_of&.event_type == "deposit_applied")
-          dep_posting = entry_postings.find { |p| p.account&.key == "tenant_receivable" || p.account&.key == "security_deposits_held" }
-          dep_posting&.amount_cents&.to_i&.abs || 0
+          dep_posting = entry_postings.find { |p| p.account.key == "tenant_receivable" || p.account.key == "security_deposits_held" }
+          dep_posting&.amount_cents.to_i.abs
         else
-          c_postings = entry_postings.select { |p| p.account&.cash_account? }
+          c_postings = entry_postings.select { |p| p.account.cash_account? }
           if entry.reversal? || entry.event_type == "reversal"
             c_postings.select { |p| p.amount_cents.to_i.negative? }.sum { |p| p.amount_cents.to_i.abs }
           else
@@ -206,17 +200,14 @@ module TaxReporting
         end
       end
 
-      def calculate_expenses(postings, resolutions = {})
+      def calculate_expenses(prop, postings, resolutions = {})
         categories = {} # : Hash[Symbol, Integer]
         ScheduleEAccountMap.supported_categories.each { |cat| categories[cat] = 0 }
         other_details = [] # : Array[ScheduleEResult::OtherExpenseDetail]
         drilldown = Hash.new { |h, k| h[k] = [] }
         unmapped_reviews = [] # : Array[ScheduleEResult::TaxReviewItem]
 
-        prop_id = property&.id
-        return [ categories, 0, other_details, drilldown, unmapped_reviews ] unless prop_id
-
-        expense_postings = postings.select { |p| p.account&.account_type == "expense" }
+        expense_postings = postings.select { |p| p.account.account_type == "expense" }
 
         expense_postings.each do |posting|
           entry = posting.journal_entry
@@ -230,12 +221,12 @@ module TaxReporting
           next if target_entry.source_type == "OpeningBalance"
 
           target_postings = target_entry.postings.select do |p|
-            p.property_id == prop_id ||
-              p.rentable_unit&.property_id == prop_id ||
-              p.tenancy&.rentable_unit&.property_id == prop_id
+            p.property_id == prop.id ||
+              p.rentable_unit&.property_id == prop.id ||
+              p.tenancy&.rentable_unit&.property_id == prop.id
           end
           unmapped_acct_ids = target_postings
-            .select { |p| p.account&.account_type == "expense" && ScheduleEAccountMap.category_for(p.account&.key).nil? }
+            .select { |p| p.account.account_type == "expense" && ScheduleEAccountMap.category_for(p.account.key).nil? }
             .map(&:account_id)
             .compact
             .uniq
@@ -252,11 +243,11 @@ module TaxReporting
                 nil
               end
             else
-              mapped_cat = ScheduleEAccountMap.category_for(posting.account&.key)
+              mapped_cat = ScheduleEAccountMap.category_for(posting.account.key)
               if mapped_cat
                 mapped_cat
               else
-                account_name = posting.account&.name || "Unknown"
+                account_name = posting.account.name
                 if has_multiple_unmapped
                   unmapped_reviews << ScheduleEResult::TaxReviewItem.new(
                     id: entry.id,
@@ -311,9 +302,9 @@ module TaxReporting
               nil
             end
           else
-            mapped_cat = ScheduleEAccountMap.category_for(posting.account&.key)
+            mapped_cat = ScheduleEAccountMap.category_for(posting.account.key)
             unless mapped_cat
-              account_name = posting.account&.name || "Unknown"
+              account_name = posting.account.name
               if has_multiple_unmapped
                 unmapped_reviews << ScheduleEResult::TaxReviewItem.new(
                   id: entry.id,
@@ -427,10 +418,10 @@ module TaxReporting
 
             entry_postings = postings.select { |p| p.journal_entry_id == entry.id }
             entry_amount_cents = if entry.event_type == "deposit_applied"
-              dep_posting = entry_postings.find { |p| p.account&.key == "tenant_receivable" || p.account&.key == "security_deposits_held" }
-              dep_posting&.amount_cents&.to_i&.abs || posting.amount_cents.to_i.abs
+              dep_posting = entry_postings.find { |p| p.account.key == "tenant_receivable" || p.account.key == "security_deposits_held" }
+              (dep_posting || posting).amount_cents.abs
             else
-              cash_p = entry_postings.select { |p| p.account&.cash_account? && p.amount_cents.positive? }
+              cash_p = entry_postings.select { |p| p.account.cash_account? && p.amount_cents.positive? }
               if cash_p.any?
                 cash_p.sum(&:amount_cents)
               else
@@ -438,8 +429,8 @@ module TaxReporting
               end
             end
 
-            has_expense = entry_postings.any? { |p| p.account&.account_type == "expense" }
-            has_cash_inflow = entry_postings.any? { |p| p.account&.cash_account? && p.amount_cents.positive? }
+            has_expense = entry_postings.any? { |p| p.account.account_type == "expense" }
+            has_cash_inflow = entry_postings.any? { |p| p.account.cash_account? && p.amount_cents.positive? }
             is_deposit = entry.event_type == "deposit_applied"
 
             r_kind = if has_expense && !has_cash_inflow && !is_deposit

@@ -14,7 +14,7 @@ class RentableUnitsController < ApplicationController
 
     respond_to do |format|
       if @rentable_unit.save
-        format.html { redirect_to @property, notice: "Rentable unit was successfully created." }
+        format.html { redirect_to @property, notice: "Rentable unit created." }
         format.json { render json: @rentable_unit, status: :created }
       else
         format.html { render :new, status: :unprocessable_content }
@@ -26,7 +26,7 @@ class RentableUnitsController < ApplicationController
   def update
     respond_to do |format|
       if @rentable_unit.update(rentable_unit_params)
-        format.html { redirect_to @property, notice: "Rentable unit was successfully updated.", status: :see_other }
+        format.html { redirect_to @property, notice: "Rentable unit updated.", status: :see_other }
         format.json { render json: @rentable_unit, status: :ok }
       else
         format.html { render :edit, status: :unprocessable_content }
@@ -45,7 +45,7 @@ class RentableUnitsController < ApplicationController
     else
       @rentable_unit.destroy!
       respond_to do |format|
-        format.html { redirect_to @property, notice: "Rentable unit was successfully destroyed.", status: :see_other }
+        format.html { redirect_to @property, notice: "Rentable unit deleted.", status: :see_other }
         format.json { head :no_content }
       end
     end

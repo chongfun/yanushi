@@ -91,7 +91,7 @@ class TenanciesController < ApplicationController
     if result.success?
       @tenancy = result.value!.data[:tenancy]
       respond_to do |format|
-        format.html { redirect_to @tenancy, notice: "Tenancy was successfully created." }
+        format.html { redirect_to @tenancy, notice: "Tenancy created." }
         format.json { render :show, status: :created, location: @tenancy }
       end
     else
@@ -116,7 +116,7 @@ class TenanciesController < ApplicationController
     if result.success?
       @tenancy = result.value!.data[:tenancy]
       respond_to do |format|
-        format.html { redirect_to @tenancy, notice: "Tenancy was successfully updated.", status: :see_other }
+        format.html { redirect_to @tenancy, notice: "Tenancy updated.", status: :see_other }
         format.json { render :show, status: :ok, location: @tenancy }
       end
     else
@@ -130,7 +130,7 @@ class TenanciesController < ApplicationController
   def destroy
     if @tenancy.destroy
       respond_to do |format|
-        format.html { redirect_to tenancies_path, notice: "Tenancy was successfully destroyed.", status: :see_other }
+        format.html { redirect_to tenancies_path, notice: "Tenancy deleted.", status: :see_other }
         format.json { head :no_content }
       end
     else

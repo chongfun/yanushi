@@ -55,7 +55,7 @@ RSpec.describe "Tenancies", type: :system do
 
     click_on "Create tenancy"
 
-    expect(page).to have_text("Tenancy was successfully created")
+    expect(page).to have_text("Tenancy created")
     expect(page).to have_text("Lease Tester")
     expect(page).to have_text("$1,000.00")
   end
@@ -110,7 +110,7 @@ RSpec.describe "Tenancies", type: :system do
     expect(page).to have_no_css("dialog#modal[open]")
     expect(page).to have_css("#tenancy_balance", text: "credit")
     expect(page).to have_css("#tenancy_activity", text: "Payment received")
-    expect(page).to have_css("#flash-messages", text: "Payment recorded successfully.")
+    expect(page).to have_css("#flash-messages", text: "Payment recorded.")
     expect(page).to have_css(":focus", exact_text: "Record receipt")
     expect(page).to have_current_path(tenancy_path(tenancy))
 
@@ -135,7 +135,7 @@ RSpec.describe "Tenancies", type: :system do
     # 8. Verify modal closes, charge appears in activity, toast appears, and focus is restored
     expect(page).to have_no_css("dialog#modal[open]")
     expect(page).to have_css("#tenancy_activity", text: "Late fee")
-    expect(page).to have_css("#flash-messages", text: "Charge posted successfully.")
+    expect(page).to have_css("#flash-messages", text: "Charge added.")
     expect(page).to have_css(":focus", exact_text: "Add charge")
     expect(page).to have_current_path(tenancy_path(tenancy))
 
@@ -327,7 +327,7 @@ RSpec.describe "Tenancies", type: :system do
     page.execute_script("document.querySelector('form#receipt-form').requestSubmit()")
 
     expect(page).to have_no_css("dialog#modal[open]")
-    expect(page).to have_css("#flash-messages", text: "Payment recorded successfully.")
+    expect(page).to have_css("#flash-messages", text: "Payment recorded.")
     within("#tenancy_balance") do
       expect(page).to have_content("$300.00")
       expect(page).to have_content("due")

@@ -420,7 +420,7 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response.body).to include(%(id="review_form_#{txn2.id}"))
         expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
         expect(response.body).to include("The transaction was deleted in another session.")
-        expect(response.body).not_to include("Transaction confirmed and recorded successfully.")
+        expect(response.body).not_to include("Transaction confirmed and recorded.")
       end
 
       it "confirms and emits Turbo Streams updating queue row, badges, tab counts, and next review detail" do
@@ -609,7 +609,7 @@ RSpec.describe "ImportedTransactions", type: :request do
         expect(response.body).to include(%(id="review_form_#{txn2.id}"))
         expect(response.body).to include(%(data-inbox-sync-revision-value="#{user.default_entity.reload.inbox_revision}"))
         expect(response.body).to include("The transaction was deleted in another session.")
-        expect(response.body).not_to include("Transaction record updated successfully.")
+        expect(response.body).not_to include("Transaction updated.")
       end
       it "updates transaction details and streams replacements" do
         patch imported_transaction_path(txn), params: {

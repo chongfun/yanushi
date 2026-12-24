@@ -71,7 +71,7 @@ RSpec.describe "Charges", type: :request do
 
       expect(response).to have_http_status(:see_other)
       expect(response).to redirect_to(tenancy_path(tenancy))
-      expect(flash[:notice]).to eq("Charge was successfully created.")
+      expect(flash[:notice]).to eq("Charge added.")
       charge = Charge.last
       expect(charge.amount_cents).to eq(7500)
       expect(charge.charge_kind).to eq("late_fee")
@@ -113,7 +113,7 @@ RSpec.describe "Charges", type: :request do
       expect(response.body).to include("target=\"tenancy_delete_action\"")
       expect(response.body).not_to include("target=\"tenancy_actions\"")
       expect(response.body).to include("target=\"flash-messages\"")
-      expect(response.body).to include("Charge posted successfully.")
+      expect(response.body).to include("Charge added.")
     end
 
     it "renders turbo_stream form on error with 422 unprocessable_content" do

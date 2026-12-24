@@ -30,7 +30,7 @@ RSpec.describe "Expenses", type: :system do
 
     click_on "Record expense"
 
-    expect(page).to have_text("Expense was successfully created")
+    expect(page).to have_text("Expense recorded")
     expect(page).to have_text("Repairs")
     expect(page).to have_text("Fixed the leaky roof")
     expect(page).to have_text("$450.00")
@@ -46,7 +46,7 @@ RSpec.describe "Expenses", type: :system do
     click_on "Post reimbursement charge"
 
     expect(page).to have_current_path(expense_path(expense))
-    expect(page).to have_content("Reimbursement charge was successfully created and posted.")
+    expect(page).to have_content("Reimbursement charge posted.")
     expect(page).to have_content("$150.00")
     expect(expense.reload.reimbursement_charges.count).to eq(1)
   end
@@ -65,7 +65,7 @@ RSpec.describe "Expenses", type: :system do
     fill_in "expense[description]", with: "Corrected water bill"
     click_on "Save correction"
 
-    expect(page).to have_content("Expense was successfully corrected.")
+    expect(page).to have_content("Expense corrected.")
     expect(page).to have_content("$250.00")
     expect(page).to have_content("Replacement Expense")
 
@@ -88,7 +88,7 @@ RSpec.describe "Expenses", type: :system do
     find("summary", text: "More").click
     click_on "Void expense…"
 
-    expect(page).to have_content("Expense was successfully voided and reversed.")
+    expect(page).to have_content("Expense voided and reversed.")
     expect(page).to have_content("Expense Voided")
     expect(page).to have_content("Voided & Reversed")
   end
@@ -126,7 +126,7 @@ RSpec.describe "Expenses", type: :system do
 
     click_on "Record expense"
 
-    expect(page).to have_text("Expense was successfully created")
+    expect(page).to have_text("Expense recorded")
     created = Expense.last
     expect(created.split?).to be(true)
     expect(created.paid_on).to eq(Date.today)
@@ -152,7 +152,7 @@ RSpec.describe "Expenses", type: :system do
     expect(page).to have_content("Allocated $2,600.00")
     click_on "Save correction"
 
-    expect(page).to have_content("Expense was successfully corrected.")
+    expect(page).to have_content("Expense corrected.")
     replacement = created.reload.superseded_by
     expect(replacement.expense_lines.count).to eq(4)
     expect(replacement.amount_cents).to eq(260_000)
@@ -178,7 +178,7 @@ RSpec.describe "Expenses", type: :system do
     expect(row.find("select[data-split-role='unit']").value).to eq(unit.id.to_s)
 
     click_on "Save correction"
-    expect(page).to have_content("Expense was successfully corrected.")
+    expect(page).to have_content("Expense corrected.")
     replacement = expense.reload.superseded_by
     expect(replacement.expense_lines.count).to eq(1)
     expect(replacement.expense_lines.first.rentable_unit_id).to eq(unit.id)

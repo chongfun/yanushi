@@ -25,7 +25,7 @@ class TenancyPartiesController < ApplicationController
     if result.success?
       @tenancy_party = result.value!.data[:tenancy_party]
       respond_to do |format|
-        format.html { redirect_to tenancy_agreement_path(@tenancy), notice: "Participant was successfully added." }
+        format.html { redirect_to tenancy_agreement_path(@tenancy), notice: "Participant added." }
         format.json { render json: @tenancy_party, status: :created }
       end
     else
@@ -47,7 +47,7 @@ class TenancyPartiesController < ApplicationController
     if result.success?
       @tenancy_party = result.value!.data[:tenancy_party]
       respond_to do |format|
-        format.html { redirect_to tenancy_agreement_path(@tenancy), notice: "Participant was successfully updated.", status: :see_other }
+        format.html { redirect_to tenancy_agreement_path(@tenancy), notice: "Participant updated.", status: :see_other }
         format.json { render json: @tenancy_party, status: :ok }
       end
     else
@@ -64,7 +64,7 @@ class TenancyPartiesController < ApplicationController
 
     if result.success?
       respond_to do |format|
-        format.html { redirect_to tenancy_agreement_path(@tenancy), notice: "Participant was successfully removed.", status: :see_other }
+        format.html { redirect_to tenancy_agreement_path(@tenancy), notice: "Participant removed.", status: :see_other }
         format.json { head :no_content }
       end
     else

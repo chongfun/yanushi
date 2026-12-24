@@ -30,7 +30,7 @@ class SecurityDepositTransactionsController < ApplicationController
 
     if result.success?
       replacement = result.value!.data[:replacement]
-      redirect_to security_deposit_transaction_path(replacement), notice: "Deposit transaction corrected successfully."
+      redirect_to security_deposit_transaction_path(replacement), notice: "Deposit transaction corrected."
     else
       @parties = current_entity.parties.order(:display_name)
       @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
@@ -47,7 +47,7 @@ class SecurityDepositTransactionsController < ApplicationController
     )
 
     if result.success?
-      redirect_to tenancy_security_deposit_path(@transaction.tenancy), notice: "Deposit transaction voided successfully."
+      redirect_to tenancy_security_deposit_path(@transaction.tenancy), notice: "Deposit transaction voided."
     else
       redirect_to security_deposit_transaction_path(@transaction), alert: result.failure.error
     end

@@ -36,7 +36,7 @@ module Accounting
           label = "#{orig_label} Waived"
           kind = "waiver"
         elsif orig_source.is_a?(ChargeWaiver)
-          label = "#{charge_kind_label(orig_source.charge&.charge_kind)} Forgiveness Voided"
+          label = "#{charge_kind_label(orig_source.charge.charge_kind)} Forgiveness Voided"
           kind = "reversal"
         else
           label = "Correction of #{orig_label}"
@@ -56,10 +56,10 @@ module Accounting
           label: label,
           description: journal_entry.description,
           amount_cents: amount_cents,
-          property: first_posting&.property || orig_row&.property,
-          rentable_unit: first_posting&.rentable_unit || orig_row&.rentable_unit,
-          tenancy: first_posting&.tenancy || orig_row&.tenancy,
-          party: first_posting&.party || orig_row&.party,
+          property: first_posting.property || orig_row&.property,
+          rentable_unit: first_posting.rentable_unit || orig_row&.rentable_unit,
+          tenancy: first_posting.tenancy || orig_row&.tenancy,
+          party: first_posting.party || orig_row&.party,
           source: source || orig_row&.source,
           reversal: true,
           corrected: false,
@@ -125,7 +125,7 @@ module Accounting
 
       def project_expense
         scoped_postings = property_id ? postings.select { |p| p.property_id == property_id } : postings
-        payment_postings = scoped_postings.select { |p| p.account&.expense_payment_source? && p.amount_cents.negative? }
+        payment_postings = scoped_postings.select { |p| p.account.expense_payment_source? && p.amount_cents.negative? }
 
         if payment_postings.any?
           amount_cents = payment_postings.sum { |p| p.amount_cents.to_i }
@@ -197,17 +197,16 @@ module Accounting
       end
 
       def project_transfer
-        debit_posting = postings.find { |p| p.amount_cents.positive? }
         build_row(
           kind: "transfer",
           label: "Transfer",
-          amount_cents: debit_posting ? debit_posting.amount_cents : fallback_amount_cents,
-          primary_posting: debit_posting
+          amount_cents: fallback_amount_cents,
+          primary_posting: postings.find { |p| p.amount_cents.positive? }
         )
       end
 
       def project_capital_asset_acquired
-        payment_posting = postings.find { |p| p.account&.expense_payment_source? && p.amount_cents.negative? }
+        payment_posting = postings.find { |p| p.account.expense_payment_source? && p.amount_cents.negative? }
         amount_cents = payment_posting ? payment_posting.amount_cents : -fallback_amount_cents
         build_row(
           kind: "capital_asset",
@@ -229,12 +228,11 @@ module Accounting
       end
 
       def project_opening_balance
-        target_posting = postings.find { |p| p.account&.key != "opening_balance_equity" } || postings.first
-        account_label = target_posting&.account&.display_label || "Account"
+        target_posting = postings.find { |p| p.account.key != "opening_balance_equity" } || postings.first
         build_row(
           kind: "opening_balance",
-          label: "Opening Balance — #{account_label}",
-          amount_cents: target_posting ? target_posting.amount_cents : fallback_amount_cents,
+          label: "Opening Balance — #{target_posting.account.display_label}",
+          amount_cents: target_posting.amount_cents,
           primary_posting: target_posting
         )
       end
@@ -273,10 +271,10 @@ module Accounting
           label: label,
           description: display_desc,
           amount_cents: amount_cents,
-          property: primary&.property,
-          rentable_unit: primary&.rentable_unit,
-          tenancy: primary&.tenancy,
-          party: primary&.party,
+          property: primary.property,
+          rentable_unit: primary.rentable_unit,
+          tenancy: primary.tenancy,
+          party: primary.party,
           source: source,
           reversal: false,
           corrected: is_corrected,
@@ -316,16 +314,16 @@ module Accounting
       end
 
       def find_posting_by_account_key(key)
-        postings.find { |p| p.account&.key == key }
+        postings.find { |p| p.account.key == key }
       end
 
       def find_financial_posting
-        postings.find { |p| p.account&.financial? }
+        postings.find { |p| p.account.financial? }
       end
 
       def fallback_amount_cents
         positive = postings.find { |p| p.amount_cents.positive? }
-        positive ? positive.amount_cents : postings.first&.amount_cents.to_i.abs
+        positive ? positive.amount_cents : postings.first.amount_cents.abs
       end
   end
 end
