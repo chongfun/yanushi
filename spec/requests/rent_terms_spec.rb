@@ -101,6 +101,26 @@ RSpec.describe "RentTerms", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it "says the books are closed when the new rent can't be charged (HTML & JSON)" do
+      user.default_entity.update!(books_closed_through: Date.new(2025, 12, 31))
+      params = { rent_term: { amount: "1950.00", due_day: 1, frequency: "monthly", effective_from: "2025-07-01" } }
+      reason = "Accounting period is closed through 2025-12-31. Reopen the period to post entries on or before that date."
+
+      expect {
+        post tenancy_rent_terms_url(tenancy), params: params
+      }.not_to change { [ RentTerm.count, Charge.count ] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("[role=alert] li").map(&:text)).to eq([ reason ])
+      expect(page.at_css("#rent-term-amount")["value"]).to eq("1950.00")
+      expect(initial_term.reload.effective_until).to be_nil
+
+      post tenancy_rent_terms_url(tenancy, format: :json), params: params
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body).to eq("base" => [ reason ])
+    end
+
     it "renders new when change service returns non-model failure" do
       allow(RentTerms::ChangeService).to receive(:call).and_return(
         ServiceResult.failure(error: "Custom service error", code: :invalid)

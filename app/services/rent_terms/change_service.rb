@@ -122,6 +122,7 @@ module RentTerms
         if effective_from <= Date.current
           gen_result = RentCharges::GenerateThroughService.call(tenancy: tenancy, through: Date.current)
           unless gen_result.success?
+            created.errors.add(:base, gen_result.failure.error)
             raise ActiveRecord::RecordInvalid, created
           end
         end

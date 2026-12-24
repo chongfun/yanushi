@@ -348,12 +348,13 @@ RSpec.describe RentTerms::ChangeService do
     end
 
     context "when rent for the changed months can't be charged because the books are closed" do
-      it "keeps the old term and charges nothing" do
+      it "says why, keeps the old term and charges nothing" do
         user.update!(books_closed_through: Date.new(2025, 12, 31))
 
         expect {
           result = described_class.call(tenancy: tenancy, amount_cents: 220_000, effective_from: Date.new(2025, 7, 1))
           expect(result).to be_failure
+          expect(result.failure.error).to include("Accounting period is closed through 2025-12-31")
         }.not_to change { [ RentTerm.count, Charge.count ] }
 
         expect(initial_term.reload.effective_until).to eq(Date.new(2025, 12, 31))
