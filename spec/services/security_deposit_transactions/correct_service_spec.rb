@@ -846,4 +846,59 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
       expect(res.failure.code).to eq(:exceeds_charge_capacity)
     end
   end
+
+  describe "correcting an application against what the tenant owes" do
+    let(:charge) { create_charge(50_000) }
+    let!(:application) do
+      SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: security_deposit, party: party, amount_cents: 100_000, occurred_on: Date.new(2026, 1, 1)
+      )
+      SecurityDepositTransactions::ApplyService.call(
+        security_deposit: security_deposit, charge: charge, amount_cents: 20_000, occurred_on: Date.new(2026, 1, 5)
+      ).value!.data[:transaction]
+    end
+
+    def create_charge(amount_cents)
+      Charges::CreateFeeService.call(
+        tenancy: tenancy,
+        amount_cents: amount_cents,
+        charge_date: Date.new(2026, 1, 1),
+        description: "Late fee"
+      ).value!.data[:charge]
+    end
+
+    it "rejects more than the tenant still owes, even when the charge has room for it" do
+      Receipts::CreateService.call(
+        tenancy: tenancy, payer_party: party, amount_cents: 30_000, received_on: Date.new(2026, 1, 4), payment_method: "check"
+      ).value!
+
+      result = described_class.call(transaction: application, amount_cents: 20_001)
+
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:exceeds_tenancy_balance)
+      expect(application.reload).to be_active
+      expect(tenancy.current_balance_cents).to eq(0)
+    end
+
+    it "moves the application to a charge picked by id, and returns the same replacement on a retry" do
+      other_charge = create_charge(40_000)
+
+      result = described_class.call(transaction: application, charge_id: other_charge.id)
+      expect(result).to be_success
+      replacement = result.value!.data[:replacement]
+      expect(replacement.charge).to eq(other_charge)
+      expect(charge.deposit_applied_cents).to eq(0)
+      expect(other_charge.deposit_applied_cents).to eq(20_000)
+
+      expect {
+        retried = described_class.call(transaction: application, charge_id: other_charge.id)
+        expect(retried).to be_success
+        expect(retried.value!.data[:replacement]).to eq(replacement)
+      }.not_to change(JournalEntry, :count)
+
+      to_original = described_class.call(transaction: application, charge_id: charge.id)
+      expect(to_original).to be_failure
+      expect(to_original.failure.code).to eq(:idempotency_conflict)
+    end
+  end
 end

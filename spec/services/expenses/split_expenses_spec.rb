@@ -504,4 +504,112 @@ RSpec.describe "Split Expenses (PITI, Escrow Disbursements, Multi-Property)", ty
       expect(Charges::CorrectService.call(charge: c_unit, tenancy: tenancy_b).failure.code).to eq(:property_mismatch)
     end
   end
+
+  describe "correcting split lines" do
+    def create_split(*lines)
+      Expenses::CreateService.call(
+        entity: entity,
+        payment_account: operating,
+        paid_on: Date.new(2026, 5, 1),
+        lines: lines
+      ).value!.data[:expense]
+    end
+
+    it "blocks new lines while a security deposit is applied to the reimbursement" do
+      expense = create_split(
+        { property: prop_a, line_kind: "repairs", amount: "100.00" },
+        { property: prop_b, line_kind: "repairs", amount: "100.00" }
+      )
+      reimbursement = Charges::CreateReimbursementService.call(
+        expense: expense, tenancy: tenancy_a, amount: "80.00", charge_date: Date.new(2026, 5, 1)
+      ).value!.data[:charge]
+      deposit = create(:security_deposit, tenancy: tenancy_a, required_amount_cents: 50_000)
+      SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: deposit, party: party_a, amount_cents: 50_000, occurred_on: Date.new(2026, 5, 1)
+      )
+      expect(SecurityDepositTransactions::ApplyService.call(
+        security_deposit: deposit, charge: reimbursement, amount_cents: 2_000, occurred_on: Date.new(2026, 5, 2)
+      )).to be_success
+
+      result = Expenses::CorrectService.call(
+        expense: expense, entity: entity,
+        lines: [ { property: prop_a, line_kind: "repairs", amount: "300.00" } ]
+      )
+
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:active_deposit_applications)
+      expect(expense.reload).to be_active
+    end
+
+    it "rejects lines whose shared part can't cover what two units were billed beyond their own lines" do
+      t_a2 = create(:tenancy, rentable_unit: unit_a2)
+      expense = create_split(
+        { property: prop_a, rentable_unit: unit_a1, line_kind: "repairs", amount: "100.00" },
+        { property: prop_a, rentable_unit: unit_a2, line_kind: "repairs", amount: "100.00" },
+        { property: prop_a, line_kind: "repairs", amount: "50.00" }
+      )
+      Charges::CreateReimbursementService.call(expense: expense, tenancy: tenancy_a, amount: "120.00").value!
+      Charges::CreateReimbursementService.call(expense: expense, tenancy: t_a2, amount: "130.00").value!
+
+      # Each unit fits its own line plus the $40 shared line, but together they
+      # need $50 of it. The other property's line keeps the total high enough.
+      lines = lambda do |shared|
+        [
+          { property: prop_a, rentable_unit: unit_a1, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, rentable_unit: unit_a2, line_kind: "repairs", amount: "100.00" },
+          { property: prop_a, line_kind: "repairs", amount: shared },
+          { property: prop_b, line_kind: "repairs", amount: "200.00" }
+        ]
+      end
+
+      short = Expenses::CorrectService.call(expense: expense, entity: entity, lines: lines.call("40.00"))
+      expect(short).to be_failure
+      expect(short.failure.code).to eq(:exceeds_expense_amount)
+      expect(short.failure.error).to include("$240.00").and include("$250.00")
+      expect(expense.reload).to be_active
+
+      enough = Expenses::CorrectService.call(expense: expense, entity: entity, lines: lines.call("50.00"))
+      expect(enough).to be_success
+      expect(enough.value!.data[:replacement].reimbursement_charges.active.sum(:amount_cents)).to eq(25_000)
+    end
+
+    it "accepts line amounts in cents or as numbers, and rejects unreadable ones" do
+      expense = create_split({ property: prop_a, line_kind: "repairs", amount: "100.00" })
+      correct = ->(line) { Expenses::CorrectService.call(expense: expense, entity: entity, lines: [ { property: prop_a, line_kind: "repairs" }.merge(line) ]) }
+
+      [ { amount_cents: "12000" }, { amount_cents: -500 }, { amount: "abc" }, { amount: "10.005" }, {} ].each do |line|
+        result = correct.call(line)
+        expect(result).to be_failure
+        expect(result.failure.code).to eq(:invalid_amount)
+      end
+      expect(expense.reload).to be_active
+
+      in_cents = correct.call(amount_cents: 12_345)
+      expect(in_cents).to be_success
+      expense = in_cents.value!.data[:replacement]
+      expect(expense.expense_lines.pluck(:amount_cents)).to eq([ 12_345 ])
+
+      as_number = correct.call(amount: 67.89)
+      expect(as_number).to be_success
+      expect(as_number.value!.data[:replacement].expense_lines.pluck(:amount_cents)).to eq([ 6_789 ])
+    end
+
+    it "asks for a property and a category before turning a split into a single expense" do
+      shared = create_split(
+        { property: prop_a, line_kind: "insurance", amount: "60.00" },
+        { property: prop_b, line_kind: "insurance", amount: "40.00" }
+      )
+      no_property = Expenses::CorrectService.call(expense: shared, entity: entity, lines: nil)
+      expect(no_property).to be_failure
+      expect(no_property.failure.error).to eq("Property is required")
+
+      mixed = create_split(
+        { property: prop_a, line_kind: "repairs", amount: "60.00" },
+        { property: prop_a, line_kind: "supplies", amount: "40.00" }
+      )
+      no_category = Expenses::CorrectService.call(expense: mixed, entity: entity, lines: nil)
+      expect(no_category).to be_failure
+      expect(no_category.failure.error).to eq("Expense category is required")
+    end
+  end
 end

@@ -181,6 +181,17 @@ RSpec.describe "CapitalAssets and DepreciationEntries Services", type: :service 
       expect(CapitalAssets::CorrectService.call(capital_asset: final_rep, cost: "7000.00").failure.code).to eq(:already_voided)
     end
 
+    it "changes only the recovery period when that is all the correction gives" do
+      result = CapitalAssets::CorrectService.call(capital_asset: asset, entity: entity, recovery_years: "7.5")
+
+      expect(result).to be_success
+      expect(result.value!.data[:replacement]).to have_attributes(
+        recovery_years_tenths: 75,
+        cost_cents: asset.cost_cents,
+        placed_in_service_on: asset.placed_in_service_on
+      )
+    end
+
     it "preserves, updates, and clears disposed_on when correcting a capital asset" do
       disposed_asset = CapitalAssets::CreateService.call(
         property: property,

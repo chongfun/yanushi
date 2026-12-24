@@ -162,5 +162,28 @@ RSpec.describe RentCharges::GenerateService do
       expect(described_class.call(tenancy: nil, service_month: Date.current)).to be_failure
       expect(described_class.call(tenancy: tenancy, service_month: "invalid-month-string")).to be_failure
     end
+
+    it "returns the charge another process posted for the month a moment earlier" do
+      allow(Charges::CreateService).to receive(:call).and_wrap_original do |create_charge, **args|
+        create_charge.call(**args)
+        raise ActiveRecord::RecordNotUnique, "PG::UniqueViolation"
+      end
+      # The charge from the other process has to survive this one's rollback.
+      allow(tenancy).to receive(:with_lock).and_yield
+
+      result = described_class.call(tenancy: tenancy, service_month: Date.new(2026, 8, 1))
+
+      expect(result).to be_success
+      charge = tenancy.charges.rent.sole
+      expect(charge.service_period_start).to eq(Date.new(2026, 8, 1))
+      expect(result.value!.data[:charge]).to eq(charge)
+      expect(result.value!.data[:journal_entry].source).to eq(charge)
+    end
+
+    it "rejects a service month that has digits but isn't a date" do
+      result = described_class.call(tenancy: tenancy, service_month: "2026-13-45")
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:invalid_input)
+    end
   end
 end

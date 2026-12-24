@@ -346,5 +346,39 @@ RSpec.describe RentTerms::ChangeService do
         expect(result.value!.data[:rent_term].due_day).to eq(1)
       end
     end
+
+    context "when rent for the changed months can't be charged because the books are closed" do
+      it "keeps the old term and charges nothing" do
+        user.update!(books_closed_through: Date.new(2025, 12, 31))
+
+        expect {
+          result = described_class.call(tenancy: tenancy, amount_cents: 220_000, effective_from: Date.new(2025, 7, 1))
+          expect(result).to be_failure
+        }.not_to change { [ RentTerm.count, Charge.count ] }
+
+        expect(initial_term.reload.effective_until).to eq(Date.new(2025, 12, 31))
+      end
+    end
+
+    context "when a prorated first term starts mid-month" do
+      it "creates the term and prorates that month's rent" do
+        first_tenancy = create(:tenancy,
+          rentable_unit: create(:rentable_unit, property: property),
+          commencement_date: Date.new(2025, 6, 16),
+          termination_date: Date.new(2025, 6, 30)
+        )
+
+        result = described_class.call(
+          tenancy: first_tenancy,
+          amount_cents: 180_000,
+          effective_from: Date.new(2025, 6, 16),
+          proration_method: "actual_days"
+        )
+
+        expect(result).to be_success
+        expect(result.value!.data[:rent_term].proration_method).to eq("actual_days")
+        expect(first_tenancy.charges.rent.sole.amount_cents).to eq(90_000)
+      end
+    end
   end
 end
