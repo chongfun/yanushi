@@ -94,6 +94,23 @@ RSpec.describe RentCharges::GenerateService do
       expect(res3.failure.code).to eq(:invalid_input)
     end
 
+    it "leaves no charge behind when the month is closed, so it can be generated once the books reopen" do
+      user.update!(books_closed_through: Date.new(2026, 3, 31))
+
+      expect {
+        result = described_class.call(tenancy: tenancy, service_month: Date.new(2026, 3, 1))
+        expect(result).to be_failure
+        expect(result.failure.code).to eq(:period_closed)
+      }.not_to change(Charge, :count)
+
+      user.update!(books_closed_through: nil)
+
+      result = described_class.call(tenancy: tenancy, service_month: Date.new(2026, 3, 1))
+      expect(result).to be_success
+      expect(result.value!.data[:charge]).to be_posted
+      expect(tenancy.charges.rent.count).to eq(1)
+    end
+
     it "handles RecordNotUnique race conditions gracefully" do
       existing = create(:charge, :posted, :rent,
         tenancy: tenancy,

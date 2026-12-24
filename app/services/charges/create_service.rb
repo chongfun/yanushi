@@ -58,7 +58,9 @@ module Charges
 
       failure_result = nil # : ServiceResult::failed?
 
-      result = Charge.transaction do
+      # Callers may already be in a transaction, which would ignore the rollbacks
+      # below and keep a charge that never posted.
+      result = Charge.transaction(requires_new: true) do
         charge = Charge.new(
           tenancy: tenancy,
           charge_kind: charge_kind,
