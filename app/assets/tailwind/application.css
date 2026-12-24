@@ -645,6 +645,9 @@ dialog:not([open]) {
 }
 
 dialog.modal-dialog {
+  /* Tailwind's reset zeroes every margin, including the `margin: auto` that
+   * browsers use to center an open dialog. */
+  margin: auto;
   padding: 0;
   border: 1px solid var(--yn-border);
   border-radius: 0.75rem;
