@@ -44,6 +44,33 @@ RSpec.describe Entity, type: :model do
     end
   end
 
+  describe "what tenants see" do
+    it "shows the entity name until the landlord sets a tenant-facing name" do
+      entity = build(:entity, name: "Personal")
+
+      expect(entity.landlord_name).to eq("Personal")
+
+      entity.tenant_facing_name = "  Evergreen Rentals  "
+
+      expect(entity.landlord_name).to eq("Evergreen Rentals")
+    end
+
+    it "stores a blank detail as nothing, so the entity name shows again" do
+      entity = build(:entity, name: "Personal", tenant_facing_name: "   ", phone_number: "")
+
+      expect(entity.tenant_facing_name).to be_nil
+      expect(entity.phone_number).to be_nil
+      expect(entity.landlord_name).to eq("Personal")
+    end
+
+    it "lists the contact details the landlord filled in, address first" do
+      entity = build(:entity, mailing_address: "84 Maple Avenue", email_address: "office@example.com")
+
+      expect(entity.landlord_contact_lines).to eq([ "84 Maple Avenue", "office@example.com" ])
+      expect(build(:entity).landlord_contact_lines).to eq([])
+    end
+  end
+
   describe "callbacks and helpers" do
     it "provisions chart of accounts after creation" do
       entity = create(:entity)

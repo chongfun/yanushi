@@ -6,6 +6,9 @@ module Prawn
   class Document
     # Added to Document by prawn-table.
     def table: (Array[Array[String]] data, ?Hash[Symbol, untyped] options) ?{ (Table) -> void } -> Table
+
+    # The upstream signatures leave this graphics method out.
+    def fill_rounded_rectangle: ([Numeric, Numeric] point, Numeric width, Numeric height, Numeric radius) -> void
   end
 
   class Table

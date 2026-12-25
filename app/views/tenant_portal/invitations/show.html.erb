@@ -1,13 +1,13 @@
 <% content_for :title, "Accept tenant portal invitation" %>
 <%
-  heading = @invited_addresses.to_sentence.presence || @access.entity.name
+  heading = @invited_addresses.to_sentence.presence || @access.entity.landlord_name
   password_error = (@invite_error if @invite_error_field == :password)
   confirmation_error = (@invite_error if @invite_error_field == :password_confirmation)
 %>
 
 <div class="yn-surface p-6 space-y-5">
   <div>
-    <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Tenant portal invitation · <%= @access.entity.name %></p>
+    <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Tenant portal invitation · <%= @access.entity.landlord_name %></p>
     <h1 class="text-xl font-semibold text-stone-900 mt-1 m-0"><%= heading %></h1>
     <p class="text-sm text-stone-600 mt-2 m-0">
       You're invited as <strong><%= @access.party.display_name %></strong> (<%= @access.invited_email %>) to view your balance, account statement, payment history, and rent receipts.

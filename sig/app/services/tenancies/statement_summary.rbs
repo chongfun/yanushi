@@ -1,0 +1,24 @@
+module Tenancies
+  class StatementSummary
+    type row = Accounting::TenantReceivableActivityQuery::StatementRow
+
+    PAYMENT_EVENTS: Array[String]
+
+    attr_reader rows: Array[row]
+    attr_reader opening_cents: Integer
+    attr_reader closing_cents: Integer
+
+    def initialize: (Accounting::TenantReceivableActivityQuery::StatementResult result) -> void
+
+    def payment?: (row row) -> bool
+    def payment_received?: (row row) -> bool
+    def payment_reversal?: (row row) -> bool
+    def charges_cents: () -> Integer
+    def payments_cents: () -> Integer
+    def corrections?: () -> bool
+
+    private
+
+    def origin_event: (row row) -> String
+  end
+end

@@ -1,0 +1,22 @@
+module PdfLayout
+  PAGE_MARGIN: Integer
+  HALF_WIDTH: Integer
+  INK: String
+  MUTED: String
+  HAIRLINE: String
+  PANEL: String
+  NO_BORDERS: Array[Symbol]
+  ROW_BORDERS: Array[Symbol]
+
+  private
+
+  def new_document: (String title) -> Prawn::Document
+  def draw_letterhead: (Prawn::Document pdf, Entity? entity, title: String, subtitle: String) -> void
+  def draw_panel: (Prawn::Document pdf, headline: String, caption: String, ?label: String?) -> void
+  def draw_heading: (Prawn::Document pdf, String text) -> void
+  def draw_rule: (Prawn::Document pdf) -> void
+  def draw_footer: (Prawn::Document pdf, Entity? entity) -> void
+  def markup: (untyped value) -> String
+  def small: (untyped value) -> String
+  def printable: (untyped value) -> String
+end

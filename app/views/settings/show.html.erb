@@ -17,6 +17,33 @@
         <p class="yn-hint">Used for dashboard dates, rent charge generation, and imported statement timestamps for this entity.</p>
       </div>
 
+      <fieldset class="space-y-4 border-t border-stone-200 pt-4">
+        <legend class="text-base font-semibold text-stone-900">What tenants see</legend>
+        <p class="text-sm text-stone-500 m-0">These details appear in the tenant portal and at the top of statements and receipts.</p>
+
+        <div>
+          <%= form.label :tenant_facing_name, "Landlord name", class: "yn-label" %>
+          <%= form.text_field :tenant_facing_name, class: "yn-input", placeholder: @entity.name, autocomplete: "organization" %>
+          <p class="yn-hint">Leave this blank to show "<%= @entity.name %>".</p>
+        </div>
+
+        <div>
+          <%= form.label :mailing_address, "Mailing address", class: "yn-label" %>
+          <%= form.text_field :mailing_address, class: "yn-input", autocomplete: "street-address" %>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <%= form.label :phone_number, "Phone", class: "yn-label" %>
+            <%= form.telephone_field :phone_number, class: "yn-input", autocomplete: "tel" %>
+          </div>
+          <div>
+            <%= form.label :email_address, "Email", class: "yn-label" %>
+            <%= form.email_field :email_address, class: "yn-input", autocomplete: "email" %>
+          </div>
+        </div>
+      </fieldset>
+
       <div class="yn-form-actions">
         <%= form.submit "Save settings", class: "yn-btn yn-btn-primary" %>
       </div>

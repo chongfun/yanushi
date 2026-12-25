@@ -42,11 +42,24 @@ class Entity < ApplicationRecord
 
   normalizes :name, with: ->(n) { n.to_s.strip }
   normalizes :timezone, with: ->(tz) { tz.to_s.strip.presence || "UTC" }
+  normalizes :tenant_facing_name, :mailing_address, :phone_number, :email_address,
+             with: ->(value) { value.to_s.strip.presence }
 
   after_create :provision_chart_of_accounts
 
   def accounting_entity
     self
+  end
+
+  # Returns the name a tenant sees for their landlord, in the portal and on
+  # documents. The entity name stands in until the landlord sets one.
+  def landlord_name
+    tenant_facing_name.presence || name
+  end
+
+  # Lists how a tenant can reach the landlord, for a document's letterhead.
+  def landlord_contact_lines
+    [ mailing_address, phone_number, email_address ].filter_map(&:presence)
   end
 
   def default_operating_account

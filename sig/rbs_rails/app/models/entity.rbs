@@ -323,6 +323,166 @@ class ::Entity < ::ApplicationRecord
     def books_closed_through_before_type_cast: () -> ::Date?
 
     def books_closed_through_for_database: () -> ::Date?
+
+    def tenant_facing_name: () -> ::String?
+
+    def tenant_facing_name=: (::String?) -> ::String?
+
+    def tenant_facing_name?: () -> bool
+
+    def tenant_facing_name_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def tenant_facing_name_change: () -> [ ::String?, ::String? ]
+
+    def tenant_facing_name_will_change!: () -> void
+
+    def tenant_facing_name_was: () -> ::String?
+
+    def tenant_facing_name_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def tenant_facing_name_previous_change: () -> ::Array[::String?]?
+
+    def tenant_facing_name_previously_was: () -> ::String?
+
+    def tenant_facing_name_before_last_save: () -> ::String?
+
+    def tenant_facing_name_change_to_be_saved: () -> ::Array[::String?]?
+
+    def tenant_facing_name_in_database: () -> ::String?
+
+    def saved_change_to_tenant_facing_name: () -> ::Array[::String?]?
+
+    def saved_change_to_tenant_facing_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_tenant_facing_name?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_tenant_facing_name!: () -> void
+
+    def clear_tenant_facing_name_change: () -> void
+
+    def tenant_facing_name_before_type_cast: () -> ::String?
+
+    def tenant_facing_name_for_database: () -> ::String?
+
+    def mailing_address: () -> ::String?
+
+    def mailing_address=: (::String?) -> ::String?
+
+    def mailing_address?: () -> bool
+
+    def mailing_address_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def mailing_address_change: () -> [ ::String?, ::String? ]
+
+    def mailing_address_will_change!: () -> void
+
+    def mailing_address_was: () -> ::String?
+
+    def mailing_address_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def mailing_address_previous_change: () -> ::Array[::String?]?
+
+    def mailing_address_previously_was: () -> ::String?
+
+    def mailing_address_before_last_save: () -> ::String?
+
+    def mailing_address_change_to_be_saved: () -> ::Array[::String?]?
+
+    def mailing_address_in_database: () -> ::String?
+
+    def saved_change_to_mailing_address: () -> ::Array[::String?]?
+
+    def saved_change_to_mailing_address?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_mailing_address?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_mailing_address!: () -> void
+
+    def clear_mailing_address_change: () -> void
+
+    def mailing_address_before_type_cast: () -> ::String?
+
+    def mailing_address_for_database: () -> ::String?
+
+    def phone_number: () -> ::String?
+
+    def phone_number=: (::String?) -> ::String?
+
+    def phone_number?: () -> bool
+
+    def phone_number_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def phone_number_change: () -> [ ::String?, ::String? ]
+
+    def phone_number_will_change!: () -> void
+
+    def phone_number_was: () -> ::String?
+
+    def phone_number_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def phone_number_previous_change: () -> ::Array[::String?]?
+
+    def phone_number_previously_was: () -> ::String?
+
+    def phone_number_before_last_save: () -> ::String?
+
+    def phone_number_change_to_be_saved: () -> ::Array[::String?]?
+
+    def phone_number_in_database: () -> ::String?
+
+    def saved_change_to_phone_number: () -> ::Array[::String?]?
+
+    def saved_change_to_phone_number?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_phone_number?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_phone_number!: () -> void
+
+    def clear_phone_number_change: () -> void
+
+    def phone_number_before_type_cast: () -> ::String?
+
+    def phone_number_for_database: () -> ::String?
+
+    def email_address: () -> ::String?
+
+    def email_address=: (::String?) -> ::String?
+
+    def email_address?: () -> bool
+
+    def email_address_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def email_address_change: () -> [ ::String?, ::String? ]
+
+    def email_address_will_change!: () -> void
+
+    def email_address_was: () -> ::String?
+
+    def email_address_previously_changed?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def email_address_previous_change: () -> ::Array[::String?]?
+
+    def email_address_previously_was: () -> ::String?
+
+    def email_address_before_last_save: () -> ::String?
+
+    def email_address_change_to_be_saved: () -> ::Array[::String?]?
+
+    def email_address_in_database: () -> ::String?
+
+    def saved_change_to_email_address: () -> ::Array[::String?]?
+
+    def saved_change_to_email_address?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def will_save_change_to_email_address?: (?from: ::String?, ?to: ::String?) -> bool
+
+    def restore_email_address!: () -> void
+
+    def clear_email_address_change: () -> void
+
+    def email_address_before_type_cast: () -> ::String?
+
+    def email_address_for_database: () -> ::String?
   end
   include ::Entity::GeneratedAttributeMethods
   module ::Entity::GeneratedAliasAttributeMethods

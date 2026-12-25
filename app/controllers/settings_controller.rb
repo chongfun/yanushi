@@ -22,6 +22,6 @@ class SettingsController < ApplicationController
     end
 
     def settings_params
-      params.expect(entity: [ :timezone ])
+      params.expect(entity: [ :timezone, :tenant_facing_name, :mailing_address, :phone_number, :email_address ])
     end
 end

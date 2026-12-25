@@ -287,6 +287,24 @@ RSpec.describe Accounting::ActivityProjector do
       expect(orig_row.active?).to be false
     end
 
+    it "projects a voided payment as voided, and a corrected payment as corrected" do
+      pay = lambda do
+        Receipts::CreateService.call(
+          tenancy: tenancy, payer_party: party, amount_cents: 50_000, received_on: Date.new(2026, 1, 5), payment_method: "check"
+        ).value!.data[:receipt]
+      end
+      voided = pay.call
+      Receipts::VoidService.call(receipt: voided, reason: "Entered twice")
+      corrected = pay.call
+      Receipts::CorrectService.call(receipt: corrected, amount_cents: 45_000)
+
+      voided_row = described_class.project(voided.journal_entries.first)
+      corrected_row = described_class.project(corrected.reload.journal_entries.first)
+
+      expect(voided_row).to have_attributes(lifecycle_status: :voided, voided?: true, corrected?: false, active?: false)
+      expect(corrected_row).to have_attributes(lifecycle_status: :corrected, voided?: false, corrected?: true)
+    end
+
     it "respects as_of date for lifecycle status when reversal occurs in a future period" do
       charge_res = Charges::CreateService.call(
         tenancy: tenancy,

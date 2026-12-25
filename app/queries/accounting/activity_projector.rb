@@ -298,7 +298,7 @@ module Accounting
           return :corrected
         end
 
-        if (source.is_a?(Charge) || source.is_a?(ChargeWaiver)) && source.voided?
+        if (source.is_a?(Charge) || source.is_a?(ChargeWaiver) || source.is_a?(Receipt)) && source.voided?
           return :voided
         end
 
