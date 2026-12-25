@@ -190,8 +190,8 @@ module Tenancies
         pdf.move_down 6
       end
 
-      # A voided or corrected row prints in the muted color, and its second
-      # line says which it is in words.
+      # Returns the indexes of voided and corrected rows, which print in the
+      # muted color.
       def inactive_indexes(rows)
         rows.each_with_index.filter_map { |row, index| index + 1 unless row.active? }
       end
