@@ -136,6 +136,8 @@ RSpec.describe "Typed values on a failed correction", type: :request do
 
       expect(doc.at_css("#security_deposit_transaction_amount-error").text).to eq("Amount must be greater than zero")
       expect(values_in(doc, "security_deposit_transaction")).to include(amount: "about 400", memo: "")
+      # A browser empties a number field that holds anything else.
+      expect(doc.at_css("#security_deposit_transaction_amount")["type"]).to eq("text")
     end
 
     it "empties a date it can't read, and doesn't bring the original's back" do

@@ -20,7 +20,7 @@
           <%= f.label :amount, "Amount", class: "yn-label", for: "security_deposit_transaction_amount" %>
           <div class="yn-money">
             <span aria-hidden="true">$</span>
-            <%= f.number_field :amount, value: @replacement_transaction.formatted_amount, step: "0.01", min: "0.01", inputmode: "decimal",
+            <%= f.text_field :amount, value: @replacement_transaction.formatted_amount, inputmode: "decimal", placeholder: "0.00",
                   class: "yn-input", id: "security_deposit_transaction_amount", required: true, autofocus: true %>
           </div>
         </div>
