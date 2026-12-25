@@ -24,6 +24,6 @@ module SourceDocuments
     def utf8_continuation_byte?: (Integer? byte) -> bool
     def utf8_sequence_length: (Integer? byte) -> Integer?
     def success: (source_document: SourceDocument, upload_status: upload_status) -> ServiceResult::succeeded[data]
-    def failure: (String error, Symbol code) -> ServiceResult::failed
+    def failure: (String error, Symbol code, ?field: Symbol) -> ServiceResult::failed
   end
 end

@@ -1,8 +1,4 @@
 class RentTermsController < ApplicationController
-  include ServiceErrorFields
-
-  RENT_TERM_ERROR_FIELDS: Hash[String, Symbol]
-
   @tenancy: Tenancy
   @rent_term: RentTerm
 

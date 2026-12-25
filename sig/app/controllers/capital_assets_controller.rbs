@@ -1,8 +1,4 @@
 class CapitalAssetsController < ApplicationController
-  include ServiceErrorFields
-
-  CAPITAL_ASSET_ERROR_FIELDS: Hash[String, Symbol]
-
   @property: Property
   @capital_asset: CapitalAsset
   @depreciation_entries: DepreciationEntry::relation

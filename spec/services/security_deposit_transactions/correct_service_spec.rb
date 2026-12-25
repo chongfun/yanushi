@@ -150,6 +150,60 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
     end
   end
 
+  describe "the form field a failure is about" do
+    let(:received) do
+      SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: security_deposit, party: party, amount_cents: 100_000, occurred_on: Date.new(2026, 3, 1)
+      ).value!.data[:transaction]
+    end
+
+    def failure_for(transaction, changes)
+      described_class.call(transaction: transaction, **changes).failure
+    end
+
+    it "is named by each check on a received deposit" do
+      foreign = create(:entity)
+
+      expect(failure_for(received, { amount: "0" }).field).to eq(:amount)
+      expect(failure_for(received, { occurred_on: "bad-date" }).field).to eq(:occurred_on)
+      expect(failure_for(received, { occurred_on: Date.current + 1.day }).field).to eq(:occurred_on)
+      expect(failure_for(received, { party_id: "" }).field).to eq(:party_id)
+      expect(failure_for(received, { party_id: 999_999 }).field).to eq(:party_id)
+      expect(failure_for(received, { party: create(:party, entity: foreign) }).field).to eq(:party_id)
+      expect(failure_for(received, { payment_account_id: 999_999 }).field).to eq(:payment_account_id)
+      expect(failure_for(received, { payment_account: foreign.default_operating_account }).field).to eq(:payment_account_id)
+
+      retired = create(:account, :operating_cash, entity: user, active: false)
+      expect(failure_for(received, { payment_account: retired })).to have_attributes(code: :validation_error, field: :payment_account_id)
+    end
+
+    it "is the date only when the new date is the one in closed books" do
+      received
+      user.update!(books_closed_through: Date.new(2026, 2, 28))
+      expect(failure_for(received, { occurred_on: Date.new(2026, 2, 10) })).to have_attributes(code: :period_closed, field: :occurred_on)
+
+      user.update!(books_closed_through: Date.new(2026, 3, 31))
+      expect(failure_for(received, { occurred_on: Date.new(2026, 4, 1) })).to have_attributes(code: :period_closed, field: nil)
+    end
+
+    it "is named by each check on an applied deposit" do
+      received
+      charge = Charges::CreateService.call(
+        tenancy: tenancy, charge_kind: "other", amount_cents: 50_000, charge_date: Date.new(2026, 3, 2), due_on: Date.new(2026, 3, 2)
+      ).value!.data[:charge]
+      applied = SecurityDepositTransactions::ApplyService.call(
+        security_deposit: security_deposit, charge: charge, amount_cents: 50_000, occurred_on: Date.new(2026, 3, 5)
+      ).value!.data[:transaction]
+      other_tenancy = create(:tenancy, rentable_unit: create(:rentable_unit, property: property))
+
+      expect(failure_for(applied, { charge_id: "" }).field).to eq(:charge_id)
+      expect(failure_for(applied, { charge_id: 999_999 }).field).to eq(:charge_id)
+      expect(failure_for(applied, { charge: create(:charge, :posted, tenancy: other_tenancy) }).field).to eq(:charge_id)
+      expect(failure_for(applied, { occurred_on: Date.new(2026, 3, 1) })).to have_attributes(code: :precedes_charge_date, field: :occurred_on)
+      expect(failure_for(applied, { amount: "500.01" })).to have_attributes(code: :exceeds_charge_capacity, field: :amount)
+    end
+  end
+
   describe "correcting a refunded transaction" do
     it "replaces refund with updated amount and party" do
       SecurityDepositTransactions::ReceiveService.call(

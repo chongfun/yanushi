@@ -112,4 +112,28 @@ RSpec.describe Transfers::CorrectService, type: :service do
     expect(voided_res).to be_failure
     expect(voided_res.failure.code).to eq(:already_voided)
   end
+
+  it "names the form field each failure is about" do
+    foreign = create(:entity).default_operating_account
+    field_for = ->(changes) { described_class.call(transfer: transfer, **changes).failure.field }
+
+    expect(field_for.call({ occurred_on: "bad-date" })).to eq(:occurred_on)
+    expect(field_for.call({ amount: "0" })).to eq(:amount)
+    expect(field_for.call({ from_account_id: 999_999 })).to eq(:from_account_id)
+    expect(field_for.call({ from_account: foreign })).to eq(:from_account_id)
+    expect(field_for.call({ to_account_id: 999_999 })).to eq(:to_account_id)
+    expect(field_for.call({ to_account: foreign })).to eq(:to_account_id)
+    expect(field_for.call({ from_account: card, to_account: card })).to eq(:to_account_id)
+  end
+
+  it "names the date only when the new date is the one in closed books" do
+    closed_through = transfer.occurred_on - 1.day
+    entity.update!(books_closed_through: closed_through)
+    moved_back = described_class.call(transfer: transfer, occurred_on: closed_through)
+    expect(moved_back.failure).to have_attributes(code: :period_closed, field: :occurred_on)
+
+    entity.update!(books_closed_through: transfer.occurred_on)
+    original_closed = described_class.call(transfer: transfer, occurred_on: transfer.occurred_on + 1.day)
+    expect(original_closed.failure).to have_attributes(code: :period_closed, field: nil)
+  end
 end

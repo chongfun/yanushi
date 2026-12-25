@@ -129,6 +129,104 @@ RSpec.describe "Failed form fields", type: :request do
     expect(doc.css("#flash-messages [role='alert']")).to be_empty
   end
 
+  it "marks the other account when a transfer goes from an account to itself" do
+    account = entity.default_operating_account
+
+    post transfers_path, params: { transfer: { from_account_id: account.id, to_account_id: account.id, amount: "25.00", occurred_on: "2026-03-01" } }
+
+    doc = failed_page
+    expect(message_under(doc, "transfer_to_account_id")).to eq("To account must differ from the source account")
+    expect(doc.css("[aria-invalid='true']").size).to eq(1)
+  end
+
+  it "marks the rent and the due day when both are wrong" do
+    create(:rent_term, tenancy: tenancy, amount_cents: 200_000, effective_from: tenancy.commencement_date, due_day: 1)
+
+    post tenancy_rent_terms_path(tenancy), params: { rent_term: { amount: "", effective_from: "2026-06-01", due_day: 45, frequency: "monthly" } }
+
+    doc = failed_page
+    expect(summary_of(doc)).to eq("Rent couldn't be changed. 2 fields need a fix.")
+    expect(messages_of(doc)).to contain_exactly("Monthly rent can't be blank", "Due day of month must be less than or equal to 31")
+    expect(message_under(doc, "rent-term-amount")).to eq("can't be blank")
+    expect(message_under(doc, "rent-term-due-day")).to eq("must be less than or equal to 31")
+  end
+
+  it "marks the paid-from account when a capital asset correction keeps a closed one" do
+    retired = create(:account, :operating_cash, entity: entity, name: "Retired Checking")
+    asset = CapitalAssets::CreateService.call(
+      property: property, description: "Sump pump", asset_class: "appliance_equipment",
+      placed_in_service_on: Date.new(2026, 2, 1), cost: "800.00", payment_account: retired
+    ).value!.data[:capital_asset]
+    retired.update!(active: false)
+
+    post correct_property_capital_asset_path(property, asset), params: { capital_asset: { cost: "900.00", payment_account_id: retired.id } }
+
+    expect(message_under(failed_page, "ca-payment")).to eq("Payment account must be active")
+  end
+
+  describe "when the books are closed on the date entered" do
+    let(:reason) { "Accounting period is closed through 2026-01-31. Reopen the period to post entries on or before that date." }
+
+    before { entity.update!(books_closed_through: Date.new(2026, 1, 31)) }
+
+    # The date is the only field marked.
+    def expect_only_marked(field_id)
+      doc = failed_page
+      expect(messages_of(doc)).to eq([ reason ])
+      expect(message_under(doc, field_id)).to eq(reason)
+      expect(doc.css("[aria-invalid='true']").size).to eq(1)
+    end
+
+    it "marks an opening balance's cutover date, not its account" do
+      cash = entity.accounts.find_by!(key: "cash")
+
+      post opening_balances_path, params: { opening_balance: { account_id: cash.id, direction: "debit", occurred_on: "2026-01-01", amount: "10" } }
+
+      expect_only_marked("opening_balance_occurred_on")
+    end
+
+    it "marks a transfer's date" do
+      escrow = create(:account, :escrow_cash, entity: entity)
+
+      post transfers_path, params: {
+        transfer: { from_account_id: entity.default_operating_account.id, to_account_id: escrow.id, amount: "25.00", occurred_on: "2026-01-15" }
+      }
+
+      expect_only_marked("transfer_occurred_on")
+    end
+
+    it "marks the day a capital asset was placed in service" do
+      post property_capital_assets_path(property), params: {
+        capital_asset: { description: "New roof", asset_class: "appliance_equipment", cost: "100", placed_in_service_on: "2026-01-15" }
+      }
+
+      expect_only_marked("ca-placed")
+    end
+
+    it "marks a reimbursement's charge date" do
+      expense = create(:expense, :posted, property: property, amount_cents: 30_000, paid_on: Date.new(2026, 2, 10))
+
+      post expense_reimbursements_path(expense), params: {
+        charge: { tenancy_id: tenancy.id, amount: "10", charge_date: "2026-01-15", due_on: "2026-02-01", description: "Water bill" }
+      }
+
+      expect_only_marked("reimbursement-charge-date")
+    end
+
+    it "marks the new date of a deposit correction" do
+      deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 100_000)
+      received = SecurityDepositTransactions::ReceiveService.call(
+        security_deposit: deposit, party: party, occurred_on: Date.new(2026, 2, 10), amount: "300.00"
+      ).value!.data[:transaction]
+
+      post correct_security_deposit_transaction_path(received), params: {
+        security_deposit_transaction: { amount: "300.00", occurred_on: "2026-01-15", party_id: party.id }
+      }
+
+      expect_only_marked("security_deposit_transaction_occurred_on")
+    end
+  end
+
   it "says one thing about each blank tax profile field" do
     post property_tax_profiles_path(property), params: { property_tax_profile: { tax_year: "", schedule_e_property_type: "" } }
 

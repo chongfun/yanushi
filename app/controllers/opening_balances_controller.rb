@@ -1,17 +1,4 @@
 class OpeningBalancesController < ApplicationController
-  include ServiceErrorFields
-
-  # The start of each service message, and the form field it is about.
-  OPENING_BALANCE_ERROR_FIELDS = {
-    "Cutover date" => :occurred_on,
-    "Account" => :account_id,
-    "Cannot target Opening Balance Equity" => :account_id,
-    "Amount" => :amount,
-    "Tenancy" => :tenancy_id,
-    "Property" => :property_id,
-    "Party" => :party_id
-  }.freeze
-
   before_action :set_form_data, only: %i[new create]
   before_action :set_opening_balance, only: :void
 
@@ -44,8 +31,9 @@ class OpeningBalancesController < ApplicationController
     if result.success?
       redirect_to opening_balances_path, notice: "Opening balance posted.", status: :see_other
     else
+      failure = result.failure
       @opening_balance = current_entity.opening_balances.build(attrs.except(:amount).merge(account: selected_account))
-      add_service_error(@opening_balance, result.failure.error, OPENING_BALANCE_ERROR_FIELDS)
+      @opening_balance.errors.add(failure.field || :base, failure.error)
       render :new, status: :unprocessable_content
     end
   end

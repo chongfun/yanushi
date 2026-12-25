@@ -1,8 +1,4 @@
 class ExpenseReimbursementsController < ApplicationController
-  include ServiceErrorFields
-
-  REIMBURSEMENT_ERROR_FIELDS: Hash[String, Symbol]
-
   @expense: Expense
   @tenancies: Array[Tenancy]
   @tenancy_remaining_cents: Hash[Integer, Integer]

@@ -51,6 +51,39 @@ RSpec.describe "CapitalAssets and DepreciationEntries Services", type: :service 
     end
   end
 
+  describe "the form field a capital asset failure is about" do
+    let(:base) do
+      { property: property, description: "Roof", asset_class: "other", placed_in_service_on: Date.new(2025, 5, 1), cost: "100" }
+    end
+
+    def field_for(changes)
+      CapitalAssets::CreateService.call(**base, **changes).failure.field
+    end
+
+    it "is named by each check" do
+      expect(field_for({ description: " " })).to eq(:description)
+      expect(field_for({ placed_in_service_on: "bad-date" })).to eq(:placed_in_service_on)
+      expect(field_for({ cost: "0" })).to eq(:cost)
+      expect(field_for({ land_basis: "-10" })).to eq(:land_basis)
+      expect(field_for({ land_basis: "200" })).to eq(:land_basis)
+      expect(field_for({ recovery_years: "0" })).to eq(:recovery_years)
+      expect(field_for({ payment_account_id: 999_999 })).to eq(:payment_account_id)
+    end
+
+    it "is the payment account when nothing else is wrong, and none when something is" do
+      retired = create(:account, :operating_cash, entity: entity, active: false)
+
+      expect(field_for({ payment_account: retired })).to eq(:payment_account_id)
+      expect(field_for({ payment_account: retired, disposed_on: "2025-01-01" })).to be_nil
+    end
+
+    it "is the date when the books are closed on it" do
+      entity.update!(books_closed_through: Date.new(2025, 12, 31))
+
+      expect(field_for({})).to eq(:placed_in_service_on)
+    end
+  end
+
   describe "DepreciationEntries & CapitalAssets lifecycle (void, correct, closed periods)" do
     let!(:asset) do
       CapitalAssets::CreateService.call(

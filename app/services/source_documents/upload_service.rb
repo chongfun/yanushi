@@ -17,7 +17,7 @@ module SourceDocuments
       return failure("Please select a PDF, CSV, or OFX/QFX file to upload.", :missing_file) if pdf_param.nil?
 
       payment_account = resolve_payment_account
-      return failure("Selected financial account was not found.", :invalid_payment_account) if @payment_account_id && !payment_account
+      return failure("Selected financial account was not found.", :invalid_payment_account, field: :payment_account_id) if @payment_account_id && !payment_account
 
       detected_content_type = detect_supported_content_type
       return failure("Only PDF, CSV, and OFX/QFX files are supported.", :invalid_file_type) unless detected_content_type
@@ -170,8 +170,9 @@ module SourceDocuments
         ServiceResult.success(source_document: source_document, upload_status: upload_status) #$ data
       end
 
-      def failure(error, code)
-        ServiceResult.failure(error: error, code: code)
+      # Every other failure is about the file.
+      def failure(error, code, field: :pdf_file)
+        ServiceResult.failure(error: error, code: code, field: field)
       end
   end
 end

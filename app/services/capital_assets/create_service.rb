@@ -44,13 +44,13 @@ module CapitalAssets
 
     def call
       return ServiceResult.failure(error: "Property is required", code: :invalid_input) unless property
-      return ServiceResult.failure(error: "Description is required", code: :invalid_input) if description.blank?
+      return ServiceResult.failure(error: "Description is required", code: :invalid_input, field: :description) if description.blank?
 
       target_entity = entity || property.entity
       return ServiceResult.failure(error: "Property does not belong to entity", code: :ownership_mismatch) if property.entity_id != target_entity.id
 
       placed_date = DateParser.parse(raw_placed_on)
-      return ServiceResult.failure(error: "Placed-in-service date must be valid", code: :invalid_input) unless placed_date
+      return ServiceResult.failure(error: "Placed-in-service date must be valid", code: :invalid_input, field: :placed_in_service_on) unless placed_date
 
       disp_date = raw_disposed_on.present? ? DateParser.parse(raw_disposed_on) : nil
       if raw_disposed_on.present? && disp_date.nil?
@@ -58,28 +58,28 @@ module CapitalAssets
       end
 
       resolved_cost = parse_cents(raw_cost_cents, raw_cost)
-      return ServiceResult.failure(error: "Cost basis must be greater than zero", code: :invalid_amount) if resolved_cost.nil? || resolved_cost <= 0
+      return ServiceResult.failure(error: "Cost basis must be greater than zero", code: :invalid_amount, field: :cost) if resolved_cost.nil? || resolved_cost <= 0
 
       resolved_land = if raw_land_basis_cents.present? || raw_land_basis.present?
         parsed_land = parse_cents(raw_land_basis_cents, raw_land_basis, allow_zero: true)
-        return ServiceResult.failure(error: "Land basis must be zero or greater", code: :invalid_amount) if parsed_land.nil? || parsed_land < 0
+        return ServiceResult.failure(error: "Land basis must be zero or greater", code: :invalid_amount, field: :land_basis) if parsed_land.nil? || parsed_land < 0
         parsed_land
       else
         0
       end
 
       if resolved_land > resolved_cost
-        return ServiceResult.failure(error: "Land basis cannot exceed total cost basis", code: :invalid_amount)
+        return ServiceResult.failure(error: "Land basis cannot exceed total cost basis", code: :invalid_amount, field: :land_basis)
       end
 
       resolved_tenths = parse_recovery_tenths
-      return ServiceResult.failure(error: "Recovery period must be greater than zero", code: :invalid_input) if resolved_tenths.nil? || resolved_tenths <= 0
+      return ServiceResult.failure(error: "Recovery period must be greater than zero", code: :invalid_input, field: :recovery_years) if resolved_tenths.nil? || resolved_tenths <= 0
 
       resolved_account = if payment_account.is_a?(Account)
         payment_account
       elsif payment_account_id.present?
         acct = target_entity.accounts.find_by(id: payment_account_id)
-        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error) unless acct
+        return ServiceResult.failure(error: "Payment account was not found", code: :validation_error, field: :payment_account_id) unless acct
         acct
       end
 
@@ -101,7 +101,12 @@ module CapitalAssets
       )
 
       unless asset.valid?
-        return ServiceResult.failure(error: asset.errors.full_messages.to_sentence, code: :validation_error, data: { capital_asset: asset })
+        return ServiceResult.failure(
+          data: { capital_asset: asset },
+          error: asset.errors.full_messages.to_sentence,
+          code: :validation_error,
+          field: (:payment_account_id if asset.errors.attribute_names == [ :payment_account ])
+        )
       end
 
       posted_asset = nil # : CapitalAsset?
@@ -134,7 +139,12 @@ module CapitalAssets
         )
 
         unless post_res.success?
-          post_failure = post_res
+          post_failure = ServiceResult.failure(
+            data: post_res.failure.data,
+            error: post_res.failure.error,
+            code: post_res.failure.code,
+            field: (:placed_in_service_on if post_res.failure.code == :period_closed)
+          )
           raise ActiveRecord::Rollback
         end
 

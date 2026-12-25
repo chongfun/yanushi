@@ -108,6 +108,26 @@ RSpec.describe Accounting::OpeningBalances::CreateService do
       expect(mismatched_ob.errors[:rentable_unit]).to include("must belong to the selected property")
     end
 
+    it "names the form field each failure is about" do
+      cash = entity.accounts.find_by!(key: "cash")
+      equity = entity.accounts.find_by!(key: "opening_balance_equity")
+      base = { entity: entity, account: cash, direction: "debit", occurred_on: "2026-01-01", amount: "100" }
+      field_for = ->(changes) { described_class.call(**base, **changes).failure.field }
+
+      expect(field_for.call({ occurred_on: "" })).to eq(:occurred_on)
+      expect(field_for.call({ account: nil })).to eq(:account_id)
+      expect(field_for.call({ account: equity })).to eq(:account_id)
+      expect(field_for.call({ amount: "0" })).to eq(:amount)
+      expect(field_for.call({ tenancy_id: 999_999 })).to eq(:tenancy_id)
+      expect(field_for.call({ property_id: 999_999 })).to eq(:property_id)
+      expect(field_for.call({ party_id: 999_999 })).to eq(:party_id)
+      # The form has no unit field.
+      expect(field_for.call({ rentable_unit_id: 999_999 })).to be_nil
+
+      entity.update!(books_closed_through: Date.new(2026, 1, 31))
+      expect(field_for.call({})).to eq(:occurred_on)
+    end
+
     it "refuses to void an imported deposit that a refund already relies on" do
       dep_liab = entity.accounts.find_by!(key: "security_deposits_held")
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)

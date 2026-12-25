@@ -155,4 +155,31 @@ RSpec.describe Transfers::CreateService, type: :service do
     expect(same_account).to be_failure
     expect(same_account.failure.code).to eq(:validation_error)
   end
+
+  it "names the form field each failure is about" do
+    base = { entity: entity, from_account_id: operating.id, to_account_id: escrow.id, amount: "10.00", occurred_on: "2026-03-01" }
+    field_for = ->(changes) { described_class.call(**base, **changes).failure.field }
+
+    expect(field_for.call({ occurred_on: "" })).to eq(:occurred_on)
+    expect(field_for.call({ occurred_on: "not-a-date" })).to eq(:occurred_on)
+    expect(field_for.call({ amount: "0" })).to eq(:amount)
+    expect(field_for.call({ from_account_id: 999_999 })).to eq(:from_account_id)
+    expect(field_for.call({ to_account_id: 999_999 })).to eq(:to_account_id)
+    expect(field_for.call({ to_account_id: operating.id })).to eq(:to_account_id)
+    expect(field_for.call({ entity: nil })).to be_nil
+
+    # Drops the refused transfer the service built on this entity, which would fail its save.
+    entity.reload.update!(books_closed_through: Date.new(2026, 3, 31))
+    expect(field_for.call({})).to eq(:occurred_on)
+  end
+
+  it "names an account only when it is the one that can't be used" do
+    transfer = -> { described_class.call(entity: entity, from_account: escrow, to_account: card, amount: "10.00", occurred_on: "2026-03-01").failure }
+
+    escrow.update!(active: false)
+    expect(transfer.call).to have_attributes(error: "From account must be active", field: :from_account_id)
+
+    card.update!(active: false)
+    expect(transfer.call).to have_attributes(error: "From account must be active and To account must be active", field: nil)
+  end
 end

@@ -1,18 +1,4 @@
 class SecurityDepositTransactionsController < ApplicationController
-  include ServiceErrorFields
-
-  # The start of each service message, and the form field it is about.
-  DEPOSIT_CORRECTION_ERROR_FIELDS = {
-    "Amount" => :amount,
-    "Applied amount" => :amount,
-    "Date" => :occurred_on,
-    "Application date" => :occurred_on,
-    "Party" => :party_id,
-    "Payment account" => :payment_account_id,
-    "Charge" => :charge_id,
-    "Target charge" => :charge_id
-  }.freeze
-
   before_action :set_transaction
 
   def show
@@ -46,10 +32,11 @@ class SecurityDepositTransactionsController < ApplicationController
       replacement = result.value!.data[:replacement]
       redirect_to security_deposit_transaction_path(replacement), notice: "Deposit transaction corrected."
     else
+      failure = result.failure
       @parties = current_entity.parties.order(:display_name)
       @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
       @active_charges = load_active_charges
-      add_service_error(@transaction, result.failure.error, DEPOSIT_CORRECTION_ERROR_FIELDS)
+      @transaction.errors.add(failure.field || :base, failure.error)
       render :correction, status: :unprocessable_entity
     end
   end

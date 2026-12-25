@@ -44,7 +44,7 @@ module Transfers
     attr_reader raw_memo: (String | :not_set)?
     attr_reader raw_external_reference: (String | :not_set)?
 
-    def resolve_target_account: (Entity entity, Account? account_obj, (Integer | String)? account_id_val, Account fallback, String label) -> (Account | ServiceResult::failed)
+    def resolve_target_account: (Entity entity, Account? account_obj, (Integer | String)? account_id_val, Account fallback, String label, Symbol field) -> (Account | ServiceResult::failed)
     def resolve_amount_cents: () -> Integer?
     def identical_replacement?: (Transfer rep, Account f_acc, Account t_acc, Integer cents, Date date, String? memo_val, String? ref_val) -> bool
   end

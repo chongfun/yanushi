@@ -43,26 +43,26 @@ module Accounting
 
       def call
         return ServiceResult.failure(error: "Entity is required", code: :invalid_input) unless entity
-        return ServiceResult.failure(error: "Cutover date is required", code: :invalid_input) unless occurred_on
+        return ServiceResult.failure(error: "Cutover date is required", code: :invalid_input, field: :occurred_on) unless occurred_on
 
         target_account = resolve_account
-        return ServiceResult.failure(error: "Account was not found for this entity", code: :not_found) unless target_account
-        return ServiceResult.failure(error: "Cannot target Opening Balance Equity directly", code: :invalid_account) if target_account.key == "opening_balance_equity"
+        return ServiceResult.failure(error: "Account was not found for this entity", code: :not_found, field: :account_id) unless target_account
+        return ServiceResult.failure(error: "Cannot target Opening Balance Equity directly", code: :invalid_account, field: :account_id) if target_account.key == "opening_balance_equity"
 
         cents = parse_cents
-        return ServiceResult.failure(error: "Amount must be greater than $0.00", code: :invalid_input) if cents.nil? || cents <= 0
+        return ServiceResult.failure(error: "Amount must be greater than $0.00", code: :invalid_input, field: :amount) if cents.nil? || cents <= 0
 
         resolved_tenancy = resolve_tenancy
-        return ServiceResult.failure(error: "Tenancy was not found for this entity", code: :not_found) if @tenancy_id && !resolved_tenancy
+        return ServiceResult.failure(error: "Tenancy was not found for this entity", code: :not_found, field: :tenancy_id) if @tenancy_id && !resolved_tenancy
 
         resolved_unit = resolve_unit || resolved_tenancy&.rentable_unit
         return ServiceResult.failure(error: "Rentable unit was not found for this entity", code: :not_found) if @rentable_unit_id && !resolved_unit
 
         resolved_property = resolve_property || resolved_unit&.property
-        return ServiceResult.failure(error: "Property was not found for this entity", code: :not_found) if @property_id && !resolved_property
+        return ServiceResult.failure(error: "Property was not found for this entity", code: :not_found, field: :property_id) if @property_id && !resolved_property
 
         resolved_party = resolve_party
-        return ServiceResult.failure(error: "Party was not found for this entity", code: :not_found) if @party_id && !resolved_party
+        return ServiceResult.failure(error: "Party was not found for this entity", code: :not_found, field: :party_id) if @party_id && !resolved_party
 
         equity_account = entity.accounts.find_by(key: "opening_balance_equity")
         return ServiceResult.failure(error: "Opening Balance Equity account not found", code: :missing_account) unless equity_account
@@ -126,7 +126,12 @@ module Accounting
           )
 
           unless post_res.success?
-            @failure_result = post_res
+            @failure_result = ServiceResult.failure(
+              data: post_res.failure.data,
+              error: post_res.failure.error,
+              code: post_res.failure.code,
+              field: (:occurred_on if post_res.failure.code == :period_closed)
+            )
             raise ActiveRecord::Rollback
           end
 

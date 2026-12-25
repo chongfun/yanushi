@@ -1,10 +1,4 @@
 class SourceDocumentsController < ApplicationController
-  include ServiceErrorFields
-
-  # The start of each service message, and the form field it is about. Any
-  # other message is about the file.
-  UPLOAD_ERROR_FIELDS = { "Selected financial account" => :payment_account_id }.freeze
-
   before_action :set_source_document, only: %i[download retry destroy]
 
   def new
@@ -30,9 +24,10 @@ class SourceDocumentsController < ApplicationController
         redirect_to inbox_path(view: "processing"), notice: "Document uploaded. It is being processed in the background.", status: :see_other
       end
     else
+      failure = result.failure
       @source_document = current_entity.source_documents.build
       @financial_accounts = current_entity.accounts.financial.active.order(:name)
-      add_service_error(@source_document, result.failure.error, UPLOAD_ERROR_FIELDS, fallback: :pdf_file)
+      @source_document.errors.add(failure.field || :base, failure.error)
       render :new, status: :unprocessable_content
     end
   end

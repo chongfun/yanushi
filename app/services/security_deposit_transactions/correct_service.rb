@@ -48,7 +48,7 @@ module SecurityDepositTransactions
       end
 
       if cents.nil? || !cents.positive?
-        return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_input)
+        return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_input, field: :amount)
       end
 
       occ_date = if raw_occurred_on.is_a?(Symbol)
@@ -58,11 +58,11 @@ module SecurityDepositTransactions
       end
 
       unless occ_date
-        return ServiceResult.failure(error: "Date is invalid", code: :invalid_date)
+        return ServiceResult.failure(error: "Date is invalid", code: :invalid_date, field: :occurred_on)
       end
 
       if occ_date > Date.current
-        return ServiceResult.failure(error: "Date cannot be in the future", code: :invalid_date)
+        return ServiceResult.failure(error: "Date cannot be in the future", code: :invalid_date, field: :occurred_on)
       end
 
       # Resolve party for received/refunded
@@ -75,14 +75,14 @@ module SecurityDepositTransactions
         elsif party_id != :not_set && party_id.present?
           res_party = Party.find_by(id: party_id)
           unless res_party
-            return ServiceResult.failure(error: "Party not found", code: :invalid_party)
+            return ServiceResult.failure(error: "Party not found", code: :invalid_party, field: :party_id)
           end
         else
-          return ServiceResult.failure(error: "Party is required", code: :invalid_party)
+          return ServiceResult.failure(error: "Party is required", code: :invalid_party, field: :party_id)
         end
 
         if res_party && res_party.entity_id != deposit.accounting_entity&.id
-          return ServiceResult.failure(error: "Party must belong to your entity", code: :party_entity_mismatch)
+          return ServiceResult.failure(error: "Party must belong to your entity", code: :party_entity_mismatch, field: :party_id)
         end
       end
 
@@ -94,13 +94,13 @@ module SecurityDepositTransactions
           res_account = payment_account
         elsif payment_account_id != :not_set && payment_account_id.present?
           res_account = Account.find_by(id: payment_account_id)
-          return ServiceResult.failure(error: "Payment account not found", code: :invalid_input) unless res_account
+          return ServiceResult.failure(error: "Payment account not found", code: :invalid_input, field: :payment_account_id) unless res_account
         else
           res_account = transaction.payment_account
         end
 
         if res_account && res_account.entity_id != deposit.accounting_entity&.id
-          return ServiceResult.failure(error: "Payment account must belong to your entity", code: :ownership_mismatch)
+          return ServiceResult.failure(error: "Payment account must belong to your entity", code: :ownership_mismatch, field: :payment_account_id)
         end
       end
 
@@ -114,10 +114,10 @@ module SecurityDepositTransactions
         elsif charge_id != :not_set && charge_id.present?
           res_charge = Charge.find_by(id: charge_id)
           unless res_charge
-            return ServiceResult.failure(error: "Charge not found", code: :invalid_charge)
+            return ServiceResult.failure(error: "Charge not found", code: :invalid_charge, field: :charge_id)
           end
         else
-          return ServiceResult.failure(error: "Charge is required", code: :invalid_charge)
+          return ServiceResult.failure(error: "Charge is required", code: :invalid_charge, field: :charge_id)
         end
       end
 
@@ -186,27 +186,28 @@ module SecurityDepositTransactions
         case transaction.transaction_kind
         when "received", "refunded"
           unless res_party
-            failure_result = ServiceResult.failure(error: "Party is required", code: :invalid_party)
+            failure_result = ServiceResult.failure(error: "Party is required", code: :invalid_party, field: :party_id)
             raise ActiveRecord::Rollback
           end
         when "applied"
           unless res_charge
-            failure_result = ServiceResult.failure(error: "Charge is required", code: :invalid_charge)
+            failure_result = ServiceResult.failure(error: "Charge is required", code: :invalid_charge, field: :charge_id)
             raise ActiveRecord::Rollback
           end
           if res_charge.tenancy_id != deposit.tenancy_id
-            failure_result = ServiceResult.failure(error: "Charge must belong to the same tenancy", code: :tenancy_mismatch)
+            failure_result = ServiceResult.failure(error: "Charge must belong to the same tenancy", code: :tenancy_mismatch, field: :charge_id)
             raise ActiveRecord::Rollback
           end
           unless res_charge.posted? && res_charge.active?
-            failure_result = ServiceResult.failure(error: "Target charge is inactive or unposted", code: :invalid_charge_state)
+            failure_result = ServiceResult.failure(error: "Target charge is inactive or unposted", code: :invalid_charge_state, field: :charge_id)
             raise ActiveRecord::Rollback
           end
 
           if occ_date < res_charge.charge_date
             failure_result = ServiceResult.failure(
               error: "Application date (#{occ_date}) cannot precede the charge date (#{res_charge.charge_date})",
-              code: :precedes_charge_date
+              code: :precedes_charge_date,
+              field: :occurred_on
             )
             raise ActiveRecord::Rollback
           end
@@ -216,7 +217,8 @@ module SecurityDepositTransactions
           if cents > remaining_cap
             failure_result = ServiceResult.failure(
               error: "Applied amount (#{format_money(cents)}) exceeds remaining capacity for this charge (#{format_money(remaining_cap)})",
-              code: :exceeds_charge_capacity
+              code: :exceeds_charge_capacity,
+              field: :amount
             )
             raise ActiveRecord::Rollback
           end
@@ -226,7 +228,8 @@ module SecurityDepositTransactions
           if cents > effective_ar
             failure_result = ServiceResult.failure(
               error: "Applied amount (#{format_money(cents)}) exceeds tenancy outstanding balance (#{format_money(effective_ar)}) as of #{occ_date}",
-              code: :exceeds_tenancy_balance
+              code: :exceeds_tenancy_balance,
+              field: :amount
             )
             raise ActiveRecord::Rollback
           end
@@ -276,13 +279,22 @@ module SecurityDepositTransactions
         )
 
         unless replacement.save
-          failure_result = ServiceResult.failure(error: replacement.errors.full_messages.join(", "), code: :validation_error)
+          failure_result = ServiceResult.failure(
+            error: replacement.errors.full_messages.join(", "),
+            code: :validation_error,
+            field: (:payment_account_id if replacement.errors.attribute_names == [ :payment_account ])
+          )
           raise ActiveRecord::Rollback
         end
 
         post_res = PostService.call(transaction: replacement)
         unless post_res.success?
-          failure_result = post_res
+          failure_result = ServiceResult.failure(
+            data: post_res.failure.data,
+            error: post_res.failure.error,
+            code: post_res.failure.code,
+            field: (:occurred_on if post_res.failure.code == :period_closed)
+          )
           raise ActiveRecord::Rollback
         end
 
