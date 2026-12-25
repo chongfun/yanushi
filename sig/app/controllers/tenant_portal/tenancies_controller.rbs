@@ -13,6 +13,7 @@ module TenantPortal
     @date_range: Accounting::DateRange
     @statement: Accounting::TenantReceivableActivityQuery::StatementResult
     @statement_years: Array[Integer]
+    @statement_activity_span: [Date?, Date?]?
 
     def index: () -> void
     def show: () -> void
@@ -25,6 +26,7 @@ module TenantPortal
     def statement_years: () -> Array[Integer]
     def first_statement_year: () -> Integer
     def last_statement_year: () -> Integer
+    def statement_activity_span: () -> [Date?, Date?]
     def statement_export_blocked?: () -> bool
     def statement_export_filename: (String extension) -> String
   end

@@ -105,6 +105,7 @@ module TenantPortal
       end
 
       # Leaves out years when the property had activity and this tenancy had none.
+      # Its own years come from the same ledger rows the statement prints.
       def statement_years
         own_years = first_statement_year..last_statement_year
         Accounting::ActiveYearsQuery.call(property: @tenancy.property, additional_years: [ @date_range.year ].compact)
@@ -113,12 +114,7 @@ module TenantPortal
       end
 
       def first_statement_year
-        earliest = [
-          @tenancy.charges.minimum(:charge_date),
-          @tenancy.receipts.minimum(:received_on),
-          @tenancy.security_deposit&.transactions&.minimum(:occurred_on)
-        ].compact.min # : Date?
-        [ @tenancy.commencement_date, earliest ].compact.min.year
+        [ @tenancy.commencement_date, statement_activity_span.first ].compact.min.year
       end
 
       # Returns the year a statement opens on. For a lease that has ended,
@@ -127,12 +123,11 @@ module TenantPortal
         ended_on = @tenancy.termination_date
         return @as_of.year unless ended_on && ended_on < @as_of
 
-        latest = [
-          @tenancy.charges.maximum(:charge_date),
-          @tenancy.receipts.maximum(:received_on),
-          @tenancy.security_deposit&.transactions&.maximum(:occurred_on)
-        ].compact.max # : Date?
-        [ [ ended_on, latest ].compact.max, @as_of ].min.year
+        [ [ ended_on, statement_activity_span.last ].compact.max, @as_of ].min.year
+      end
+
+      def statement_activity_span
+        @statement_activity_span ||= Accounting::TenantReceivableActivityQuery.activity_span(tenancy: @tenancy)
       end
 
       def statement_export_blocked?

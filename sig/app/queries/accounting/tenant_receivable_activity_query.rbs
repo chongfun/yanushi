@@ -57,6 +57,7 @@ module Accounting
     end
 
     def self.call: (tenancy: Tenancy?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> StatementResult
+    def self.activity_span: (tenancy: Tenancy) -> [Date?, Date?]
     def initialize: (tenancy: Tenancy?, ?from: DateParser::input, ?through: DateParser::input, ?year: (Integer | String)?, ?date_range: DateRange?) -> void
     def call: () -> StatementResult
 

@@ -209,6 +209,27 @@ RSpec.describe "Tenant portal wording and errors", type: :request do
 
         expect(page_doc.at_css("#stmt-year option[selected]").text).to eq("2027")
       end
+
+      it "counts a charge forgiven in a later year, and shows the forgiveness" do
+        november_rent = tenancy.charges.find_by!(description: "November Rent")
+        ChargeWaivers::CreateService.call(charge: november_rent, amount_cents: 50_000, occurred_on: Date.new(2027, 3, 4), memo: "Goodwill").value!
+
+        get statement_tenant_tenancy_path(tenancy)
+
+        doc = page_doc
+        expect(doc.css("#stmt-year option").map(&:text)).to eq([ "Custom range", "2026", "2027" ])
+        expect(doc.at_css("#stmt-year option[selected]").text).to eq("2027")
+        expect(doc.css("main tbody tr").map { |row| row.at_css("td").text }).to eq([ "Mar 4, 2027" ])
+      end
+
+      it "counts a charge voided in a later year" do
+        november_rent = tenancy.charges.find_by!(description: "November Rent")
+        Charges::VoidService.call(charge: november_rent, occurred_on: Date.new(2027, 2, 1), reason: "Charged in error").value!
+
+        get statement_tenant_tenancy_path(tenancy)
+
+        expect(page_doc.at_css("#stmt-year option[selected]").text).to eq("2027")
+      end
     end
 
     it "leaves out a year when the property had activity and the lease had none" do
@@ -222,7 +243,15 @@ RSpec.describe "Tenant portal wording and errors", type: :request do
       expect(page_doc.css("#stmt-year option").map(&:text)).to eq([ "Custom range", "2026" ])
     end
 
-    it "offers the year of a deposit paid before the lease began" do
+    it "offers the year of a charge made before the lease began" do
+      Charges::CreateService.call(tenancy: tenancy, charge_kind: "other", amount_cents: 5_000, charge_date: Date.new(2025, 12, 20), description: "Application fee").value!
+
+      get statement_tenant_tenancy_path(tenancy)
+
+      expect(page_doc.css("#stmt-year option").map(&:text)).to eq([ "Custom range", "2025", "2026" ])
+    end
+
+    it "does not offer a year for a deposit alone, since a statement has no row for one" do
       deposit = create(:security_deposit, tenancy: tenancy, required_amount_cents: 150_000, due_on: Date.new(2026, 1, 1))
       SecurityDepositTransactions::ReceiveService.call(
         security_deposit: deposit, party: tenant_party, amount_cents: 150_000, occurred_on: Date.new(2025, 12, 20)
@@ -230,7 +259,7 @@ RSpec.describe "Tenant portal wording and errors", type: :request do
 
       get statement_tenant_tenancy_path(tenancy)
 
-      expect(page_doc.css("#stmt-year option").map(&:text)).to eq([ "Custom range", "2025", "2026" ])
+      expect(page_doc.css("#stmt-year option").map(&:text)).to eq([ "Custom range", "2026" ])
     end
 
     it "shows a bad date range once, and ties the disabled downloads to it" do
