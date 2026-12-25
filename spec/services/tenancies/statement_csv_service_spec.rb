@@ -73,6 +73,12 @@ RSpec.describe Tenancies::StatementCsvService, type: :service do
       expect(rows[11]).to eq([ "Note", Tenancies::StatementExport::AUDIT_NOTE ])
     end
 
+    it "leaves out the line for unlisted dates when every entry is listed" do
+      charge_rent(on: Date.new(2026, 1, 1))
+
+      expect(account_csv.map(&:first)).not_to include(Tenancies::StatementExport::UNLISTED_LABEL)
+    end
+
     it "leaves the previous balance out of a statement with no start date" do
       rows = account_csv(Accounting::DateRange.new(from: nil, through: Date.new(2026, 3, 31)))
 

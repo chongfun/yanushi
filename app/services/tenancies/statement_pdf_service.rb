@@ -88,6 +88,7 @@ module Tenancies
         rows << [ "Previous balance, before #{StatementExport.long_date(date_range.from)}", StatementExport.balance(summary.opening_cents) ] if date_range.from
         rows << [ "Charges", StatementExport.signed_money(summary.charges_cents) ]
         rows << [ "Payments and credits", StatementExport.signed_money(-summary.payments_cents) ]
+        rows << [ StatementExport::UNLISTED_LABEL, StatementExport.signed_money(summary.unlisted_cents) ] if summary.unlisted_cents.nonzero?
         rows << [ "Balance on #{closing_label}", StatementExport.balance(summary.closing_cents) ]
 
         draw_heading(pdf, "Summary")

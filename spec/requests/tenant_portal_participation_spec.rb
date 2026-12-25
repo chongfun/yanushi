@@ -124,6 +124,27 @@ RSpec.describe "Tenant portal participation dates", type: :request do
     expect(response.body).not_to include("Autumn charge")
   end
 
+  it "accounts for the gap between two stays in the export totals without listing it" do
+    create(:tenancy_party, tenancy: tenancy, party: leaver, effective_from: Date.new(2026, 11, 1), effective_until: nil)
+    charge("Return charge", 5_000, Date.new(2026, 11, 2))
+    sign_in_as_tenant(leaver)
+
+    get statement_tenant_tenancy_path(tenancy, year: 2026, format: :csv)
+    totals = CSV.parse(response.body).select { |row| row.size == 2 }.to_h
+
+    expect(totals).to include(
+      "Previous balance" => "$0.00", "Charges" => "$450.00", "Payments and credits" => "-$100.00",
+      "Activity on dates not shown here" => "$700.00", "Balance" => "$1,050.00"
+    )
+    expect(response.body).not_to include("Autumn")
+
+    get statement_tenant_tenancy_path(tenancy, year: 2026, format: :pdf)
+    runs = pdf_text_runs(response.body)
+
+    expect(runs.each_cons(2)).to include([ "Activity on dates not shown here", "$700.00" ], [ "Balance on Dec 31, 2026", "$1,050.00 due" ])
+    expect(runs.join(" ")).not_to include("Autumn")
+  end
+
   it "shows recent activity from an earlier stay when the gap was busy" do
     create(:tenancy_party, tenancy: tenancy, party: leaver, effective_from: Date.new(2026, 11, 1), effective_until: nil)
     5.times { |i| charge("Gap charge #{i}", 1_000, Date.new(2026, 8, 1 + i)) }

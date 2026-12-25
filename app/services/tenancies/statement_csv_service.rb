@@ -65,6 +65,7 @@ module Tenancies
         csv << [ "Previous balance", StatementExport.signed_money(summary.opening_cents) ] if date_range.from
         csv << [ "Charges", StatementExport.signed_money(summary.charges_cents) ]
         csv << [ "Payments and credits", StatementExport.signed_money(-summary.payments_cents) ]
+        csv << [ StatementExport::UNLISTED_LABEL, StatementExport.signed_money(summary.unlisted_cents) ] if summary.unlisted_cents.nonzero?
         csv << [ "Balance", StatementExport.signed_money(summary.closing_cents) ]
       end
 

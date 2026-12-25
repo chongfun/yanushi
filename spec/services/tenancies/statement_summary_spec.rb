@@ -36,6 +36,20 @@ RSpec.describe Tenancies::StatementSummary, type: :service do
     expect(result).to have_attributes(opening_cents: 150_000, charges_cents: 150_000, payments_cents: 100_000, closing_cents: 200_000)
     expect(result.opening_cents + result.charges_cents - result.payments_cents).to eq(result.closing_cents)
     expect(result.corrections?).to be false
+    expect(result.unlisted_cents).to eq(0)
+  end
+
+  it "reports the balance change from entries the rows leave out" do
+    charge("rent", 150_000, Date.new(2026, 1, 1))
+    charge("late_fee", 5_000, Date.new(2026, 2, 10))
+    pay(20_000, Date.new(2026, 2, 12))
+    charge("rent", 150_000, Date.new(2026, 3, 1))
+    full = Accounting::TenantReceivableActivityQuery.call(tenancy: tenancy, date_range: date_range)
+
+    result = described_class.new(full.with(rows: full.rows.reject { |row| row.occurred_on.month == 2 }))
+
+    expect(result).to have_attributes(charges_cents: 300_000, payments_cents: 0, unlisted_cents: -15_000, closing_cents: 285_000)
+    expect(result.opening_cents + result.charges_cents - result.payments_cents + result.unlisted_cents).to eq(result.closing_cents)
   end
 
   it "counts a voided payment and its reversal together as nothing paid" do

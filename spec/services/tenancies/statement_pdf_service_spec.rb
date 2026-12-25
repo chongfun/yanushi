@@ -117,6 +117,12 @@ RSpec.describe Tenancies::StatementPdfService, type: :service do
       ])
     end
 
+    it "leaves out the line for unlisted dates when every entry is listed" do
+      charge_rent(on: Date.new(2026, 1, 1))
+
+      expect(account_runs).not_to include(Tenancies::StatementExport::UNLISTED_LABEL)
+    end
+
     it "says a credit balance is a credit" do
       pay(20_000)
 

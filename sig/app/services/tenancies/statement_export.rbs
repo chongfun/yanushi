@@ -5,6 +5,7 @@ module Tenancies
     ACCOUNT_TITLE: String
     ACTIVITY_TITLE: String
     AUDIT_NOTE: String
+    UNLISTED_LABEL: String
 
     def self.title: ((String | Symbol)? view_mode) -> String
     def self.tenant_names: (Tenancy tenancy, ?Date as_of) -> String

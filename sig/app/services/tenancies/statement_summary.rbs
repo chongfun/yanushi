@@ -15,6 +15,7 @@ module Tenancies
     def payment_reversal?: (row row) -> bool
     def charges_cents: () -> Integer
     def payments_cents: () -> Integer
+    def unlisted_cents: () -> Integer
     def corrections?: () -> bool
 
     private

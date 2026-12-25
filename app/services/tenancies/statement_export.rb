@@ -24,6 +24,10 @@ module Tenancies
     AUDIT_NOTE = "Voided and corrected entries stay listed. Each one is labeled, " \
                  "and the entry that reverses it follows.".freeze
 
+    # Names the balance change from dates a statement does not list, so its
+    # totals still add up to the balance.
+    UNLISTED_LABEL = "Activity on dates not shown here".freeze
+
     def title(view_mode)
       view_mode.to_s == "all" ? ACTIVITY_TITLE : ACCOUNT_TITLE
     end

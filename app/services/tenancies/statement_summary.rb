@@ -35,6 +35,13 @@ module Tenancies
       -rows.select { |row| payment?(row) }.sum(&:amount_cents)
     end
 
+    # Returns the balance change from entries the rows leave out. The tenant
+    # portal hides the dates between a tenant's stays, and the balances still
+    # count them.
+    def unlisted_cents
+      closing_cents - opening_cents - rows.sum(&:amount_cents)
+    end
+
     def corrections?
       rows.any? { |row| row.reversal || !row.active? }
     end
