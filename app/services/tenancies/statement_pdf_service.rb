@@ -10,7 +10,6 @@ module Tenancies
     ACCOUNT_WIDTHS = { 0 => 68, 1 => 172, 2 => 78, 3 => 112, 4 => 86 }.freeze
     ACTIVITY_COLUMNS = [ "Date", "Event", "Participant", "Amount" ].freeze
     ACTIVITY_WIDTHS = { 0 => 68, 1 => 248, 2 => 116, 3 => 84 }.freeze
-    CORRECTIONS_NOTE = "Voided and corrected entries stay listed. Each one is labeled, and the entry that reverses it follows.".freeze
 
     def self.call(...)
       new(...).call
@@ -89,6 +88,7 @@ module Tenancies
         rows << [ "Previous balance, before #{StatementExport.long_date(date_range.from)}", StatementExport.balance(summary.opening_cents) ] if date_range.from
         rows << [ "Charges", StatementExport.signed_money(summary.charges_cents) ]
         rows << [ "Payments and credits", StatementExport.signed_money(-summary.payments_cents) ]
+        rows << [ StatementExport::UNLISTED_LABEL, StatementExport.signed_money(summary.unlisted_cents) ] if summary.unlisted_cents.nonzero?
         rows << [ "Balance on #{closing_label}", StatementExport.balance(summary.closing_cents) ]
 
         draw_heading(pdf, "Summary")
@@ -119,10 +119,10 @@ module Tenancies
         data = [ ACCOUNT_COLUMNS.dup ]
         summary.rows.each do |row|
           payment = summary.payment?(row)
-          title, detail = account_lines(summary, row)
+          title, detail = StatementExport.account_lines(summary, row)
           data << [
             StatementExport.long_date(row.occurred_on),
-            description_cell(title, detail),
+            description_cell(title, detail, row),
             payment ? "" : StatementExport.signed_money(row.amount_cents),
             payment ? StatementExport.signed_money(-row.amount_cents) : "",
             StatementExport.balance(row.running_balance_cents)
@@ -131,24 +131,6 @@ module Tenancies
         data << [ "", "<b>Total</b>", StatementExport.signed_money(summary.charges_cents), StatementExport.signed_money(summary.payments_cents), "" ]
 
         draw_rows(pdf, data, ACCOUNT_WIDTHS, [ 2, 3, 4 ], inactive_indexes(summary.rows), total: true)
-      end
-
-      # Returns a row's plain title and the smaller line under it.
-      def account_lines(summary, row)
-        description = row.description.to_s.strip
-        label = ActivityHelper.activity_label(row.label)
-
-        title, detail = if summary.payment_received?(row)
-          [ ActivityHelper.activity_description(description).presence || "Payment received", nil ]
-        elsif summary.payment_reversal?(row)
-          [ "Payment reversed", description ]
-        elsif !row.reversal && !summary.payment?(row)
-          [ description.presence || label, nil ]
-        else
-          [ label, description ]
-        end
-
-        [ title, [ detail.presence, status_word(row) ].compact.join(" · ") ]
       end
 
       def draw_activity_rows(pdf, rows)
@@ -161,10 +143,10 @@ module Tenancies
 
         data = [ ACTIVITY_COLUMNS.dup ]
         rows.each do |row|
-          detail = [ ActivityHelper.activity_detail(row.label, row.description), status_word(row) ].compact.join(" · ")
+          title, detail = StatementExport.activity_lines(row)
           data << [
             StatementExport.long_date(row.occurred_on),
-            description_cell(ActivityHelper.activity_label(row.label), detail),
+            description_cell(title, detail, row),
             markup(StatementExport.party_name(row)),
             StatementExport.signed_money(row.amount_cents)
           ]
@@ -173,20 +155,15 @@ module Tenancies
         draw_rows(pdf, data, ACTIVITY_WIDTHS, [ 3 ], inactive_indexes(rows))
       end
 
-      def status_word(row)
-        if row.voided?
-          "Voided"
-        elsif row.corrected?
-          "Corrected"
-        end
-      end
-
-      def description_cell(title, detail)
-        detail.present? ? "#{markup(title)}\n#{small(detail)}" : markup(title)
+      # Puts what the row adds, and whether it is voided or corrected, on a
+      # smaller line under its title.
+      def description_cell(title, detail, row)
+        second = [ detail, StatementExport.audit_note(row) ].compact_blank.join(" · ")
+        second.present? ? "#{markup(title)}\n#{small(second)}" : markup(title)
       end
 
       def draw_corrections_note(pdf)
-        pdf.text CORRECTIONS_NOTE, size: 9, color: MUTED
+        pdf.text StatementExport::AUDIT_NOTE, size: 9, color: MUTED
         pdf.move_down 6
       end
 

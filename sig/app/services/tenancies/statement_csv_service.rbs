@@ -31,8 +31,9 @@ module Tenancies
     attr_reader names_as_of: Date
 
     def view_mode: () -> String
-    def write_preamble: (CSV csv) -> void
-    def write_account_rows: (CSV csv, Array[Accounting::TenantReceivableActivityQuery::StatementRow] rows) -> void
+    def write_preamble: (CSV csv, StatementSummary? summary) -> void
+    def write_totals: (CSV csv, StatementSummary summary) -> void
+    def write_account_rows: (CSV csv, StatementSummary summary) -> void
     def csv_text: (String? value) -> String
     def write_activity_rows: (CSV csv, Array[Accounting::ActivityRow] rows) -> void
   end

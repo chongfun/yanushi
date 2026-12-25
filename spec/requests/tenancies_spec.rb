@@ -531,7 +531,7 @@ RSpec.describe "Tenancies", type: :request do
       get statement_tenancy_path(tenancy, format: :csv, view: "all")
 
       expect(response).to be_successful
-      expect(response.body).to include("Security Deposit Received")
+      expect(response.body).to include("Security deposit received")
       expect(response.headers["Content-Disposition"]).to include("tenancy-financial-activity")
     end
 
@@ -550,7 +550,7 @@ RSpec.describe "Tenancies", type: :request do
       expect(response.body).to include("Tenant account statement")
       expect(response.body).to include(party.display_name)
       expect(response.body).to include("Calendar year #{Date.current.year}")
-      expect(response.body).to include("Closing balance")
+      expect(response.body).to include("Payments and credits")
       expect(response.body).to include("$1,500.00")
     end
 

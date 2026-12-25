@@ -159,6 +159,33 @@ RSpec.describe "Tenant portal wording and errors", type: :request do
       expect(page_doc.at_css(".yn-eyebrow").text.strip).to eq("Evergreen Rentals")
     end
 
+    it "tells the tenant how to reach the landlord, with links to call and to write" do
+      entity.update!(tenant_facing_name: "Evergreen Rentals", phone_number: "(541) 555-0142",
+                     email_address: "office@example.com", mailing_address: "84 Maple Avenue")
+
+      get tenant_tenancy_path(tenancy)
+
+      section = page_doc.at_css("section[aria-labelledby='tenant-landlord-heading']")
+      expect(section.at_css("h2").text).to eq("Contact your landlord")
+      expect(section.css("dt").map(&:text)).to eq([ "Landlord", "Phone", "Email", "Mailing address" ])
+      expect(section.css("dd").map { |dd| dd.text.strip }).to eq([ "Evergreen Rentals", "(541) 555-0142", "office@example.com", "84 Maple Avenue" ])
+      expect(section.css("a").map { |link| link["href"] }).to eq([ "tel:5415550142", "mailto:office@example.com" ])
+    end
+
+    it "shows only the contact details the landlord filled in" do
+      entity.update!(email_address: "office@example.com")
+
+      get tenant_tenancy_path(tenancy)
+
+      expect(page_doc.css("section[aria-labelledby='tenant-landlord-heading'] dt").map(&:text)).to eq([ "Landlord", "Email" ])
+    end
+
+    it "leaves the contact section out when the landlord gave no details" do
+      get tenant_tenancy_path(tenancy)
+
+      expect(page_doc.at_css("#tenant-landlord-heading")).to be_nil
+    end
+
     it "says a voided payment is voided" do
       Receipts::VoidService.call(receipt: pay(5_000, Date.new(2026, 11, 8)), reason: "Entered twice")
 

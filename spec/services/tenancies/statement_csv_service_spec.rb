@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Tenancies::StatementCsvService, type: :service do
-  let(:user) { create(:entity) }
+  let(:user) { create(:entity, name: "Walker Holdings") }
   let(:property) { create(:property, entity: user, address: "123 Main St") }
   let(:unit) { create(:rentable_unit, property: property, name: "Unit 4B") }
   let(:tenancy) do
@@ -33,48 +33,82 @@ RSpec.describe Tenancies::StatementCsvService, type: :service do
     CSV.parse(csv)
   end
 
+  def pay(cents, on: Date.new(2026, 1, 5))
+    Receipts::CreateService.call(
+      tenancy: tenancy, payer_party: party, amount_cents: cents, received_on: on, payment_method: "check"
+    ).value!.data[:receipt]
+  end
+
+  def account_csv(range = date_range)
+    result = Accounting::TenantReceivableActivityQuery.call(tenancy: tenancy, date_range: range)
+    parse(described_class.call(tenancy: tenancy, date_range: range, statement: result))
+  end
+
+  def data_rows(rows, header)
+    rows.drop(rows.index(header) + 1)
+  end
+
   describe ".call" do
-    it "names the tenancy, the period, and the balances above the rows" do
+    it "names the landlord, the tenancy, the period and the totals above the rows" do
+      user.update!(tenant_facing_name: "Evergreen Rentals")
       charge_rent(on: Date.new(2025, 12, 1))
       charge_rent(on: Date.new(2026, 1, 1))
-      Receipts::CreateService.call(
-        tenancy: tenancy,
-        payer_party: party,
-        amount_cents: 50_000,
-        received_on: Date.new(2026, 1, 5),
-        payment_method: "check"
-      )
+      pay(50_000)
 
-      rows = parse(described_class.call(tenancy: tenancy, date_range: date_range, statement: statement))
+      rows = account_csv
 
-      expect(rows.first).to eq([ "Tenant account statement" ])
-      expect(rows).to include([ "Tenants", "Alice Walker" ])
-      expect(rows).to include([ "Unit", unit.display_name ])
-      expect(rows).to include([ "Property", "123 Main St" ])
-      expect(rows).to include([ "Period", "Calendar year 2026" ])
-      expect(rows).to include([ "Opening balance", "$1,500.00" ])
-      expect(rows).to include([ "Closing balance", "$2,500.00" ])
+      expect(rows.first(11)).to eq([
+        [ "Tenant account statement" ],
+        [ "Landlord", "Evergreen Rentals" ],
+        [ "Tenants", "Alice Walker" ],
+        [ "Unit", unit.display_name ],
+        [ "Property", "123 Main St" ],
+        [ "Period", "Calendar year 2026" ],
+        [ "Previous balance", "$1,500.00" ],
+        [ "Charges", "$1,500.00" ],
+        [ "Payments and credits", "-$500.00" ],
+        [ "Balance", "$2,500.00" ],
+        [ "Prepared", Date.current.iso8601 ]
+      ])
+      expect(rows[11]).to eq([ "Note", Tenancies::StatementExport::AUDIT_NOTE ])
     end
 
-    it "writes the rows with their status and running balance" do
+    it "leaves out the line for unlisted dates when every entry is listed" do
       charge_rent(on: Date.new(2026, 1, 1))
-      Receipts::CreateService.call(
-        tenancy: tenancy,
-        payer_party: party,
-        amount_cents: 50_000,
-        received_on: Date.new(2026, 1, 5),
-        payment_method: "check"
-      )
 
-      rows = parse(described_class.call(tenancy: tenancy, date_range: date_range, statement: statement))
-      header_index = rows.index([ "Date", "Activity", "Notes", "Status", "Amount", "Running balance" ])
-      data = rows.drop(header_index + 1)
+      expect(account_csv.map(&:first)).not_to include(Tenancies::StatementExport::UNLISTED_LABEL)
+    end
 
-      expect(header_index).to be_present
-      expect(data.map(&:first)).to eq([ "2026-01-01", "2026-01-05" ])
-      expect(data.map { |row| row[3] }).to eq([ "Active", "Active" ])
-      expect(data.map { |row| row[4] }).to eq([ "$1,500.00", "-$500.00" ])
-      expect(data.map(&:last)).to eq([ "$1,500.00", "$1,000.00" ])
+    it "leaves the previous balance out of a statement with no start date" do
+      rows = account_csv(Accounting::DateRange.new(from: nil, through: Date.new(2026, 3, 31)))
+
+      expect(rows.map(&:first)).not_to include("Previous balance")
+      expect(rows).to include([ "Charges", "$0.00" ], [ "Balance", "$0.00" ])
+    end
+
+    it "writes charges and payments in their own columns, in the PDF's words" do
+      charge_rent(on: Date.new(2026, 1, 1))
+      pay(50_000)
+
+      data = data_rows(account_csv, described_class::ACCOUNT_COLUMNS)
+
+      expect(described_class::ACCOUNT_COLUMNS).to eq([ "Date", "Description", "Detail", "Status", "Charges", "Payments and credits", "Balance" ])
+      expect(data).to eq([
+        [ "2026-01-01", "Rent - January 2026", "", "Active", "$1,500.00", "", "$1,500.00" ],
+        [ "2026-01-05", "Payment received · Check", "", "Active", "", "$500.00", "$1,000.00" ]
+      ])
+    end
+
+    it "keeps a voided payment, says it is voided, and shows the reversal" do
+      charge_rent(on: Date.new(2026, 1, 1))
+      Receipts::VoidService.call(receipt: pay(50_000), reason: "Entered twice")
+
+      data = data_rows(account_csv, described_class::ACCOUNT_COLUMNS)
+
+      expect(data.last(2)).to eq([
+        [ "2026-01-05", "Payment received · Check", "", "Voided", "", "$500.00", "$1,000.00" ],
+        [ "2026-01-05", "Payment reversed", "Entered twice", "Active", "", "-$500.00", "$1,500.00" ]
+      ])
     end
 
     it "keeps a waived charge and marks its status so it can be filtered, not lost" do
@@ -86,33 +120,22 @@ RSpec.describe Tenancies::StatementCsvService, type: :service do
       ).value!.data[:charge]
       Charges::VoidService.call(charge: late_fee, occurred_on: Date.new(2026, 1, 15))
 
-      rows = parse(described_class.call(tenancy: tenancy, date_range: date_range, statement: statement))
-      header_index = rows.index([ "Date", "Activity", "Notes", "Status", "Amount", "Running balance" ])
-      data = rows.drop(header_index + 1)
+      data = data_rows(account_csv, described_class::ACCOUNT_COLUMNS)
 
-      expect(data.size).to eq(2)
-      expect(data.map { |row| row[3] }).to include("Voided")
-      expect(data.map { |row| row[2] }.any? { |note| note.include?("Waiver") }).to be true
-      expect(rows).to include([ "Note", Tenancies::StatementExport::AUDIT_NOTE ])
+      expect(data.map { |row| row[3] }).to eq([ "Voided", "Active" ])
+      expect(data.last.values_at(0, 1, 4, 5)).to eq([ "2026-01-15", "Late fee waived", "-$50.00", "" ])
     end
 
-    it "still names the tenancy and the balances when the period has no activity" do
-      rows = parse(described_class.call(tenancy: tenancy, date_range: date_range, statement: statement))
+    it "still names the tenancy and the totals when the period has no activity" do
+      rows = account_csv
 
-      expect(rows).to include([ "Opening balance", "$0.00" ])
-      expect(rows).to include([ "Closing balance", "$0.00" ])
-      expect(rows.last).to eq([ "Date", "Activity", "Notes", "Status", "Amount", "Running balance" ])
+      expect(rows).to include([ "Previous balance", "$0.00" ], [ "Balance", "$0.00" ])
+      expect(rows.last).to eq(described_class::ACCOUNT_COLUMNS)
     end
 
-    it "writes the all-activity log with its participants when given activity rows" do
+    it "writes the all-activity log with each event, its detail and its participant" do
       charge_rent(on: Date.new(2026, 1, 1))
-      Receipts::CreateService.call(
-        tenancy: tenancy,
-        payer_party: party,
-        amount_cents: 50_000,
-        received_on: Date.new(2026, 1, 5),
-        payment_method: "check"
-      )
+      pay(50_000)
 
       csv = described_class.call(
         tenancy: tenancy,
@@ -120,12 +143,13 @@ RSpec.describe Tenancies::StatementCsvService, type: :service do
         activity_rows: Accounting::TenancyActivityQuery.call(tenancy: tenancy, date_range: date_range)
       )
       rows = parse(csv)
-      header_index = rows.index([ "Date", "Event", "Participant", "Status", "Amount" ])
-      data = rows.drop(header_index + 1)
 
       expect(rows.first).to eq([ "Tenancy financial activity" ])
-      expect(rows.none? { |row| row.first == "Opening balance" }).to be true
-      expect(data.map { |row| row[2] }).to include("Alice Walker")
+      expect(rows.map(&:first)).not_to include("Previous balance", "Charges", "Balance")
+      expect(data_rows(rows, [ "Date", "Event", "Detail", "Participant", "Status", "Amount" ])).to eq([
+        [ "2026-01-05", "Payment", "Check", "Alice Walker", "Active", "$500.00" ],
+        [ "2026-01-01", "Rent", "January 2026", "—", "Active", "$1,500.00" ]
+      ])
       expect(csv).not_to include("−")
     end
 

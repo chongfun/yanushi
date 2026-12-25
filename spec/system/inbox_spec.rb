@@ -197,9 +197,11 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_css("#imported_transaction_#{txn2.id}[aria-current='true']")
       within("#inbox_review") { expect(page).to have_content("$2,000.00") }
 
-      # The arrow keys do the same thing
+      # The arrow keys do the same thing. Each move waits for its row to load,
+      # so no load is still on its way when the item is confirmed below.
       press_shortcut("ArrowDown")
       expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
+      within("#inbox_review") { expect(page).to have_content("$1,000.00") }
       press_shortcut("ArrowUp")
       expect(page).to have_css("#imported_transaction_#{txn2.id}[aria-current='true']")
       within("#inbox_review") { expect(page).to have_content("$2,000.00") }

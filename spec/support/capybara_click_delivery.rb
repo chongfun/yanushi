@@ -28,6 +28,8 @@ module CapybaraClickDelivery
   # enough to pay repeatedly (a disabled control produces no click event by
   # design, and waits this out on every attempt).
   DELIVERY_WAIT = 1.0
+  # The input types Capybara fills by sending key presses.
+  TYPED_INPUTS = [ "", "text", "email", "password", "search", "tel", "url", "number" ].freeze
 
   def click(*keys, **options)
     return super unless verifiable_click?(keys, options)
@@ -40,6 +42,11 @@ module CapybaraClickDelivery
   # Capybara ticks a box or picks a radio button by clicking it inside the
   # driver, which never goes through `click` above.
   def set(value, **options)
+    if verifiable_text?(value, options)
+      result = super
+      set_from_page(value) unless reached? { |field| field.value.to_s != "" }
+      return result
+    end
     return super unless verifiable_toggle?(value)
 
     delivered = click_count
@@ -48,7 +55,68 @@ module CapybaraClickDelivery
     self
   end
 
+  # Capybara picks an option with a native click inside the driver. A lost
+  # one leaves a required select empty, and the browser then blocks the submit.
+  def select_option(wait: nil)
+    result = super
+    select_from_page if verifiable_option? && !reached?(&:selected?)
+    result
+  end
+
   private
+
+    # Sets a field's value from the page when no key press arrived. A lost
+    # one leaves a required field empty, and the browser blocks the submit.
+    def set_from_page(value)
+      warn "[click-delivery] the browser did not deliver the text typed into " \
+           "<#{tag_name}> #{self[:id].to_s.inspect}; setting it from the page"
+      session.execute_script(<<~'JS', self, value)
+        var field = arguments[0]
+        var owner = field.tagName === "TEXTAREA" ? HTMLTextAreaElement : HTMLInputElement
+        Object.getOwnPropertyDescriptor(owner.prototype, "value").set.call(field, arguments[1])
+        field.dispatchEvent(new Event("input", { bubbles: true }))
+        field.dispatchEvent(new Event("change", { bubbles: true }))
+      JS
+    end
+
+    def select_from_page
+      warn "[click-delivery] the browser did not deliver a click on " \
+           "<option> #{text.to_s.strip.slice(0, 40).inspect}; selecting it from the page"
+      session.execute_script(<<~'JS', self)
+        var option = arguments[0]
+        var select = option.closest("select")
+        option.selected = true
+        select.dispatchEvent(new Event("input", { bubbles: true }))
+        select.dispatchEvent(new Event("change", { bubbles: true }))
+      JS
+    end
+
+    # Only plain typed text is checked. A date or a file is set another way,
+    # and an empty value has nothing to arrive.
+    def verifiable_text?(value, options)
+      value.is_a?(String) && !value.empty? && options.empty? &&
+        driver.is_a?(Capybara::Selenium::Driver) &&
+        (tag_name == "textarea" || (tag_name == "input" && TYPED_INPUTS.include?(self[:type].to_s)))
+    end
+
+    def verifiable_option?
+      driver.is_a?(Capybara::Selenium::Driver) && tag_name == "option" && !disabled?
+    end
+
+    # Waits as long as a click is given for what the driver did to show.
+    def reached?
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + DELIVERY_WAIT
+
+      loop do
+        return true if yield(self)
+        return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+        sleep 0.05
+      end
+    rescue StandardError
+      # The page changed under the check, so the input plainly did something.
+      true
+    end
 
     def dispatch_click(label)
       warn "[click-delivery] the browser did not deliver a click on " \

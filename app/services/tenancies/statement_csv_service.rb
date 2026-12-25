@@ -1,17 +1,13 @@
 require "csv"
 
 module Tenancies
-  # The same statement as a spreadsheet, which is usually what an accountant
-  # actually asks for.
-  #
-  # Shape: a short preamble naming the tenancy, the period, and the balances,
-  # a blank line, then the rows. Money keeps the app's formatting so the sheet
-  # reads like the page and the PDF; a `Status` column carries the audit state
-  # as one filterable word, because a voided row that looks like any other row
-  # is worse than no export at all.
+  # Writes the statement as a spreadsheet for an accountant. It uses the
+  # PDF's words and columns, with the tenancy, the period and the totals
+  # first, a blank line, then the rows. A Status column holds each row's
+  # state as one word, so a voided row can be filtered.
   class StatementCsvService
-    ACCOUNT_COLUMNS = [ "Date", "Activity", "Notes", "Status", "Amount", "Running balance" ].freeze
-    ACTIVITY_COLUMNS = [ "Date", "Event", "Participant", "Status", "Amount" ].freeze
+    ACCOUNT_COLUMNS = [ "Date", "Description", "Detail", "Status", "Charges", "Payments and credits", "Balance" ].freeze
+    ACTIVITY_COLUMNS = [ "Date", "Event", "Detail", "Participant", "Status", "Amount" ].freeze
 
     # A spreadsheet reads a cell beginning with one of these as a formula, so a
     # tenant name, an address, or a memo could execute when the accountant
@@ -32,13 +28,15 @@ module Tenancies
     end
 
     def call
+      result = statement
+      summary = result && StatementSummary.new(result)
+
       CSV.generate do |csv|
-        write_preamble(csv)
+        write_preamble(csv, summary)
         csv << []
 
-        result = statement
-        if result
-          write_account_rows(csv, result.rows)
+        if summary
+          write_account_rows(csv, summary)
         else
           write_activity_rows(csv, activity_rows)
         end
@@ -53,31 +51,37 @@ module Tenancies
         statement ? "receivable" : "all"
       end
 
-      def write_preamble(csv)
+      def write_preamble(csv, summary)
         csv << [ StatementExport.title(view_mode) ]
         StatementExport.identity_lines(tenancy, names_as_of).each { |label, value| csv << [ label, csv_text(value) ] }
         csv << [ "Period", StatementExport.period_label(date_range) ]
-
-        result = statement
-        if result
-          csv << [ "Opening balance", StatementExport.signed_money(result.opening_balance_cents) ]
-          csv << [ "Closing balance", StatementExport.signed_money(result.closing_balance_cents) ]
-        end
-
-        csv << [ "Generated", StatementExport.iso_date(Date.current) ]
+        write_totals(csv, summary) if summary
+        csv << [ "Prepared", StatementExport.iso_date(Date.current) ]
         csv << [ "Note", StatementExport::AUDIT_NOTE ]
       end
 
-      def write_account_rows(csv, rows)
+      # Writes the lines that add up to the balance, as the PDF's summary does.
+      def write_totals(csv, summary)
+        csv << [ "Previous balance", StatementExport.signed_money(summary.opening_cents) ] if date_range.from
+        csv << [ "Charges", StatementExport.signed_money(summary.charges_cents) ]
+        csv << [ "Payments and credits", StatementExport.signed_money(-summary.payments_cents) ]
+        csv << [ StatementExport::UNLISTED_LABEL, StatementExport.signed_money(summary.unlisted_cents) ] if summary.unlisted_cents.nonzero?
+        csv << [ "Balance", StatementExport.signed_money(summary.closing_cents) ]
+      end
+
+      def write_account_rows(csv, summary)
         csv << ACCOUNT_COLUMNS.dup
 
-        rows.each do |row|
+        summary.rows.each do |row|
+          payment = summary.payment?(row)
+          title, detail = StatementExport.account_lines(summary, row)
           csv << [
             StatementExport.iso_date(row.occurred_on),
-            csv_text(StatementExport.activity_label(row)),
-            csv_text(StatementExport.statement_notes(row)),
+            csv_text(title),
+            csv_text(detail),
             StatementExport.status_word(row),
-            StatementExport.signed_money(row.amount_cents),
+            payment ? "" : StatementExport.signed_money(row.amount_cents),
+            payment ? StatementExport.signed_money(-row.amount_cents) : "",
             StatementExport.signed_money(row.running_balance_cents)
           ]
         end
@@ -99,9 +103,11 @@ module Tenancies
         csv << ACTIVITY_COLUMNS.dup
 
         rows.each do |row|
+          event, detail = StatementExport.activity_lines(row)
           csv << [
             StatementExport.iso_date(row.occurred_on),
-            csv_text(StatementExport.event_label(row)),
+            csv_text(event),
+            csv_text(detail),
             csv_text(StatementExport.party_name(row)),
             StatementExport.status_word(row),
             StatementExport.signed_money(row.amount_cents)

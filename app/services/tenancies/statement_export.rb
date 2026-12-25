@@ -21,8 +21,12 @@ module Tenancies
     # Reversed and voided rows stay in the document and are labeled. This is an
     # accounting record: dropping them would hide the correction from whoever
     # is reconciling it.
-    AUDIT_NOTE = "Voided and corrected entries stay listed and are labeled; " \
-                 "each correcting entry appears as its own row.".freeze
+    AUDIT_NOTE = "Voided and corrected entries stay listed. Each one is labeled, " \
+                 "and the entry that reverses it follows.".freeze
+
+    # Names the balance change from dates a statement does not list, so its
+    # totals still add up to the balance.
+    UNLISTED_LABEL = "Activity on dates not shown here".freeze
 
     def title(view_mode)
       view_mode.to_s == "all" ? ACTIVITY_TITLE : ACCOUNT_TITLE
@@ -33,6 +37,10 @@ module Tenancies
       parties = tenancy.all_tenant_parties if parties.empty?
       names = parties.filter_map { |party| party.display_name.presence }
       names.empty? ? "No tenant on record" : text(names.to_sentence)
+    end
+
+    def landlord_name(tenancy)
+      text(tenancy.accounting_entity&.landlord_name || "Landlord")
     end
 
     def unit_label(tenancy)
@@ -47,6 +55,7 @@ module Tenancies
     # Label/value pairs naming the tenancy this document belongs to.
     def identity_lines(tenancy, as_of = Date.current)
       [
+        [ "Landlord", landlord_name(tenancy) ],
         [ "Tenants", tenant_names(tenancy, as_of) ],
         [ "Unit", unit_label(tenancy) ],
         [ "Property", property_label(tenancy) ]
@@ -85,32 +94,29 @@ module Tenancies
       text(FormattingHelper.balance_phrase_cents(cents))
     end
 
-    # The activity column of the account statement, matching what the page
-    # links: the description, falling back to the projected label.
-    def activity_label(row)
-      text(row.description.presence || row.label)
-    end
+    # Returns an account statement row's title and the smaller line under
+    # it, in the page's words. The second is empty when there is nothing to add.
+    def account_lines(summary, row)
+      description = row.description.to_s.strip
+      label = ActivityHelper.activity_label(row.label)
 
-    # The event column of the all-activity log: label, then the description
-    # when it adds something, exactly as `accounting/_activity_row` reads.
-    def event_label(row)
-      description = row.description
-      return text(row.label) if description.blank? || description == row.label
-
-      text("#{row.label} · #{description}")
-    end
-
-    # The muted sub-line under an activity on the page, flattened into a cell.
-    def statement_notes(row)
-      notes = [] # : Array[String]
-      notes << row.label.capitalize if row.label.present? && row.label != row.description
-      notes << (row.kind == "waiver" ? "Waiver" : "Correction") if row.reversal
-      if row.lifecycle_status == :corrected
-        notes << "Corrected"
-      elsif row.lifecycle_status == :voided
-        notes << "Voided"
+      title, detail = if summary.payment_received?(row)
+        [ ActivityHelper.activity_description(description).presence || "Payment received", nil ]
+      elsif summary.payment_reversal?(row)
+        [ "Payment reversed", description ]
+      elsif !row.reversal && !summary.payment?(row)
+        [ description.presence || label, nil ]
+      else
+        [ label, description ]
       end
-      text(notes.join(" · "))
+
+      [ text(title), text(detail) ]
+    end
+
+    # Returns an all-activity row's event and what its description adds, so
+    # a payment reads "Payment" and "ACH" as it does on the page.
+    def activity_lines(row)
+      [ text(ActivityHelper.activity_label(row.label)), text(ActivityHelper.activity_detail(row.label, row.description)) ]
     end
 
     # The audit state of an all-activity row, blank while nothing is wrong.

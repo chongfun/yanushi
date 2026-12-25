@@ -79,6 +79,7 @@ RSpec.describe Tenancies::StatementExport, type: :service do
   describe ".identity_lines" do
     it "names the tenants, the unit, and the property" do
       expect(described_class.identity_lines(tenancy)).to eq([
+        [ "Landlord", user.name ],
         [ "Tenants", "No tenant on record" ],
         [ "Unit", "Unit 4B" ],
         [ "Property", "123 Main St" ]
@@ -88,7 +89,7 @@ RSpec.describe Tenancies::StatementExport, type: :service do
     it "does not fail on a tenancy whose unit has no property yet" do
       draft = Tenancy.new(rentable_unit: RentableUnit.new(name: "Unit 1"))
 
-      expect(described_class.identity_lines(draft)).to include([ "Property", "—" ])
+      expect(described_class.identity_lines(draft)).to include([ "Landlord", "Landlord" ], [ "Property", "—" ])
     end
   end
 
@@ -123,15 +124,46 @@ RSpec.describe Tenancies::StatementExport, type: :service do
   end
 
   describe "row labels" do
-    it "prefers the description and falls back to the projected label" do
-      expect(described_class.activity_label(statement_row)).to eq("Monthly rent")
-      expect(described_class.activity_label(statement_row(description: nil))).to eq("Rent")
+    # Stands in for the summary, which sorts a row by its ledger entry.
+    def sorted_as(kind)
+      instance_double(
+        Tenancies::StatementSummary,
+        payment_received?: kind == :payment, payment_reversal?: kind == :payment_reversal,
+        payment?: %i[payment payment_reversal credit].include?(kind)
+      )
     end
 
-    it "appends an all-activity description only when it adds something" do
-      expect(described_class.event_label(activity_row)).to eq("Payment")
-      expect(described_class.event_label(activity_row(description: "Payment"))).to eq("Payment")
-      expect(described_class.event_label(activity_row(description: "Check 1204"))).to eq("Payment · Check 1204")
+    it "names a charge by its description and falls back to the label" do
+      expect(described_class.account_lines(sorted_as(:charge), statement_row)).to eq([ "Monthly rent", "" ])
+      expect(described_class.account_lines(sorted_as(:charge), statement_row(description: nil))).to eq([ "Rent", "" ])
+    end
+
+    it "names a payment with its method, the way the page does" do
+      row = statement_row(label: "Payment", description: "Payment received - Ach")
+
+      expect(described_class.account_lines(sorted_as(:payment), row)).to eq([ "Payment received · ACH", "" ])
+      expect(described_class.account_lines(sorted_as(:payment), statement_row(description: nil))).to eq([ "Payment received", "" ])
+    end
+
+    it "says a payment was reversed and gives the reason under it" do
+      row = statement_row(label: "Correction of Payment", description: "Entered twice", reversal: true)
+
+      expect(described_class.account_lines(sorted_as(:payment_reversal), row)).to eq([ "Payment reversed", "Entered twice" ])
+    end
+
+    it "puts a credit's or a waived charge's reason under its label" do
+      credit = statement_row(label: "Rent Forgiven", description: "Goodwill")
+      waived = statement_row(label: "Late Fee Waived", description: "Fee waived", reversal: true)
+
+      expect(described_class.account_lines(sorted_as(:credit), credit)).to eq([ "Rent forgiven", "Goodwill" ])
+      expect(described_class.account_lines(sorted_as(:charge), waived)).to eq([ "Late fee waived", "Fee waived" ])
+    end
+
+    it "splits an all-activity row into its event and what the description adds" do
+      expect(described_class.activity_lines(activity_row)).to eq([ "Payment", "" ])
+      expect(described_class.activity_lines(activity_row(description: "Payment"))).to eq([ "Payment", "" ])
+      expect(described_class.activity_lines(activity_row(description: "Payment received - Ach"))).to eq([ "Payment", "ACH" ])
+      expect(described_class.activity_lines(activity_row(label: "Rent", description: "Rent - May 2026"))).to eq([ "Rent", "May 2026" ])
     end
 
     it "names the participant, or says there is none" do
@@ -143,19 +175,6 @@ RSpec.describe Tenancies::StatementExport, type: :service do
   end
 
   describe "audit labels" do
-    it "flattens the page's sub-line, including corrections and waivers" do
-      expect(described_class.statement_notes(statement_row)).to eq("Rent")
-      expect(described_class.statement_notes(statement_row(label: "Monthly rent"))).to eq("")
-      expect(described_class.statement_notes(statement_row(reversal: true, kind: "waiver")))
-        .to eq("Rent · Waiver")
-      expect(described_class.statement_notes(statement_row(reversal: true, kind: "reversal")))
-        .to eq("Rent · Correction")
-      expect(described_class.statement_notes(statement_row(lifecycle_status: :corrected)))
-        .to eq("Rent · Corrected")
-      expect(described_class.statement_notes(statement_row(lifecycle_status: :voided)))
-        .to eq("Rent · Voided")
-    end
-
     it "says nothing about a healthy all-activity row and names a broken one" do
       expect(described_class.audit_note(activity_row)).to eq("")
       expect(described_class.audit_note(activity_row(lifecycle_status: :corrected))).to eq("Corrected")
