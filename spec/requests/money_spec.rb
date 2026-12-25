@@ -173,7 +173,10 @@ RSpec.describe "Money", type: :request do
           get money_url, params: { from: "2026-12-31", through: "2026-01-01" }
 
           expect(response).to be_successful
-          expect(response.body).to include("From date cannot be after through date")
+          doc = Nokogiri::HTML(response.body)
+          expect(doc.css("#flash-messages [role='alert']")).to be_empty
+          expect(doc.css("main [role='alert']").map { |alert| alert.text.strip }).to eq([ "From date cannot be after through date. Clear the filters to see activity." ])
+          expect(response.body).not_to include("No financial activity found")
           expect(response.body).not_to include("Net cash movement")
         end
       end

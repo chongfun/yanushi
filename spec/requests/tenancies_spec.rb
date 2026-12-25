@@ -417,11 +417,15 @@ RSpec.describe "Tenancies", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it "handles invalid date range by showing flash alert and suppressing balance cards" do
+    it "shows a bad date range once, in the page, and leaves the balance cards out" do
       get statement_tenancy_path(tenancy, from: "2026-12-31", through: "2026-01-01")
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("From date cannot be after through date")
-      expect(response.body).to include("Unable to generate financial report")
+
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.css("#flash-messages [role='alert']")).to be_empty
+      alerts = doc.css("main [role='alert']")
+      expect(alerts.map { |alert| alert.text.strip }).to eq([ "From date cannot be after through date. Change the dates above to see a statement." ])
+      expect(doc.css("main button[disabled]").map { |button| button["aria-describedby"] }).to eq([ alerts.first["id"] ] * 2)
       expect(response.body).not_to include("Opening balance")
       expect(response.body).not_to include("Closing balance")
       expect(response.body).not_to include("Paid in full")

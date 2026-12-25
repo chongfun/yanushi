@@ -1,0 +1,6 @@
+<%# locals: (date_range:, hint:) %>
+<%# Says why a page with date filters has nothing to show. A download the
+    page turned off points here with aria-describedby="date-range-error". %>
+<div class="yn-alert yn-alert-warn" role="alert" id="date-range-error">
+  <span><%= date_range.errors.to_sentence.presence || "From date cannot be after through date" %>. <%= hint %></span>
+</div>
