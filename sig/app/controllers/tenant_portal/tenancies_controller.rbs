@@ -23,6 +23,8 @@ module TenantPortal
     def set_tenancy: () -> void
     def visible_date_range: () -> Accounting::DateRange
     def statement_years: () -> Array[Integer]
+    def first_statement_year: () -> Integer
+    def last_statement_year: () -> Integer
     def statement_export_blocked?: () -> bool
     def statement_export_filename: (String extension) -> String
   end

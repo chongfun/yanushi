@@ -3,6 +3,7 @@
   is_receipt = amount_cents.negative?
   amount_display = is_receipt ? "−#{format_money_cents(amount_cents.abs)}" : format_money_cents(amount_cents)
   balance_display = balance_phrase_cents(row.running_balance_cents)
+  description = activity_description(row.description)
 
   description_sub = []
   description_sub << row.label.capitalize if row.label.present? && row.label != row.description
@@ -19,9 +20,10 @@
   <td class="whitespace-nowrap text-stone-500"><%= row.occurred_on.strftime("%b %-d, %Y") %></td>
   <td>
     <% if row.source.is_a?(Receipt) && @periods.cover?(row.source.received_on) %>
-      <%= link_to row.description, tenant_tenancy_receipt_path(@tenancy, row.source), class: "yn-row-link" %>
+      <%= link_to description, tenant_tenancy_receipt_path(@tenancy, row.source), class: "yn-row-link",
+            aria: { label: "#{description}, #{row.occurred_on.strftime("%b %-d, %Y")}" } %>
     <% else %>
-      <%= row.description %>
+      <%= description %>
     <% end %>
     <% if description_sub.any? %>
       <span class="yn-cell-sub"><%= description_sub.join(" · ") %></span>

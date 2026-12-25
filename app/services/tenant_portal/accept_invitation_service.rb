@@ -53,7 +53,7 @@ module TenantPortal
           if pw != pw_conf
             failure_result = ServiceResult.failure(
               error: "Passwords did not match.",
-              code: :invalid_password
+              code: :password_mismatch
             )
             raise ActiveRecord::Rollback
           end

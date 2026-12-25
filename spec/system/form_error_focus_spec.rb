@@ -29,6 +29,26 @@ RSpec.describe "Form error focus", type: :system, js: true do
     expect(focused("role")).to eq("alert")
   end
 
+  it "starts a tenant invitation on the password field and moves focus to the message when it fails" do
+    party = create(:party, entity: user.default_entity, email_address: "tenant@example.com")
+    create(:tenancy_party, tenancy: create(:tenancy, rentable_unit: unit), party: party, role: "tenant")
+    token = TenantPortal::InviteService.call(party: party, entity: user.default_entity, invited_by: user).value!.data[:raw_token]
+
+    visit tenant_invitation_path(token: token)
+    expect(page).to have_css("h1", text: "12 Focus Lane")
+    expect(focused("id")).to eq("invite-password")
+
+    fill_in "Password", with: "long-password"
+    fill_in "Confirm password", with: "different-password"
+    click_on "Create account & accept invitation"
+
+    expect(page).to have_css("form [role='alert']", text: "Passwords did not match.")
+    expect(page).to have_no_css("#flash-messages [role='alert']")
+    wait_for_animation_frame
+    expect(focused("role")).to eq("alert")
+    expect(page).to have_css("#invite-password-confirmation[aria-invalid='true']")
+  end
+
   it "moves focus to the summary of a page form, and marks the field" do
     sign_in
     visit new_opening_balance_path

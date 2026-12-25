@@ -17,19 +17,19 @@
               <%= link_to label, statement_tenant_tenancy_path(@tenancy, export_params.merge(format: extension)),
                     class: "yn-btn yn-btn-secondary", data: { turbo: false } %>
             <% else %>
-              <button type="button" class="yn-btn yn-btn-secondary opacity-50 cursor-not-allowed" disabled aria-disabled="true"><%= label %></button>
+              <button type="button" class="yn-btn yn-btn-secondary opacity-50 cursor-not-allowed" disabled aria-disabled="true" aria-describedby="statement-error"><%= label %></button>
             <% end %>
           <% end %>
         <% } %>
 
-  <%= render "tenant_portal/tenancies/access_ended" if @as_of < @today %>
+  <%= render "tenant_portal/tenancies/ended" %>
 
   <%= form_with url: statement_tenant_tenancy_path(@tenancy), method: :get, data: { controller: "date-range-filter" }, class: "yn-filters" do |f| %>
     <div>
       <%= f.label :year, "Year", class: "yn-label", for: "stmt-year" %>
       <%= f.select :year,
             options_for_select(@statement_years, @date_range.year),
-            { include_blank: "Custom Range" },
+            { include_blank: "Custom range" },
             class: "yn-select w-32", id: "stmt-year",
             data: { date_range_filter_target: "yearSelect", action: "change->date-range-filter#yearChanged" } %>
     </div>
@@ -86,8 +86,8 @@
       <p class="text-sm text-stone-500 m-0">No account activity in this period.</p>
     <% end %>
   <% else %>
-    <div class="yn-alert yn-alert-warn" role="alert">
-      <span>Unable to generate statement: <%= @date_range.errors.to_sentence.presence || "the From date cannot be after the Through date" %>. Adjust the dates above.</span>
+    <div class="yn-alert yn-alert-warn" role="alert" id="statement-error">
+      <span><%= @date_range.errors.to_sentence.presence || "From date cannot be after through date" %>. Change the dates above to see a statement.</span>
     </div>
   <% end %>
 </div>

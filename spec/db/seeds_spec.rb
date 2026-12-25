@@ -34,6 +34,14 @@ RSpec.describe "db/seeds.rb" do
     expect(tenancy_miles.past?(anchor_date)).to be true
     expect(tenancy_john.upcoming?(anchor_date)).to be true
 
+    # The demo tenant can sign in to the portal and sees only their tenancy.
+    tenant_user = User.find_by!(email: "homer@springfield.net")
+    expect(tenant_user.authenticate("password123")).to be_truthy
+    expect(tenant_user.memberships).to be_empty
+    expect(tenant_user.tenant_portal_access?).to be true
+    expect(tenant_user.accessible_tenant_tenancies).to contain_exactly(tenancy_1)
+    expect(TenantPortalAccess.count).to eq(1)
+
     # 3. Schedule E states for filing year 2025
     statuses = Reports::ScheduleEStatusesQuery.call(entity: entity, tax_year: 2025)
     prop_1_status = statuses.find { |s| s.property.address == "742 Evergreen Terrace" }

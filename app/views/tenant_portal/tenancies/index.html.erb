@@ -21,7 +21,8 @@
             <% balance_cents = @balances.fetch(tenancy.id, 0) %>
             <tr>
               <td>
-                <%= link_to tenancy.property.address, tenant_tenancy_path(tenancy), class: "yn-row-link" %>
+                <%= link_to tenancy.property.address, tenant_tenancy_path(tenancy), class: "yn-row-link",
+                      aria: { label: "#{tenancy.property.address}, #{tenancy.rentable_unit.display_name}" } %>
                 <span class="yn-cell-sub"><%= tenancy.rentable_unit.display_name %></span>
                 <span class="yn-cell-sub sm:hidden">
                   <%= tenancy.commencement_date.strftime("%b %-d, %Y") %> – <%= tenancy.termination_date&.strftime("%b %-d, %Y") || "present" %>

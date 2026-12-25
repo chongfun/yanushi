@@ -10,14 +10,20 @@ module TenantPortal
 
     before_action :load_invitation
 
+    # Names the form field each failure is about.
+    ERROR_FIELDS = {
+      invalid_password: :password,
+      authentication_required: :password,
+      password_mismatch: :password_confirmation
+    }.freeze
+
     def show
       access = @access
       unless access&.acceptable?
         return render :invalid, status: :gone
       end
 
-      @existing_user = User.exists?(email: access.invited_email)
-      @signed_in_as_invited = authenticated? && Current.user&.email == access.invited_email
+      prepare_form(access)
     end
 
     def update
@@ -40,16 +46,33 @@ module TenantPortal
           start_new_session_for(user)
         end
         redirect_to tenant_root_path, notice: "Welcome to your tenant portal.", status: :see_other
+      elsif result.failure.code == :invalid_or_expired
+        render :invalid, status: :gone
       else
-        @existing_user = User.exists?(email: access.invited_email)
-        @signed_in_as_invited = authenticated? && Current.user&.email == access.invited_email
-        flash.now[:alert] = result.failure.error
-        status = result.failure.code == :invalid_or_expired ? :gone : :unprocessable_content
-        render(result.failure.code == :invalid_or_expired ? :invalid : :show, status: status)
+        prepare_form(access)
+        @invite_error = invite_error_message(result.failure)
+        @invite_error_field = ERROR_FIELDS[result.failure.code]
+        render :show, status: :unprocessable_content
       end
     end
 
     private
+
+      def prepare_form(access)
+        @existing_user = User.exists?(email: access.invited_email)
+        @signed_in_as_invited = authenticated? && Current.user&.email == access.invited_email
+        @invited_addresses = access.party.tenancy_parties.where(role: "tenant")
+                                   .includes(tenancy: { rentable_unit: :property })
+                                   .filter_map { |participation| participation.tenancy.property&.address }.uniq
+      end
+
+      # The form already asks for the existing password, so a wrong one gets
+      # its own message.
+      def invite_error_message(failure)
+        return failure.error.to_s unless failure.code == :authentication_required && params[:password].present?
+
+        "That password is not correct. Try again."
+      end
 
       def load_invitation
         @access = TenantPortalAccess.find_by_token(params[:token])

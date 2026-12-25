@@ -7,7 +7,7 @@
       <%= f.label :year, "Year", class: "yn-label", for: "pa-year" %>
       <%= f.select :year,
             options_for_select(@active_years, @date_range.year),
-            { include_blank: @date_range.year.nil? ? "Custom Range" : false },
+            { include_blank: @date_range.year.nil? ? "Custom range" : false },
             class: "yn-select w-32",
             id: "pa-year",
             data: { date_range_filter_target: "yearSelect", action: "change->date-range-filter#yearChanged" } %>

@@ -25,11 +25,11 @@
             <svg viewBox="0 0 24 24" class="w-5 h-5 text-stone-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.75L12 3l9 9.75M4.5 9V21h5.25v-5.25h4.5V21H19.5V9"/>
             </svg>
-            <%= link_to "Yanushi Tenant Portal", tenant_root_path, class: "text-[15px] font-semibold tracking-tight text-stone-900 no-underline truncate" %>
+            <%= link_to "Yanushi Tenant Portal", tenant_root_path, class: "text-[15px] font-semibold tracking-tight text-stone-900 no-underline truncate py-0.5" %>
           </div>
           <div class="flex items-center gap-3 shrink-0">
             <% if Current.user&.landlord? %>
-              <%= link_to "Landlord view", root_path, class: "yn-link text-sm whitespace-nowrap" %>
+              <%= link_to "Landlord view", root_path, class: "yn-link yn-tap text-sm whitespace-nowrap" %>
             <% end %>
             <span class="hidden sm:inline text-sm text-stone-500 truncate max-w-48"><%= Current.user&.email %></span>
             <%= button_to "Sign out", session_path, method: :delete, class: "yn-btn yn-btn-ghost yn-btn-sm" %>

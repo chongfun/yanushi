@@ -39,9 +39,6 @@ module TenantPortal
 
     def statement
       @date_range = visible_date_range
-      unless @date_range.valid?
-        flash.now[:alert] = @date_range.errors.to_sentence
-      end
 
       @statement = Accounting::TenantReceivableActivityQuery.call(
         tenancy: @tenancy,
@@ -96,7 +93,7 @@ module TenantPortal
       # The requested period, cut down to the days the user was a tenant.
       def visible_date_range
         requested = if params.values_at(:year, :from, :through).all?(&:blank?)
-          Accounting::DateRange.new(year: @as_of.year)
+          Accounting::DateRange.new(year: last_statement_year)
         else
           Accounting::DateRange.parse(params)
         end
@@ -107,9 +104,35 @@ module TenantPortal
         visible || requested
       end
 
+      # Leaves out years when the property had activity and this tenancy had none.
       def statement_years
+        own_years = first_statement_year..last_statement_year
         Accounting::ActiveYearsQuery.call(property: @tenancy.property, additional_years: [ @date_range.year ].compact)
+                                    .select { |year| own_years.cover?(year) || year == @date_range.year }
                                     .select { |year| @periods.clamp(Accounting::DateRange.new(year: year)) }
+      end
+
+      def first_statement_year
+        earliest = [
+          @tenancy.charges.minimum(:charge_date),
+          @tenancy.receipts.minimum(:received_on),
+          @tenancy.security_deposit&.transactions&.minimum(:occurred_on)
+        ].compact.min # : Date?
+        [ @tenancy.commencement_date, earliest ].compact.min.year
+      end
+
+      # Returns the year a statement opens on. For a lease that has ended,
+      # that is the year of its last activity.
+      def last_statement_year
+        ended_on = @tenancy.termination_date
+        return @as_of.year unless ended_on && ended_on < @as_of
+
+        latest = [
+          @tenancy.charges.maximum(:charge_date),
+          @tenancy.receipts.maximum(:received_on),
+          @tenancy.security_deposit&.transactions&.maximum(:occurred_on)
+        ].compact.max # : Date?
+        [ [ ended_on, latest ].compact.max, @as_of ].min.year
       end
 
       def statement_export_blocked?

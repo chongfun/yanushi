@@ -7,12 +7,13 @@
         meta: "#{@tenancy.rentable_unit.display_name} · #{@tenancy.agreement_type.humanize}",
         actions: link_to("View statement", statement_tenant_tenancy_path(@tenancy), class: "yn-btn yn-btn-secondary") %>
 
-  <%= render "tenant_portal/tenancies/access_ended" if @as_of < @today %>
+  <%= render "tenant_portal/tenancies/ended" %>
+  <% in_the_past = @as_of < @today || @tenancy.past?(@today) %>
 
   <!-- Balance + deposit summary -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 yn-surface p-5">
     <div>
-      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= @as_of < @today ? "Balance" : "Current balance" %></p>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= in_the_past ? "Balance" : "Current balance" %></p>
       <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= balance_phrase_cents(@balance_cents) %></p>
       <p class="text-xs text-stone-500 mt-0.5 m-0">
         <% if @balance_cents.positive? %>
@@ -25,7 +26,7 @@
       </p>
     </div>
     <div>
-      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= @as_of < @today ? "Rent" : "Current rent" %></p>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= in_the_past ? "Rent" : "Current rent" %></p>
       <% if @current_rent_term %>
         <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@current_rent_term.amount_cents) %></p>
         <p class="text-xs text-stone-500 mt-0.5 m-0"><%= @current_rent_term.frequency.humanize %> · Due day <%= @current_rent_term.due_day %></p>
@@ -111,6 +112,7 @@
           </thead>
           <tbody>
             <% @receipts.each do |receipt| %>
+              <% receipt_name = "#{receipt.received_on.strftime("%b %-d, %Y")}, #{format_money_cents(receipt.amount_cents)}" %>
               <tr>
                 <td class="whitespace-nowrap text-stone-500"><%= receipt.received_on.strftime("%b %-d, %Y") %></td>
                 <td>
@@ -120,8 +122,10 @@
                 <td class="max-sm:hidden"><%= payment_method_label(receipt.payment_method) %></td>
                 <td class="text-right tabular-nums whitespace-nowrap font-medium"><%= format_money_cents(receipt.amount_cents) %></td>
                 <td class="text-right whitespace-nowrap">
-                  <%= link_to "View", tenant_tenancy_receipt_path(@tenancy, receipt), class: "yn-link yn-tap text-sm" %>
-                  <%= link_to "PDF", tenant_tenancy_receipt_path(@tenancy, receipt, format: :pdf), class: "yn-link text-sm ml-3", data: { turbo: false } %>
+                  <%= link_to "View", tenant_tenancy_receipt_path(@tenancy, receipt), class: "yn-link yn-tap text-sm",
+                        aria: { label: "View receipt, #{receipt_name}" } %>
+                  <%= link_to "PDF", tenant_tenancy_receipt_path(@tenancy, receipt, format: :pdf), class: "yn-link yn-tap text-sm ml-3",
+                        aria: { label: "PDF of receipt, #{receipt_name}" }, data: { turbo: false } %>
                 </td>
               </tr>
             <% end %>
