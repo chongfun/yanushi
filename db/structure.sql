@@ -498,6 +498,10 @@ CREATE TABLE public.entities (
     created_at timestamp(6) with time zone NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
     books_closed_through date,
+    tenant_facing_name character varying,
+    mailing_address character varying,
+    phone_number character varying,
+    email_address character varying,
     CONSTRAINT check_entities_entity_type CHECK (((entity_type)::text = ANY (ARRAY[('individual'::character varying)::text, ('llc'::character varying)::text, ('partnership'::character varying)::text, ('trust'::character varying)::text, ('corporation'::character varying)::text, ('other'::character varying)::text])))
 );
 
@@ -3703,6 +3707,7 @@ ALTER TABLE ONLY public.tenant_portal_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224000001'),
 ('20261222000001'),
 ('20261221000002'),
 ('20261221000001'),

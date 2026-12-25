@@ -49,6 +49,32 @@ RSpec.describe "Settings", type: :request do
     end
   end
 
+  describe "what tenants see" do
+    it "offers the landlord name and contact fields, with the entity name as the default" do
+      get settings_path
+
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("legend").text).to eq("What tenants see")
+      expect(doc.at_css("#entity_tenant_facing_name")["placeholder"]).to eq(entity.name)
+      expect(doc.css("label[for^='entity_']").map(&:text)).to include("Landlord name", "Mailing address", "Phone", "Email")
+    end
+
+    it "saves the details and clears one the landlord empties" do
+      entity.update!(phone_number: "(541) 555-0100")
+
+      patch settings_path, params: { entity: {
+        timezone: entity.timezone, tenant_facing_name: "Evergreen Rentals",
+        mailing_address: "84 Maple Avenue", phone_number: "", email_address: "office@example.com"
+      } }
+
+      expect(response).to redirect_to(settings_path)
+      expect(entity.reload).to have_attributes(
+        tenant_facing_name: "Evergreen Rentals", mailing_address: "84 Maple Avenue",
+        phone_number: nil, email_address: "office@example.com"
+      )
+    end
+  end
+
   describe "PATCH /e/:entity_id/settings" do
     it "updates the current entity's timezone" do
       patch settings_path, params: { entity: { timezone: "Pacific Time (US & Canada)" } }

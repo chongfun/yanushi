@@ -4,6 +4,8 @@ class Entity
   ENTITY_TYPES: Array[String]
 
   def accounting_entity: () -> Entity
+  def landlord_name: () -> String
+  def landlord_contact_lines: () -> Array[String]
   def default_operating_account: () -> Account?
   def default_escrow_account: () -> Account?
   def period_closed?: ((Date | Time | ActiveSupport::TimeWithZone | String)? date) -> bool

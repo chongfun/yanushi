@@ -1,4 +1,6 @@
 module ActivityHelper
+  extend ActivityHelper
+
   def activity_label: (String? label) -> String
   def activity_description: (String? description) -> String
   def activity_detail: (String? label, String? description) -> String?

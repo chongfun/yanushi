@@ -15,4 +15,17 @@ RSpec.describe TenantPortalMailer, type: :mailer do
     expect(mail.html_part.body.to_s).to include("Alice Tenant")
     expect(mail.text_part.body.to_s).to include("Alice Tenant")
   end
+
+  it "names the landlord the way tenants know them" do
+    entity = create(:entity, name: "Personal", tenant_facing_name: "Oak Street Rentals")
+    party = create(:party, entity: entity, email_address: "alice@example.com")
+    access = create(:tenant_portal_access, entity: entity, party: party, invited_email: "alice@example.com")
+
+    mail = described_class.invitation(access, "raw-invite-token-123")
+
+    expect(mail.subject).to eq("You're invited to the Oak Street Rentals tenant portal")
+    expect(mail.html_part.body.to_s).to include("Oak Street Rentals")
+    expect(mail.text_part.body.to_s).to include("Oak Street Rentals")
+    expect(mail.body.encoded).not_to include("Personal")
+  end
 end

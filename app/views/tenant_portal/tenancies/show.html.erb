@@ -2,7 +2,7 @@
 
 <div class="space-y-8">
   <%= render "shared/page_header",
-        eyebrow: (visible_tenancies.size > 1 ? link_to("All tenancies", tenant_tenancies_path, class: "hover:text-stone-700 no-underline text-inherit") : @tenancy.accounting_entity&.name),
+        eyebrow: (visible_tenancies.size > 1 ? link_to("All tenancies", tenant_tenancies_path, class: "hover:text-stone-700 no-underline text-inherit") : @tenancy.accounting_entity&.landlord_name),
         title: @tenancy.property.address,
         meta: "#{@tenancy.rentable_unit.display_name} · #{@tenancy.agreement_type.humanize}",
         actions: link_to("View statement", statement_tenant_tenancy_path(@tenancy), class: "yn-btn yn-btn-secondary") %>

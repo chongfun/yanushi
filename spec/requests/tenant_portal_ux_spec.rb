@@ -54,6 +54,14 @@ RSpec.describe "Tenant portal wording and errors", type: :request do
       expect(doc.at_css("#invite-password")["autofocus"]).to be_present
     end
 
+    it "names the landlord the way tenants know them" do
+      entity.update!(tenant_facing_name: "Evergreen Rentals")
+
+      get tenant_invitation_path(token: raw_token)
+
+      expect(page_doc.at_css("main p").text).to eq("Tenant portal invitation · Evergreen Rentals")
+    end
+
     it "names every property when the invited person rents more than one" do
       second = create(:tenancy, rentable_unit: create(:rentable_unit, property: create(:property, entity: entity, address: "9 Oak Rd")))
       create(:tenancy_party, tenancy: second, party: tenant_party, role: "tenant")
@@ -141,6 +149,24 @@ RSpec.describe "Tenant portal wording and errors", type: :request do
       pay(150_000, Date.new(2026, 10, 3))
       pay(100_000, Date.new(2026, 11, 5))
       sign_in_as_tenant
+    end
+
+    it "names the landlord the way tenants know them above the address" do
+      entity.update!(tenant_facing_name: "Evergreen Rentals")
+
+      get tenant_tenancy_path(tenancy)
+
+      expect(page_doc.at_css(".yn-eyebrow").text.strip).to eq("Evergreen Rentals")
+    end
+
+    it "says a voided payment is voided" do
+      Receipts::VoidService.call(receipt: pay(5_000, Date.new(2026, 11, 8)), reason: "Entered twice")
+
+      get statement_tenant_tenancy_path(tenancy, year: 2026)
+
+      text = page_doc.at_css("main").text
+      expect(text).to include("Voided")
+      expect(text).not_to include("Corrected")
     end
 
     it "gives every receipt link its own name" do

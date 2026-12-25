@@ -1,7 +1,7 @@
 module Receipts
   class ReceiptPdfService
-    Statement: singleton(Tenancies::StatementPdfService)
-    Export: singleton(Tenancies::StatementExport)
+    include PdfLayout
+
     LABEL_WIDTH: Integer
     ROW_PADDING: Integer
     CELL_TEXT_DROP: Float
@@ -16,16 +16,13 @@ module Receipts
 
     attr_reader receipt: Receipt
 
-    def title: () -> String
-    def draw_masthead: (Prawn::Document pdf) -> void
-    def status_notice: () -> String?
+    def entity: () -> Entity?
+    def draw_status: (Prawn::Document pdf) -> void
+    def payment_sentence: () -> String
     def draw_details: (Prawn::Document pdf) -> void
-    def draw_rows: (Prawn::Document pdf, Array[Array[String]] rows, ?bold_first: bool) -> void
-    def payment_rows: () -> Array[Array[String]]
+    def draw_rows: (Prawn::Document pdf, Array[Array[String]] rows) -> void
     def draw_memo: (Prawn::Document pdf, String memo) -> void
     def payer_name: () -> String
     def place_label: () -> String?
-    def draw_footnote: (Prawn::Document pdf) -> void
-    def draw_rule: (Prawn::Document pdf) -> void
   end
 end

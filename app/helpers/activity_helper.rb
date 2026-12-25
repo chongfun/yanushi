@@ -2,6 +2,8 @@
 # title case and often repeat each other, as in "Payment" beside
 # "Payment received - Ach".
 module ActivityHelper
+  extend self
+
   # Writes a label in sentence case. Text after a dash is a record's own
   # name, such as an account, and keeps its capitals.
   def activity_label(label)
