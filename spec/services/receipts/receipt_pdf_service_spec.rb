@@ -97,6 +97,17 @@ RSpec.describe Receipts::ReceiptPdfService, type: :service do
       expect(document.pages.count).to eq(1)
     end
 
+    it "prints all of a memo that is longer than a page" do
+      receipt.update_columns(memo: "Partial rent. " * 600)
+
+      data = described_class.call(receipt: receipt)
+      text = pdf_text_runs(data)
+
+      expect(pdf_document(data).pages.count).to eq(2)
+      expect(text.join(" ").scan("Partial rent.").size).to eq(600)
+      expect(text.last(3)).to eq([ "Property and unit", "123 Main St · #{unit.display_name}", "Generated #{Date.current.strftime('%b %-d, %Y')} by Yanushi." ])
+    end
+
     it "names an unknown payer and leaves the place out when the receipt has neither" do
       allow(receipt).to receive_messages(payer_party: nil, tenancy: nil)
 

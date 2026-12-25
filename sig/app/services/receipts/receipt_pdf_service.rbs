@@ -3,6 +3,8 @@ module Receipts
     Statement: singleton(Tenancies::StatementPdfService)
     Export: singleton(Tenancies::StatementExport)
     LABEL_WIDTH: Integer
+    ROW_PADDING: Integer
+    CELL_TEXT_DROP: Float
 
     def self.call: (receipt: Receipt) -> String
 
@@ -18,7 +20,9 @@ module Receipts
     def draw_masthead: (Prawn::Document pdf) -> void
     def status_notice: () -> String?
     def draw_details: (Prawn::Document pdf) -> void
-    def detail_rows: () -> Array[Array[String]]
+    def draw_rows: (Prawn::Document pdf, Array[Array[String]] rows, ?bold_first: bool) -> void
+    def payment_rows: () -> Array[Array[String]]
+    def draw_memo: (Prawn::Document pdf, String memo) -> void
     def payer_name: () -> String
     def place_label: () -> String?
     def draw_footnote: (Prawn::Document pdf) -> void

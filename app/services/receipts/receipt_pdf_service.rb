@@ -7,6 +7,9 @@ module Receipts
     Export = Tenancies::StatementExport
 
     LABEL_WIDTH = 130
+    ROW_PADDING = 7
+    # A table cell sets its text this much lower than loose text sits.
+    CELL_TEXT_DROP = 2.5
 
     def self.call(...)
       new(...).call
@@ -54,6 +57,14 @@ module Receipts
       end
 
       def draw_details(pdf)
+        draw_rows(pdf, payment_rows, bold_first: true)
+        draw_memo(pdf, Export.text(receipt.memo)) if receipt.memo.present?
+        if (place = place_label)
+          draw_rows(pdf, [ [ "Property and unit", place ] ])
+        end
+      end
+
+      def draw_rows(pdf, rows, bold_first: false)
         options = {
           width: pdf.bounds.width,
           column_widths: { 0 => LABEL_WIDTH, 1 => pdf.bounds.width - LABEL_WIDTH },
@@ -63,19 +74,19 @@ module Receipts
             borders: Statement::ROW_BORDERS,
             border_width: 0.5,
             border_color: Statement::HAIRLINE,
-            padding: [ 7, 0, 7, 0 ]
+            padding: [ ROW_PADDING, 0, ROW_PADDING, 0 ]
           }
         }
 
-        pdf.table(detail_rows, options) do |table|
-          table.row(0).font_style = :bold
+        pdf.table(rows, options) do |table|
+          table.row(0).font_style = :bold if bold_first
           table.column(0).font_style = :normal
           table.column(0).text_color = Statement::MUTED
           table.column(1).align = :right
         end
       end
 
-      def detail_rows
+      def payment_rows
         rows = [
           [ "Amount", Export.money(receipt.amount_cents) ],
           [ "Payment date", receipt.received_on.strftime("%B %-d, %Y") ],
@@ -83,11 +94,21 @@ module Receipts
           [ "Method", Export.text(PaymentMethodsHelper.payment_method_label(receipt.payment_method)) ]
         ]
         rows << [ "Reference", Export.text(receipt.external_reference) ] if receipt.external_reference.present?
-        rows << [ "Memo", Export.text(receipt.memo) ] if receipt.memo.present?
-        if (place = place_label)
-          rows << [ "Property and unit", place ]
-        end
         rows
+      end
+
+      # Draws the memo as flowing text. A table cell cannot run past the end
+      # of a page, and a memo has no length limit.
+      def draw_memo(pdf, memo)
+        pdf.move_down ROW_PADDING + CELL_TEXT_DROP
+        pdf.float { pdf.text "Memo", size: 10, color: Statement::MUTED }
+        pdf.indent(LABEL_WIDTH) do
+          pdf.text memo, size: 10, color: Statement::INK, align: :right
+        end
+        pdf.move_down ROW_PADDING - CELL_TEXT_DROP
+        pdf.line_width 0.5
+        pdf.stroke_color Statement::HAIRLINE
+        pdf.stroke_horizontal_rule
       end
 
       def payer_name
