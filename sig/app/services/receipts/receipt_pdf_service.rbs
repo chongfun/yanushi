@@ -1,14 +1,31 @@
 module Receipts
   class ReceiptPdfService
-    def self.call: (receipt: Receipt, view_context: ActionView::Base) -> String
+    Statement: singleton(Tenancies::StatementPdfService)
+    Export: singleton(Tenancies::StatementExport)
+    LABEL_WIDTH: Integer
+    ROW_PADDING: Integer
+    CELL_TEXT_DROP: Float
 
-    def initialize: (receipt: Receipt, view_context: ActionView::Base) -> void
+    def self.call: (receipt: Receipt) -> String
+
+    def initialize: (receipt: Receipt) -> void
 
     def call: () -> String
 
     private
 
     attr_reader receipt: Receipt
-    attr_reader view_context: ActionView::Base
+
+    def title: () -> String
+    def draw_masthead: (Prawn::Document pdf) -> void
+    def status_notice: () -> String?
+    def draw_details: (Prawn::Document pdf) -> void
+    def draw_rows: (Prawn::Document pdf, Array[Array[String]] rows, ?bold_first: bool) -> void
+    def payment_rows: () -> Array[Array[String]]
+    def draw_memo: (Prawn::Document pdf, String memo) -> void
+    def payer_name: () -> String
+    def place_label: () -> String?
+    def draw_footnote: (Prawn::Document pdf) -> void
+    def draw_rule: (Prawn::Document pdf) -> void
   end
 end
