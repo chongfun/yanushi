@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Pages that list a tenancy's participants or a property's assets must not run
-# more queries as those lists grow.
+# Pages that list a tenancy's participants, a property's assets, receipts or
+# expenses must not run more queries as those lists grow.
 RSpec.describe "Constant query counts", type: :request do
   let(:user) { create(:user) }
   let(:entity) { user.default_entity }
@@ -83,5 +83,37 @@ RSpec.describe "Constant query counts", type: :request do
 
     expect_constant_queries(property_tax_path(property)) { 3.times { add_asset } }
     expect(response.body.scan("$800.00").size).to be >= 4
+  end
+
+  describe "the Money lists" do
+    let(:other_property) { create(:property, entity: entity) }
+
+    def add_receipt
+      tenancy_unit = create(:rentable_unit, property: property)
+      create(:receipt, :posted, tenancy: create(:tenancy, rentable_unit: tenancy_unit))
+    end
+
+    def add_split_expense
+      expect(Expenses::CreateService.call(
+        entity: entity,
+        payment_account: entity.default_operating_account,
+        paid_on: Date.current,
+        lines: [ property, other_property ].map { |owner| { property: owner, line_kind: "insurance", amount: "50.00" } }
+      )).to be_success
+    end
+
+    it "keeps the receipts list constant, filtered or not" do
+      add_receipt
+
+      expect_constant_queries(receipts_path) { 3.times { add_receipt } }
+      expect_constant_queries(receipts_path(property_id: property.id, year: Date.current.year, search: "party")) { 3.times { add_receipt } }
+    end
+
+    it "keeps the expenses list constant, filtered or not" do
+      add_split_expense
+
+      expect_constant_queries(expenses_path) { 3.times { add_split_expense } }
+      expect_constant_queries(expenses_path(property_id: property.id, expense_kind: "insurance")) { 3.times { add_split_expense } }
+    end
   end
 end

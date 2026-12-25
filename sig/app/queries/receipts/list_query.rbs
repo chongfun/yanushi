@@ -1,0 +1,28 @@
+module Receipts
+  class ListQuery
+    class Result < Data
+      attr_reader receipts: Receipt::relation
+      attr_reader received_total_cents: Integer
+      attr_reader voided_total_cents: Integer
+
+      def self.new: (
+        receipts: Receipt::relation,
+        received_total_cents: Integer,
+        voided_total_cents: Integer
+      ) -> Result
+    end
+
+    def self.call: (entity: Entity, ?property_id: Integer?, ?date_range: Accounting::DateRange?, ?search: String?) -> Result
+    def initialize: (entity: Entity, ?property_id: Integer?, ?date_range: Accounting::DateRange?, ?search: String?) -> void
+    def call: () -> Result
+
+    private
+
+    attr_reader entity: Entity
+    attr_reader property_id: Integer?
+    attr_reader date_range: Accounting::DateRange?
+    attr_reader search: String?
+
+    def filtered_receipts: () -> Receipt::relation
+  end
+end

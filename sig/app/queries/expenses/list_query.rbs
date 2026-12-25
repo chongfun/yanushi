@@ -1,0 +1,34 @@
+module Expenses
+  class ListQuery
+    class Result < Data
+      attr_reader expenses: Expense::relation
+      attr_reader paid_total_cents: Integer
+      attr_reader voided_total_cents: Integer
+
+      def self.new: (
+        expenses: Expense::relation,
+        paid_total_cents: Integer,
+        voided_total_cents: Integer
+      ) -> Result
+    end
+
+    WITHOUT_LINES: String
+
+    def self.call: (entity: Entity, ?property_id: Integer?, ?expense_kind: String?, ?date_range: Accounting::DateRange?, ?search: String?) -> Result
+    def initialize: (entity: Entity, ?property_id: Integer?, ?expense_kind: String?, ?date_range: Accounting::DateRange?, ?search: String?) -> void
+    def call: () -> Result
+
+    private
+
+    attr_reader entity: Entity
+    attr_reader property_id: Integer?
+    attr_reader expense_kind: String?
+    attr_reader date_range: Accounting::DateRange?
+    attr_reader search: String?
+
+    def filtered_expenses: () -> Expense::relation
+    def total_cents: (Expense::relation scope) -> Integer
+    def narrowed_by_line?: () -> bool
+    def matching_lines: () -> ExpenseLine::ActiveRecord_Relation
+  end
+end

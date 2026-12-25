@@ -14,7 +14,6 @@ class ExpensesController < ApplicationController
   @properties: Property::relation
   @payment_accounts: Account::relation
   @active_years: Array[Integer]
-  @filter_range: Accounting::DateRange?
   @filters: filters
   @financial_activity: Array[Accounting::ActivityRow]
   @financial_summary: Accounting::PropertySummaryQuery::SummaryResult
@@ -36,8 +35,6 @@ class ExpensesController < ApplicationController
   private
 
   def filter_expense_kind: () -> String?
-  def filtered_expenses: () -> Expense::relation
-  def sum_filtered_cents: (Expense::relation expense_scope) -> Integer
   def set_expense: () -> void
   def require_active_expense: () -> void
   def set_nested_property: () -> void
