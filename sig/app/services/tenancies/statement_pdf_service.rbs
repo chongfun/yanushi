@@ -12,7 +12,6 @@ module Tenancies
     ACCOUNT_WIDTHS: Hash[Integer, Integer]
     ACTIVITY_COLUMNS: Array[String]
     ACTIVITY_WIDTHS: Hash[Integer, Integer]
-    CORRECTIONS_NOTE: String
 
     def self.call: (
       tenancy: Tenancy,
@@ -47,10 +46,8 @@ module Tenancies
     def draw_summary: (Prawn::Document pdf, StatementSummary summary) -> void
     def closing_label: () -> String
     def draw_account_rows: (Prawn::Document pdf, StatementSummary summary) -> void
-    def account_lines: (StatementSummary summary, StatementSummary::row row) -> [String, String]
     def draw_activity_rows: (Prawn::Document pdf, Array[Accounting::ActivityRow] rows) -> void
-    def status_word: (ledger_row row) -> String?
-    def description_cell: (String title, String? detail) -> String
+    def description_cell: (String title, String detail, ledger_row row) -> String
     def draw_corrections_note: (Prawn::Document pdf) -> void
     def inactive_indexes: (Array[_LedgerRow] rows) -> Array[Integer]
     def draw_rows: (Prawn::Document pdf, Array[Array[String]] data, Hash[Integer, Integer] column_widths, Array[Integer] right_aligned, Array[Integer] muted_rows, ?total: bool) -> void

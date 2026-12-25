@@ -141,7 +141,7 @@ RSpec.describe Tenancies::StatementPdfService, type: :service do
       expect(after(runs, "Jan 1, 2026", 3)).to eq([ "Rent - January 2026", "$1,500.00", "$1,500.00 due" ])
       expect(after(runs, "Jan 5, 2026", 3)).to eq([ "Payment received · Check", "$500.00", "$1,000.00 due" ])
       expect(after(runs, "Total", 2)).to eq([ "$1,500.00", "$500.00" ])
-      expect(runs).not_to include(described_class::CORRECTIONS_NOTE)
+      expect(runs).not_to include(Tenancies::StatementExport::AUDIT_NOTE)
       expect(runs.join).not_to include("−")
     end
 
@@ -151,7 +151,7 @@ RSpec.describe Tenancies::StatementPdfService, type: :service do
 
       runs = account_runs
 
-      expect(runs).to include(described_class::CORRECTIONS_NOTE)
+      expect(runs).to include(Tenancies::StatementExport::AUDIT_NOTE)
       expect(runs.each_cons(4)).to include([ "Payment received · Check", "Voided", "$500.00", "$1,000.00 due" ])
       expect(runs.each_cons(4)).to include([ "Payment reversed", "Entered twice", "-$500.00", "$1,500.00 due" ])
       expect(after(runs, "Total", 2)).to eq([ "$1,500.00", "$0.00" ])
@@ -229,7 +229,7 @@ RSpec.describe Tenancies::StatementPdfService, type: :service do
 
       runs = activity_runs
 
-      expect(after(runs, "Activity", 5)).to eq([ described_class::CORRECTIONS_NOTE, "Date", "Event", "Participant", "Amount" ])
+      expect(after(runs, "Activity", 5)).to eq([ Tenancies::StatementExport::AUDIT_NOTE, "Date", "Event", "Participant", "Amount" ])
       expect(runs.each_cons(4)).to include([ "Correction of payment", "Entered twice", "Alice Walker", "-$500.00" ])
       expect(runs.each_cons(4)).to include([ "Payment", "Check · Voided", "Alice Walker", "$500.00" ])
       expect(runs.each_cons(4)).to include([ "Rent", "January 2026", "—", "$1,500.00" ])
@@ -238,7 +238,7 @@ RSpec.describe Tenancies::StatementPdfService, type: :service do
     it "leaves the note about corrections out of a log with none" do
       charge_rent(on: Date.new(2026, 1, 1))
 
-      expect(activity_runs).not_to include(described_class::CORRECTIONS_NOTE)
+      expect(activity_runs).not_to include(Tenancies::StatementExport::AUDIT_NOTE)
     end
 
     it "labels a corrected entry in the all-activity log" do

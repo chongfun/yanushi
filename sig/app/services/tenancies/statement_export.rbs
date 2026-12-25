@@ -8,6 +8,7 @@ module Tenancies
 
     def self.title: ((String | Symbol)? view_mode) -> String
     def self.tenant_names: (Tenancy tenancy, ?Date as_of) -> String
+    def self.landlord_name: (Tenancy tenancy) -> String
     def self.unit_label: (Tenancy tenancy) -> String
     def self.property_label: (Tenancy tenancy) -> String
     def self.identity_lines: (Tenancy tenancy, ?Date as_of) -> Array[Array[String]]
@@ -17,9 +18,8 @@ module Tenancies
     def self.money: (Integer? cents) -> String
     def self.signed_money: (Integer? cents) -> String
     def self.balance: (Integer? cents) -> String
-    def self.activity_label: (Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
-    def self.event_label: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
-    def self.statement_notes: (Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
+    def self.account_lines: (StatementSummary summary, StatementSummary::row row) -> [String, String]
+    def self.activity_lines: (Accounting::ActivityRow row) -> [String, String]
     def self.audit_note: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
     def self.status_word: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
     def self.party_name: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
@@ -27,6 +27,7 @@ module Tenancies
 
     def title: ((String | Symbol)? view_mode) -> String
     def tenant_names: (Tenancy tenancy, ?Date as_of) -> String
+    def landlord_name: (Tenancy tenancy) -> String
     def unit_label: (Tenancy tenancy) -> String
     def property_label: (Tenancy tenancy) -> String
     def identity_lines: (Tenancy tenancy, ?Date as_of) -> Array[Array[String]]
@@ -36,9 +37,8 @@ module Tenancies
     def money: (Integer? cents) -> String
     def signed_money: (Integer? cents) -> String
     def balance: (Integer? cents) -> String
-    def activity_label: (Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
-    def event_label: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
-    def statement_notes: (Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
+    def account_lines: (StatementSummary summary, StatementSummary::row row) -> [String, String]
+    def activity_lines: (Accounting::ActivityRow row) -> [String, String]
     def audit_note: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
     def status_word: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
     def party_name: (Accounting::ActivityRow | Accounting::TenantReceivableActivityQuery::StatementRow row) -> String
