@@ -57,7 +57,7 @@ module Accounting
           entity = Accounting::PeriodLock.lock_shared_and_load(journal_entry.entity_id)
           if entity.period_closed?(occurred_on)
             return ServiceResult.failure(
-              error: "Accounting period is closed through #{entity.books_closed_through}. Reopen the period or date the reversal in an open period.",
+              error: "Accounting period is closed through #{entity.books_closed_through}. Reopen the period to void or correct entries dated on or before that date.",
               code: :period_closed
             )
           end

@@ -7,6 +7,6 @@
         meta: "The original entry is reversed and a corrected asset is recorded in its place." %>
 
   <div class="yn-surface p-6">
-    <%= render "capital_assets/form", is_correction: true %>
+    <%= render "capital_assets/form", asset: @replacement_asset, is_correction: true %>
   </div>
 </div>

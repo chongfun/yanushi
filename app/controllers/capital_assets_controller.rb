@@ -47,8 +47,10 @@ class CapitalAssetsController < ApplicationController
         vendor_name: capital_asset_params[:vendor_name],
         external_reference: capital_asset_params[:external_reference],
         payment_account_id: capital_asset_params[:payment_account_id],
+        rentable_unit: unit,
         entity: current_entity
       )
+      @typed_params = capital_asset_params
       # An asset that failed its own validations already has an error on each field.
       @capital_asset.errors.add(failure.field || :base, failure.error) if @capital_asset.errors.empty?
       render :new, status: :unprocessable_content
@@ -57,8 +59,10 @@ class CapitalAssetsController < ApplicationController
 
   def correction
     if @capital_asset.voided? || @capital_asset.superseded?
-      redirect_to property_capital_asset_path(@property, @capital_asset), alert: "This capital asset cannot be corrected."
+      return redirect_to property_capital_asset_path(@property, @capital_asset), alert: "This capital asset cannot be corrected."
     end
+
+    @replacement_asset = @capital_asset.dup
   end
 
   def correct
@@ -88,7 +92,10 @@ class CapitalAssetsController < ApplicationController
       redirect_to property_capital_asset_path(@property, replacement), notice: "Capital asset corrected.", status: :see_other
     else
       failure = result.failure
-      @capital_asset.errors.add(failure.field || :base, failure.error)
+      @typed_params = capital_asset_params
+      @replacement_asset = @capital_asset.dup
+      @replacement_asset.assign_attributes(@typed_params.except(:cost, :land_basis, :recovery_years))
+      @replacement_asset.errors.add(failure.field || :base, failure.error)
       render :correction, status: :unprocessable_content
     end
   end

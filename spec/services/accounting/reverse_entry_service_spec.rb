@@ -288,7 +288,9 @@ RSpec.describe Accounting::ReverseEntryService do
         )
         expect(result).to be_failure
         expect(result.failure.code).to eq(:period_closed)
-        expect(result.failure.error).to include("closed through 2026-01-31")
+        expect(result.failure.error).to eq(
+          "Accounting period is closed through 2026-01-31. Reopen the period to void or correct entries dated on or before that date."
+        )
       }.not_to change(JournalEntry, :count)
     end
 
