@@ -39,10 +39,6 @@ class AccountsController < ApplicationController
       end
     end
 
-    unless @date_range.valid?
-      flash.now[:alert] = @date_range.errors.to_sentence
-    end
-
     @activity_result = Accounting::AccountActivityQuery.call(
       account: @account,
       date_range: @date_range,

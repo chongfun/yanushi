@@ -4,9 +4,6 @@ module Properties
 
     def show
       @date_range = Accounting::DateRange.parse(params)
-      unless @date_range.valid?
-        flash.now[:alert] = @date_range.errors.to_sentence
-      end
       @year = @date_range.year || Date.current.year
       @activity_result = Accounting::PortfolioActivityQuery.call(
         entity: current_entity,

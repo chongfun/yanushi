@@ -49,7 +49,9 @@
     </dl>
   <% end %>
 
-  <% if @activity_result.rows.any? %>
+  <% if !@date_range.valid? %>
+    <%= render "shared/date_range_error", date_range: @date_range, hint: "Clear the filters to see activity." %>
+  <% elsif @activity_result.rows.any? %>
     <%= render layout: "shared/table_scroll", locals: { label: "Activity" } do %>
       <table class="yn-table">
         <thead>

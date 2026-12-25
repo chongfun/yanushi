@@ -7,8 +7,6 @@ class MoneyController < ApplicationController
     @active_years = Accounting::ActiveYearsQuery.call(entity: current_entity)
 
     @date_range = Accounting::DateRange.parse(params)
-    flash.now[:alert] = @date_range.errors.to_sentence unless @date_range.valid?
-
     @activity_result = Accounting::PortfolioActivityQuery.call(
       entity: current_entity,
       property_id: @selected_property_id,

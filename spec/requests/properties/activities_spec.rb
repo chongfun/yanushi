@@ -51,10 +51,15 @@ RSpec.describe "Properties::Activities", type: :request do
         expect(response.body).not_to include("Jun 1")
       end
 
-      it "handles invalid date range with a flash alert" do
+      it "shows a bad date range in the page, where it stays" do
         get property_activity_path(property, from: "2026-12-31", through: "2026-01-01")
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("From date cannot be after through date")
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.css("#flash-messages [role='alert']")).to be_empty
+        expect(doc.css("main [role='alert']").map { |alert| alert.text.strip }).to eq([ "From date cannot be after through date. Change the dates above to see activity." ])
+
+        get property_activity_path(property, from: "notadate")
+        expect(Nokogiri::HTML(response.body).at_css("main [role='alert']").text.strip).to eq("Invalid from date. Change the dates above to see activity.")
       end
     end
 

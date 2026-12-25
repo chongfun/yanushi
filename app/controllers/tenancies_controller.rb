@@ -25,9 +25,6 @@ class TenanciesController < ApplicationController
 
   def statement
     @date_range = Accounting::DateRange.parse(params)
-    unless @date_range.valid?
-      flash.now[:alert] = @date_range.errors.to_sentence
-    end
     @view_mode = params[:view] == "all" ? "all" : "receivable"
     if @view_mode == "all"
       @financial_activity = Accounting::TenancyActivityQuery.call(

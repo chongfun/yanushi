@@ -120,8 +120,6 @@
       </div>
     <% end %>
   <% else %>
-    <div class="yn-alert yn-alert-warn" role="alert">
-      <span>The ledger can't be shown because <%= @date_range.errors.to_sentence.presence || "the From date is after the Through date" %>. Change the dates above.</span>
-    </div>
+    <%= render "shared/date_range_error", date_range: @date_range, hint: "Change the dates above to see the ledger." %>
   <% end %>
 </div>

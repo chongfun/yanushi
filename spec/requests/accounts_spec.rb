@@ -95,11 +95,12 @@ RSpec.describe "Accounts", type: :request do
       expect(response.body).not_to include("Repair on Beta Ave")
     end
 
-    it "notifies user and suppresses balance cards when date range is invalid" do
+    it "shows a bad date range once, in the page, and leaves the balance cards out" do
       get account_path(account, from: "2026-12-31", through: "2026-01-01")
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("From date cannot be after through date")
-      expect(response.body).to include("The ledger can't be shown")
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.css("#flash-messages [role='alert']")).to be_empty
+      expect(doc.css("main [role='alert']").map { |alert| alert.text.strip }).to eq([ "From date cannot be after through date. Change the dates above to see the ledger." ])
       expect(response.body).not_to include("Opening balance")
       expect(response.body).not_to include("Closing balance")
     end

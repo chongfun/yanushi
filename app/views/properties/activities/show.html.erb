@@ -8,7 +8,7 @@
       <%= f.select :year,
             options_for_select(@active_years, @date_range.year),
             { include_blank: @date_range.year.nil? ? "Custom range" : false },
-            class: "yn-select w-32",
+            class: "yn-select w-36",
             id: "pa-year",
             data: { date_range_filter_target: "yearSelect", action: "change->date-range-filter#yearChanged" } %>
     </div>
@@ -71,5 +71,7 @@
     <% else %>
       <p class="text-sm text-stone-500 m-0">No financial activity found for this period.</p>
     <% end %>
+  <% else %>
+    <%= render "shared/date_range_error", date_range: @date_range, hint: "Change the dates above to see activity." %>
   <% end %>
 </div>
