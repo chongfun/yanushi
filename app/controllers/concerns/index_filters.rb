@@ -1,7 +1,9 @@
 # Shared reading of the filter params the Money list pages accept. Both the
 # Receipts and Expenses indexes narrow by property and by year, and both must
 # ignore a value they cannot honor (a property belonging to someone else, an
-# unparseable year) rather than raising or filtering to nothing.
+# unparseable year) rather than raising or filtering to nothing. Filters live
+# entirely in URL params, so a filtered list is shareable and survives a refresh.
+# The narrowing itself is in Receipts::ListQuery and Expenses::ListQuery.
 module IndexFilters
   extend ActiveSupport::Concern
 

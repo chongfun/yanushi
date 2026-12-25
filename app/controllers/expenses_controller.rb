@@ -10,23 +10,23 @@ class ExpensesController < ApplicationController
   def index
     @properties = current_entity.properties.order(:address)
     @active_years = Accounting::ActiveYearsQuery.call(entity: current_entity)
-    @filter_range = filter_year_range
-    @filters = {
-      property_id: filter_property_id(@properties),
-      year: @filter_range&.year,
-      expense_kind: filter_expense_kind,
-      search: params[:search].to_s.strip.presence
-    }.compact # : filters
+    property_id = filter_property_id(@properties)
+    year_range = filter_year_range
+    expense_kind = filter_expense_kind
+    search = params[:search].to_s.strip.presence
+    @filters = { property_id: property_id, year: year_range&.year, expense_kind: expense_kind, search: search }.compact # : filters
 
-    scope = filtered_expenses
-
-    # Aggregates, so the totals do not depend on the page that is displayed.
-    @paid_total_cents = sum_filtered_cents(scope.active)
-    @voided_total_cents = sum_filtered_cents(scope.voided)
-
-    @expenses = paginate(scope)
+    result = Expenses::ListQuery.call(
+      entity: current_entity,
+      property_id: property_id,
+      expense_kind: expense_kind,
+      date_range: year_range,
+      search: search
+    )
+    @paid_total_cents = result.paid_total_cents
+    @voided_total_cents = result.voided_total_cents
+    @expenses = paginate(result.expenses)
       .includes(:property, :rentable_unit, :superseded_by, :superseded_expense, :reimbursement_charges, expense_lines: [ :property, :rentable_unit ])
-      .order(paid_on: :desc, created_at: :desc)
   end
 
   def show
@@ -82,57 +82,6 @@ class ExpensesController < ApplicationController
     def filter_expense_kind
       kind = params[:expense_kind].to_s.strip
       Expenses::AccountMap::LINE_KINDS.include?(kind) ? kind : nil
-    end
-
-    def filtered_expenses
-      scope = current_entity.expenses
-
-      property_id = @filters[:property_id]
-      kind = @filters[:expense_kind]
-
-      if property_id && kind
-        scope = scope.where(
-          "EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.property_id = :pid AND expense_lines.line_kind = :kind) OR (NOT EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id) AND expenses.property_id = :pid AND expenses.expense_kind = :kind)",
-          pid: property_id,
-          kind: kind
-        )
-      elsif property_id
-        scope = scope.where(
-          "EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.property_id = :pid) OR (NOT EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id) AND expenses.property_id = :pid)",
-          pid: property_id
-        )
-      elsif kind
-        scope = scope.where(
-          "EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id AND expense_lines.line_kind = :kind) OR (NOT EXISTS (SELECT 1 FROM expense_lines WHERE expense_lines.expense_id = expenses.id) AND expenses.expense_kind = :kind)",
-          kind: kind
-        )
-      end
-
-      if (range = @filter_range)
-        scope = scope.where(paid_on: range.from..range.through)
-      end
-
-      if (search = @filters[:search])
-        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(search)}%"
-        scope = scope.where(
-          "expenses.vendor_name ILIKE :q OR expenses.description ILIKE :q OR expenses.external_reference ILIKE :q",
-          q: pattern
-        )
-      end
-
-      scope
-    end
-
-    def sum_filtered_cents(expense_scope)
-      property_id = @filters[:property_id]
-      kind = @filters[:expense_kind]
-      return expense_scope.sum(:amount_cents).to_i if property_id.blank? && kind.blank?
-
-      line_scope = ExpenseLine.where(expense_id: expense_scope.select(:id))
-      line_scope = line_scope.where(property_id: property_id) if property_id.present?
-      line_scope = line_scope.where(line_kind: kind) if kind.present?
-
-      line_scope.sum(:amount_cents).to_i + expense_scope.where.missing(:expense_lines).sum(:amount_cents).to_i
     end
 
     def set_expense

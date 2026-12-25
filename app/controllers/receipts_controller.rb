@@ -8,22 +8,16 @@ class ReceiptsController < ApplicationController
   def index
     @properties = current_entity.properties.order(:address)
     @active_years = Accounting::ActiveYearsQuery.call(entity: current_entity)
-    @filter_range = filter_year_range
-    @filters = {
-      property_id: filter_property_id(@properties),
-      year: @filter_range&.year,
-      search: params[:search].to_s.strip.presence
-    }.compact # : filters
+    property_id = filter_property_id(@properties)
+    year_range = filter_year_range
+    search = params[:search].to_s.strip.presence
+    @filters = { property_id: property_id, year: year_range&.year, search: search }.compact # : filters
 
-    scope = filtered_receipts
-
-    # Aggregates, so the totals do not depend on the page that is displayed.
-    @received_total_cents = scope.active.sum(:amount_cents).to_i
-    @voided_total_cents = scope.voided.sum(:amount_cents).to_i
-
-    @receipts = paginate(scope)
+    result = Receipts::ListQuery.call(entity: current_entity, property_id: property_id, date_range: year_range, search: search)
+    @received_total_cents = result.received_total_cents
+    @voided_total_cents = result.voided_total_cents
+    @receipts = paginate(result.receipts)
       .includes(:payer_party, :superseded_by, :superseded_receipt, :imported_transaction, tenancy: [ :property, :rentable_unit ])
-      .order(received_on: :desc, created_at: :desc)
   end
 
   def show
@@ -84,30 +78,6 @@ class ReceiptsController < ApplicationController
   end
 
   private
-
-    # Index filters live entirely in URL params so a filtered list is
-    # shareable and survives a refresh.
-    def filtered_receipts
-      scope = current_entity.receipts
-
-      if (property_id = @filters[:property_id])
-        scope = scope.joins(tenancy: :rentable_unit).where(rentable_units: { property_id: property_id })
-      end
-
-      if (range = @filter_range)
-        scope = scope.where(received_on: range.from..range.through)
-      end
-
-      if (search = @filters[:search])
-        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(search)}%"
-        scope = scope.joins(:payer_party).where(
-          "parties.display_name ILIKE :q OR receipts.external_reference ILIKE :q",
-          q: pattern
-        )
-      end
-
-      scope
-    end
 
     def set_tenancy
       if params[:tenancy_id]
