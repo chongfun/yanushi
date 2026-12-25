@@ -24,7 +24,7 @@ class ReceiptsController < ApplicationController
     respond_to do |format|
       format.html
       format.pdf do
-        pdf_data = Receipts::ReceiptPdfService.call(receipt: @receipt, view_context: view_context)
+        pdf_data = Receipts::ReceiptPdfService.call(receipt: @receipt)
         send_data pdf_data,
                   filename: "receipt-#{@receipt.id}.pdf",
                   type: "application/pdf",

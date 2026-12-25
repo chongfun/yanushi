@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Receipts::ReceiptPdfService, type: :service do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:entity) }
   let(:property) { create(:property, entity: user, address: "123 Main St") }
   let(:unit) { create(:rentable_unit, property: property, name: "Unit 4B") }
@@ -12,103 +14,102 @@ RSpec.describe Receipts::ReceiptPdfService, type: :service do
       tenancy: tenancy,
       payer_party: payer_party,
       amount_cents: 125_000,
-      received_on: Date.new(2026, 1, 15),
+      received_on: Date.new(2026, 1, 5),
       payment_method: "zelle",
       external_reference: "ZEL123",
       memo: "January Rent"
     )
   end
 
-  let(:view_context) { double(number_to_currency: "$1,250.00") }
-  let(:pdf) { instance_double(Prawn::Document, text: nil, move_down: nil, render: "pdf-data") }
+  def runs(subject_receipt = receipt)
+    pdf_text_runs(described_class.call(receipt: subject_receipt))
+  end
 
   describe ".call" do
-    it "renders receipt details into a PDF" do
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
-
-      result = described_class.call(receipt: receipt, view_context: view_context)
-
-      expect(result).to eq("pdf-data")
-      expect(pdf).to have_received(:text).with("Payment Receipt", size: 30, style: :bold)
-      expect(pdf).to have_received(:text).with("Receipt ID: ##{receipt.id}")
-      expect(pdf).to have_received(:text).with("Payment Date: January 15, 2026")
-      expect(pdf).to have_received(:text).with("Amount: $1,250.00")
-      expect(pdf).to have_received(:text).with("Payer: Alice Walker")
-      expect(pdf).to have_received(:text).with("Method: Zelle")
-      expect(pdf).to have_received(:text).with("Transaction / Reference: ZEL123")
-      expect(pdf).to have_received(:text).with("Property: 123 Main St")
-      expect(pdf).to have_received(:text).with("Unit: #{unit.display_name}")
-      expect(pdf).to have_received(:text).with("Tenancy: ##{tenancy.id}")
+    it "says what the receipt page says, in the same words" do
+      travel_to(Time.zone.local(2026, 2, 1, 12)) do
+        expect(runs).to eq([
+          "Payment receipt ##{receipt.id}",
+          "Amount", "$1,250.00",
+          "Payment date", "January 5, 2026",
+          "Payer", "Alice Walker",
+          "Method", "Zelle",
+          "Reference", "ZEL123",
+          "Memo", "January Rent",
+          "Property and unit", "123 Main St · #{unit.display_name}",
+          "Generated Feb 1, 2026 by Yanushi."
+        ])
+      end
     end
 
-    it "includes a clear voided notice for a voided receipt" do
+    it "leaves the tenancy's record number out" do
+      expect(runs.join(" ")).not_to include("Tenancy")
+    end
+
+    it "titles the document, so a reader's tab does not show a file name" do
+      document = pdf_document(described_class.call(receipt: receipt))
+
+      expect(document.trailer.info[:Title]).to eq("Payment receipt ##{receipt.id}")
+    end
+
+    it "says a voided receipt is voided" do
       receipt.update_columns(voided_at: Time.current)
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
 
-      result = described_class.call(receipt: receipt, view_context: view_context)
-      expect(result).to eq("pdf-data")
-      expect(pdf).to have_received(:text).with("[VOIDED - INACTIVE RECORD]", size: 12, style: :bold, color: "CC0000")
+      expect(runs[1]).to eq("This receipt has been voided and is no longer active.")
     end
 
-    it "includes a clear corrected notice for a superseded receipt" do
+    it "names the receipt that replaced a corrected one" do
       replacement = create(:receipt, tenancy: tenancy, payer_party: payer_party)
       receipt.update_columns(voided_at: Time.current, superseded_by_id: replacement.id)
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
 
-      result = described_class.call(receipt: receipt, view_context: view_context)
-      expect(result).to eq("pdf-data")
-      expect(pdf).to have_received(:text).with("[CORRECTED - REPLACED BY RECEIPT ##{replacement.id}]", size: 12, style: :bold, color: "CC0000")
+      expect(runs[1]).to eq("This receipt has been corrected and replaced by receipt ##{replacement.id}.")
     end
 
-    it "includes a replacement notice for a receipt that replaces a superseded one" do
+    it "names the receipt a replacement stands in for" do
       original = create(:receipt, tenancy: tenancy, payer_party: payer_party)
       original.update_columns(voided_at: Time.current, superseded_by_id: receipt.id)
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
 
-      result = described_class.call(receipt: receipt, view_context: view_context)
-      expect(result).to eq("pdf-data")
-      expect(pdf).to have_received(:text).with("[REPLACEMENT FOR RECEIPT ##{original.id}]", size: 12, style: :bold, color: "008800")
+      expect(runs[1]).to eq("This receipt replaces receipt ##{original.id}.")
     end
 
-    it "handles receipt without external_reference or memo" do
+    it "leaves out the reference and the memo when the receipt has neither" do
       receipt.update_columns(external_reference: nil, memo: nil)
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
 
-      result = described_class.call(receipt: receipt, view_context: view_context)
-      expect(result).to eq("pdf-data")
+      expect(runs).not_to include("Reference")
+      expect(runs).not_to include("Memo")
     end
 
-    it "handles receipt without payer_party or rentable_unit" do
-      allow(receipt).to receive(:payer_party).and_return(nil)
+    it "draws a receipt whose text is outside Western European letters" do
+      receipt.update_columns(memo: "家賃 → thanks 🙏", external_reference: "Ref №7")
+      payer_party.update_columns(display_name: "Zoë Łukasz")
+
+      text = runs(receipt.reload)
+
+      expect(text).to include("Zoe Lukasz")
+      expect(text[text.index("Memo") + 1]).to eq("?? ? thanks ?")
+    end
+
+    it "wraps a long memo and a long reference inside the page" do
+      receipt.update_columns(memo: "Partial rent. " * 30, external_reference: "Z" * 120)
+
+      document = pdf_document(described_class.call(receipt: receipt))
+
+      expect(document.pages.count).to eq(1)
+    end
+
+    it "names an unknown payer and leaves the place out when the receipt has neither" do
+      allow(receipt).to receive_messages(payer_party: nil, tenancy: nil)
+
+      expect(runs).to include("Unknown payer")
+      expect(runs).not_to include("Property and unit")
+    end
+
+    it "prints the address alone when the tenancy has no unit" do
+      receipt
       allow(tenancy).to receive(:rentable_unit).and_return(nil)
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
+      allow(receipt).to receive(:tenancy).and_return(tenancy)
 
-      result = described_class.call(receipt: receipt, view_context: view_context)
-      expect(result).to eq("pdf-data")
-    end
-
-    it "handles receipt without tenancy" do
-      allow(receipt).to receive(:tenancy).and_return(nil)
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
-
-      result = described_class.call(receipt: receipt, view_context: view_context)
-      expect(result).to eq("pdf-data")
-    end
-
-    it "handles receipt with only external_reference or only memo" do
-      receipt.update_columns(external_reference: "ZEL123", memo: nil)
-      allow(Prawn::Document).to receive(:new).and_return(pdf)
-      expect(described_class.call(receipt: receipt, view_context: view_context)).to eq("pdf-data")
-
-      receipt.update_columns(external_reference: nil, memo: "Some memo")
-      expect(described_class.call(receipt: receipt, view_context: view_context)).to eq("pdf-data")
-    end
-
-    it "generates genuine PDF binary bytes" do
-      real_view_context = ActionController::Base.new.view_context
-      real_pdf = described_class.call(receipt: receipt, view_context: real_view_context)
-      expect(real_pdf).to be_present
-      expect(real_pdf).to start_with("%PDF-")
+      expect(runs).to include("123 Main St")
     end
   end
 end

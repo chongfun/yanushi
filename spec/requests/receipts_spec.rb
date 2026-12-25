@@ -216,6 +216,15 @@ RSpec.describe "Receipts", type: :request do
       expect(response.body).to start_with("%PDF-")
     end
 
+    it "renders a PDF for a receipt whose memo has letters the PDF font lacks" do
+      receipt.update_columns(memo: "家賃 🙏")
+
+      get receipt_url(receipt, format: :pdf)
+
+      expect(response).to be_successful
+      expect(pdf_text_runs(response.body)).to include("Memo")
+    end
+
     it "returns 404 for other user's receipt" do
       other_property = create(:property, entity: other_user.default_entity)
       other_unit = create(:rentable_unit, property: other_property)
