@@ -1,0 +1,31 @@
+<%# Tells a tenant how to reach their landlord. It shows only when the
+    landlord has filled in an address, a phone number or an email. %>
+<% if entity && entity.landlord_contact_lines.any? %>
+  <section aria-labelledby="tenant-landlord-heading">
+    <h2 id="tenant-landlord-heading" class="text-sm font-semibold mb-3">Contact your landlord</h2>
+    <dl class="grid grid-cols-1 sm:grid-cols-4 gap-x-6 gap-y-4 text-sm border-y border-stone-200 py-4">
+      <div>
+        <dt class="text-stone-500">Landlord</dt>
+        <dd class="m-0 mt-0.5 font-medium"><%= entity.landlord_name %></dd>
+      </div>
+      <% if entity.phone_number %>
+        <div>
+          <dt class="text-stone-500">Phone</dt>
+          <dd class="m-0 mt-0.5 font-medium"><%= link_to entity.phone_number, "tel:#{entity.phone_number.gsub(/[^\d+]/, '')}", class: "yn-link yn-tap underline" %></dd>
+        </div>
+      <% end %>
+      <% if entity.email_address %>
+        <div class="min-w-0">
+          <dt class="text-stone-500">Email</dt>
+          <dd class="m-0 mt-0.5 font-medium break-words"><%= mail_to entity.email_address, nil, class: "yn-link yn-tap underline" %></dd>
+        </div>
+      <% end %>
+      <% if entity.mailing_address %>
+        <div>
+          <dt class="text-stone-500">Mailing address</dt>
+          <dd class="m-0 mt-0.5 font-medium"><%= entity.mailing_address %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </section>
+<% end %>
