@@ -159,6 +159,11 @@ bin/ci
 # Run full test suite with coverage (system specs need Chrome)
 bundle exec rspec
 
+# Run it with one process per core, as GitHub Actions does
+RAILS_ENV=test bundle exec parallel_test --exec "bin/rails db:test:prepare"
+bin/rails tailwindcss:build
+bundle exec parallel_rspec
+
 # Run the Steep type checker
 bundle exec steep check
 

@@ -282,6 +282,8 @@ GEM
     openssl (4.1.0)
     ostruct (0.6.3)
     parallel (2.3.0)
+    parallel_tests (5.9.0)
+      parallel
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
@@ -554,6 +556,7 @@ DEPENDENCIES
   importmap-rails (~> 2.2.3)
   jbuilder (~> 2.15.1)
   kamal (~> 2.13.0)
+  parallel_tests (~> 5.9.0)
   pg (~> 1.7)
   prawn (~> 2.5.0)
   prawn-table (~> 0.2.2)
@@ -688,6 +691,7 @@ CHECKSUMS
   openssl (4.1.0) sha256=b5e2d34361ff57a5d8d66ca998da106c07810af57c95b840a470edd65bf2f207
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
+  parallel_tests (5.9.0) sha256=593169873cfeefe54f233103238cb3b078320e6eac0155d0f1107b39233f98f8
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   pdf-core (0.10.0) sha256=0a5d101e2063c01e3f941e1ee47cbb97f1adfc1395b58372f4f65f1300f3ce91
   pg (1.7.1) sha256=e03adf331a67554b3123289a562878089f630d434a00c6980098ef54c2a70f42

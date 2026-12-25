@@ -75,6 +75,8 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
   gem "simplecov", "~> 1.3.2", require: false
+  # Runs the specs in several processes, each with its own database
+  gem "parallel_tests", "~> 5.9.0", require: false
 end
 
 gem "prawn", "~> 2.5.0"

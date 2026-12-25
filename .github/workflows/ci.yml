@@ -112,7 +112,9 @@ jobs:
         options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       RAILS_ENV: test
-      DATABASE_URL: "postgres://postgres:password@localhost:5432/yanushi_test"
+      # No database name here, because it would win over config/database.yml and
+      # put every test process in the same database.
+      DATABASE_URL: "postgres://postgres:password@localhost:5432"
     steps:
       - name: Install packages
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips postgresql-client
@@ -125,14 +127,14 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: Setup database
-        run: bundle exec bin/rails db:test:prepare
+      - name: Setup one database per core
+        run: bundle exec parallel_test --exec "bin/rails db:test:prepare"
 
       - name: Build stylesheet for system specs
         run: bundle exec bin/rails tailwindcss:build
 
-      - name: Run tests
-        run: bundle exec rspec
+      - name: Run tests, one process per core
+        run: bundle exec parallel_rspec --serialize-stdout --combine-stderr --verbose-rerun-command
 
       - name: Upload coverage artifact
         if: always()
