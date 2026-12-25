@@ -74,7 +74,7 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
-  gem "simplecov", "~> 1.3.2", require: false
+  gem "simplecov", "~> 1.3.3", require: false
 end
 
 gem "prawn", "~> 2.5.0"
