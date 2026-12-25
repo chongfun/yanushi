@@ -125,12 +125,7 @@ module Receipts
         )
 
         if reverse_failure
-          failure_result = ServiceResult.failure(
-            data: reverse_failure.failure.data,
-            error: reverse_failure.failure.error,
-            code: reverse_failure.failure.code,
-            field: (:received_on if reverse_failure.failure.code == :period_closed)
-          )
+          failure_result = reverse_failure
           raise ActiveRecord::Rollback
         end
 

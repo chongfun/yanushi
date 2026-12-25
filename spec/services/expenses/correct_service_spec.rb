@@ -538,6 +538,31 @@ RSpec.describe Expenses::CorrectService do
     end
   end
 
+  describe "when the books are closed" do
+    let(:lines) do
+      [
+        { property: property, line_kind: "repairs", amount_cents: 6_000 },
+        { property: property, line_kind: "utilities", amount_cents: 4_000 }
+      ]
+    end
+
+    { "an expense" => false, "a split expense" => true }.each do |name, split|
+      it "names the date for #{name} only when the new date is the closed one" do
+        what = split ? { lines: lines } : { expense_kind: "utilities", amount_cents: 10_000 }
+        expense = Expenses::CreateService.call(property: property, paid_on: Date.new(2026, 2, 1), **what).value!.data[:expense]
+
+        user.update!(books_closed_through: Date.new(2026, 1, 31))
+        moved_back = described_class.call(expense: expense, paid_on: Date.new(2026, 1, 31))
+        expect(moved_back.failure).to have_attributes(code: :period_closed, field: :paid_on)
+
+        user.update!(books_closed_through: Date.new(2026, 2, 28))
+        original_closed = described_class.call(expense: expense, paid_on: Date.new(2026, 3, 1))
+        expect(original_closed.failure).to have_attributes(code: :period_closed, field: nil)
+        expect(expense.reload).to be_active
+      end
+    end
+  end
+
   describe "when a reimbursement can't be restated" do
     let(:expense) do
       Expenses::CreateService.call(
@@ -571,7 +596,7 @@ RSpec.describe Expenses::CorrectService do
       user.update!(books_closed_through: Date.new(2026, 1, 31))
 
       expect_nothing_corrected do |failure|
-        expect(failure.code).to eq(:period_closed)
+        expect(failure).to have_attributes(code: :period_closed, field: nil)
       end
     end
 

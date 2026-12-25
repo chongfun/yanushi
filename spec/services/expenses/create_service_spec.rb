@@ -118,7 +118,7 @@ RSpec.describe Expenses::CreateService do
 
         expect(result).to be_failure
         expect(result.failure.error).to eq(reason)
-        expect(result.failure.code).to eq(:period_closed)
+        expect(result.failure).to have_attributes(code: :period_closed, field: :paid_on)
         expect(result.failure.data[:expense]).to be_new_record
       end
     end

@@ -94,8 +94,8 @@ RSpec.describe Receipts::CorrectForm, type: :model do
       form = form_with({ amount: "2100.00" })
 
       expect { expect(form.save).to be_nil }.not_to change(Receipt, :count)
-      expect(form.errors.attribute_names).to eq([ :received_on ])
-      expect(form.errors[:received_on].first).to start_with("Accounting period is closed through 2026-01-31.")
+      expect(form.errors.attribute_names).to eq([ :base ])
+      expect(form.errors[:base].sole).to start_with("Accounting period is closed through 2026-01-31.")
     end
 
     it "puts an error about the receipt itself on the form as a whole" do

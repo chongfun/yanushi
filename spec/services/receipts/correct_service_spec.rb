@@ -118,6 +118,17 @@ RSpec.describe Receipts::CorrectService, type: :service do
       }.not_to change(Receipt, :count)
     end
 
+    it "names the date only when the new date is the one in closed books" do
+      user.update!(books_closed_through: Date.new(2026, 1, 14))
+      moved_back = described_class.call(receipt: receipt, received_on: Date.new(2026, 1, 14))
+      expect(moved_back.failure).to have_attributes(code: :period_closed, field: :received_on)
+
+      user.update!(books_closed_through: Date.new(2026, 1, 15))
+      original_closed = described_class.call(receipt: receipt, received_on: Date.new(2026, 1, 16))
+      expect(original_closed.failure).to have_attributes(code: :period_closed, field: nil)
+      expect(receipt.reload).to be_active
+    end
+
     it "rejects invalid received_on string" do
       bad_res = described_class.call(receipt: receipt, received_on: "not-a-date")
       expect(bad_res).to be_failure

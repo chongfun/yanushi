@@ -137,7 +137,12 @@ module Expenses
       end
 
       if posting_failure
-        return failure(posting_failure.failure.error, posting_failure.failure.code, { expense: expense })
+        return failure(
+          posting_failure.failure.error,
+          posting_failure.failure.code,
+          { expense: expense },
+          field: (:paid_on if posting_failure.failure.code == :period_closed)
+        )
       end
 
       if (pe = posted_expense) && pe.posted? && journal_entry
