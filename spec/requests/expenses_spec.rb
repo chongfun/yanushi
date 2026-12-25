@@ -527,6 +527,7 @@ RSpec.describe "Expenses", type: :request do
         expect(response).to have_http_status(:unprocessable_content)
         page = Nokogiri::HTML(response.body)
         expect(page.css("[role=alert] li").map(&:text)).to eq([ reason ])
+        expect(page.at_css("#expense-date-error").text).to eq(reason)
         expect(page.at_css("#expense-amount")["value"]).to eq("84.50")
         expect(page.at_css("#expense-date")["value"]).to eq("2025-12-31")
         expect(page.at_css("#expense-vendor")["value"]).to eq("City Water")
@@ -544,7 +545,7 @@ RSpec.describe "Expenses", type: :request do
 
           post expenses_url, params: params, as: :json
           expect(response).to have_http_status(:unprocessable_content)
-          expect(response.parsed_body).to eq("base" => [ reason ])
+          expect(response.parsed_body).to eq("paid_on" => [ reason ])
         }.not_to change { [ Expense.count, JournalEntry.count ] }
       end
     end

@@ -28,12 +28,25 @@ RSpec.describe "Failed form fields", type: :request do
 
   # Returns the message printed under the field, and fails unless the field
   # is marked invalid and points at that message.
-  def message_under(doc, field_id)
+  def message_under(doc, field_id, error_id: "#{field_id}-error")
     field = doc.at_css("##{field_id}")
     expect(field["aria-invalid"]).to eq("true")
     expect(field["class"]).to include("yn-field-invalid")
-    expect(field["aria-describedby"].split).to include("#{field_id}-error")
-    doc.at_css("##{field_id}-error.yn-error-text").text
+    expect(field["aria-describedby"].split).to include(error_id)
+    doc.at_css("##{error_id}.yn-error-text").text
+  end
+
+  def expense_on(date)
+    Expenses::CreateService.call(
+      property: property, expense_kind: "utilities", amount_cents: 10_000, paid_on: date
+    ).value!.data[:expense]
+  end
+
+  def receipt_on(date)
+    create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant")
+    Receipts::CreateService.call(
+      tenancy: tenancy, payer_party: party, amount_cents: 120_000, received_on: date, payment_method: "zelle"
+    ).value!.data[:receipt]
   end
 
   it "marks a field that fails a model validation" do
@@ -170,10 +183,10 @@ RSpec.describe "Failed form fields", type: :request do
     before { entity.update!(books_closed_through: Date.new(2026, 1, 31)) }
 
     # The date is the only field marked.
-    def expect_only_marked(field_id)
+    def expect_only_marked(field_id, **error_id)
       doc = failed_page
       expect(messages_of(doc)).to eq([ reason ])
-      expect(message_under(doc, field_id)).to eq(reason)
+      expect(message_under(doc, field_id, **error_id)).to eq(reason)
       expect(doc.css("[aria-invalid='true']").size).to eq(1)
     end
 
@@ -225,6 +238,54 @@ RSpec.describe "Failed form fields", type: :request do
 
       expect_only_marked("security_deposit_transaction_occurred_on")
     end
+
+    it "marks the new date of an expense correction" do
+      expense = expense_on(Date.new(2026, 2, 10))
+
+      post correct_expense_path(expense), params: { expense: { paid_on: "2026-01-15" } }
+
+      expect_only_marked("expense_paid_on", error_id: "expense-correct-date-error")
+    end
+
+    it "marks the new date of a receipt correction" do
+      receipt = receipt_on(Date.new(2026, 2, 10))
+
+      post correct_receipt_path(receipt), params: { receipt: { received_on: "2026-01-15" } }
+
+      expect_only_marked("receipt_correction_received_on", error_id: "receipt-correct-date-error")
+    end
+  end
+
+  # A new date can't fix this one, so no field is marked.
+  describe "when the entry being corrected is in closed books" do
+    def expect_no_field_marked
+      doc = failed_page
+      expect(summary_of(doc)).to eq("Correction couldn't be saved.")
+      expect(messages_of(doc).sole).to start_with("Accounting period is closed through 2026-01-31.")
+      expect(doc.css("[aria-invalid='true']")).to be_empty
+    end
+
+    def close_books
+      entity.update!(books_closed_through: Date.new(2026, 1, 31))
+    end
+
+    it "keeps an expense's date unmarked" do
+      expense = expense_on(Date.new(2026, 1, 15))
+      close_books
+
+      post correct_expense_path(expense), params: { expense: { paid_on: "2026-02-10" } }
+
+      expect_no_field_marked
+    end
+
+    it "keeps a receipt's date unmarked" do
+      receipt = receipt_on(Date.new(2026, 1, 15))
+      close_books
+
+      post correct_receipt_path(receipt), params: { receipt: { received_on: "2026-02-10" } }
+
+      expect_no_field_marked
+    end
   end
 
   it "says one thing about each blank tax profile field" do
@@ -236,11 +297,7 @@ RSpec.describe "Failed form fields", type: :request do
   end
 
   it "says one thing about each blank receipt correction field" do
-    create(:tenancy_party, tenancy: tenancy, party: party, role: "tenant")
-    receipt = Receipts::CreateService.call(
-      tenancy: tenancy, payer_party: party, amount_cents: 120_000,
-      received_on: Date.new(2026, 1, 10), payment_method: "zelle"
-    ).value!.data[:receipt]
+    receipt = receipt_on(Date.new(2026, 1, 10))
 
     post correct_receipt_path(receipt), params: { receipt: { amount: "", received_on: "", payment_method: "zelle" } }
 

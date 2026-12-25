@@ -93,13 +93,13 @@ RSpec.describe Expenses::CreateForm, type: :model do
       expect_refusal single_form({ payment_account_id: 0 }), payment_account_id: [ "Payment account was not found" ]
     end
 
-    it "puts a closed accounting period on the form as a whole" do
+    it "puts a closed accounting period on the date" do
       entity.update!(books_closed_through: Date.new(2026, 2, 28))
       form = single_form
 
       expect(form.save).to be_nil
-      expect(form.errors.attribute_names).to eq([ :base ])
-      expect(form.errors[:base].sole).to start_with("Accounting period is closed through 2026-02-28.")
+      expect(form.errors.attribute_names).to eq([ :paid_on ])
+      expect(form.errors[:paid_on].sole).to start_with("Accounting period is closed through 2026-02-28.")
     end
 
     it "ignores lines when the page's switch is off" do
