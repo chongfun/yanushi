@@ -12,12 +12,13 @@
 # moment a native one is being swallowed, so the application is not what is
 # stuck.
 #
-# So every click is checked: a capture-phase listener on the document counts
-# what arrives, and a click that produced nothing at all is dispatched again
-# from the page. A real click always produces a click event, so this only fires
-# where the alternative is a spurious failure. It also says so on stderr,
-# because a click that silently does nothing can be a genuine regression, and
-# that deserves to be visible rather than papered over.
+# So every click is checked, including the ones `check`, `uncheck` and `choose`
+# make: a capture-phase listener on the document counts what arrives, and a
+# click that produced nothing at all is dispatched again from the page. A real
+# click always produces a click event, so this only fires where the alternative
+# is a spurious failure. It also says so on stderr, because a click that
+# silently does nothing can be a genuine regression, and that deserves to be
+# visible rather than papered over.
 #
 # The native click still goes first, so everything it enforces still holds: the
 # element has to be visible, in the viewport, enabled, and not covered by
@@ -33,14 +34,27 @@ module CapybaraClickDelivery
 
     delivered = click_count
     super
-    return if click_reached_page?(delivered)
+    dispatch_click(text) unless click_reached_page?(delivered)
+  end
 
-    warn "[click-delivery] the browser did not deliver a click on " \
-         "<#{tag_name}> #{text.to_s.strip.slice(0, 40).inspect}; dispatching it from the page"
-    session.execute_script("arguments[0].click()", self)
+  # Capybara ticks a box or picks a radio button by clicking it inside the
+  # driver, which never goes through `click` above.
+  def set(value, **options)
+    return super unless verifiable_toggle?(value)
+
+    delivered = click_count
+    super
+    dispatch_click(self[:id]) unless click_reached_page?(delivered)
+    self
   end
 
   private
+
+    def dispatch_click(label)
+      warn "[click-delivery] the browser did not deliver a click on " \
+           "<#{tag_name}> #{label.to_s.strip.slice(0, 40).inspect}; dispatching it from the page"
+      session.execute_script("arguments[0].click()", self)
+    end
 
     # Modifier keys and coordinate offsets have no page-dispatched equivalent,
     # and only the browser-backed driver has a page to dispatch from: rack_test
@@ -49,6 +63,15 @@ module CapybaraClickDelivery
       keys.empty? &&
         (options.keys - [ :wait ]).empty? &&
         driver.is_a?(Capybara::Selenium::Driver)
+    end
+
+    # A box already in the state asked for is never clicked, so it has no click
+    # to wait for, and dispatching one would undo it.
+    def verifiable_toggle?(value)
+      driver.is_a?(Capybara::Selenium::Driver) &&
+        tag_name == "input" &&
+        %w[checkbox radio].include?(self[:type]) &&
+        checked? != value
     end
 
     def click_count

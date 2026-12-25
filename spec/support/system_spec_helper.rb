@@ -112,6 +112,10 @@ module SystemWindowHelper
     end
 end
 
+# Up from 2 seconds, because CI runs several browsers at once and they share the
+# cores. A spec that passes doesn't wait any longer for it.
+Capybara.default_max_wait_time = 5
+
 RSpec.configure do |config|
   config.include SystemFrameHelper, type: :system
   config.include SystemWindowHelper, type: :system
@@ -122,7 +126,13 @@ RSpec.configure do |config|
   # Tailwind only emits the utilities it finds in views and JavaScript, so any
   # template change can invalidate the build; a v4 build takes well under a
   # second, so rebuild unconditionally when JavaScript specs will run.
+  #
+  # Under parallel_tests the caller builds it once beforehand. Processes that
+  # rebuilt it here would overwrite the file while others serve it, and the
+  # build's own SimpleCov run would wait for every other process to finish.
   config.before(:suite) do
+    next if ENV.key?("PARALLEL_TEST_GROUPS")
+
     if RSpec.world.filtered_examples.values.flatten.any? { |ex| ex.metadata[:type] == :system && ex.metadata[:js] }
       system("bin/rails", "tailwindcss:build", exception: true)
     end
