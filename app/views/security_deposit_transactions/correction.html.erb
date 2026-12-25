@@ -10,9 +10,9 @@
   </div>
 
   <div class="yn-surface p-6">
-    <%= form_with model: @transaction, url: correct_security_deposit_transaction_path(@transaction), method: :post, class: "space-y-4" do |f| %>
-      <% if @transaction.errors.any? %>
-        <%= render "shared/form_errors", lead: "Correction couldn't be saved", errors: @transaction.errors %>
+    <%= form_with model: @replacement_transaction, url: correct_security_deposit_transaction_path(@transaction), method: :post, class: "space-y-4" do |f| %>
+      <% if @replacement_transaction.errors.any? %>
+        <%= render "shared/form_errors", lead: "Correction couldn't be saved", errors: @replacement_transaction.errors %>
       <% end %>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -20,26 +20,26 @@
           <%= f.label :amount, "Amount", class: "yn-label", for: "security_deposit_transaction_amount" %>
           <div class="yn-money">
             <span aria-hidden="true">$</span>
-            <%= f.number_field :amount, value: sprintf("%.2f", @transaction.amount), step: "0.01", min: "0.01", inputmode: "decimal",
+            <%= f.text_field :amount, value: @replacement_transaction.formatted_amount, inputmode: "decimal", placeholder: "0.00",
                   class: "yn-input", id: "security_deposit_transaction_amount", required: true, autofocus: true %>
           </div>
         </div>
         <div>
           <%= f.label :occurred_on, "Date", class: "yn-label", for: "security_deposit_transaction_occurred_on" %>
-          <%= f.date_field :occurred_on, value: @transaction.occurred_on, class: "yn-input", id: "security_deposit_transaction_occurred_on", required: true %>
+          <%= f.date_field :occurred_on, class: "yn-input", id: "security_deposit_transaction_occurred_on", required: true %>
         </div>
       </div>
 
       <% if @transaction.received? || @transaction.refunded? %>
         <div>
           <%= f.label :party_id, (@transaction.received? ? "Received from" : "Refund to"), class: "yn-label", for: "security_deposit_transaction_party_id" %>
-          <%= f.collection_select :party_id, @parties, :id, :display_name, { selected: @transaction.party_id },
+          <%= f.collection_select :party_id, @parties, :id, :display_name, { selected: @replacement_transaction.party_id },
                 { class: "yn-select", id: "security_deposit_transaction_party_id", required: true } %>
         </div>
         <div>
           <%= f.label :payment_account_id, (@transaction.received? ? "Deposit into" : "Pay from"), class: "yn-label", for: "security_deposit_transaction_payment_account_id" %>
           <%= f.collection_select :payment_account_id, @cash_accounts, :id, :select_label,
-                { selected: params.dig(:security_deposit_transaction, :payment_account_id).presence || @transaction.payment_account_id },
+                { selected: @replacement_transaction.payment_account_id || @transaction.payment_account_id },
                 { class: "yn-select", id: "security_deposit_transaction_payment_account_id" } %>
           <% if @transaction.payment_account && !@transaction.payment_account.active? %>
             <p class="mt-1 text-xs text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
@@ -48,7 +48,7 @@
       <% elsif @transaction.applied? %>
         <div>
           <%= f.label :charge_id, "Charge it was applied to", class: "yn-label", for: "security_deposit_transaction_charge_id" %>
-          <%= f.collection_select :charge_id, @active_charges, :id, :description, { selected: @transaction.charge_id },
+          <%= f.collection_select :charge_id, @active_charges, :id, :description, { selected: @replacement_transaction.charge_id },
                 { class: "yn-select", id: "security_deposit_transaction_charge_id", required: true } %>
         </div>
       <% end %>
@@ -58,13 +58,13 @@
           <%= f.label :external_reference, class: "yn-label", for: "security_deposit_transaction_external_reference" do %>
             Reference <span class="yn-optional">(optional)</span>
           <% end %>
-          <%= f.text_field :external_reference, value: @transaction.external_reference, class: "yn-input", id: "security_deposit_transaction_external_reference" %>
+          <%= f.text_field :external_reference, class: "yn-input", id: "security_deposit_transaction_external_reference" %>
         </div>
         <div>
           <%= f.label :memo, class: "yn-label", for: "security_deposit_transaction_memo" do %>
             Memo <span class="yn-optional">(optional)</span>
           <% end %>
-          <%= f.text_field :memo, value: @transaction.memo, class: "yn-input", id: "security_deposit_transaction_memo" %>
+          <%= f.text_field :memo, class: "yn-input", id: "security_deposit_transaction_memo" %>
         </div>
       </div>
 

@@ -11,6 +11,7 @@ class SecurityDepositTransactionsController < ApplicationController
       return
     end
 
+    @replacement_transaction = @transaction.dup
     @parties = current_entity.parties.order(:display_name)
     @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
     @active_charges = load_active_charges
@@ -36,7 +37,9 @@ class SecurityDepositTransactionsController < ApplicationController
       @parties = current_entity.parties.order(:display_name)
       @cash_accounts = Account.for_correction_select(current_entity.accounts.payment_sources_for_cash, @transaction.payment_account)
       @active_charges = load_active_charges
-      @transaction.errors.add(failure.field || :base, failure.error)
+      @replacement_transaction = @transaction.dup
+      @replacement_transaction.assign_attributes(transaction_params)
+      @replacement_transaction.errors.add(failure.field || :base, failure.error)
       render :correction, status: :unprocessable_entity
     end
   end

@@ -1,5 +1,6 @@
 class SecurityDepositTransactionsController < ApplicationController
   @transaction: SecurityDepositTransaction
+  @replacement_transaction: SecurityDepositTransaction
   @journal_entries: JournalEntry::relation
   @parties: Party::relation
   @cash_accounts: Array[Account]

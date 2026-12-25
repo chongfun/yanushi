@@ -23,7 +23,7 @@
       <%= form.label :amount, "Amount", class: "yn-label" %>
       <div class="yn-money">
         <span aria-hidden="true">$</span>
-        <%= form.text_field :amount, value: (transfer.amount ? sprintf("%.2f", transfer.amount) : nil), inputmode: "decimal", placeholder: "0.00", class: "yn-input", required: true %>
+        <%= form.text_field :amount, value: transfer.formatted_amount, inputmode: "decimal", placeholder: "0.00", class: "yn-input", required: true %>
       </div>
     </div>
     <div>
