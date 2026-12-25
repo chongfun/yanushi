@@ -1,6 +1,6 @@
 <% content_for :title, "Sign in" %>
 
-<%= render layout: "shared/auth_card", locals: { title: "Sign in", footer: link_to("Forgot password?", new_password_path, class: "yn-link") } do %>
+<%= render layout: "shared/auth_card", locals: { title: "Sign in", footer: link_to("Forgot password?", new_password_path, class: "yn-link yn-tap") } do %>
   <%= form_with url: session_path, class: "space-y-4" do |form| %>
     <% if @sign_in_error %>
       <div class="yn-alert yn-alert-danger" role="alert" tabindex="-1" data-controller="form-errors"><%= @sign_in_error %></div>

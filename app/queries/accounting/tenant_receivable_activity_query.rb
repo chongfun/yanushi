@@ -44,6 +44,16 @@ module Accounting
       new(...).call
     end
 
+    # Returns the first and the last day a statement for the tenancy has a
+    # row, each nil when it has none.
+    def self.activity_span(tenancy:)
+      account = tenancy.accounting_entity&.accounts&.find_by(key: "tenant_receivable")
+      return [ nil, nil ] unless account
+
+      account.postings.joins(:journal_entry).where(tenancy: tenancy).unscope(:order)
+             .pick(Arel.sql("MIN(journal_entries.occurred_on)"), Arel.sql("MAX(journal_entries.occurred_on)"))
+    end
+
     def initialize(tenancy:, from: nil, through: nil, year: nil, date_range: nil)
       @tenancy = tenancy
       @date_range = date_range || DateRange.parse(from: from, through: through, year: year)

@@ -3,12 +3,19 @@ module TenantPortal
     @access: TenantPortalAccess?
     @existing_user: bool
     @signed_in_as_invited: bool
+    @invited_addresses: Array[String]
+    @invite_error: String?
+    @invite_error_field: Symbol?
+
+    ERROR_FIELDS: Hash[Symbol, Symbol]
 
     def show: () -> void
     def update: () -> void
 
     private
 
+    def prepare_form: (TenantPortalAccess access) -> void
+    def invite_error_message: (ServiceResult[ServiceResult::failure_data?, String, Symbol] failure) -> String
     def load_invitation: () -> void
   end
 end

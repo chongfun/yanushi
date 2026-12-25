@@ -40,7 +40,7 @@
       <%= f.label :year, "Year", class: "yn-label", for: "stmt-year" %>
       <%= f.select :year,
             options_for_select(Accounting::ActiveYearsQuery.call(property: @tenancy.property, additional_years: [@date_range.year].compact), @date_range.year),
-            { include_blank: "Custom Range" },
+            { include_blank: "Custom range" },
             class: "yn-select w-32", id: "stmt-year",
             data: { date_range_filter_target: "yearSelect", action: "change->date-range-filter#yearChanged" } %>
     </div>

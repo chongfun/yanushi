@@ -1,0 +1,11 @@
+<%# Tells a tenant that what they see has stopped: they left before the lease
+    ended, or the lease itself has ended. %>
+<% if @as_of < @today %>
+  <div class="yn-alert" role="status">
+    You were a tenant here through <%= @as_of.strftime("%b %-d, %Y") %>. Balances and activity after that date are not shown.
+  </div>
+<% elsif @tenancy.past?(@today) %>
+  <div class="yn-alert" role="status">
+    This lease ended on <%= @tenancy.termination_date.strftime("%b %-d, %Y") %>.
+  </div>
+<% end %>

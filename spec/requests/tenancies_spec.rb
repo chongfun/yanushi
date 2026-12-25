@@ -409,7 +409,7 @@ RSpec.describe "Tenancies", type: :request do
       expect(response.body).to include("Closing balance")
       expect(response.body).to include("Rent")
       expect(response.body).to include("$1,500.00")
-      expect(response.body).to include("Custom Range")
+      expect(response.body).to include("Custom range")
     end
 
     it "filters statement by date range" do

@@ -14,6 +14,34 @@ RSpec.describe Accounting::TenantReceivableActivityQuery do
     Accounting::ChartOfAccounts.ensure_for(user)
   end
 
+  describe ".activity_span" do
+    it "returns the first and last day with a statement row, whatever kind of row it is" do
+      charge = Charges::CreateService.call(tenancy: tenancy, charge_kind: "rent", amount_cents: 200_000, charge_date: Date.new(2025, 3, 1)).value!.data[:charge]
+      Receipts::CreateService.call(tenancy: tenancy, payer_party: party, amount_cents: 50_000, received_on: Date.new(2025, 6, 9), payment_method: "check").value!
+      ChargeWaivers::CreateService.call(charge: charge, amount_cents: 10_000, occurred_on: Date.new(2026, 2, 14), memo: "Goodwill").value!
+
+      expect(described_class.activity_span(tenancy: tenancy)).to eq([ Date.new(2025, 3, 1), Date.new(2026, 2, 14) ])
+    end
+
+    it "leaves another tenancy's rows out" do
+      other = create(:tenancy, rentable_unit: create(:rentable_unit, property: property), commencement_date: Date.new(2024, 1, 1))
+      Charges::CreateService.call(tenancy: other, charge_kind: "other", amount_cents: 100_000, charge_date: Date.new(2024, 5, 1), description: "Key fee").value!
+      Charges::CreateService.call(tenancy: tenancy, charge_kind: "rent", amount_cents: 200_000, charge_date: Date.new(2025, 3, 1)).value!
+
+      expect(described_class.activity_span(tenancy: tenancy)).to eq([ Date.new(2025, 3, 1), Date.new(2025, 3, 1) ])
+    end
+
+    it "returns two nils for a tenancy with no rows" do
+      expect(described_class.activity_span(tenancy: tenancy)).to eq([ nil, nil ])
+    end
+
+    it "returns two nils when the entity has no receivable account" do
+      user.accounts.find_by!(key: "tenant_receivable").update_columns(key: "renamed")
+
+      expect(described_class.activity_span(tenancy: tenancy)).to eq([ nil, nil ])
+    end
+  end
+
   describe ".call and running statement calculations" do
     it "calculates opening balance, running balances, and closing balance correctly" do
       # 2025-12-01: Previous Rent ($2,000) -> Opening balance for 2026 is $2,000

@@ -227,6 +227,28 @@ PropertyTaxProfile.find_or_create_by!(property: prop_1, tax_year: this_year) do 
   tp.schedule_e_property_type = "single_family_residence"
 end
 
+# Homer has accepted a tenant portal invitation, so the demo data has a
+# tenant sign-in next to the owner's. Both use the same demo password.
+tenant_user = User.find_by(email: party_homer.email_address)
+tenant_user ||= User.create!(
+  email: party_homer.email_address,
+  password: "password123",
+  skip_default_entity_provisioning: true
+)
+if party_homer.current_tenant_portal_access.nil?
+  invited_at = tenancy_1.commencement_date.in_time_zone("UTC").change(hour: 9)
+  TenantPortalAccess.create!(
+    entity: entity,
+    party: party_homer,
+    user: tenant_user,
+    invited_by_user: user,
+    invited_email: tenant_user.email,
+    invited_at: invited_at,
+    expires_at: invited_at + TenantPortalAccess::INVITATION_TTL,
+    accepted_at: invited_at + 1.hour
+  )
+end
+
 puts "Creating Property 2: 1042 Elm Street (Multi-Family Triplex, Vacancy, Rent Term History, Tax Review)..."
 
 # ==============================================================================
@@ -1105,5 +1127,6 @@ puts "Portfolio Summary:"
 puts "  Properties: #{entity.properties.count}"
 puts "  Rentable Units: #{entity.rentable_units.count} (#{entity.rentable_units.count { |u| u.occupied?(today) }} occupied, #{entity.rentable_units.count { |u| !u.occupied?(today) }} vacant)"
 puts "  Tenancies: #{entity.tenancies.count}"
+puts "  Tenant portal sign-in: #{tenant_user.email}"
 puts "  Source Documents: #{entity.source_documents.count}"
 puts "  Imported Transactions: #{entity.imported_transactions.count} (#{entity.imported_transactions.reviewable.count} reviewable, #{entity.imported_transactions.confirmed.count} confirmed)"

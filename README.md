@@ -144,7 +144,7 @@ Reports shows which property and year still needs work. The Schedule E page is r
    bin/dev
    ```
 
-Visit `http://localhost:3000` and sign in with the demo user from `db/seeds.rb`. There is no sign-up page.
+Visit `http://localhost:3000` and sign in with the demo user from `db/seeds.rb`. There is no sign-up page. The seeds also create a demo tenant, who signs in on the same page and lands in the tenant portal.
 
 ---
 

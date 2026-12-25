@@ -515,6 +515,12 @@
   align-items: flex-end;
   gap: 0.75rem;
 }
+/* A date field is a little taller than a select. Matching the two keeps
+ * their labels on one line, since the row lines up along its bottom edge. */
+.yn-filters .yn-select { min-height: 2.4375rem; }
+@media (max-width: 639.98px), (pointer: coarse) {
+  .yn-filters .yn-select { min-height: 2.625rem; }
+}
 @media (max-width: 639.98px) {
   .yn-filters > div { flex: 1 1 calc(50% - 0.375rem); min-width: 0; }
   .yn-filters > div > .yn-select,
