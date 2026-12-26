@@ -234,6 +234,81 @@ RSpec.describe "Application Shell Navigation", type: :system do
     end
   end
 
+  describe "keyboard focus rings", js: true do
+    let!(:property) { create(:property, entity: user.default_entity, address: "100 Elm Street") }
+    let!(:unit) { create(:rentable_unit, property: property, name: "Unit A") }
+    let!(:tenancy) do
+      create(:tenancy, :month_to_month, property: property, rentable_unit: unit,
+        commencement_date: Date.current - 2.months)
+    end
+
+    before do
+      visit new_session_path
+      fill_in "email", with: user.email
+      fill_in "password", with: "password"
+      click_on "Sign in"
+      expect(page).to have_button("Sign out")
+    end
+
+    def press(*keys)
+      page.driver.browser.action.send_keys(*keys).perform
+    end
+
+    # Moves keyboard focus onto the element. A Tab away and back makes the
+    # browser treat the focus as the keyboard's, so it draws the ring.
+    def focus_with_keyboard(element)
+      page.execute_script("arguments[0].focus()", element)
+      page.driver.browser.action.key_down(:shift).send_keys(:tab).key_up(:shift).perform
+      press(:tab)
+      expect(page.evaluate_script("document.activeElement === arguments[0]", element)).to be true
+      expect(page.evaluate_script("document.activeElement.matches(':focus-visible')")).to be true
+    end
+
+    def focus_ring
+      page.evaluate_script(<<~JS)
+        (() => {
+          const style = getComputedStyle(document.activeElement)
+          return [ style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor ].join(" ")
+        })()
+      JS
+    end
+
+    it "draws the same ring on a plain link as on a styled control" do
+      visit tenancies_path
+      expect(page).to have_css("a.yn-row-link")
+
+      focus_with_keyboard(find("aside.yn-sidebar button", text: "Sign out"))
+      button_ring = focus_ring
+      expect(button_ring).to eq("solid 2px 2px rgb(99, 102, 241)")
+
+      focus_with_keyboard(find("a.yn-row-link", match: :first))
+      expect(focus_ring).to eq(button_ring)
+
+      focus_with_keyboard(find("aside.yn-sidebar a", text: "Yanushi"))
+      expect(focus_ring).to eq(button_ring)
+    end
+
+    it "keeps a tab's ring inside the strip, which clips what sits outside it" do
+      visit tenancies_path
+
+      focus_with_keyboard(find("a.yn-tab", text: "Tenancies"))
+      expect(focus_ring).to eq("solid 2px -2px rgb(99, 102, 241)")
+    end
+
+    it "tabs from the sidebar search field to the navigation, and Enter still searches" do
+      visit tenancies_path
+
+      field = find("#sidebar-search-q")
+      field.click
+      press(:tab)
+      expect(page.evaluate_script("document.activeElement.textContent.trim()")).to eq("Overview")
+
+      field.fill_in with: "elm"
+      press(:enter)
+      expect(page).to have_current_path(search_path(q: "elm"))
+    end
+  end
+
   describe "mobile navigation drawer", js: true do
     before do
       resize_window_to(375, 700)

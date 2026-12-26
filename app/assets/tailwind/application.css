@@ -65,6 +65,14 @@
  * is a cascade statement, not a restructuring, and indenting 450 lines would
  * bury every real change in whitespace.
  * ======================================================================== */
+@layer base {
+  /* Every element that takes keyboard focus shows the same ring. */
+  :focus-visible {
+    outline: 2px solid var(--yn-focus);
+    outline-offset: 2px;
+  }
+}
+
 @layer components {
 
 /* ---------------------------------------------------------------------------
@@ -107,19 +115,6 @@
   text-decoration: none;
   transition: background-color 0.12s ease, border-color 0.12s ease,
     color 0.12s ease;
-}
-
-.yn-btn:focus-visible,
-.yn-input:focus-visible,
-.yn-select:focus-visible,
-.yn-textarea:focus-visible,
-.yn-tab:focus-visible,
-.yn-link:focus-visible,
-.yn-nav-link:focus-visible,
-.yn-menu-item:focus-visible,
-.yn-table-scroll:focus-visible {
-  outline: 2px solid var(--yn-focus);
-  outline-offset: 2px;
 }
 
 .yn-btn-primary {
@@ -358,10 +353,6 @@
 }
 .yn-disclosure[open] > summary::before { transform: rotate(45deg); }
 .yn-disclosure > summary:hover { color: var(--yn-ink); }
-.yn-disclosure > summary:focus-visible {
-  outline: 2px solid var(--yn-focus);
-  outline-offset: 2px;
-}
 .yn-disclosure-summary-value {
   font-weight: 400;
   color: var(--yn-muted);
@@ -446,6 +437,8 @@
   white-space: nowrap;
 }
 .yn-tab:hover { color: var(--yn-ink); }
+/* The strip clips what its tabs draw outside it, so the ring sits inside. */
+.yn-tab:focus-visible { outline-offset: -2px; }
 .yn-tab[aria-current="page"] {
   color: var(--yn-ink);
   font-weight: 600;
@@ -627,11 +620,6 @@
   border-color: var(--yn-danger-border);
   color: var(--yn-danger);
 }
-/* An error summary takes focus when a failed form comes back. */
-.yn-alert:focus-visible {
-  outline: 2px solid var(--yn-focus);
-  outline-offset: 2px;
-}
 
 /* ---------------------------------------------------------------------------
  * Empty states
@@ -676,7 +664,7 @@
 .yn-nav-link[aria-current="page"] svg { color: var(--yn-ink-soft); }
 
 .yn-nav-heading {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -733,7 +721,6 @@ dialog.modal-dialog::backdrop {
   border-radius: 0.375rem;
 }
 .modal-close:hover { color: var(--yn-ink); background: #f5f5f4; }
-.modal-close:focus-visible { outline: 2px solid var(--yn-focus); outline-offset: 2px; }
 
 .modal-body { padding: 1.25rem; overflow-y: auto; }
 

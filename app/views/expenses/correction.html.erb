@@ -121,7 +121,7 @@
           <p id="expense-correct-payment-account-error" class="yn-error-text"><%= account_error %></p>
         <% end %>
         <% if @expense.payment_account && !@expense.payment_account.active? %>
-          <p class="mt-1 text-xs text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
+          <p class="mt-1 text-sm text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
         <% end %>
       </div>
 

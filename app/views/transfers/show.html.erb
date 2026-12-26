@@ -77,7 +77,7 @@
       <h2 class="text-sm font-semibold mb-3">Journal entries</h2>
       <% @journal_entries.each do |entry| %>
         <div class="yn-surface p-4 mb-3 text-sm">
-          <div class="flex justify-between text-xs text-stone-500 mb-2">
+          <div class="flex justify-between text-[0.8125rem] text-stone-500 mb-2">
             <span><%= link_to "Entry ##{entry.id}", journal_entry_path(entry), class: "yn-link" %> &middot; <%= entry.event_type %></span>
             <span><%= entry.occurred_on.strftime("%b %-d, %Y") %></span>
           </div>

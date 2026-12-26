@@ -42,7 +42,7 @@
                 { selected: @replacement_transaction.payment_account_id || @transaction.payment_account_id },
                 { class: "yn-select", id: "security_deposit_transaction_payment_account_id" } %>
           <% if @transaction.payment_account && !@transaction.payment_account.active? %>
-            <p class="mt-1 text-xs text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
+            <p class="mt-1 text-sm text-amber-700">Original account is inactive. Choose an active account or reactivate it before saving.</p>
           <% end %>
         </div>
       <% elsif @transaction.applied? %>
