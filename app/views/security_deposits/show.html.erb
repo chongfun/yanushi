@@ -28,12 +28,12 @@
     <div>
       <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Required</dt>
       <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@security_deposit.required_amount_cents) %></dd>
-      <dd class="text-xs text-stone-500 m-0">Due <%= @security_deposit.due_on.strftime("%b %-d, %Y") %></dd>
+      <dd class="text-[0.8125rem] text-stone-500 m-0">Due <%= @security_deposit.due_on.strftime("%b %-d, %Y") %></dd>
     </div>
     <div>
       <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Held</dt>
       <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@held_cents) %></dd>
-      <dd class="text-xs text-stone-500 m-0">Owed back to the tenant</dd>
+      <dd class="text-[0.8125rem] text-stone-500 m-0">Owed back to the tenant</dd>
     </div>
     <div>
       <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Still to collect</dt>

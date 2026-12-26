@@ -49,7 +49,7 @@
                 <td class="text-right whitespace-nowrap">
                   <%= link_to "Download", download_document_attachment_path(attachment), class: "yn-link yn-tap text-[13px]", data: { turbo: false } %>
                   <% if attachment.locked_by_accounting_period? %>
-                    <span class="text-xs text-stone-500 ml-3" title="Accounting period closed">Locked</span>
+                    <span class="text-[0.8125rem] text-stone-500 ml-3" title="Accounting period closed">Locked</span>
                   <% else %>
                     <%= button_to "Delete", document_attachment_path(attachment),
                           method: :delete,

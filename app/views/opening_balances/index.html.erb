@@ -50,7 +50,7 @@
               <td class="text-right tabular-nums font-medium <%= "line-through text-stone-500" if ob.voided? %>"><%= format_money_cents(ob.amount_cents) %></td>
               <td class="text-right whitespace-nowrap">
                 <% if ob.active? %>
-                  <%= button_to "Void", void_opening_balance_path(ob), method: :post, class: "yn-link text-red-700 text-xs", form: { class: "inline", data: { turbo_confirm: "Void this opening balance entry?" } } %>
+                  <%= button_to "Void", void_opening_balance_path(ob), method: :post, class: "yn-link yn-tap text-red-700", form: { class: "inline", data: { turbo_confirm: "Void this opening balance entry?" } } %>
                 <% end %>
               </td>
             </tr>

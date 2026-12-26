@@ -89,7 +89,7 @@
               <%= render "shared/status", text: "Active", tone: :ok, size: :sm %>
               <span class="ml-2"><%= @portal_access.invited_email %></span>
             </p>
-            <p class="text-xs text-stone-500 m-0">
+            <p class="text-[0.8125rem] text-stone-500 m-0">
               Accepted <%= @portal_access.accepted_at&.strftime("%b %-d, %Y") %>
             </p>
           </div>
@@ -106,7 +106,7 @@
                 <%= render "shared/status", text: (is_expired ? "Expired" : "Pending"), tone: (is_expired ? :warn : :neutral), size: :sm %>
                 <span class="ml-2"><%= @portal_access.invited_email %></span>
               </p>
-              <p class="text-xs text-stone-500 m-0">
+              <p class="text-[0.8125rem] text-stone-500 m-0">
                 <% if is_expired %>
                   Expired <%= @portal_access.expires_at.strftime("%b %-d, %Y") %>
                 <% else %>

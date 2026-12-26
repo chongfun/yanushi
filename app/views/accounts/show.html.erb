@@ -55,12 +55,12 @@
       <div>
         <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.opening_natural_balance_cents) %></dd>
-        <dd class="text-xs text-stone-500 m-0">Before <%= @date_range.from&.strftime("%b %-d, %Y") || "the first entry" %></dd>
+        <dd class="text-[0.8125rem] text-stone-500 m-0">Before <%= @date_range.from&.strftime("%b %-d, %Y") || "the first entry" %></dd>
       </div>
       <div>
         <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.closing_natural_balance_cents) %></dd>
-        <dd class="text-xs text-stone-500 m-0">As of <%= (@date_range.through || Date.current).strftime("%b %-d, %Y") %></dd>
+        <dd class="text-[0.8125rem] text-stone-500 m-0">As of <%= (@date_range.through || Date.current).strftime("%b %-d, %Y") %></dd>
       </div>
     </dl>
 

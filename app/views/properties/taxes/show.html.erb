@@ -37,7 +37,7 @@
             <% end %>
           </p>
           <% if @tax_profile.mixed_use_warning? %>
-            <p class="text-xs text-amber-800 mt-1 mb-0">Mixed-use notice: personal use exceeds 14 days or 10% of fair rental days (IRC &sect;280A).</p>
+            <p class="text-sm text-amber-800 mt-1 mb-0">Mixed-use notice: personal use exceeds 14 days or 10% of fair rental days (IRC &sect;280A).</p>
           <% end %>
         </div>
         <%= link_to "Edit profile", edit_property_tax_profile_path(@property, @tax_profile, year: @year), class: "yn-link yn-tap text-sm whitespace-nowrap" %>
@@ -86,7 +86,7 @@
                 <td class="text-right whitespace-nowrap">
                   <% if year_entry %>
                     <span class="tabular-nums font-medium"><%= format_money_cents(year_entry.amount_cents) %></span>
-                    <%= button_to "Void", void_depreciation_entry_path(year_entry), method: :post, class: "yn-link text-red-700 text-xs ml-2", form: { class: "inline" } %>
+                    <%= button_to "Void", void_depreciation_entry_path(year_entry), method: :post, class: "yn-link yn-tap text-red-700 ml-2", form: { class: "inline" } %>
                   <% elsif asset.placed_in_service_on.year <= @year && (asset.disposed_on.nil? || asset.disposed_on.year >= @year) && asset.remaining_basis_cents.positive? %>
                     <%= form_with url: property_capital_asset_depreciation_entries_path(@property, asset), method: :post, class: "inline-flex items-center gap-1.5" do %>
                       <%= hidden_field_tag "depreciation_entry[tax_year]", @year %>

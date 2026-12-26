@@ -15,7 +15,7 @@
     <div>
       <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= in_the_past ? "Balance" : "Current balance" %></p>
       <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= balance_phrase_cents(@balance_cents) %></p>
-      <p class="text-xs text-stone-500 mt-0.5 m-0">
+      <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0">
         <% if @balance_cents.positive? %>
           Amount due as of <%= @as_of.strftime("%b %-d, %Y") %>
         <% elsif @balance_cents.negative? %>
@@ -29,7 +29,7 @@
       <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= in_the_past ? "Rent" : "Current rent" %></p>
       <% if @current_rent_term %>
         <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@current_rent_term.amount_cents) %></p>
-        <p class="text-xs text-stone-500 mt-0.5 m-0"><%= @current_rent_term.frequency.humanize %> · Due day <%= @current_rent_term.due_day %></p>
+        <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0"><%= @current_rent_term.frequency.humanize %> · Due day <%= @current_rent_term.due_day %></p>
       <% else %>
         <p class="text-sm text-stone-500 mt-2 m-0">No rent term on record</p>
       <% end %>
@@ -38,9 +38,9 @@
       <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Security deposit held</p>
       <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@security_deposit_held_cents) %></p>
       <% if @security_deposit %>
-        <p class="text-xs text-stone-500 mt-0.5 m-0">Required: <%= format_money_cents(@security_deposit.required_amount_cents) %></p>
+        <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0">Required: <%= format_money_cents(@security_deposit.required_amount_cents) %></p>
       <% else %>
-        <p class="text-xs text-stone-500 mt-0.5 m-0">No deposit requirement recorded</p>
+        <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0">No deposit requirement recorded</p>
       <% end %>
     </div>
   </div>
