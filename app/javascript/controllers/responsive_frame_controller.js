@@ -6,6 +6,14 @@ import { Controller } from "@hotwired/stimulus"
 // races its own frame responses.
 const KEYBOARD_LOAD_DELAY = 120
 
+// The Turbo events that follow one row load from its request to its render.
+const ROW_LOAD_EVENTS = [
+  "turbo:before-fetch-request",
+  "turbo:before-fetch-response",
+  "turbo:fetch-request-error",
+  "turbo:before-frame-render"
+]
+
 // Attached to the Inbox queue list. It owns three pieces of browser behavior:
 //
 // 1. Which Turbo Frame the queue rows target: the master/detail frame at lg
@@ -34,7 +42,9 @@ export default class extends Controller {
     this._pendingIds = new Set()
     this._submitStartListener = (event) => {
       const id = this.transactionIdFromForm(event.target)
-      if (id) this._pendingIds.add(id)
+      if (!id) return
+      this._pendingIds.add(id)
+      if (this._rowLoadInFlight) this._rowLoadOutdated = true
     }
     document.addEventListener("turbo:submit-start", this._submitStartListener)
     this._settledListener = (event) => {
@@ -73,6 +83,24 @@ export default class extends Controller {
     document.addEventListener("turbo:frame-load", this._frameListener)
     document.addEventListener("turbo:frame-render", this._frameListener)
 
+    // A row load still on its way when this tab submits a change shows the
+    // queue as it was before the change. The controller drops that load's
+    // response, so the change's Turbo Streams decide what the detail pane
+    // shows.
+    this._rowLoadListener = (event) => {
+      if (event.target.id !== "inbox_review") return
+      if (event.type === "turbo:before-fetch-request") {
+        this._rowLoadInFlight = true
+        this._rowLoadOutdated = false
+      } else if (event.type === "turbo:before-frame-render") {
+        if (this._rowLoadOutdated) event.detail.render = () => {}
+        this._rowLoadOutdated = false
+      } else {
+        this._rowLoadInFlight = false
+      }
+    }
+    ROW_LOAD_EVENTS.forEach((name) => document.addEventListener(name, this._rowLoadListener))
+
     this.observer = new MutationObserver(() => this.reconcileQueue())
     this.observer.observe(this.element, { childList: true })
   }
@@ -82,6 +110,7 @@ export default class extends Controller {
     if (this.observer) this.observer.disconnect()
     document.removeEventListener("turbo:frame-load", this._frameListener)
     document.removeEventListener("turbo:frame-render", this._frameListener)
+    ROW_LOAD_EVENTS.forEach((name) => document.removeEventListener(name, this._rowLoadListener))
     document.removeEventListener("turbo:submit-start", this._submitStartListener)
     document.removeEventListener("turbo:submit-end", this._submitEndListener)
     document.removeEventListener("turbo:fetch-request-error", this._fetchErrorListener)

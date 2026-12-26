@@ -33,12 +33,56 @@ RSpec.describe "Inbox", type: :system do
   # delivery is unreliable once other examples have driven this browser; the
   # event still travels the real path (focused element -> window listener),
   # which is what the shortcuts are bound to.
-  def press_shortcut(key, from: "#inbox_review_queue_list a[aria-current='true']", meta: false)
-    page.execute_script(<<~JS, key, from, meta)
-      const target = document.querySelector(arguments[1])
-      target.focus()
-      target.dispatchEvent(new KeyboardEvent("keydown", { key: arguments[0], metaKey: arguments[2], bubbles: true, cancelable: true }))
+  def press_shortcut(*keys, from: "#inbox_review_queue_list a[aria-current='true']", meta: false)
+    page.execute_script(<<~JS, keys, from, meta)
+      for (const key of arguments[0]) {
+        const target = document.querySelector(arguments[1])
+        target.focus()
+        target.dispatchEvent(new KeyboardEvent("keydown", { key: key, metaKey: arguments[2], bubbles: true, cancelable: true }))
+      }
     JS
+  end
+
+  # Holds each row load in the browser until release_row_load, as a slow
+  # network would. The page marks itself when a load is held, when one
+  # finishes, and when Turbo starts a visit.
+  def hold_row_loads
+    page.execute_script(<<~JS)
+      const marks = document.documentElement.dataset
+      document.addEventListener("turbo:visit", () => { marks.pageVisited = "true" })
+      document.addEventListener("turbo:before-fetch-request", (event) => {
+        if (event.target.id !== "inbox_review") return
+        event.preventDefault()
+        window.releaseRowLoad = event.detail.resume
+        marks.rowLoadHeld = "true"
+      })
+      document.addEventListener("turbo:frame-load", (event) => {
+        if (event.target.id === "inbox_review") marks.rowLoadFinished = "true"
+      })
+    JS
+  end
+
+  def release_row_load
+    page.execute_script("window.releaseRowLoad()")
+  end
+
+  def create_matched_receipts(reference)
+    [ 100_000, 200_000, 300_000 ].each_with_index.map do |cents, index|
+      create(
+        :imported_transaction,
+        entity: user.default_entity,
+        source_document: source_document,
+        status: "matched",
+        transaction_kind: "tenant_receipt",
+        matched_party: party,
+        matched_tenancy: tenancy,
+        payer_name: "Homer Simpson",
+        amount_cents: cents,
+        occurred_on: Date.new(2026, 8, 19) + index,
+        payment_method: "zelle",
+        external_reference: "#{reference}-#{index}"
+      )
+    end
   end
 
   describe "wide-screen master/detail review loop", js: true do
@@ -154,22 +198,7 @@ RSpec.describe "Inbox", type: :system do
     it "traverses the queue and confirms the open item from the keyboard alone" do
       resize_window_to(1280, 800)
 
-      txn1, txn2, txn3 = [ 100_000, 200_000, 300_000 ].each_with_index.map do |cents, index|
-        create(
-          :imported_transaction,
-          entity: user.default_entity,
-          source_document: source_document,
-          status: "matched",
-          transaction_kind: "tenant_receipt",
-          matched_party: party,
-          matched_tenancy: tenancy,
-          payer_name: "Homer Simpson",
-          amount_cents: cents,
-          occurred_on: Date.new(2026, 8, 19) + index,
-          payment_method: "zelle",
-          external_reference: "ZL-KB-#{index}"
-        )
-      end
+      txn1, txn2, txn3 = create_matched_receipts("ZL-KB")
 
       visit inbox_path
 
@@ -226,6 +255,44 @@ RSpec.describe "Inbox", type: :system do
       expect(txn2.confirmed_source).to be_a(Receipt)
       expect(txn1.reload.status).to eq("matched")
       expect(txn3.reload.status).to eq("matched")
+    end
+
+    it "keeps the confirmation message when a row load comes back after the confirm" do
+      resize_window_to(1280, 800)
+      _txn1, txn2, _txn3 = create_matched_receipts("ZL-LATE")
+
+      # The confirm finishes on the server, then waits to answer the browser.
+      confirmed = Queue.new
+      answer = Queue.new
+      allow(ImportedTransactions::ConfirmService).to receive(:call).and_wrap_original do |original, **args|
+        original.call(**args).tap do
+          confirmed.push(true)
+          answer.pop(timeout: 10)
+        end
+      end
+
+      visit inbox_path
+      press_shortcut("j")
+      expect(page).to have_css("#imported_transaction_#{txn2.id}[aria-current='true']")
+      within("#inbox_review") { expect(page).to have_content("$2,000.00") }
+
+      # Down and straight back up leaves this item open and loads it again.
+      hold_row_loads
+      press_shortcut("j", "k")
+      expect(page).to have_css("html[data-row-load-held]")
+
+      press_shortcut("c")
+      expect(confirmed.pop(timeout: 10)).to be(true)
+
+      # The row load reaches the server after the confirm and returns first.
+      release_row_load
+      expect(page).to have_css("html[data-row-load-finished]")
+      answer.push(true)
+
+      expect(page).to have_content("Transaction confirmed and recorded.")
+      expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
+      expect(page).to have_no_css("html[data-page-visited]")
+      expect(txn2.reload.status).to eq("confirmed")
     end
 
     it "edits unclassified fields and confirms in a single atomic step" do
