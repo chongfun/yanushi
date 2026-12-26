@@ -47,24 +47,7 @@
   <% end %>
 
   <% if @date_range.valid? %>
-    <%
-      opening_cents = @statement.opening_balance_cents
-      closing_cents = @statement.closing_balance_cents
-      from_label = @date_range.from&.strftime("%b %-d, %Y") || "the first entry"
-      as_of_label = (@date_range.through || Date.current).strftime("%b %-d, %Y")
-    %>
-    <dl class="grid grid-cols-2 gap-x-8 gap-y-4 border-y border-stone-200 py-4 max-w-xl">
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening balance</dt>
-        <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= balance_phrase_cents(opening_cents) %></dd>
-        <dd class="text-xs text-stone-500 m-0">Prior to <%= from_label %></dd>
-      </div>
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing balance</dt>
-        <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= balance_phrase_cents(closing_cents) %></dd>
-        <dd class="text-xs text-stone-500 m-0">As of <%= as_of_label %></dd>
-      </div>
-    </dl>
+    <%= render "tenancies/statement_summary", statement: @statement, date_range: @date_range %>
 
     <% if @statement.rows.any? %>
       <%= render layout: "shared/table_scroll", locals: { label: "Account statement activity" } do %>

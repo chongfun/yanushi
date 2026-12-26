@@ -28,6 +28,20 @@ module Tenancies
     # totals still add up to the balance.
     UNLISTED_LABEL = "Activity on dates not shown here".freeze
 
+    # Returns the summary's lines in reading order, each as a label, an
+    # amount in cents and whether the amount is a balance. The lines add up
+    # to the last one.
+    def summary_lines(summary, date_range)
+      lines = [] # : Array[[String, Integer, bool]]
+      from = date_range.from
+      lines << [ "Previous balance, before #{long_date(from)}", summary.opening_cents, true ] if from
+      lines << [ "Charges", summary.charges_cents, false ]
+      lines << [ "Payments and credits", -summary.payments_cents, false ]
+      lines << [ UNLISTED_LABEL, summary.unlisted_cents, false ] if summary.unlisted_cents.nonzero?
+      lines << [ "Balance on #{long_date(date_range.through || Date.current)}", summary.closing_cents, true ]
+      lines
+    end
+
     def title(view_mode)
       view_mode.to_s == "all" ? ACTIVITY_TITLE : ACCOUNT_TITLE
     end
