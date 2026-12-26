@@ -21,15 +21,17 @@
   --yn-bg: #fafaf9;            /* stone-50 — sidebar + page chrome */
   --yn-surface: #ffffff;       /* content surfaces */
   --yn-border: #e7e5e4;        /* stone-200 — hairline borders/dividers */
-  --yn-border-strong: #d6d3d1; /* stone-300 — button and dropzone borders */
-  --yn-border-field: #8c8581;  /* field outlines: 3.6:1 on white, over the
-                                  3:1 a control's boundary needs */
+  --yn-border-strong: #d6d3d1; /* stone-300 — dropzone borders */
+  --yn-border-field: #8c8581;  /* field and outlined button borders: 3.6:1 on
+                                  white, over the 3:1 a control's boundary
+                                  needs */
   --yn-ink: #1c1917;           /* stone-900 — primary text */
   --yn-ink-soft: #44403c;      /* stone-700 */
   --yn-muted: #78716c;         /* stone-500 — secondary text */
   --yn-faint: #a8a29e;         /* stone-400 — decorative glyphs and icons
                                   ONLY: 2.5:1 on white, below AA. Text of any
                                   size uses --yn-muted. */
+  --yn-neutral-dot: #78716c;   /* stone-500: 4.8:1 on white */
 
   /* Interactive accent (Tailwind indigo) */
   --yn-accent: #4f46e5;        /* indigo-600 — links */
@@ -40,7 +42,7 @@
   --yn-ok: #15803d;            /* green-700 text */
   --yn-ok-dot: #16a34a;        /* green-600 */
   --yn-warn: #b45309;          /* amber-700 text */
-  --yn-warn-dot: #f59e0b;      /* amber-500 */
+  --yn-warn-dot: #b45309;      /* amber-700: 4.6:1 on a selected row */
   --yn-warn-bg: #fffbeb;       /* amber-50 */
   --yn-warn-border: #fde68a;   /* amber-200 */
   --yn-danger: #b91c1c;        /* red-700 text */
@@ -125,7 +127,7 @@
 
 .yn-btn-secondary {
   background: var(--yn-surface);
-  border-color: var(--yn-border-strong);
+  border-color: var(--yn-border-field);
   color: var(--yn-ink);
 }
 .yn-btn-secondary:hover { background: #f5f5f4; } /* stone-100 */
@@ -182,6 +184,11 @@
 .yn-eyebrow a {
   display: inline-block;
   padding-block: 0.25rem;
+}
+/* The slash between two steps. Markup hides it from screen readers. */
+.yn-crumb-sep {
+  margin-inline: 0.25rem;
+  color: var(--yn-muted);
 }
 
 /* ---------------------------------------------------------------------------
@@ -380,7 +387,7 @@
   width: 0.4375rem;
   height: 0.4375rem;
   border-radius: 9999px;
-  background: var(--yn-faint);   /* neutral default */
+  background: var(--yn-neutral-dot);
   flex: none;
 }
 .yn-dot-ok { background: var(--yn-ok-dot); }
