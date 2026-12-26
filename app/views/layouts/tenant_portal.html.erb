@@ -31,7 +31,7 @@
             <% if Current.user&.landlord? %>
               <%= link_to "Landlord view", root_path, class: "yn-link yn-tap text-sm whitespace-nowrap" %>
             <% end %>
-            <span class="hidden sm:inline text-sm text-stone-500 truncate max-w-48"><%= Current.user&.email %></span>
+            <span class="hidden sm:inline text-sm text-stone-600 truncate max-w-48"><%= Current.user&.email %></span>
             <%= button_to "Sign out", session_path, method: :delete, class: "yn-btn yn-btn-ghost yn-btn-sm" %>
           </div>
         </div>

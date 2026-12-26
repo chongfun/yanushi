@@ -39,16 +39,16 @@
     <!-- Totals for the filtered list, not just this page -->
     <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-6">
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Receipts</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Receipts</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= @total_count %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Total received</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Total received</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@received_total_cents) %></dd>
       </div>
       <% if @voided_total_cents > 0 %>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Voided (excluded)</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Voided (excluded)</dt>
           <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@voided_total_cents) %></dd>
         </div>
       <% end %>
@@ -70,10 +70,10 @@
           <% @receipts.each do |receipt| %>
             <% where = [ receipt.tenancy.property.address, receipt.tenancy.rentable_unit&.name ].compact.join(" · ") %>
             <tr id="<%= dom_id(receipt) %>">
-              <td class="whitespace-nowrap text-stone-500"><%= receipt.received_on.strftime(date_format) %></td>
+              <td class="whitespace-nowrap text-stone-600"><%= receipt.received_on.strftime(date_format) %></td>
               <td>
                 <% if receipt.voided? %>
-                  <%= link_to (receipt.payer_party&.display_name || "Receipt"), receipt_path(receipt), class: "yn-row-link text-stone-500 line-through" %>
+                  <%= link_to (receipt.payer_party&.display_name || "Receipt"), receipt_path(receipt), class: "yn-row-link text-stone-600 line-through" %>
                   <span class="yn-status yn-status-sm ml-1"><span class="yn-dot"></span>Voided</span>
                   <% if receipt.superseded_by.present? %>
                     <span class="yn-cell-sub">
@@ -85,14 +85,14 @@
                 <% end %>
                 <span class="yn-cell-sub sm:hidden"><%= [ where, payment_method_label(receipt.payment_method) ].compact.join(" · ") %></span>
               </td>
-              <td class="text-stone-500 max-sm:hidden"><%= where %></td>
-              <td class="text-stone-500 max-sm:hidden">
+              <td class="text-stone-600 max-sm:hidden"><%= where %></td>
+              <td class="text-stone-600 max-sm:hidden">
                 <%= payment_method_label(receipt.payment_method) %>
                 <% if receipt.imported_transaction.present? %>
-                  <span class="text-stone-500">· imported</span>
+                  <span class="text-stone-600">· imported</span>
                 <% end %>
               </td>
-              <td class="text-right tabular-nums <%= receipt.voided? ? 'text-stone-500 line-through' : '' %>">
+              <td class="text-right tabular-nums <%= receipt.voided? ? 'text-stone-600 line-through' : '' %>">
                 <%= format_money_cents(receipt.amount_cents) %>
               </td>
             </tr>

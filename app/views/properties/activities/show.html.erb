@@ -27,19 +27,19 @@
     <!-- Compact period totals -->
     <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-6">
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Income</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Income</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@financial_summary.income_recognized_cents) %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Expenses</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Expenses</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@financial_summary.total_expenses_cents) %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Net income</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Net income</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= signed_money_cents(@financial_summary.net_income_cents) %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Net cash movement</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Net cash movement</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= signed_money_cents(@financial_summary.net_cash_movement_cents) %></dd>
       </div>
     </dl>
@@ -69,7 +69,7 @@
             total_count: @activity_result.total_count, total_pages: @activity_result.total_pages,
             page_url: ->(p) { property_activity_path(@property, filter_params.merge(page: p)) } %>
     <% else %>
-      <p class="text-sm text-stone-500 m-0">No financial activity found for this period.</p>
+      <p class="text-sm text-stone-600 m-0">No financial activity found for this period.</p>
     <% end %>
   <% else %>
     <%= render "shared/date_range_error", date_range: @date_range, hint: "Change the dates above to see activity." %>

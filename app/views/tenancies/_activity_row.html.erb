@@ -33,7 +33,7 @@
   row_class = (row.corrected? || row.voided?) ? "opacity-60" : ""
 %>
 <tr class="<%= row_class %>">
-  <td class="whitespace-nowrap text-stone-500 w-20"><%= row.occurred_on.strftime("%b %-d") %></td>
+  <td class="whitespace-nowrap text-stone-600 w-20"><%= row.occurred_on.strftime("%b %-d") %></td>
   <td>
     <% if row.source.present? %>
       <%= link_to title, activity_source_path(row), class: "yn-row-link" %>
@@ -48,7 +48,7 @@
     <%= amount_display %>
     <span class="yn-cell-sub sm:hidden"><%= balance_display %></span>
   </td>
-  <td class="text-right tabular-nums text-stone-500 max-sm:hidden"><%= balance_display %></td>
+  <td class="text-right tabular-nums text-stone-600 max-sm:hidden"><%= balance_display %></td>
   <td class="text-right max-sm:hidden">
     <% if row.journal_entry.present? %>
       <%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link yn-tap text-[13px]" %>

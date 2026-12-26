@@ -13,13 +13,13 @@
           data: { expense_split_target: "toggle", action: "change->expense-split#toggleSplit" } %>
     <span>
       <span class="font-medium text-stone-800">Split this expense</span>
-      <span id="split-toggle-hint" class="block text-[0.8125rem] text-stone-500">One payment that covers several categories, such as a mortgage payment, or several properties.</span>
+      <span id="split-toggle-hint" class="block text-[0.8125rem] text-stone-600">One payment that covers several categories, such as a mortgage payment, or several properties.</span>
     </span>
   </label>
   <%= hidden_field_tag "expense[split_mode]", (split_enabled ? "1" : "0"), data: { expense_split_target: "splitModeInput" } %>
 
   <div data-expense-split-target="splitPanel" class="<%= 'hidden' unless split_enabled %> mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3.5 space-y-3">
-    <div class="flex flex-wrap items-center gap-2 text-[0.8125rem] text-stone-500">
+    <div class="flex flex-wrap items-center gap-2 text-[0.8125rem] text-stone-600">
       <span>Start from</span>
       <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-action="click->expense-split#applyPitiTemplate">Mortgage payment</button>
       <% if nested_prop.nil? && prop_list.size > 1 %>

@@ -108,36 +108,92 @@ RSpec.describe "Phone layout", type: :system, js: true do
     expect(breadcrumbs + top_bar + row_actions).to all(be >= 24)
   end
 
-  it "outlines fields with at least 3 to 1 contrast against the page" do
-    visit new_receipt_path
-    expect(page).to have_css("h1", text: "Record receipt")
-
-    ratios = page.evaluate_script(<<~JS)
-      (() => {
+  # Returns the contrast of each matching element against what is behind it.
+  # The property names which of the element's colors to measure.
+  def contrast_ratios(selector, property)
+    page.evaluate_script(<<~JS, selector, property)
+      ((selector, property) => {
         const canvas = document.createElement("canvas")
         canvas.width = canvas.height = 1
         const context = canvas.getContext("2d", { willReadFrequently: true })
-        const luminance = color => {
+        const pixel = color => {
           context.clearRect(0, 0, 1, 1)
           context.fillStyle = color
           context.fillRect(0, 0, 1, 1)
-          const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map(value => {
+          return [...context.getImageData(0, 0, 1, 1).data]
+        }
+        const luminance = color => {
+          const [r, g, b] = pixel(color).slice(0, 3).map(value => {
             const channel = value / 255
             return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
           })
           return 0.2126 * r + 0.7152 * g + 0.0722 * b
         }
-        const surface = luminance(getComputedStyle(document.querySelector("main .yn-surface")).backgroundColor)
-        return [...document.querySelectorAll("main .yn-input, main .yn-select, main .yn-textarea")]
+        const backdrop = el => {
+          for (let node = el.parentElement; node; node = node.parentElement) {
+            const color = getComputedStyle(node).backgroundColor
+            if (pixel(color)[3] === 255) return color
+          }
+          return "#ffffff"
+        }
+        return [...document.querySelectorAll(selector)]
           .filter(el => el.getBoundingClientRect().width > 0)
           .map(el => {
-            const border = luminance(getComputedStyle(el).borderTopColor)
-            return (Math.max(border, surface) + 0.05) / (Math.min(border, surface) + 0.05)
+            const front = luminance(getComputedStyle(el)[property])
+            const back = luminance(backdrop(el))
+            return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05)
           })
-      })()
+      })(arguments[0], arguments[1])
     JS
+  end
+
+  it "outlines fields with at least 3 to 1 contrast against the page" do
+    visit new_receipt_path
+    expect(page).to have_css("h1", text: "Record receipt")
+
+    ratios = contrast_ratios("main .yn-input, main .yn-select, main .yn-textarea", "borderTopColor")
 
     expect(ratios).not_to be_empty
     expect(ratios).to all(be >= 3.0)
+  end
+
+  it "outlines secondary buttons with at least 3 to 1 contrast against the page" do
+    visit property_path(property)
+    expect(page).to have_css("h1", text: "100 Elm Street")
+
+    ratios = contrast_ratios(".yn-btn-secondary", "borderTopColor")
+
+    expect(ratios).not_to be_empty
+    expect(ratios).to all(be >= 3.0)
+  end
+
+  it "shows warning and neutral status dots at 3 to 1 or more" do
+    create(:rentable_unit, property: property, name: "Unit B")
+    visit property_path(property)
+    expect(page).to have_css(".yn-dot-warn")
+    expect(page).to have_css(".yn-status", text: "Vacant")
+
+    ratios = contrast_ratios(".yn-dot", "backgroundColor")
+
+    expect(ratios.size).to be >= 2
+    expect(ratios).to all(be >= 3.0)
+  end
+
+  it "shows secondary text at 7 to 1 or more against the page" do
+    visit new_receipt_path
+    expect(page).to have_css("h1", text: "Record receipt")
+
+    ratios = contrast_ratios("main .yn-eyebrow, main .yn-optional, main p.text-stone-600", "color")
+
+    expect(ratios.size).to be >= 3
+    expect(ratios).to all(be >= 7.0)
+  end
+
+  it "hides the slash between breadcrumb steps from screen readers" do
+    visit new_receipt_path
+    expect(page).to have_css("h1", text: "Record receipt")
+
+    expect(page).to have_css(".yn-eyebrow .yn-crumb-sep[aria-hidden='true']", text: "/", visible: :all)
+    expect(contrast_ratios(".yn-crumb-sep", "color")).to all(be >= 4.5)
   end
 end

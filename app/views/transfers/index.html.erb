@@ -4,7 +4,7 @@
   <%= render "shared/page_header",
         eyebrow: capture { %>
           Accounting
-          <span class="mx-1 text-stone-300">/</span>
+          <span class="yn-crumb-sep" aria-hidden="true">/</span>
           <%= link_to "Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
         <% },
         title: "Transfers",
@@ -41,7 +41,7 @@
                   <%= render "shared/status", text: "Posted", tone: :ok, size: :sm %>
                 <% end %>
               </td>
-              <td class="text-right tabular-nums font-medium <%= 'line-through text-stone-500' if transfer.voided? %>"><%= format_money_cents(transfer.amount_cents) %></td>
+              <td class="text-right tabular-nums font-medium <%= 'line-through text-stone-600' if transfer.voided? %>"><%= format_money_cents(transfer.amount_cents) %></td>
             </tr>
           <% end %>
         </tbody>

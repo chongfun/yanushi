@@ -22,7 +22,7 @@
           <%= render "shared/status", text: "Tax year #{@year} locked", tone: :ok, size: :sm %>
           <span class="text-sm text-stone-600">Books closed through <%= current_entity.books_closed_through.strftime("%b %-d, %Y") %></span>
         </div>
-        <p class="mt-1 mb-0 text-sm text-stone-500">New entries, voids, corrections, and tax review edits in <%= @year %> are blocked until reopened.</p>
+        <p class="mt-1 mb-0 text-sm text-stone-600">New entries, voids, corrections, and tax review edits in <%= @year %> are blocked until reopened.</p>
       <% else %>
         <div class="flex items-center gap-2">
           <%= render "shared/status", text: "Tax year #{@year} open", tone: :neutral, size: :sm %>
@@ -30,7 +30,7 @@
             <span class="text-sm text-stone-600">Closed through <%= current_entity.books_closed_through.strftime("%b %-d, %Y") %></span>
           <% end %>
         </div>
-        <p class="mt-1 mb-0 text-sm text-stone-500">Locking a filed tax year protects submitted Schedule E figures from accidental backdated edits.</p>
+        <p class="mt-1 mb-0 text-sm text-stone-600">Locking a filed tax year protects submitted Schedule E figures from accidental backdated edits.</p>
       <% end %>
     </div>
 
@@ -82,7 +82,7 @@
             <% end %>
           </div>
         <% else %>
-          <p class="text-sm text-stone-500 m-0">
+          <p class="text-sm text-stone-600 m-0">
             <%= render "shared/status", text: "No properties need work for #{@year}.", tone: :ok %>
           </p>
         <% end %>

@@ -4,7 +4,7 @@
   <%= render "shared/page_header",
         eyebrow: capture { %>
           Accounting
-          <span class="mx-1 text-stone-300">/</span>
+          <span class="yn-crumb-sep" aria-hidden="true">/</span>
           <%= link_to "Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
         <% },
         title: "Opening balances",
@@ -47,7 +47,7 @@
               <td class="max-sm:hidden">
                 <%= render "shared/status", text: ob.voided? ? "Voided" : "Posted", tone: ob.voided? ? :neutral : :ok, size: :sm %>
               </td>
-              <td class="text-right tabular-nums font-medium <%= "line-through text-stone-500" if ob.voided? %>"><%= format_money_cents(ob.amount_cents) %></td>
+              <td class="text-right tabular-nums font-medium <%= "line-through text-stone-600" if ob.voided? %>"><%= format_money_cents(ob.amount_cents) %></td>
               <td class="text-right whitespace-nowrap">
                 <% if ob.active? %>
                   <%= button_to "Void", void_opening_balance_path(ob), method: :post, class: "yn-link yn-tap text-red-700", form: { class: "inline", data: { turbo_confirm: "Void this opening balance entry?" } } %>

@@ -22,12 +22,12 @@
   detail_text = detail == :unit ? row.rentable_unit&.name : activity_detail(row.label, row.description)
 %>
 <tr>
-  <td class="whitespace-nowrap text-stone-500 w-20"><%= row.occurred_on.strftime("%b %-d") %></td>
+  <td class="whitespace-nowrap text-stone-600 w-20"><%= row.occurred_on.strftime("%b %-d") %></td>
   <td>
     <%= link_to activity_source_path(row), class: "yn-row-link" do %>
       <%= activity_label(row.label) %>
       <% if detail_text.present? %>
-        <span class="text-stone-500">&middot; <%= detail_text %></span>
+        <span class="text-stone-600">&middot; <%= detail_text %></span>
       <% end %>
     <% end %>
     <% if row.corrected? %>
@@ -39,14 +39,14 @@
       <span class="yn-cell-sub sm:hidden"><%= where %></span>
     <% end %>
   </td>
-  <td class="text-stone-500 whitespace-nowrap max-sm:hidden">
+  <td class="text-stone-600 whitespace-nowrap max-sm:hidden">
     <% if context == :tenancy_or_unit && row.tenancy %>
       <%= link_to (where || "Tenancy"), tenancy_path(row.tenancy), class: "yn-link yn-tap text-[13px]" %>
     <% else %>
       <%= where || "—" %>
     <% end %>
   </td>
-  <td class="text-right tabular-nums <%= row.amount_cents.negative? ? 'text-stone-500' : '' %>"><%= signed_money_cents(row.amount_cents) %></td>
+  <td class="text-right tabular-nums <%= row.amount_cents.negative? ? 'text-stone-600' : '' %>"><%= signed_money_cents(row.amount_cents) %></td>
   <% if audit %>
     <td class="text-right whitespace-nowrap max-sm:hidden"><%= link_to "Journal", journal_entry_path(row.journal_entry), class: "yn-link yn-tap text-[13px]" %></td>
   <% end %>

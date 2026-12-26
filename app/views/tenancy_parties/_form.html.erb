@@ -58,15 +58,15 @@
   <% else %>
     <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm border-y border-stone-200 py-3">
       <div class="col-span-2">
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Participant</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Participant</dt>
         <dd class="m-0 font-medium text-stone-900"><%= tenancy_party.party.display_name %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Role</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Role</dt>
         <dd class="m-0"><%= tenancy_party.role.humanize %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Effective from</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Effective from</dt>
         <dd class="m-0"><%= tenancy_party.effective_from&.strftime("%b %-d, %Y") %></dd>
       </div>
     </dl>

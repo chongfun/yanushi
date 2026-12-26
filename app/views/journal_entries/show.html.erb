@@ -10,7 +10,7 @@
   <%= render "shared/page_header",
         eyebrow: capture { %>
           Accounting
-          <span class="mx-1 text-stone-300">/</span>
+          <span class="yn-crumb-sep" aria-hidden="true">/</span>
           <%= link_to "Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
         <% },
         title: "Journal entry ##{entry.id}",
@@ -25,15 +25,15 @@
       <h2 id="entry-meta-heading" class="sr-only">Entry details</h2>
       <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 border-y border-stone-200 py-4 text-sm">
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Date</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Date</dt>
           <dd class="mt-0.5 m-0 font-medium"><%= entry.occurred_on.strftime("%b %-d, %Y") %></dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Recorded</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Recorded</dt>
           <dd class="mt-0.5 m-0 font-medium"><%= entry.posted_at.strftime("%b %-d, %Y at %-l:%M %p") %></dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Recorded from</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Recorded from</dt>
           <dd class="mt-0.5 m-0 font-medium">
             <% case entry.source %>
             <% when Charge %>
@@ -49,14 +49,14 @@
             <% when ChargeWaiver %>
               <%= link_to "Forgiveness on Charge ##{entry.source.charge_id}", charge_path(entry.source.charge_id), class: "yn-link" %>
             <% when nil %>
-              <span class="text-stone-500">Not linked</span>
+              <span class="text-stone-600">Not linked</span>
             <% else %>
               <%= entry.source_type %> #<%= entry.source_id %>
             <% end %>
           </dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Status</dt>
+          <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Status</dt>
           <dd class="mt-0.5 m-0 font-medium">
             <% if entry.reversal? && entry.reversal_of %>
               Reverses <%= link_to "entry ##{entry.reversal_of_id}", journal_entry_path(entry.reversal_of_id), class: "yn-link" %>
@@ -96,7 +96,7 @@
                     <%= [ posting.property&.address, posting.party&.display_name, posting.memo.presence ].compact.join(" · ") %>
                   </span>
                 </td>
-                <td class="text-[13px] text-stone-500 max-sm:hidden">
+                <td class="text-[13px] text-stone-600 max-sm:hidden">
                   <% if posting.property %>
                     <div><%= link_to posting.property.address, property_path(posting.property), class: "yn-link" %></div>
                   <% end %>
@@ -107,7 +107,7 @@
                     <div><%= link_to posting.party.display_name, party_path(posting.party), class: "yn-link" %></div>
                   <% end %>
                 </td>
-                <td class="text-stone-500 max-sm:hidden"><%= posting.memo %></td>
+                <td class="text-stone-600 max-sm:hidden"><%= posting.memo %></td>
                 <td class="text-right tabular-nums"><%= debit.positive? ? format_money_cents(debit) : "" %></td>
                 <td class="text-right tabular-nums"><%= credit.positive? ? format_money_cents(credit) : "" %></td>
               </tr>
