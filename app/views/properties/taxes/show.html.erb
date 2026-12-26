@@ -23,7 +23,7 @@
       <div class="flex items-center gap-4 px-4 py-3.5">
         <div class="min-w-0 flex-1">
           <p class="text-sm font-medium m-0">Tax profile</p>
-          <p class="text-sm text-stone-500 m-0">
+          <p class="text-sm text-stone-600 m-0">
             <%= schedule_e_property_type_label(@tax_profile.schedule_e_property_type) %>
             <% if @tax_profile.other_description.present? %>
               (<%= @tax_profile.other_description %>)
@@ -52,7 +52,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div>
         <h2 id="capex-heading" class="text-base font-semibold text-stone-900 m-0">Capital assets and depreciation</h2>
-        <p class="text-sm text-stone-500 m-0">Record major improvements here, then post each year's depreciation. It goes on Schedule E line 18.</p>
+        <p class="text-sm text-stone-600 m-0">Record major improvements here, then post each year's depreciation. It goes on Schedule E line 18.</p>
       </div>
       <%= link_to "Add capital asset", new_property_capital_asset_path(@property), class: "yn-btn yn-btn-secondary yn-btn-sm" %>
     </div>
@@ -94,7 +94,7 @@
                       <%= submit_tag "Post", class: "yn-btn yn-btn-primary yn-btn-sm" %>
                     <% end %>
                   <% else %>
-                    <span class="text-stone-500 text-xs">—</span>
+                    <span class="text-stone-600 text-xs">—</span>
                   <% end %>
                 </td>
               </tr>
@@ -103,7 +103,7 @@
         </table>
       <% end %>
     <% else %>
-      <p class="text-sm text-stone-500">No capital assets recorded for this property yet. A new roof or a kitchen remodel belongs here, not under expenses.</p>
+      <p class="text-sm text-stone-600">No capital assets recorded for this property yet. A new roof or a kitchen remodel belongs here, not under expenses.</p>
     <% end %>
   </section>
 

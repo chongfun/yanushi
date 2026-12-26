@@ -5,7 +5,7 @@
       <% if document.failed? %>
         <p class="text-sm m-0 mt-0.5">
           <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-danger"></span>Failed</span>
-          <span class="text-stone-500"> — <%= document.error_message.presence || "Parsing error" %></span>
+          <span class="text-stone-600"> — <%= document.error_message.presence || "Parsing error" %></span>
         </p>
       <% elsif document.processing? %>
         <p class="text-sm m-0 mt-0.5">
@@ -22,7 +22,7 @@
           <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-ok"></span>Success</span>
         </p>
       <% end %>
-      <p class="text-[13px] text-stone-500 m-0 mt-0.5">Uploaded <%= time_ago_in_words(document.created_at) %> ago</p>
+      <p class="text-[13px] text-stone-600 m-0 mt-0.5">Uploaded <%= time_ago_in_words(document.created_at) %> ago</p>
     </div>
     <% if document.failed? %>
       <div class="flex gap-2 shrink-0">

@@ -2,9 +2,9 @@
 
 <div class="max-w-2xl">
   <header class="mb-6">
-    <p class="yn-eyebrow text-xs font-medium uppercase tracking-wider text-stone-500 mb-0.5">
+    <p class="yn-eyebrow text-xs font-medium uppercase tracking-wider text-stone-600 mb-0.5">
       <%= link_to "Inbox", inbox_path, class: "hover:text-stone-700 no-underline text-inherit" %>
-      <span class="mx-1 text-stone-300">/</span>
+      <span class="yn-crumb-sep" aria-hidden="true">/</span>
       Needs review
     </p>
     <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
@@ -12,7 +12,7 @@
         <h1 class="text-2xl font-semibold tracking-tight">
           <%= imported_transaction_primary_label(@transaction) %>
         </h1>
-        <p class="mt-1 text-sm text-stone-500">
+        <p class="mt-1 text-sm text-stone-600">
           <%= [
                 imported_transaction_source_description(@transaction).presence,
                 @transaction.occurred_on&.strftime("%b %-d, %Y"),
@@ -25,11 +25,11 @@
       </p>
     </div>
     <% if @reviewable_count && @reviewable_count > 0 %>
-      <p class="mt-2 text-sm text-stone-500 m-0">
+      <p class="mt-2 text-sm text-stone-600 m-0">
         Item <%= @item_index || 1 %> of <%= @reviewable_count %> needing review · <%= link_to "Back to Inbox", inbox_path, class: "yn-link" %>
       </p>
     <% else %>
-      <p class="mt-2 text-sm text-stone-500 m-0">
+      <p class="mt-2 text-sm text-stone-600 m-0">
         <%= link_to "Back to Inbox", inbox_path, class: "yn-link" %>
       </p>
     <% end %>

@@ -26,7 +26,7 @@
                 <span class="yn-cell-sub sm:hidden break-all"><%= ([ party.party_type.humanize ] + contact_parts).join(" · ") %></span>
               </td>
               <td class="max-sm:hidden"><%= party.party_type.humanize %></td>
-              <td class="text-stone-500 text-sm max-sm:hidden">
+              <td class="text-stone-600 text-sm max-sm:hidden">
                 <%= contact_parts.any? ? contact_parts.join(" · ") : "—" %>
               </td>
               <td class="text-right tabular-nums"><%= party.tenancy_parties.map(&:tenancy_id).uniq.size %></td>

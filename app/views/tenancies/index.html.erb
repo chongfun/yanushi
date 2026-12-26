@@ -35,7 +35,7 @@
                 </span>
               </td>
               <td class="max-sm:hidden"><%= tenancy.agreement_type.humanize %></td>
-              <td class="text-stone-500 whitespace-nowrap text-sm max-sm:hidden">
+              <td class="text-stone-600 whitespace-nowrap text-sm max-sm:hidden">
                 <% if tenancy.termination_date %>
                   <%= tenancy.commencement_date.strftime("%b %-d, %Y") %> – <%= tenancy.termination_date.strftime("%b %-d, %Y") %>
                 <% else %>
@@ -46,9 +46,9 @@
               <td class="text-right tabular-nums max-sm:hidden">
                 <%= rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : "—" %>
               </td>
-              <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
+              <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-600' %>">
                 <% if balance_cents.zero? %>
-                  <span class="text-stone-500" aria-hidden="true">—</span><span class="sr-only">Settled</span>
+                  <span class="text-stone-600" aria-hidden="true">—</span><span class="sr-only">Settled</span>
                 <% else %>
                   <%= balance_phrase_cents(balance_cents) %>
                 <% end %>

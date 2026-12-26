@@ -13,9 +13,9 @@
   <!-- Balance + deposit summary -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 yn-surface p-5">
     <div>
-      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= in_the_past ? "Balance" : "Current balance" %></p>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-600 m-0"><%= in_the_past ? "Balance" : "Current balance" %></p>
       <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= balance_phrase_cents(@balance_cents) %></p>
-      <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0">
+      <p class="text-[0.8125rem] text-stone-600 mt-0.5 m-0">
         <% if @balance_cents.positive? %>
           Amount due as of <%= @as_of.strftime("%b %-d, %Y") %>
         <% elsif @balance_cents.negative? %>
@@ -26,21 +26,21 @@
       </p>
     </div>
     <div>
-      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0"><%= in_the_past ? "Rent" : "Current rent" %></p>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-600 m-0"><%= in_the_past ? "Rent" : "Current rent" %></p>
       <% if @current_rent_term %>
         <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@current_rent_term.amount_cents) %></p>
-        <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0"><%= @current_rent_term.frequency.humanize %> · Due day <%= @current_rent_term.due_day %></p>
+        <p class="text-[0.8125rem] text-stone-600 mt-0.5 m-0"><%= @current_rent_term.frequency.humanize %> · Due day <%= @current_rent_term.due_day %></p>
       <% else %>
-        <p class="text-sm text-stone-500 mt-2 m-0">No rent term on record</p>
+        <p class="text-sm text-stone-600 mt-2 m-0">No rent term on record</p>
       <% end %>
     </div>
     <div>
-      <p class="text-xs font-medium uppercase tracking-wider text-stone-500 m-0">Security deposit held</p>
+      <p class="text-xs font-medium uppercase tracking-wider text-stone-600 m-0">Security deposit held</p>
       <p class="text-2xl font-semibold tabular-nums mt-1 m-0"><%= format_money_cents(@security_deposit_held_cents) %></p>
       <% if @security_deposit %>
-        <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0">Required: <%= format_money_cents(@security_deposit.required_amount_cents) %></p>
+        <p class="text-[0.8125rem] text-stone-600 mt-0.5 m-0">Required: <%= format_money_cents(@security_deposit.required_amount_cents) %></p>
       <% else %>
-        <p class="text-[0.8125rem] text-stone-500 mt-0.5 m-0">No deposit requirement recorded</p>
+        <p class="text-[0.8125rem] text-stone-600 mt-0.5 m-0">No deposit requirement recorded</p>
       <% end %>
     </div>
   </div>
@@ -50,19 +50,19 @@
     <h2 id="tenant-lease-heading" class="text-sm font-semibold mb-3">Lease summary</h2>
     <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 text-sm border-y border-stone-200 py-4">
       <div>
-        <dt class="text-stone-500">Agreement</dt>
+        <dt class="text-stone-600">Agreement</dt>
         <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.agreement_type.humanize %></dd>
       </div>
       <div>
-        <dt class="text-stone-500">Start date</dt>
+        <dt class="text-stone-600">Start date</dt>
         <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.commencement_date.strftime("%b %-d, %Y") %></dd>
       </div>
       <div>
-        <dt class="text-stone-500">End date</dt>
+        <dt class="text-stone-600">End date</dt>
         <dd class="m-0 mt-0.5 font-medium"><%= @tenancy.termination_date&.strftime("%b %-d, %Y") || "Month-to-month" %></dd>
       </div>
       <div>
-        <dt class="text-stone-500">Grace period</dt>
+        <dt class="text-stone-600">Grace period</dt>
         <dd class="m-0 mt-0.5 font-medium"><%= pluralize(@tenancy.late_period_days, "day") %></dd>
       </div>
     </dl>
@@ -93,7 +93,7 @@
         </table>
       <% end %>
     <% else %>
-      <p class="text-sm text-stone-500 m-0">No account activity recorded yet.</p>
+      <p class="text-sm text-stone-600 m-0">No account activity recorded yet.</p>
     <% end %>
   </section>
 
@@ -116,7 +116,7 @@
             <% @receipts.each do |receipt| %>
               <% receipt_name = "#{receipt.received_on.strftime("%b %-d, %Y")}, #{format_money_cents(receipt.amount_cents)}" %>
               <tr>
-                <td class="whitespace-nowrap text-stone-500"><%= receipt.received_on.strftime("%b %-d, %Y") %></td>
+                <td class="whitespace-nowrap text-stone-600"><%= receipt.received_on.strftime("%b %-d, %Y") %></td>
                 <td>
                   <%= receipt.payer_party&.display_name || "—" %>
                   <span class="yn-cell-sub sm:hidden"><%= payment_method_label(receipt.payment_method) %></span>
@@ -135,7 +135,7 @@
         </table>
       <% end %>
     <% else %>
-      <p class="text-sm text-stone-500 m-0">No payments recorded yet.</p>
+      <p class="text-sm text-stone-600 m-0">No payments recorded yet.</p>
     <% end %>
   </section>
 
@@ -156,14 +156,14 @@
           <tbody>
             <% @deposit_transactions.each do |tx| %>
               <tr>
-                <td class="whitespace-nowrap text-stone-500"><%= tx.occurred_on.strftime("%b %-d, %Y") %></td>
+                <td class="whitespace-nowrap text-stone-600"><%= tx.occurred_on.strftime("%b %-d, %Y") %></td>
                 <td>
                   <%= tx.transaction_kind.humanize %>
                   <% if tx.memo.present? %>
                     <span class="yn-cell-sub sm:hidden"><%= tx.memo %></span>
                   <% end %>
                 </td>
-                <td class="text-stone-500 max-sm:hidden"><%= tx.memo %></td>
+                <td class="text-stone-600 max-sm:hidden"><%= tx.memo %></td>
                 <td class="text-right tabular-nums whitespace-nowrap"><%= format_money_cents(tx.amount_cents) %></td>
               </tr>
             <% end %>

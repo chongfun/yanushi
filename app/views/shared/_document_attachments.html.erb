@@ -12,7 +12,7 @@
   <div class="mb-3">
     <h2 id="<%= heading_id %>" class="text-sm font-semibold m-0">Documents</h2>
     <% if subtitle.present? %>
-      <p class="text-sm text-stone-500 m-0"><%= subtitle %></p>
+      <p class="text-sm text-stone-600 m-0"><%= subtitle %></p>
     <% end %>
   </div>
 
@@ -49,7 +49,7 @@
                 <td class="text-right whitespace-nowrap">
                   <%= link_to "Download", download_document_attachment_path(attachment), class: "yn-link yn-tap text-[13px]", data: { turbo: false } %>
                   <% if attachment.locked_by_accounting_period? %>
-                    <span class="text-[0.8125rem] text-stone-500 ml-3" title="Accounting period closed">Locked</span>
+                    <span class="text-[0.8125rem] text-stone-600 ml-3" title="Accounting period closed">Locked</span>
                   <% else %>
                     <%= button_to "Delete", document_attachment_path(attachment),
                           method: :delete,
@@ -64,7 +64,7 @@
       <% end %>
     </div>
   <% else %>
-    <p class="text-sm text-stone-500 mb-4">Nothing attached yet.</p>
+    <p class="text-sm text-stone-600 mb-4">Nothing attached yet.</p>
   <% end %>
 
   <details class="yn-disclosure yn-surface p-4" <%= "open" if local_assigns[:upload_open] %>>

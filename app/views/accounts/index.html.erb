@@ -67,7 +67,7 @@
                       <span class="yn-cell-sub"><%= details.join(" · ") %></span>
                     <% end %>
                   </td>
-                  <td class="text-right tabular-nums <%= balance_cents.zero? ? "text-stone-500" : "font-medium" %>"><%= format_money_cents(balance_cents) %></td>
+                  <td class="text-right tabular-nums <%= balance_cents.zero? ? "text-stone-600" : "font-medium" %>"><%= format_money_cents(balance_cents) %></td>
                   <td class="text-right whitespace-nowrap w-16">
                     <% if account.financial? %>
                       <%= link_to "Edit", edit_account_path(account), class: "yn-link yn-tap text-[13px]", "aria-label": "Edit #{account.name}" %>

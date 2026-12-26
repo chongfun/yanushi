@@ -8,7 +8,7 @@
   <%= render "shared/page_header",
         eyebrow: capture { %>
           <%= link_to "Portfolio", portfolio_path, class: "hover:text-stone-700 no-underline text-inherit" %>
-          <span class="mx-1 text-stone-300">/</span>
+          <span class="yn-crumb-sep" aria-hidden="true">/</span>
           <%= link_to "Parties", parties_path, class: "hover:text-stone-700 no-underline text-inherit" %>
         <% },
         title: party.display_name,
@@ -36,13 +36,13 @@
       <h2 id="party-contact-heading" class="text-sm font-semibold mb-3">Contact</h2>
       <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200 max-w-xl">
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Email</dt>
+          <dt class="text-stone-600">Email</dt>
           <dd class="m-0 text-right">
             <%= party.email_address.present? ? mail_to(party.email_address, class: "yn-link") : "—" %>
           </dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Phone</dt>
+          <dt class="text-stone-600">Phone</dt>
           <dd class="m-0 text-right">
             <% if party.phone_number.present? %>
               <a href="tel:<%= party.phone_number %>" class="yn-link"><%= party.phone_number %></a>
@@ -52,16 +52,16 @@
           </dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Mailing address</dt>
+          <dt class="text-stone-600">Mailing address</dt>
           <dd class="m-0 text-right"><%= party.mailing_address.presence || "—" %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Names on payments</dt>
+          <dt class="text-stone-600">Names on payments</dt>
           <dd class="m-0 text-right">
             <% if party.party_aliases.any? %>
               <%= party.party_aliases.map(&:alias_name).join(", ") %>
             <% else %>
-              <span class="text-stone-500">None. Imports match this party by name.</span>
+              <span class="text-stone-600">None. Imports match this party by name.</span>
             <% end %>
           </dd>
         </div>
@@ -89,7 +89,7 @@
               <%= render "shared/status", text: "Active", tone: :ok, size: :sm %>
               <span class="ml-2"><%= @portal_access.invited_email %></span>
             </p>
-            <p class="text-[0.8125rem] text-stone-500 m-0">
+            <p class="text-[0.8125rem] text-stone-600 m-0">
               Accepted <%= @portal_access.accepted_at&.strftime("%b %-d, %Y") %>
             </p>
           </div>
@@ -106,7 +106,7 @@
                 <%= render "shared/status", text: (is_expired ? "Expired" : "Pending"), tone: (is_expired ? :warn : :neutral), size: :sm %>
                 <span class="ml-2"><%= @portal_access.invited_email %></span>
               </p>
-              <p class="text-[0.8125rem] text-stone-500 m-0">
+              <p class="text-[0.8125rem] text-stone-600 m-0">
                 <% if is_expired %>
                   Expired <%= @portal_access.expires_at.strftime("%b %-d, %Y") %>
                 <% else %>
@@ -142,7 +142,7 @@
           <% end %>
         </div>
       <% else %>
-        <p class="text-sm text-stone-500 m-0">
+        <p class="text-sm text-stone-600 m-0">
           Only tenants can use the portal. Add this party to a tenancy as a tenant to invite them.
         </p>
       <% end %>
@@ -173,7 +173,7 @@
                     </span>
                   </td>
                   <td class="max-sm:hidden"><%= tp.role.humanize %></td>
-                  <td class="text-stone-500 whitespace-nowrap max-sm:hidden">
+                  <td class="text-stone-600 whitespace-nowrap max-sm:hidden">
                     <%= tp.effective_from.strftime("%b %-d, %Y") %> –
                     <%= tp.effective_until&.strftime("%b %-d, %Y") || "present" %>
                   </td>

@@ -38,16 +38,16 @@
               <td class="tabular-nums max-sm:hidden"><%= total_units %></td>
               <td class="max-sm:hidden">
                 <% if total_units.zero? %>
-                  <span class="text-stone-500">No units yet</span>
+                  <span class="text-stone-600">No units yet</span>
                 <% elsif total_units == 1 %>
                   <%= render "shared/status", text: (occupied_units == 1 ? "Occupied" : "Vacant"), tone: (occupied_units == 1 ? :ok : :warn), size: :sm %>
                 <% else %>
                   <%= render "shared/status", text: "#{occupied_units} of #{total_units} occupied", tone: (occupied_units == total_units ? :ok : :warn), size: :sm %>
                 <% end %>
               </td>
-              <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
+              <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-600' %>">
                 <% if balance_cents.zero? %>
-                  <span class="text-stone-500" aria-hidden="true">—</span><span class="sr-only">Settled</span>
+                  <span class="text-stone-600" aria-hidden="true">—</span><span class="sr-only">Settled</span>
                 <% else %>
                   <%= balance_phrase_cents(balance_cents) %>
                 <% end %>

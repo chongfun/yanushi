@@ -11,7 +11,7 @@
   <%= render "shared/page_header",
         eyebrow: capture { %>
           Accounting
-          <span class="mx-1 text-stone-300">/</span>
+          <span class="yn-crumb-sep" aria-hidden="true">/</span>
           <%= link_to "Accounts", accounts_path, class: "hover:text-stone-700 no-underline text-inherit" %>
         <% },
         title: account.name,
@@ -53,14 +53,14 @@
   <% if @date_range.valid? %>
     <dl class="grid grid-cols-2 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-6 max-w-xl">
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Opening balance</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Opening balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.opening_natural_balance_cents) %></dd>
-        <dd class="text-[0.8125rem] text-stone-500 m-0">Before <%= @date_range.from&.strftime("%b %-d, %Y") || "the first entry" %></dd>
+        <dd class="text-[0.8125rem] text-stone-600 m-0">Before <%= @date_range.from&.strftime("%b %-d, %Y") || "the first entry" %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Closing balance</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Closing balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.closing_natural_balance_cents) %></dd>
-        <dd class="text-[0.8125rem] text-stone-500 m-0">As of <%= (@date_range.through || Date.current).strftime("%b %-d, %Y") %></dd>
+        <dd class="text-[0.8125rem] text-stone-600 m-0">As of <%= (@date_range.through || Date.current).strftime("%b %-d, %Y") %></dd>
       </div>
     </dl>
 
@@ -81,7 +81,7 @@
           <tbody>
             <% result.rows.each do |row| %>
               <tr>
-                <td class="whitespace-nowrap text-stone-500"><%= row.occurred_on.strftime(date_format) %></td>
+                <td class="whitespace-nowrap text-stone-600"><%= row.occurred_on.strftime(date_format) %></td>
                 <td>
                   <%= link_to activity_description(row.description), journal_entry_path(row.journal_entry), class: "yn-row-link" %>
                   <% if row.memo.present? %>
@@ -94,7 +94,7 @@
                     <%= row.debit_cents.positive? ? "Debit #{format_money_cents(row.debit_cents)}" : "Credit #{format_money_cents(row.credit_cents)}" %>
                   </span>
                 </td>
-                <td class="text-[13px] text-stone-500 max-sm:hidden">
+                <td class="text-[13px] text-stone-600 max-sm:hidden">
                   <% if row.property %><div><%= row.property.address %></div><% end %>
                   <% if row.tenancy %><div><%= row.tenancy.rentable_unit&.display_name || "Tenancy" %></div><% end %>
                   <% if row.party %><div><%= row.party.display_name %></div><% end %>

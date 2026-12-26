@@ -14,7 +14,7 @@
         <% target_entry = item.resolution_target %>
         <% if item.resolved? %>
           <div class="flex items-center justify-between gap-4 px-4 py-3 bg-stone-50" id="<%= dom_id(item.resolution) %>">
-            <p class="text-sm text-stone-500 m-0">
+            <p class="text-sm text-stone-600 m-0">
               <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-ok"></span>Resolved</span>
               “<%= item.reason %>” &middot;
               <% if item.treatment == "include_in_rents" %>
@@ -43,7 +43,7 @@
             <div class="flex items-start justify-between gap-4">
               <div class="min-w-0">
                 <p class="text-sm font-medium m-0"><%= item.reason %></p>
-                <p class="text-[13px] text-stone-500 m-0 mt-0.5">
+                <p class="text-[13px] text-stone-600 m-0 mt-0.5">
                   <%= item.occurred_on.strftime("%b %-d, %Y") %> &middot;
                   <%= link_to "Journal entry ##{item.journal_entry.id}", journal_entry_path(item.journal_entry), class: "yn-link" %>
                 </p>
@@ -121,7 +121,7 @@
     </div>
   <% else %>
     <h2 id="se-review-heading" class="text-sm font-semibold mb-3" tabindex="-1">Needs review</h2>
-    <p class="text-sm text-stone-500 m-0">
+    <p class="text-sm text-stone-600 m-0">
       <%= render "shared/status", text: "No items need review for #{@year}.", tone: :ok %>
     </p>
   <% end %>

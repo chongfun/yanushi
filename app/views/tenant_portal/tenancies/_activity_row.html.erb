@@ -17,7 +17,7 @@
   row_class = (row.corrected? || row.voided?) ? "opacity-60" : ""
 %>
 <tr class="<%= row_class %>">
-  <td class="whitespace-nowrap text-stone-500"><%= row.occurred_on.strftime("%b %-d, %Y") %></td>
+  <td class="whitespace-nowrap text-stone-600"><%= row.occurred_on.strftime("%b %-d, %Y") %></td>
   <td>
     <% if row.source.is_a?(Receipt) && @periods.cover?(row.source.received_on) %>
       <%= link_to description, tenant_tenancy_receipt_path(@tenancy, row.source), class: "yn-row-link",
@@ -33,5 +33,5 @@
     <%= amount_display %>
     <span class="yn-cell-sub sm:hidden"><%= balance_display %></span>
   </td>
-  <td class="text-right tabular-nums text-stone-500 max-sm:hidden"><%= balance_display %></td>
+  <td class="text-right tabular-nums text-stone-600 max-sm:hidden"><%= balance_display %></td>
 </tr>

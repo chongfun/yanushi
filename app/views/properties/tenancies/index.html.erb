@@ -33,19 +33,19 @@
                       <%= tenant_name ? tenant_name.to_sentence : "No tenant assigned" %>
                     <% end %>
                     <% if other_parties.any? %>
-                      <span class="text-stone-500 text-[13px]">and <%= pluralize(other_parties.size, "other") %></span>
+                      <span class="text-stone-600 text-[13px]">and <%= pluralize(other_parties.size, "other") %></span>
                     <% end %>
                     <span class="yn-cell-sub sm:hidden">
                       <%= [ tenancy.rentable_unit&.name, (rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : nil), tenancy.commencement_date&.strftime("since %b %Y") ].compact.join(" · ") %>
                     </span>
                   </td>
-                  <td class="text-stone-500 whitespace-nowrap max-sm:hidden"><%= tenancy.commencement_date&.strftime("%b %Y") %></td>
+                  <td class="text-stone-600 whitespace-nowrap max-sm:hidden"><%= tenancy.commencement_date&.strftime("%b %Y") %></td>
                   <td class="text-right tabular-nums max-sm:hidden">
                     <%= rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : "—" %>
                   </td>
-                  <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
+                  <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-600' %>">
                     <% if balance_cents.zero? %>
-                      <span class="text-stone-500">—</span>
+                      <span class="text-stone-600">—</span>
                     <% else %>
                       <%= balance_phrase_cents(balance_cents) %>
                     <% end %>
@@ -96,19 +96,19 @@
                       <%= tenant_name ? tenant_name.to_sentence : "Upcoming tenancy" %>
                     <% end %>
                     <% if other_parties.any? %>
-                      <span class="text-stone-500 text-[13px]">and <%= pluralize(other_parties.size, "other") %></span>
+                      <span class="text-stone-600 text-[13px]">and <%= pluralize(other_parties.size, "other") %></span>
                     <% end %>
                     <span class="yn-cell-sub sm:hidden">
                       <%= [ tenancy.rentable_unit&.name, (rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : nil), tenancy.commencement_date&.strftime("starts %b %-d, %Y") ].compact.join(" · ") %>
                     </span>
                   </td>
-                  <td class="text-stone-500 whitespace-nowrap max-sm:hidden"><%= tenancy.commencement_date&.strftime("%b %-d, %Y") %></td>
+                  <td class="text-stone-600 whitespace-nowrap max-sm:hidden"><%= tenancy.commencement_date&.strftime("%b %-d, %Y") %></td>
                   <td class="text-right tabular-nums max-sm:hidden">
                     <%= rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : "—" %>
                   </td>
-                  <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
+                  <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-600' %>">
                     <% if balance_cents.zero? %>
-                      <span class="text-stone-500">—</span>
+                      <span class="text-stone-600">—</span>
                     <% else %>
                       <%= balance_phrase_cents(balance_cents) %>
                     <% end %>
@@ -123,7 +123,7 @@
 
     <% if @past_tenancies.any? %>
       <section aria-labelledby="past-heading">
-        <h2 id="past-heading" class="text-sm font-semibold mb-3 text-stone-500">Past</h2>
+        <h2 id="past-heading" class="text-sm font-semibold mb-3 text-stone-600">Past</h2>
         <%= render layout: "shared/table_scroll", locals: { labelledby: "past-heading" } do %>
           <table class="yn-table">
             <thead>
@@ -145,15 +145,15 @@
                   period_str = [tenancy.commencement_date&.strftime("%b %Y"), tenancy.termination_date&.strftime("%b %Y")].compact.join(" – ")
                 %>
                 <tr>
-                  <td class="text-stone-500 whitespace-nowrap max-sm:hidden"><%= tenancy.rentable_unit&.name || "Unit" %></td>
+                  <td class="text-stone-600 whitespace-nowrap max-sm:hidden"><%= tenancy.rentable_unit&.name || "Unit" %></td>
                   <td>
                     <%= link_to tenancy_path(tenancy), class: "yn-row-link text-stone-600" do %>
                       <%= party_names ? party_names.to_sentence : "Past tenancy" %>
                     <% end %>
                     <span class="yn-cell-sub sm:hidden"><%= [ tenancy.rentable_unit&.name, period_str.presence ].compact.join(" · ") %></span>
                   </td>
-                  <td class="text-stone-500 whitespace-nowrap max-sm:hidden"><%= period_str %></td>
-                  <td class="text-right tabular-nums whitespace-nowrap text-stone-500">
+                  <td class="text-stone-600 whitespace-nowrap max-sm:hidden"><%= period_str %></td>
+                  <td class="text-right tabular-nums whitespace-nowrap text-stone-600">
                     <%= balance_phrase_cents(balance_cents) %>
                   </td>
                 </tr>

@@ -52,11 +52,11 @@
           
         <% when :needs_profile %>
           <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-warn"></span>Needs tax profile</span>
-          <span class="text-stone-500"> · Schedule E can’t be prepared yet</span>
+          <span class="text-stone-600"> · Schedule E can’t be prepared yet</span>
         <% when :ready %>
           <span class="yn-status yn-status-sm"><span class="yn-dot yn-dot-ok"></span>Ready</span>
-          <span class="text-stone-500"> · net income </span>
-          <span class="tabular-nums text-stone-500"><%= signed_money_cents(status.net_income_cents) %></span>
+          <span class="text-stone-600"> · net income </span>
+          <span class="tabular-nums text-stone-600"><%= signed_money_cents(status.net_income_cents) %></span>
         <% end %>
       </p>
     </div>
