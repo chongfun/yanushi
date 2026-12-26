@@ -30,7 +30,7 @@
       <p class="yn-form-section-hint mb-4">Choose everyone who signed the agreement. Guarantors and other payers can be added afterwards.</p>
 
       <% if @parties.empty? %>
-        <p class="text-sm text-stone-500 m-0">
+        <p class="text-sm text-stone-600 m-0">
           No parties yet. <%= link_to "Add a party first", new_party_path, class: "yn-link" %>.
         </p>
       <% else %>
@@ -42,7 +42,7 @@
                 <input type="checkbox" name="tenancy[party_ids][]" value="<%= party.id %>" class="mt-0.5 accent-stone-900" <%= 'checked' if submitted_party_ids.include?(party.id.to_s) %> />
                 <span class="min-w-0 text-sm">
                   <span class="font-medium text-stone-900"><%= party.display_name %></span>
-                  <span class="block text-[0.8125rem] text-stone-500 truncate"><%= [ party.party_type.humanize, party.email_address.presence ].compact.join(" · ") %></span>
+                  <span class="block text-[0.8125rem] text-stone-600 truncate"><%= [ party.party_type.humanize, party.email_address.presence ].compact.join(" · ") %></span>
                 </span>
               </label>
             <% end %>

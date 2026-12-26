@@ -62,50 +62,50 @@
       <h2 id="charge-details-heading" class="text-sm font-semibold mb-3">Charge</h2>
       <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Amount</dt>
-          <dd class="m-0 font-medium tabular-nums <%= 'line-through text-stone-500' if inactive %>"><%= format_money_cents(charge.amount_cents) %></dd>
+          <dt class="text-stone-600">Amount</dt>
+          <dd class="m-0 font-medium tabular-nums <%= 'line-through text-stone-600' if inactive %>"><%= format_money_cents(charge.amount_cents) %></dd>
         </div>
         <% deposit_applied_cents = charge.deposit_applied_cents %>
         <% if deposit_applied_cents.positive? %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Deposit applied</dt>
+            <dt class="text-stone-600">Deposit applied</dt>
             <dd class="m-0 tabular-nums"><%= format_money_cents(deposit_applied_cents) %></dd>
           </div>
         <% end %>
         <% waived_cents = charge.waived_cents %>
         <% if waived_cents.positive? %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Forgiven</dt>
+            <dt class="text-stone-600">Forgiven</dt>
             <dd class="m-0 tabular-nums"><%= format_money_cents(waived_cents) %></dd>
           </div>
         <% end %>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Type</dt>
+          <dt class="text-stone-600">Type</dt>
           <dd class="m-0"><%= charge.charge_kind.humanize %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Charged on</dt>
+          <dt class="text-stone-600">Charged on</dt>
           <dd class="m-0"><%= charge.charge_date.strftime("%B %-d, %Y") %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Due on</dt>
+          <dt class="text-stone-600">Due on</dt>
           <dd class="m-0"><%= charge.due_on.strftime("%B %-d, %Y") %></dd>
         </div>
         <% if charge.service_period_start && charge.service_period_end %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Service period</dt>
+            <dt class="text-stone-600">Service period</dt>
             <dd class="m-0 text-right"><%= charge.service_period_start.strftime("%b %-d, %Y") %> – <%= charge.service_period_end.strftime("%b %-d, %Y") %></dd>
           </div>
         <% end %>
         <% if charge.source_expense %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Reimburses</dt>
+            <dt class="text-stone-600">Reimburses</dt>
             <dd class="m-0 text-right"><%= link_to (charge.source_expense.vendor_name.presence || charge.source_expense.display_category), expense_path(charge.source_expense), class: "yn-link" %></dd>
           </div>
         <% end %>
         <% if charge.description.present? %>
           <div class="py-2.5">
-            <dt class="text-stone-500 mb-1">Description</dt>
+            <dt class="text-stone-600 mb-1">Description</dt>
             <dd class="m-0 text-stone-700"><%= charge.description %></dd>
           </div>
         <% end %>
@@ -116,19 +116,19 @@
       <h2 id="charge-context-heading" class="text-sm font-semibold mb-3">Tenancy</h2>
       <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Property</dt>
+          <dt class="text-stone-600">Property</dt>
           <dd class="m-0 text-right"><%= link_to tenancy.property.address, property_path(tenancy.property), class: "yn-link" %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Unit</dt>
+          <dt class="text-stone-600">Unit</dt>
           <dd class="m-0 text-right"><%= link_to tenancy.rentable_unit.display_name, tenancy_path(tenancy), class: "yn-link" %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Tenants</dt>
+          <dt class="text-stone-600">Tenants</dt>
           <dd class="m-0 text-right"><%= tenancy.all_tenant_parties.map(&:display_name).to_sentence.presence || "—" %></dd>
         </div>
         <div class="py-2.5">
-          <dt class="text-stone-500 mb-1">Accounting</dt>
+          <dt class="text-stone-600 mb-1">Accounting</dt>
           <dd class="m-0">
             <% ledger_entries = charge.journal_entries.order(:occurred_on, :id).to_a %>
             <% if ledger_entries.any? %>

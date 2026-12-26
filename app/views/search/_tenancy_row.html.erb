@@ -20,7 +20,7 @@
           class: "text-sm font-medium text-stone-900 no-underline hover:underline" %>
     <%= render "shared/status", text: status_text, tone: status_tone, size: :sm %>
   </div>
-  <p class="text-[13px] text-stone-500">
+  <p class="text-[13px] text-stone-600">
     <%= tenant_names.any? ? tenant_names.to_sentence : "No tenants recorded" %> &middot; <%= period %>
   </p>
 </li>

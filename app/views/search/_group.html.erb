@@ -30,7 +30,7 @@
 <section aria-labelledby="<%= heading_id %>">
   <div class="flex items-baseline justify-between gap-3 border-b border-stone-200 pb-2">
     <h2 id="<%= heading_id %>" class="text-sm font-semibold tracking-tight text-stone-900"><%= presentation[:heading] %></h2>
-    <p class="text-[13px] text-stone-500">
+    <p class="text-[13px] text-stone-600">
       <span class="tabular-nums"><%= group.total_count %></span> <%= "match".pluralize(group.total_count) %>
     </p>
   </div>
@@ -40,7 +40,7 @@
   </ul>
 
   <% if hidden_count.positive? %>
-    <p class="mt-2 text-[13px] text-stone-500">
+    <p class="mt-2 text-[13px] text-stone-600">
       Showing the first <span class="tabular-nums"><%= group.records.size %></span>.
       <%= link_to presentation[:more_label], presentation[:more_path], class: "yn-link" %>
     </p>

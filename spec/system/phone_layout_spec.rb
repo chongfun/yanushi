@@ -179,6 +179,16 @@ RSpec.describe "Phone layout", type: :system, js: true do
     expect(ratios).to all(be >= 3.0)
   end
 
+  it "shows secondary text at 7 to 1 or more against the page" do
+    visit new_receipt_path
+    expect(page).to have_css("h1", text: "Record receipt")
+
+    ratios = contrast_ratios("main .yn-eyebrow, main .yn-optional, main p.text-stone-600", "color")
+
+    expect(ratios.size).to be >= 3
+    expect(ratios).to all(be >= 7.0)
+  end
+
   it "hides the slash between breadcrumb steps from screen readers" do
     visit new_receipt_path
     expect(page).to have_css("h1", text: "Record receipt")

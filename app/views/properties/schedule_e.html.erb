@@ -5,7 +5,7 @@
 
 <div class="max-w-4xl">
   <header class="mb-6">
-    <p class="yn-eyebrow text-xs font-medium uppercase tracking-wider text-stone-500 mb-0.5">
+    <p class="yn-eyebrow text-xs font-medium uppercase tracking-wider text-stone-600 mb-0.5">
       <%= link_to "Reports", reports_path(year: @year), class: "hover:text-stone-700 no-underline text-inherit" %>
       <span class="yn-crumb-sep" aria-hidden="true">/</span>
       <%= link_to @property.address, property_tax_path(@property, year: @year), class: "hover:text-stone-700 no-underline text-inherit" %>
@@ -25,7 +25,7 @@
     <%= render "properties/schedule_e/projection" %>
 
     <!-- Disclaimers / Scope -->
-    <div class="yn-surface p-4 text-sm text-stone-500 space-y-1 max-w-2xl">
+    <div class="yn-surface p-4 text-sm text-stone-600 space-y-1 max-w-2xl">
       <p class="font-medium text-stone-700 m-0">What this worksheet covers</p>
       <p class="m-0">It adds up the rent you received, the expenses you paid and the depreciation you posted for line 18, all taken from your ledger.</p>
       <p class="font-medium text-stone-700 mt-2 m-0">Yanushi does not work out:</p>

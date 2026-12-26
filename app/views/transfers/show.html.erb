@@ -42,30 +42,30 @@
   <div class="yn-surface p-6 mb-6">
     <dl class="text-sm divide-y divide-stone-200">
       <div class="flex justify-between gap-6 py-2.5">
-        <dt class="text-stone-500">From</dt>
+        <dt class="text-stone-600">From</dt>
         <dd class="m-0 font-medium"><%= link_to transfer.from_account.display_label, account_path(transfer.from_account), class: "yn-link" %></dd>
       </div>
       <div class="flex justify-between gap-6 py-2.5">
-        <dt class="text-stone-500">To</dt>
+        <dt class="text-stone-600">To</dt>
         <dd class="m-0 font-medium"><%= link_to transfer.to_account.display_label, account_path(transfer.to_account), class: "yn-link" %></dd>
       </div>
       <div class="flex justify-between gap-6 py-2.5">
-        <dt class="text-stone-500">Amount</dt>
+        <dt class="text-stone-600">Amount</dt>
         <dd class="m-0 tabular-nums font-medium"><%= format_money_cents(transfer.amount_cents) %></dd>
       </div>
       <div class="flex justify-between gap-6 py-2.5">
-        <dt class="text-stone-500">Date</dt>
+        <dt class="text-stone-600">Date</dt>
         <dd class="m-0"><%= transfer.occurred_on.strftime("%B %-d, %Y") %></dd>
       </div>
       <% if transfer.external_reference.present? %>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Reference</dt>
+          <dt class="text-stone-600">Reference</dt>
           <dd class="m-0 tabular-nums"><%= transfer.external_reference %></dd>
         </div>
       <% end %>
       <% if transfer.memo.present? %>
         <div class="py-2.5">
-          <dt class="text-stone-500 mb-1">Memo</dt>
+          <dt class="text-stone-600 mb-1">Memo</dt>
           <dd class="m-0 text-stone-700"><%= transfer.memo %></dd>
         </div>
       <% end %>
@@ -77,7 +77,7 @@
       <h2 class="text-sm font-semibold mb-3">Journal entries</h2>
       <% @journal_entries.each do |entry| %>
         <div class="yn-surface p-4 mb-3 text-sm">
-          <div class="flex justify-between text-[0.8125rem] text-stone-500 mb-2">
+          <div class="flex justify-between text-[0.8125rem] text-stone-600 mb-2">
             <span><%= link_to "Entry ##{entry.id}", journal_entry_path(entry), class: "yn-link" %> &middot; <%= entry.event_type %></span>
             <span><%= entry.occurred_on.strftime("%b %-d, %Y") %></span>
           </div>

@@ -67,36 +67,36 @@
       <h2 id="receipt-details-heading" class="text-sm font-semibold mb-3">Receipt</h2>
       <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Amount</dt>
-          <dd class="m-0 font-medium tabular-nums <%= 'line-through text-stone-500' if receipt.voided? %>"><%= format_money_cents(receipt.amount_cents) %></dd>
+          <dt class="text-stone-600">Amount</dt>
+          <dd class="m-0 font-medium tabular-nums <%= 'line-through text-stone-600' if receipt.voided? %>"><%= format_money_cents(receipt.amount_cents) %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Received on</dt>
+          <dt class="text-stone-600">Received on</dt>
           <dd class="m-0"><%= receipt.received_on.strftime("%B %-d, %Y") %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Payment method</dt>
+          <dt class="text-stone-600">Payment method</dt>
           <dd class="m-0"><%= payment_method_label(receipt.payment_method) %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Payer</dt>
+          <dt class="text-stone-600">Payer</dt>
           <dd class="m-0"><%= receipt.payer_party ? link_to(receipt.payer_party.display_name, party_path(receipt.payer_party), class: "yn-link") : "—" %></dd>
         </div>
         <% if receipt.external_reference.present? %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Reference</dt>
+            <dt class="text-stone-600">Reference</dt>
             <dd class="m-0 tabular-nums"><%= receipt.external_reference %></dd>
           </div>
         <% end %>
         <% if receipt.imported_transaction.present? %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Source</dt>
+            <dt class="text-stone-600">Source</dt>
             <dd class="m-0">Imported from a bank statement</dd>
           </div>
         <% end %>
         <% if receipt.memo.present? %>
           <div class="py-2.5">
-            <dt class="text-stone-500 mb-1">Memo</dt>
+            <dt class="text-stone-600 mb-1">Memo</dt>
             <dd class="m-0 text-stone-700"><%= receipt.memo %></dd>
           </div>
         <% end %>
@@ -108,19 +108,19 @@
       <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
         <% if tenancy %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Property</dt>
+            <dt class="text-stone-600">Property</dt>
             <dd class="m-0 text-right"><%= link_to tenancy.property.address, property_path(tenancy.property), class: "yn-link" %></dd>
           </div>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Unit</dt>
+            <dt class="text-stone-600">Unit</dt>
             <dd class="m-0 text-right"><%= link_to tenancy.rentable_unit.display_name, tenancy_path(tenancy), class: "yn-link" %></dd>
           </div>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Tenants</dt>
+            <dt class="text-stone-600">Tenants</dt>
             <dd class="m-0 text-right"><%= tenant_names || "—" %></dd>
           </div>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Term</dt>
+            <dt class="text-stone-600">Term</dt>
             <dd class="m-0 text-right">
               <%= tenancy.commencement_date&.strftime("%b %-d, %Y") %> –
               <%= tenancy.termination_date ? tenancy.termination_date.strftime("%b %-d, %Y") : "present" %>
@@ -128,7 +128,7 @@
           </div>
         <% end %>
         <div class="py-2.5">
-          <dt class="text-stone-500 mb-1">Accounting</dt>
+          <dt class="text-stone-600 mb-1">Accounting</dt>
           <dd class="m-0">
             <% ledger_entries = receipt.journal_entries.order(:occurred_on, :id).to_a %>
             <% if ledger_entries.any? %>

@@ -60,36 +60,36 @@
       <h2 id="deposit-txn-heading" class="text-sm font-semibold mb-3">Transaction</h2>
       <dl class="text-sm divide-y divide-stone-200 border-y border-stone-200">
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Type</dt>
+          <dt class="text-stone-600">Type</dt>
           <dd class="m-0"><%= kind_label %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Amount</dt>
-          <dd class="m-0 font-medium tabular-nums <%= 'line-through text-stone-500' if txn.voided? %>"><%= format_money_cents(txn.amount_cents) %></dd>
+          <dt class="text-stone-600">Amount</dt>
+          <dd class="m-0 font-medium tabular-nums <%= 'line-through text-stone-600' if txn.voided? %>"><%= format_money_cents(txn.amount_cents) %></dd>
         </div>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Date</dt>
+          <dt class="text-stone-600">Date</dt>
           <dd class="m-0"><%= txn.occurred_on.strftime("%B %-d, %Y") %></dd>
         </div>
         <% if txn.party %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500"><%= txn.received? ? "Received from" : "Refunded to" %></dt>
+            <dt class="text-stone-600"><%= txn.received? ? "Received from" : "Refunded to" %></dt>
             <dd class="m-0 text-right"><%= link_to txn.party.display_name, party_path(txn.party), class: "yn-link" %></dd>
           </div>
         <% end %>
         <% if txn.charge %>
           <div class="flex justify-between gap-6 py-2.5">
-            <dt class="text-stone-500">Applied to</dt>
+            <dt class="text-stone-600">Applied to</dt>
             <dd class="m-0 text-right"><%= link_to (txn.charge.description.presence || txn.charge.charge_kind.humanize), charge_path(txn.charge), class: "yn-link" %></dd>
           </div>
         <% end %>
         <div class="flex justify-between gap-6 py-2.5">
-          <dt class="text-stone-500">Reference</dt>
+          <dt class="text-stone-600">Reference</dt>
           <dd class="m-0 tabular-nums"><%= txn.external_reference.presence || "—" %></dd>
         </div>
         <% if txn.memo.present? %>
           <div class="py-2.5">
-            <dt class="text-stone-500 mb-1">Memo</dt>
+            <dt class="text-stone-600 mb-1">Memo</dt>
             <dd class="m-0 text-stone-700"><%= txn.memo %></dd>
           </div>
         <% end %>
@@ -104,7 +104,7 @@
             <div>
               <p class="text-sm m-0 mb-1">
                 <%= link_to entry.event_type.humanize, journal_entry_path(entry), class: "yn-link" %>
-                <span class="text-stone-500">&middot; <%= entry.occurred_on.strftime("%b %-d, %Y") %></span>
+                <span class="text-stone-600">&middot; <%= entry.occurred_on.strftime("%b %-d, %Y") %></span>
               </p>
               <%= render layout: "shared/table_scroll", locals: { label: "Lines for #{entry.event_type.humanize}" } do %>
                 <table class="yn-table">
@@ -130,7 +130,7 @@
           <% end %>
         </div>
       <% else %>
-        <p class="text-sm text-stone-500 m-0">No journal entries recorded.</p>
+        <p class="text-sm text-stone-600 m-0">No journal entries recorded.</p>
       <% end %>
     </section>
   </div>

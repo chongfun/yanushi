@@ -26,9 +26,9 @@
 
 <% if confirmed_transactions.empty? %>
   <% if filters.present? && filters.values.any?(&:present?) %>
-    <p class="text-sm text-stone-500 mt-2">No confirmed transactions match these filters.</p>
+    <p class="text-sm text-stone-600 mt-2">No confirmed transactions match these filters.</p>
   <% else %>
-    <p class="text-sm text-stone-500 mt-2">Nothing confirmed yet. Each imported transaction you confirm is listed here with the record it created.</p>
+    <p class="text-sm text-stone-600 mt-2">Nothing confirmed yet. Each imported transaction you confirm is listed here with the record it created.</p>
   <% end %>
 <% else %>
   <%= render layout: "shared/table_scroll", locals: { label: "Confirmed transactions" } do %>
@@ -55,7 +55,7 @@
               end
           %>
           <tr>
-            <td class="whitespace-nowrap text-stone-500">
+            <td class="whitespace-nowrap text-stone-600">
               <%= txn.occurred_on&.strftime("%b %-d, %Y") || "—" %>
             </td>
             <td>
@@ -68,14 +68,14 @@
                 <% end %>
               </span>
             </td>
-            <td class="text-stone-500 max-sm:hidden">
+            <td class="text-stone-600 max-sm:hidden">
               <%= [payment_method_label(txn.payment_method), txn.source_document&.attachment_filename].compact.join(" · ") %>
             </td>
             <td class="max-sm:hidden">
               <% if recorded_path %>
                 <%= link_to recorded_label, recorded_path, class: "yn-link" %>
               <% else %>
-                <span class="text-stone-500">Confirmed</span>
+                <span class="text-stone-600">Confirmed</span>
               <% end %>
             </td>
             <td class="text-right tabular-nums font-medium">

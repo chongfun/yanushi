@@ -4,7 +4,7 @@
   <%= render "tenancies/page_header", tenancy: @tenancy, title: "Change rent" %>
 
   <div class="yn-surface p-6">
-    <p class="text-sm text-stone-500 mt-0 mb-5">A rent change starts a new effective-dated term and closes the current one. Earlier terms stay on the record.</p>
+    <p class="text-sm text-stone-600 mt-0 mb-5">A rent change starts a new effective-dated term and closes the current one. Earlier terms stay on the record.</p>
 
     <%= form_with(model: [@tenancy, @rent_term], class: "space-y-4") do |form| %>
       <% error_for = ->(*attrs) { attrs.flat_map { |a| @rent_term.errors[a] }.first } %>

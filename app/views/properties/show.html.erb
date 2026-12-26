@@ -44,7 +44,7 @@
                         <%= tenant_name ? tenant_name.to_sentence : "Active tenancy" %>
                       <% end %>
                       <% if active_tenancy.commencement_date %>
-                        <span class="text-stone-500 text-[13px]">&middot; since <%= active_tenancy.commencement_date.strftime("%b %Y") %></span>
+                        <span class="text-stone-600 text-[13px]">&middot; since <%= active_tenancy.commencement_date.strftime("%b %Y") %></span>
                       <% end %>
                     <% else %>
                       <%= render "shared/status", text: "Vacant", size: :sm %>
@@ -54,11 +54,11 @@
                   <td class="text-right tabular-nums max-sm:hidden">
                     <%= rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : "—" %>
                   </td>
-                  <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents && balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-500' %>">
+                  <td class="text-right tabular-nums whitespace-nowrap <%= balance_cents && balance_cents.positive? ? 'text-stone-900 font-medium' : 'text-stone-600' %>">
                     <% if balance_cents.nil? %>
-                      <span class="text-stone-500" aria-hidden="true">—</span>
+                      <span class="text-stone-600" aria-hidden="true">—</span>
                     <% elsif balance_cents.zero? %>
-                      <span class="text-stone-500" aria-hidden="true">—</span><span class="sr-only">Settled</span>
+                      <span class="text-stone-600" aria-hidden="true">—</span><span class="sr-only">Settled</span>
                     <% else %>
                       <%= balance_phrase_cents(balance_cents) %>
                     <% end %>

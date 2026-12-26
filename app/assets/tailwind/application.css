@@ -27,7 +27,9 @@
                                   needs */
   --yn-ink: #1c1917;           /* stone-900 — primary text */
   --yn-ink-soft: #44403c;      /* stone-700 */
-  --yn-muted: #78716c;         /* stone-500 — secondary text */
+  --yn-muted: #57534e;         /* stone-600 — secondary text: 7.6:1 on white */
+  --yn-placeholder: #78716c;   /* stone-500 — lighter than typed text, so an
+                                  empty field does not look filled in */
   --yn-faint: #a8a29e;         /* stone-400 — decorative glyphs and icons
                                   ONLY: 2.5:1 on white, below AA. Text of any
                                   size uses --yn-muted. */
@@ -225,7 +227,7 @@
   .yn-textarea { font-size: 1rem; }
 }
 .yn-input::placeholder,
-.yn-textarea::placeholder { color: var(--yn-muted); }
+.yn-textarea::placeholder { color: var(--yn-placeholder); }
 
 .yn-hint { font-size: 0.8125rem; color: var(--yn-muted); margin-top: 0.25rem; }
 

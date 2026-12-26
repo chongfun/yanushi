@@ -21,15 +21,15 @@
 
   <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-8">
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Depreciable basis</dt>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Depreciable basis</dt>
       <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@capital_asset.depreciable_basis_cents) %></dd>
     </div>
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Depreciated so far</dt>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Depreciated so far</dt>
       <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@capital_asset.accumulated_depreciation_cents) %></dd>
     </div>
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wider text-stone-500">Left to depreciate</dt>
+      <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Left to depreciate</dt>
       <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(@capital_asset.remaining_basis_cents) %></dd>
     </div>
   </dl>
@@ -64,7 +64,7 @@
         </tbody>
       </table>
     <% else %>
-      <p class="text-sm text-stone-500">No depreciation entries posted yet for this asset.</p>
+      <p class="text-sm text-stone-600">No depreciation entries posted yet for this asset.</p>
     <% end %>
   </section>
 </div>
