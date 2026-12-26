@@ -405,16 +405,34 @@ RSpec.describe "Tenancies", type: :request do
       get statement_tenancy_path(tenancy)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Tenant account statement")
-      expect(response.body).to include("Opening balance")
-      expect(response.body).to include("Closing balance")
+      expect(statement_summary).to eq(
+        "Previous balance, before Jan 1, #{Date.current.year}" => "Settled",
+        "Charges" => "$1,500.00",
+        "Payments and credits" => "$0.00",
+        "Balance on Dec 31, #{Date.current.year}" => "$1,500.00 due"
+      )
       expect(response.body).to include("Rent")
       expect(response.body).to include("$1,500.00")
       expect(response.body).to include("Custom range")
     end
 
-    it "filters statement by date range" do
-      get statement_tenancy_path(tenancy, from: "2026-01-01", through: "2026-12-31")
+    it "sums up a date range from the previous balance to the closing one" do
+      earlier = create(:tenancy, :month_to_month, rentable_unit: create(:rentable_unit, property: property), commencement_date: Date.new(2025, 1, 1))
+      [ Date.new(2025, 12, 1), Date.new(2026, 1, 1) ].each do |date|
+        Charges::CreateService.call(tenancy: earlier, charge_kind: "other", amount_cents: 150_000, charge_date: date, description: "Fee").value!
+      end
+      Receipts::CreateService.call(
+        tenancy: earlier, payer_party: party, amount_cents: 200_000, received_on: Date.new(2026, 1, 5), payment_method: "check"
+      ).value!
+
+      get statement_tenancy_path(earlier, from: "2026-01-01", through: "2026-12-31")
       expect(response).to have_http_status(:ok)
+      expect(statement_summary).to eq(
+        "Previous balance, before Jan 1, 2026" => "$1,500.00 due",
+        "Charges" => "$1,500.00",
+        "Payments and credits" => "\u2212$2,000.00",
+        "Balance on Dec 31, 2026" => "$1,000.00 due"
+      )
     end
 
     it "shows a bad date range once, in the page, and leaves the balance cards out" do
@@ -426,9 +444,8 @@ RSpec.describe "Tenancies", type: :request do
       alerts = doc.css("main [role='alert']")
       expect(alerts.map { |alert| alert.text.strip }).to eq([ "From date cannot be after through date. Change the dates above to see a statement." ])
       expect(doc.css("main button[disabled]").map { |button| button["aria-describedby"] }).to eq([ alerts.first["id"] ] * 2)
-      expect(response.body).not_to include("Opening balance")
-      expect(response.body).not_to include("Closing balance")
-      expect(response.body).not_to include("Paid in full")
+      expect(doc.css("#statement-summary-heading")).to be_empty
+      expect(response.body).not_to include("Balance on")
       expect(response.body).not_to include("Settled")
     end
 
@@ -452,9 +469,7 @@ RSpec.describe "Tenancies", type: :request do
 
       get statement_tenancy_path(tenancy)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Closing balance")
-      expect(response.body).to include("Tenant credit")
-      expect(response.body).not_to include("Closing balance (Owed)")
+      expect(statement_summary.to_a.last).to eq([ "Balance on Dec 31, #{Date.current.year}", "$100.00 credit" ])
       expect(response.body).not_to include("(Owed)")
     end
 

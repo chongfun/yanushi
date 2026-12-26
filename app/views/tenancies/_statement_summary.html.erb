@@ -1,0 +1,15 @@
+<%# Shows how the previous balance becomes the current one, in the words the
+    statement PDF uses. The lines add up to the last one. %>
+<% lines = Tenancies::StatementExport.summary_lines(Tenancies::StatementSummary.new(statement), date_range) %>
+<section aria-labelledby="statement-summary-heading" class="max-w-xl">
+  <h2 id="statement-summary-heading" class="text-sm font-semibold mb-3">Summary</h2>
+  <dl class="m-0 border-y border-stone-200 divide-y divide-stone-200">
+    <% lines.each_with_index do |(label, cents, balance), index| %>
+      <% last = index == lines.size - 1 %>
+      <div class="flex items-baseline justify-between gap-4 py-2.5 <%= last ? "text-lg font-semibold" : "text-sm" %>">
+        <dt class="<%= "text-stone-600" unless last %>"><%= label %></dt>
+        <dd class="m-0 text-right tabular-nums whitespace-nowrap"><%= balance ? balance_phrase_cents(cents) : signed_money_cents(cents) %></dd>
+      </div>
+    <% end %>
+  </dl>
+</section>

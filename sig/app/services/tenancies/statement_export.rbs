@@ -13,6 +13,7 @@ module Tenancies
     def self.unit_label: (Tenancy tenancy) -> String
     def self.property_label: (Tenancy tenancy) -> String
     def self.identity_lines: (Tenancy tenancy, ?Date as_of) -> Array[Array[String]]
+    def self.summary_lines: (StatementSummary summary, Accounting::DateRange date_range) -> Array[[String, Integer, bool]]
     def self.period_label: (Accounting::DateRange date_range) -> String
     def self.long_date: (Date date) -> String
     def self.iso_date: (Date date) -> String
@@ -36,6 +37,7 @@ module Tenancies
     def long_date: (Date date) -> String
     def iso_date: (Date date) -> String
     def money: (Integer? cents) -> String
+    def summary_lines: (StatementSummary summary, Accounting::DateRange date_range) -> Array[[String, Integer, bool]]
     def signed_money: (Integer? cents) -> String
     def balance: (Integer? cents) -> String
     def account_lines: (StatementSummary summary, StatementSummary::row row) -> [String, String]

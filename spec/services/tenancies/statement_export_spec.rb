@@ -104,6 +104,41 @@ RSpec.describe Tenancies::StatementExport, type: :service do
     end
   end
 
+  describe ".summary_lines" do
+    def summary(**amounts)
+      instance_double(
+        Tenancies::StatementSummary,
+        opening_cents: 30_000, charges_cents: 45_000, payments_cents: 10_000, unlisted_cents: 0, closing_cents: 65_000, **amounts
+      )
+    end
+
+    it "runs from the previous balance to the closing one" do
+      date_range = Accounting::DateRange.new(from: Date.new(2026, 1, 1), through: Date.new(2026, 12, 31))
+
+      expect(described_class.summary_lines(summary, date_range)).to eq([
+        [ "Previous balance, before Jan 1, 2026", 30_000, true ],
+        [ "Charges", 45_000, false ],
+        [ "Payments and credits", -10_000, false ],
+        [ "Balance on Dec 31, 2026", 65_000, true ]
+      ])
+    end
+
+    it "adds a line for dates the statement does not list" do
+      date_range = Accounting::DateRange.new(from: Date.new(2026, 1, 1), through: Date.new(2026, 12, 31))
+      lines = described_class.summary_lines(summary(unlisted_cents: 70_000, closing_cents: 135_000), date_range)
+
+      expect(lines[3]).to eq([ "Activity on dates not shown here", 70_000, false ])
+      expect(lines.sum { |_label, cents, balance| balance ? 0 : cents }).to eq(135_000 - 30_000)
+    end
+
+    it "starts at the charges when the statement has no start date" do
+      date_range = Accounting::DateRange.new(from: nil, through: Date.new(2026, 6, 15))
+      lines = described_class.summary_lines(summary(opening_cents: 0, closing_cents: 35_000), date_range)
+
+      expect(lines.map(&:first)).to eq([ "Charges", "Payments and credits", "Balance on Jun 15, 2026" ])
+    end
+  end
+
   describe "money" do
     it "matches the app's formatting with a printable minus sign" do
       expect(described_class.money(150_000)).to eq("$1,500.00")

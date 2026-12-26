@@ -60,7 +60,7 @@ RSpec.describe "Tenant portal participation dates", type: :request do
     # The default statement and an explicit wider range both stop at June 30.
     [ {}, { year: 2026 }, { from: "2026-01-01", through: "2026-11-15" } ].each do |params|
       get statement_tenant_tenancy_path(tenancy, params)
-      expect(response.body).to include("Spring charge", "As of Jun 30, 2026")
+      expect(response.body).to include("Spring charge", "Balance on Jun 30, 2026")
       expect(response.body).not_to include("Autumn charge")
     end
 
@@ -107,7 +107,8 @@ RSpec.describe "Tenant portal participation dates", type: :request do
     expect(response.body).not_to include("You were a tenant here through")
 
     get statement_tenant_tenancy_path(tenancy, year: 2026)
-    expect(response.body).to include("Prior to Jul 1, 2026", "$300.00 due", "Autumn charge")
+    expect(statement_summary).to include("Previous balance, before Jul 1, 2026" => "$300.00 due")
+    expect(response.body).to include("Autumn charge")
     expect(response.body).not_to include("Spring charge")
 
     get tenant_tenancy_receipt_path(tenancy, @spring_receipt)
@@ -122,6 +123,23 @@ RSpec.describe "Tenant portal participation dates", type: :request do
     get statement_tenant_tenancy_path(tenancy, year: 2026)
     expect(response.body).to include("Spring charge", "Return charge", "$1,050.00 due")
     expect(response.body).not_to include("Autumn charge")
+  end
+
+  it "accounts for the gap between two stays in the page summary without listing it" do
+    create(:tenancy_party, tenancy: tenancy, party: leaver, effective_from: Date.new(2026, 11, 1), effective_until: nil)
+    charge("Return charge", 5_000, Date.new(2026, 11, 2))
+    sign_in_as_tenant(leaver)
+
+    get statement_tenant_tenancy_path(tenancy, year: 2026)
+
+    expect(statement_summary).to eq(
+      "Previous balance, before Jan 1, 2026" => "Settled",
+      "Charges" => "$450.00",
+      "Payments and credits" => "\u2212$100.00",
+      "Activity on dates not shown here" => "$700.00",
+      "Balance on Dec 31, 2026" => "$1,050.00 due"
+    )
+    expect(response.body).not_to include("Autumn")
   end
 
   it "accounts for the gap between two stays in the export totals without listing it" do
