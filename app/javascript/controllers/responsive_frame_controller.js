@@ -84,8 +84,9 @@ export default class extends Controller {
     document.addEventListener("turbo:frame-render", this._frameListener)
 
     // A row load still on its way when this tab submits a change shows the
-    // queue as it was before the change. Its response is dropped when it
-    // arrives, so the response streams decide what the detail pane shows.
+    // queue as it was before the change. The controller drops that load's
+    // response, so the change's Turbo Streams decide what the detail pane
+    // shows.
     this._rowLoadListener = (event) => {
       if (event.target.id !== "inbox_review") return
       if (event.type === "turbo:before-fetch-request") {
