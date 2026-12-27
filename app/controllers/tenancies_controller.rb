@@ -16,7 +16,7 @@ class TenanciesController < ApplicationController
     scope = current_entity.tenancies
                               .includes({ rentable_unit: :property }, { tenancy_parties: :party }, :rent_terms)
                               .order(commencement_date: :desc, id: :desc)
-    scope = scope.joins(:rentable_unit).where(rentable_units: { property_id: property_id }) if property_id
+    scope = scope.where(rentable_units: { property_id: property_id }) if property_id
     scope = case status
     when "active" then scope.active
     when "upcoming" then scope.upcoming

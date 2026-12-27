@@ -34,6 +34,20 @@ RSpec.describe "Parties", type: :request do
       get parties_url(search: "nonexistent-xyz")
       expect(response.body).to include("No parties match these filters")
     end
+
+    it "preserves active filters in pagination links" do
+      Pagination::PER_PAGE.times do |i|
+        create(:party, entity: user.default_entity, display_name: "Tenant #{i}", party_type: "individual")
+      end
+      create(:party, entity: user.default_entity, display_name: "Tenant Last", party_type: "individual")
+
+      get parties_url(party_type: "individual", search: "Tenant")
+      doc = Nokogiri::HTML(response.body)
+      next_href = doc.at_css("nav[aria-label='Pagination'] a[rel='next']")["href"]
+      expect(next_href).to include("party_type=individual")
+      expect(next_href).to include("search=Tenant")
+      expect(next_href).to include("page=2")
+    end
   end
 
   describe "GET /parties/new" do
