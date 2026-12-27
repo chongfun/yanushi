@@ -26,7 +26,7 @@ const ROW_LOAD_EVENTS = [
 // 3. Keyboard parity for the review loop: moving through the queue and
 //    confirming the open item without reaching for the mouse.
 export default class extends Controller {
-  static targets = ["link", "hint"]
+  static targets = ["link", "hint", "countLine", "shownCount", "total"]
 
   connect() {
     this.mediaQuery = window.matchMedia("(min-width: 1024px)")
@@ -101,13 +101,21 @@ export default class extends Controller {
     }
     ROW_LOAD_EVENTS.forEach((name) => document.addEventListener(name, this._rowLoadListener))
 
-    this.observer = new MutationObserver(() => this.reconcileQueue())
+    this.observer = new MutationObserver(() => {
+      this.updateCountLine()
+      this.reconcileQueue()
+    })
     this.observer.observe(this.element, { childList: true })
+
+    // The total arrives in its own stream, after the rows have changed.
+    this.totalObserver = new MutationObserver(() => this.updateCountLine())
+    if (this.hasTotalTarget) this.totalObserver.observe(this.totalTarget, { childList: true, characterData: true, subtree: true })
   }
 
   disconnect() {
     this.cancelPendingLoad()
     if (this.observer) this.observer.disconnect()
+    if (this.totalObserver) this.totalObserver.disconnect()
     document.removeEventListener("turbo:frame-load", this._frameListener)
     document.removeEventListener("turbo:frame-render", this._frameListener)
     ROW_LOAD_EVENTS.forEach((name) => document.removeEventListener(name, this._rowLoadListener))
@@ -142,6 +150,17 @@ export default class extends Controller {
   // that the queue rows lead to standalone review pages instead.
   updateHint() {
     if (this.hasHintTarget) this.hintTarget.classList.toggle("hidden", !this.isDesktop)
+  }
+
+  // The "Showing N of M" line compares the rows on this page with the queue
+  // total. A live update can change either number without redrawing the line,
+  // so this recounts the rows and shows the line only while work is hidden.
+  updateCountLine() {
+    if (!this.hasCountLineTarget) return
+
+    const shown = this.rows.length
+    this.shownCountTarget.textContent = shown
+    this.countLineTarget.classList.toggle("hidden", Number(this.totalTarget.textContent) <= shown)
   }
 
   // Click feedback only; the server re-renders the list with the real
