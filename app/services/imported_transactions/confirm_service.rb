@@ -68,11 +68,13 @@ module ImportedTransactions
         end
 
         if transaction.unknown?
+          transaction.errors.add(:transaction_kind, "Choose how to record this transaction")
           failure_result = failure("Transaction requires classification before confirmation", :classification_required)
           raise ActiveRecord::Rollback
         end
 
         unless transaction.confirmable?
+          attach_confirmability_errors
           failure_result = failure("Cannot confirm: missing required fields or invalid state", :not_confirmable)
           raise ActiveRecord::Rollback
         end
@@ -140,6 +142,41 @@ module ImportedTransactions
           transaction.status = "matched"
         elsif transaction.security_deposit_refunded? && transaction.matched_tenancy_id.present?
           transaction.status = "matched"
+        end
+      end
+
+      def attach_confirmability_errors
+        if transaction.tenant_receipt?
+          transaction.errors.add(:matched_party_id, "Select a payer") if transaction.matched_party_id.blank?
+          transaction.errors.add(:matched_tenancy_id, "Select a tenancy") if transaction.matched_tenancy_id.blank?
+          transaction.errors.add(:payment_method, "Select a payment method") if transaction.payment_method.blank?
+        elsif transaction.security_deposit_inflow?
+          transaction.errors.add(:matched_party_id, "Select a payer") if transaction.matched_party_id.blank?
+          if transaction.matched_tenancy_id.blank?
+            transaction.errors.add(:matched_tenancy_id, "Select a tenancy")
+          elsif (tenancy = entity.tenancies.find_by(id: transaction.matched_tenancy_id)) && tenancy.security_deposit.blank?
+            transaction.errors.add(:matched_tenancy_id, "Set up a security deposit for this tenancy first")
+          end
+        elsif transaction.security_deposit_refunded?
+          if transaction.matched_tenancy_id.blank?
+            transaction.errors.add(:matched_tenancy_id, "Select a tenancy")
+          elsif (tenancy = entity.tenancies.find_by(id: transaction.matched_tenancy_id)) && tenancy.security_deposit.blank?
+            transaction.errors.add(:matched_tenancy_id, "Set up a security deposit for this tenancy first")
+          end
+        elsif transaction.expense?
+          transaction.errors.add(:matched_property_id, "Select a property") if transaction.matched_property_id.blank?
+          unless Expense::EXPENSE_KINDS.include?(transaction.suggested_expense_kind.to_s)
+            transaction.errors.add(:suggested_expense_kind, "Select an expense category")
+          end
+        elsif transaction.transfer?
+          from_id = transaction.effective_payment_account_id
+          to_id = transaction.counterparty_account_id
+          transaction.errors.add(:payment_account_id, "Select a statement account") if from_id.blank?
+          if to_id.blank?
+            transaction.errors.add(:counterparty_account_id, "Select a transfer account")
+          elsif from_id.present? && from_id == to_id
+            transaction.errors.add(:counterparty_account_id, "Transfer account must differ from the statement account")
+          end
         end
       end
 
@@ -224,7 +261,10 @@ module ImportedTransactions
         rentable_unit = nil
         if transaction.matched_rentable_unit_id.present?
           rentable_unit = property&.rentable_units&.find_by(id: transaction.matched_rentable_unit_id)
-          return failure("The selected unit does not belong to the selected property.", :validation_error) unless rentable_unit
+          unless rentable_unit
+            transaction.errors.add(:matched_rentable_unit_id, "must belong to the selected property")
+            return failure("The selected unit does not belong to the selected property.", :validation_error)
+          end
         end
 
         result = Expenses::CreateService.call(

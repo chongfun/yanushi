@@ -1069,4 +1069,66 @@ RSpec.describe "ImportedTransactions", type: :request do
       expect(transaction.reload[field]).to be_nil
     end
   end
+
+  describe "field-level validation errors on expense and transfer confirmation" do
+    before { sign_in_as(user) }
+
+    it "marks missing expense property and category fields invalid with 422" do
+      outflow = create(
+        :imported_transaction,
+        entity: user.default_entity,
+        source_document: source_document,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "expense",
+        amount_cents: 12_500,
+        occurred_on: Date.new(2026, 4, 5),
+        payment_method: "bank_transfer"
+      )
+
+      post confirm_imported_transaction_path(outflow), params: {
+        imported_transaction: { transaction_kind: "expense", matched_property_id: "", suggested_expense_kind: "" }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      doc = Nokogiri::HTML(response.body)
+      property_field = doc.at_css("#rev-property-#{outflow.id}")
+      kind_field = doc.at_css("#rev-expense-kind-#{outflow.id}")
+      expect(property_field["aria-invalid"]).to eq("true")
+      expect(property_field["class"]).to include("yn-field-invalid")
+      expect(doc.at_css("#rev-property-#{outflow.id}-error.yn-error-text").text).to eq("Select a property")
+      expect(kind_field["aria-invalid"]).to eq("true")
+      expect(kind_field["class"]).to include("yn-field-invalid")
+      expect(doc.at_css("#rev-expense-kind-#{outflow.id}-error.yn-error-text").text).to eq("Select an expense category")
+    end
+
+    it "marks invalid transfer counterparty account field with 422 when missing or identical" do
+      bank = create(:account, :operating_cash, entity: user.default_entity, name: "Checking")
+      outflow = create(
+        :imported_transaction,
+        entity: user.default_entity,
+        source_document: source_document,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "transfer",
+        payment_account: bank,
+        amount_cents: 25_000,
+        occurred_on: Date.new(2026, 4, 6),
+        payment_method: "bank_transfer"
+      )
+
+      post confirm_imported_transaction_path(outflow), params: {
+        imported_transaction: { transaction_kind: "transfer", payment_account_id: bank.id, counterparty_account_id: bank.id }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      doc = Nokogiri::HTML(response.body)
+      counterparty = doc.at_css("#rev-counterparty-#{outflow.id}")
+      expect(counterparty["aria-invalid"]).to eq("true")
+      expect(counterparty["class"]).to include("yn-field-invalid")
+      expect(doc.at_css("#rev-counterparty-#{outflow.id}-error.yn-error-text").text).to eq("Transfer account must differ from the statement account")
+    end
+  end
 end

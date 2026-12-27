@@ -7,19 +7,23 @@
         meta: "Yanushi reads the transactions in a bank export or payment receipt, skips files it has already seen, and matches each one to a tenant or vendor for you to confirm." %>
 
   <div class="yn-surface p-6">
-    <%= form_with(model: @source_document, data: { turbo: false }, class: "space-y-5") do |f| %>
+    <%= form_with(model: @source_document, data: { turbo: false, controller: "file-upload", action: "submit->file-upload#submitting pageshow@window->file-upload#pageRestored" }, class: "space-y-5") do |f| %>
       <% if @source_document.errors.any? %>
         <%= render "shared/form_errors", lead: "Statement couldn't be uploaded", errors: @source_document.errors %>
       <% end %>
 
-      <div>
+      <div class="rounded-lg border border-dashed border-(--yn-border-strong) bg-stone-50/50 p-4 transition-colors"
+           data-file-upload-target="dropzone"
+           data-action="dragenter->file-upload#dragenter dragover->file-upload#dragover dragleave->file-upload#dragleave drop->file-upload#drop">
         <%= f.label :pdf_file, "File", class: "yn-label", for: "source_document_pdf_file" %>
         <%= f.file_field :pdf_file,
               accept: ".pdf,.csv,.ofx,.qfx,application/pdf,text/csv,application/x-ofx",
               id: "source_document_pdf_file",
+              data: { file_upload_target: "input", action: "change->file-upload#fileChanged" },
               class: "yn-input file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-stone-100 file:text-stone-700 hover:file:bg-stone-200 cursor-pointer",
               "aria-describedby": "source_document_pdf_hint" %>
-        <p id="source_document_pdf_hint" class="yn-hint">PDF, CSV, OFX or QFX, up to 10 MB. The file is read in the background and its transactions appear in the Inbox.</p>
+        <p class="yn-hint font-medium text-stone-800 hidden" data-file-upload-target="filename" aria-live="polite"></p>
+        <p id="source_document_pdf_hint" class="yn-hint">Drop a file here or browse. PDF, CSV, OFX or QFX, up to 10 MB. The file is read in the background and its transactions appear in the Inbox.</p>
       </div>
 
       <% if @financial_accounts.present? %>
@@ -55,7 +59,7 @@
 
       <div class="yn-form-actions">
         <%= link_to "Cancel", inbox_path, class: "yn-btn yn-btn-ghost" %>
-        <%= f.submit "Upload statement", class: "yn-btn yn-btn-primary" %>
+        <%= f.submit "Upload statement", class: "yn-btn yn-btn-primary", data: { file_upload_target: "submit" } %>
       </div>
     <% end %>
   </div>

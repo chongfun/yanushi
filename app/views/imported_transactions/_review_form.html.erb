@@ -96,7 +96,20 @@
     </div>
   </div>
 
-  <div class="space-y-4 <%= 'hidden' unless transaction.expense? %>" data-imported-transaction-form-target="expenseSection">
+  <%
+    units_by_property = rentable_units_list.each_with_object(Hash.new { |h, k| h[k] = [] }) do |u, map|
+      map[u.property_id.to_s] << { id: u.id, name: u.display_name }
+    end
+    eligible_units = if transaction.matched_property_id.present?
+      rentable_units_list.select { |u| u.property_id == transaction.matched_property_id }
+    else
+      []
+    end
+  %>
+  <div class="space-y-4 <%= 'hidden' unless transaction.expense? %>"
+       data-imported-transaction-form-target="expenseSection"
+       data-controller="property-units"
+       data-property-units-units-value="<%= units_by_property.to_json %>">
     <div class="grid sm:grid-cols-2 gap-4">
       <div>
         <%= f.label :matched_property_id, "Property", class: "yn-label", for: "rev-property-#{transaction.id}" %>
@@ -105,7 +118,11 @@
                                 :id,
                                 :address,
                                 { include_blank: "Select property" },
-                                { class: "yn-select", id: "rev-property-#{transaction.id}" } %>
+                                {
+                                  class: "yn-select",
+                                  id: "rev-property-#{transaction.id}",
+                                  data: { property_units_target: "propertySelect", action: "change->property-units#propertyChanged" }
+                                } %>
       </div>
       <div>
         <%= f.label :suggested_expense_kind, "Expense category", class: "yn-label", for: "rev-expense-kind-#{transaction.id}" %>
@@ -125,9 +142,13 @@
           Unit <span class="yn-optional">(optional)</span>
         <% end %>
         <%= f.select :matched_rentable_unit_id,
-                     rentable_units_list.map { |u| ["#{u.property.address} — #{u.display_name}", u.id] },
+                     eligible_units.map { |u| [ u.display_name, u.id ] },
                      { include_blank: "Whole property" },
-                     { class: "yn-select", id: "rev-unit-#{transaction.id}" } %>
+                     {
+                       class: "yn-select",
+                       id: "rev-unit-#{transaction.id}",
+                       data: { property_units_target: "unitSelect", current_unit_id: transaction.matched_rentable_unit_id }
+                     } %>
       </div>
     </div>
     <label class="flex items-start gap-2.5 text-sm text-stone-600">
