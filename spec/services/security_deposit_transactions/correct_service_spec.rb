@@ -432,7 +432,7 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
     end
   end
 
-  describe "concurrency serialization" do
+  describe "concurrency serialization", truncation: true do
     it "safely serializes concurrent refunds" do
       SecurityDepositTransactions::ReceiveService.call(
         security_deposit: security_deposit,

@@ -198,7 +198,10 @@ FactoryBot.define do
 
   factory :document_attachment do
     association :entity
-    attachable { association :expense, entity: entity }
+    attachable do
+      prop = association(:property, entity: entity)
+      association(:expense, entity: entity, property: prop)
+    end
     category { "receipt" }
     description { "Vendor receipt" }
     filename { "receipt.pdf" }
@@ -276,6 +279,10 @@ FactoryBot.define do
       status { "ambiguous" }
       amount_cents { 100_000 }
       occurred_on { Date.current }
+    end
+
+    trait :confirmed do
+      confirmed_receipt
     end
 
     trait :confirmed_receipt do
@@ -384,6 +391,10 @@ FactoryBot.define do
     due_on { Date.current }
     description { "General charge" }
 
+    trait :rent do
+      rent_charge
+    end
+
     trait :rent_charge do
       charge_kind { "rent" }
       description { "Monthly Rent" }
@@ -401,6 +412,10 @@ FactoryBot.define do
     trait :late_fee_charge do
       charge_kind { "late_fee" }
       description { "Late Fee" }
+    end
+
+    trait :reimbursement do
+      reimbursement_charge
     end
 
     trait :reimbursement_charge do
@@ -505,6 +520,20 @@ FactoryBot.define do
     tax_year { Date.current.year }
     treatment { "include_in_rents" }
     notes { "Security deposit retained for unpaid rent" }
+
+    trait :map_to_schedule_e_category do
+      treatment { "map_to_schedule_e_category" }
+      schedule_e_category { "repairs" }
+      notes { "Unmapped expense classified as repairs" }
+      journal_entry do
+        entry = association :journal_entry, entity: property.entity, occurred_on: Date.new(tax_year, 6, 1), event_type: "custom_expense", source: property
+        expense_acct = property.entity.accounts.find_by(key: "custom_unmapped_expense") || create(:account, entity: property.entity, key: "custom_unmapped_expense", account_type: "expense")
+        cash_acct = property.entity.accounts.find_by(key: "cash") || create(:account, entity: property.entity, key: "cash", account_type: "asset")
+        create(:posting, journal_entry: entry, property: property, amount_cents: 10_000, account: expense_acct)
+        create(:posting, journal_entry: entry, property: property, amount_cents: -10_000, account: cash_acct)
+        entry
+      end
+    end
 
     trait :exclude do
       treatment { "exclude" }

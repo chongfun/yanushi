@@ -305,13 +305,7 @@ RSpec.describe Accounting::ReverseEntryService do
     end
   end
 
-  context "concurrency with ClosePeriodService" do
-    self.use_transactional_tests = false
-
-    after do
-      ActiveRecord::Tasks::DatabaseTasks.truncate_all
-    end
-
+  context "concurrency with ClosePeriodService", truncation: true do
     it "blocks ClosePeriodService until an in-flight reversal commits" do
       actor = create(:user)
       entry_id = original_entry.id

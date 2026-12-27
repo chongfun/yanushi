@@ -8,6 +8,7 @@ abort("The Rails environment is running in production mode!") if Rails.env.produ
 # that will avoid rails generators crashing because migrations haven't been run yet
 # return unless Rails.env.test?
 require 'rspec/rails'
+require 'fileutils'
 # Add additional requires below this line. Rails is not loaded until this point!
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
@@ -70,6 +71,22 @@ RSpec.configure do |config|
   # config.filter_gems_from_backtrace("gem name")
 
   config.include FactoryBot::Syntax::Methods
+  config.include ActiveSupport::Testing::TimeHelpers
+
+  config.after(:suite) do
+    service = ActiveStorage::Blob.service
+    next unless service.respond_to?(:root)
+
+    storage_root = Pathname.new(service.root).expand_path
+    tmp_root = Rails.root.join("tmp").expand_path
+    next unless storage_root.to_s.start_with?("#{tmp_root}/storage")
+
+    if storage_root == tmp_root.join("storage")
+      storage_root.children.each { |child| FileUtils.rm_rf(child) unless child.basename.to_s == ".keep" }
+    else
+      FileUtils.rm_rf(storage_root)
+    end
+  end
 end
 
 Shoulda::Matchers.configure do |config|

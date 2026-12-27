@@ -45,7 +45,7 @@ RSpec.describe SourceDocuments::DestroyService do
       expect(result.failure.code).to eq(:destroy_failed)
     end
 
-    it "serializes concurrent document destroy vs transaction confirm" do
+    it "serializes concurrent document destroy vs transaction confirm", truncation: true do
       property = create(:property, entity: user)
       unit = create(:rentable_unit, property: property)
       party = create(:party, entity: user)

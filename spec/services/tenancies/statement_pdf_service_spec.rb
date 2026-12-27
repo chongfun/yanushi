@@ -69,8 +69,6 @@ RSpec.describe Tenancies::StatementPdfService, type: :service do
   end
 
   describe "document contents" do
-    include ActiveSupport::Testing::TimeHelpers
-
     def pay(cents, on: Date.new(2026, 1, 5))
       Receipts::CreateService.call(
         tenancy: tenancy, payer_party: party, amount_cents: cents, received_on: on, payment_method: "check"

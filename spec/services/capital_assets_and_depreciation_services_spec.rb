@@ -281,13 +281,7 @@ RSpec.describe "CapitalAssets and DepreciationEntries Services", type: :service 
     end
   end
 
-  context "concurrent depreciation requests" do
-    self.use_transactional_tests = false
-
-    after do
-      ActiveRecord::Tasks::DatabaseTasks.truncate_all
-    end
-
+  context "concurrent depreciation requests", truncation: true do
     it "serializes concurrent depreciation across different tax years against remaining basis" do
       asset = CapitalAssets::CreateService.call(
         property: property,
