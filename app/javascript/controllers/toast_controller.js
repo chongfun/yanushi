@@ -1,25 +1,67 @@
 import { Controller } from "@hotwired/stimulus"
 
+const MIN_RESUME_MS = 1000
+
 export default class extends Controller {
   static values = {
     timeout: { type: Number, default: 4000 }
   }
 
   connect() {
-    if (this.timeoutValue > 0) {
-      this.timeoutId = setTimeout(() => {
-        this.close()
-      }, this.timeoutValue)
-    }
+    this.remaining = this.timeoutValue
+    this.paused = false
+    this.closed = false
+    this.startedAt = null
+    this.timeoutId = null
+    this.startTimer()
   }
 
   disconnect() {
+    this.clearTimer()
+  }
+
+  startTimer() {
+    this.clearTimer()
+    if (this.closed || this.paused || this.timeoutValue <= 0 || this.remaining <= 0) return
+
+    this.startedAt = Date.now()
+    this.timeoutId = setTimeout(() => {
+      this.close()
+    }, this.remaining)
+  }
+
+  clearTimer() {
     if (this.timeoutId) {
       clearTimeout(this.timeoutId)
+      this.timeoutId = null
     }
   }
 
+  pause() {
+    if (this.closed || this.paused || this.timeoutValue <= 0) return
+
+    this.paused = true
+    if (this.startedAt !== null) {
+      this.remaining = Math.max(this.remaining - (Date.now() - this.startedAt), 0)
+      this.startedAt = null
+    }
+    this.clearTimer()
+  }
+
+  resume(event) {
+    if (this.closed || !this.paused || this.timeoutValue <= 0) return
+    if (event?.type === "focusout" && event.relatedTarget && this.element.contains(event.relatedTarget)) return
+
+    this.paused = false
+    this.remaining = Math.max(this.remaining, MIN_RESUME_MS)
+    this.startTimer()
+  }
+
   close() {
+    if (this.closed) return
+    this.closed = true
+    this.clearTimer()
+
     this.element.style.transition = "opacity 0.3s ease, transform 0.3s ease"
     this.element.style.opacity = "0"
     this.element.style.transform = "translateX(1rem)"

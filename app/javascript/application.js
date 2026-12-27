@@ -4,8 +4,8 @@ import "controllers"
 import { showConfirmDialog } from "controllers/turbo_confirm_controller"
 
 // Delegate Turbo confirmation to custom dialog
-const confirmMethod = (message, _element) => {
-  return showConfirmDialog(message)
+const confirmMethod = (message, element, submitter) => {
+  return showConfirmDialog(message, element, submitter)
 }
 
 if (Turbo.config?.forms) {

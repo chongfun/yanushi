@@ -74,8 +74,8 @@
         <div class="modal-body">
           <p data-turbo-confirm-target="message" id="confirm-message" class="mb-6"></p>
           <div class="flex justify-end gap-3 mt-4">
-            <button type="button" data-action="click->turbo-confirm#cancel" class="yn-btn yn-btn-ghost">Cancel</button>
-            <button type="button" data-action="click->turbo-confirm#confirm" class="yn-btn yn-btn-danger">Confirm</button>
+            <button type="button" data-turbo-confirm-target="cancelButton" data-action="click->turbo-confirm#cancel" class="yn-btn yn-btn-ghost">Cancel</button>
+            <button type="button" data-turbo-confirm-target="confirmButton" data-action="click->turbo-confirm#confirm" class="yn-btn yn-btn-danger">Confirm</button>
           </div>
         </div>
       </div>

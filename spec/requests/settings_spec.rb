@@ -18,6 +18,11 @@ RSpec.describe "Settings", type: :request do
       expect(response.body).to include("Settings")
       expect(response.body).to include(entity.name)
       expect(response.body).to include("Time zone")
+
+      close_button = Nokogiri::HTML(response.body).at_css("input[value='Close accounting period']")
+      expect(close_button["data-turbo-confirm"]).to be_present
+      expect(close_button["data-confirm-label"]).to eq("Close period")
+      expect(close_button["data-confirm-tone"]).to eq("primary")
     end
 
     it "preserves and selects an IANA time zone option" do

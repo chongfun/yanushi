@@ -86,10 +86,20 @@ export default class extends Controller {
       const flash = document.getElementById("flash-messages")
       if (!flash) return
       const alert = document.createElement("div")
-      alert.className = "yn-alert yn-alert-danger shadow-lg pointer-events-auto"
+      alert.className = "yn-alert yn-alert-danger shadow-lg pointer-events-auto flex items-center justify-between gap-3"
       alert.setAttribute("role", "alert")
       alert.dataset.controller = "toast"
-      alert.textContent = "That could not be loaded. Check your connection and try again."
+      alert.dataset.toastTimeoutValue = "0"
+      const message = document.createElement("span")
+      message.className = "break-words font-medium"
+      message.textContent = "That could not be loaded. Check your connection and try again."
+      const closeBtn = document.createElement("button")
+      closeBtn.type = "button"
+      closeBtn.className = "yn-btn yn-btn-ghost yn-btn-sm shrink-0 -mr-1"
+      closeBtn.dataset.action = "toast#close"
+      closeBtn.setAttribute("aria-label", "Close notification")
+      closeBtn.innerHTML = "&times;"
+      alert.append(message, closeBtn)
       flash.appendChild(alert)
     }
     document.addEventListener("turbo:fetch-request-error", this._fetchErrorListener)
