@@ -24,8 +24,10 @@ module NavigationHelper
       :money
     elsif path.match?(%r{\A/(inbox|imported_transactions|source_documents)(\z|/)})
       :inbox
-    elsif path.match?(%r{\A/(accounts|journal_entries)(\z|/)})
+    elsif path.match?(%r{\A/(accounts|journal_entries|transfers|opening_balances)(\z|/)})
       :accounting
+    elsif path.match?(%r{\A/settings(\z|/)})
+      :settings
     end
   end
 

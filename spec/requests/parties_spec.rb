@@ -71,6 +71,16 @@ RSpec.describe "Parties", type: :request do
       get party_url(party)
       expect(response).to be_successful
     end
+
+    it "does not double-escape HTML-sensitive characters in the page title" do
+      ampersand_party = create(:party, entity: user.default_entity, display_name: "Smith & Jones")
+
+      get party_url(ampersand_party)
+
+      expect(response).to be_successful
+      title_text = Nokogiri::HTML(response.body).at_css("title").text
+      expect(title_text).to eq("Smith & Jones · Yanushi")
+    end
   end
 
   describe "GET /parties/:id/edit" do

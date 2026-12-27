@@ -111,6 +111,12 @@ RSpec.describe "Tenant Portal", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('<meta name="turbo-cache-control" content="no-cache">')
     expect(response.body).to include("123 Maple St")
+
+    property.update!(address: "1st & Main St")
+    get tenant_tenancy_path(tenancy)
+    expect(Nokogiri::HTML(response.body).at_css("title").text).to eq("#{unit.display_name} · 1st & Main St · Tenant Portal · Yanushi")
+    property.update!(address: "123 Maple St")
+    get tenant_tenancy_path(tenancy)
     expect(response.body).to include("$500.00")
     expect(response.body).to include("$1,500.00")
     expect(response.body).to include("Move-in deposit")
