@@ -18,6 +18,7 @@ export default class extends Controller {
 
   disconnect() {
     if (this.observer) this.observer.disconnect()
+    if (this.request) this.request.abort()
   }
 
   async check() {
@@ -29,11 +30,17 @@ export default class extends Controller {
     const url = new URL(this.urlValue, window.location.origin)
     url.searchParams.set("revision", revision)
 
-    // A failed request needs no handling here, because the next confirmed
-    // subscription asks again.
+    // An answer belongs to the page that asked. Leaving that page, or asking
+    // again, drops the earlier request. A failed request needs no handling,
+    // because the next confirmed subscription asks again.
+    if (this.request) this.request.abort()
+    const request = (this.request = new AbortController())
     try {
-      const response = await fetch(url, { headers: { Accept: "text/vnd.turbo-stream.html" } })
-      if (response.status === 200) Turbo.renderStreamMessage(await response.text())
+      const response = await fetch(url, { headers: { Accept: "text/vnd.turbo-stream.html" }, signal: request.signal })
+      if (response.status !== 200) return
+
+      const streams = await response.text()
+      if (!request.signal.aborted) Turbo.renderStreamMessage(streams)
     } catch (_error) {}
   }
 }

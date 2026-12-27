@@ -1318,6 +1318,12 @@ RSpec.describe "Inbox", type: :system do
         page.evaluate_script("performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/inbox/revision')).length")
       end
 
+      def wait_until_script(condition)
+        page.document.synchronize do
+          raise Capybara::ElementNotFound, "still false: #{condition}" unless page.evaluate_script(condition)
+        end
+      end
+
       def reopen_live_connection
         asked = revision_requests
         page.execute_script("document.querySelector('turbo-cable-stream-source').subscription.consumer.connection.reopen()")
@@ -1346,6 +1352,42 @@ RSpec.describe "Inbox", type: :system do
         expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
         expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
         expect(page).to have_css("#review_form_#{txn1.id}")
+      end
+
+      it "drops an answer that arrives after the reader moved to another Inbox view" do
+        allow(ImportedTransactions::InboxBroadcastService).to receive(:call)
+        SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc2)
+
+        # Each revision request waits in the page until the spec lets it go.
+        page.execute_script(<<~JS)
+          window.heldRevisions = []
+          window.settledRevisions = 0
+          const send = window.fetch
+          window.fetch = (input, init) => {
+            if (!String(input).includes("/inbox/revision")) return send(input, init)
+            return new Promise((resolve, reject) => {
+              window.heldRevisions.push(() => {
+                send(input, init)
+                  .then((response) => { const copy = response.clone(); resolve(response); return copy.text() }, reject)
+                  .finally(() => { window.settledRevisions += 1 })
+              })
+            })
+          }
+        JS
+        page.execute_script("document.querySelector('turbo-cable-stream-source').subscription.consumer.connection.reopen()")
+        wait_until_script("window.heldRevisions.length === 1")
+
+        find("#inbox_tab_history").click
+        expect(page).to have_css("#inbox_tab_history[aria-current='page']")
+        wait_until_script("window.heldRevisions.length === 2")
+        page.execute_script("window.inboxVisits = 0; document.addEventListener('turbo:visit', () => { window.inboxVisits += 1 })")
+
+        page.execute_script("window.heldRevisions.forEach((release) => release())")
+        wait_until_script("window.settledRevisions === 2")
+        wait_for_animation_frame
+
+        expect(page.evaluate_script("window.inboxVisits")).to eq(0)
+        expect(page).to have_css("#inbox_tab_history[aria-current='page']")
       end
 
       it "leaves a page alone when it shows the current revision" do
