@@ -158,8 +158,10 @@ export function showConfirmDialog(message, element = null, submitter = null) {
     if (cancelBtn) cancelBtn.onclick = null
   }
 
-  const triggerCandidate = submitter instanceof HTMLElement ? submitter : element
-  pendingTrigger = (triggerCandidate instanceof HTMLElement ? triggerCandidate : document.activeElement)
+  const triggerCandidate = submitter instanceof HTMLElement
+    ? submitter
+    : (element instanceof HTMLElement && element.tagName !== "FORM" ? element : null)
+  pendingTrigger = triggerCandidate || (document.activeElement instanceof HTMLElement ? document.activeElement : null)
 
   if (!dialog.open) dialog.showModal()
 

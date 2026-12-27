@@ -30,7 +30,7 @@ export default class extends Controller {
 
     const viewportWidth = document.documentElement.clientWidth
     const rect = panel.getBoundingClientRect()
-    if (rect.left < 0) {
+    if (rect.left < 0 || rect.right > viewportWidth - 8) {
       panel.setAttribute("data-align", "start")
       const flipped = panel.getBoundingClientRect()
       if (flipped.right > viewportWidth - 8) {
@@ -38,12 +38,6 @@ export default class extends Controller {
         const minShift = 8 - flipped.left
         panel.style.left = `${Math.max(shift, minShift)}px`
       }
-    } else if (rect.right > viewportWidth - 8) {
-      panel.setAttribute("data-align", "start")
-      const flipped = panel.getBoundingClientRect()
-      const shift = viewportWidth - 8 - flipped.right
-      const minShift = 8 - flipped.left
-      panel.style.left = `${Math.max(shift, minShift)}px`
     }
   }
 
