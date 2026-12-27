@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title><%= content_for?(:title) ? "#{content_for(:title)} · Tenant Portal · Yanushi" : "Tenant Portal · Yanushi" %></title>
+    <title><%= safe_join([ content_for(:title).presence, "Tenant Portal", "Yanushi" ].compact, " · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="application-name" content="Yanushi">
     <%= csrf_meta_tags %>
