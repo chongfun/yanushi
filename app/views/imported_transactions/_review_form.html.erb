@@ -110,7 +110,7 @@
       <div>
         <%= f.label :suggested_expense_kind, "Expense category", class: "yn-label", for: "rev-expense-kind-#{transaction.id}" %>
         <%= f.select :suggested_expense_kind,
-                     Expense::EXPENSE_KINDS.map { |k| [ k.humanize, k ] },
+                     Expense::EXPENSE_KINDS.map { |k| [ Expenses::AccountMap.line_kind_label(k), k ] },
                      { include_blank: "Select category" },
                      { class: "yn-select", id: "rev-expense-kind-#{transaction.id}" } %>
       </div>

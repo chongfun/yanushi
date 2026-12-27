@@ -29,4 +29,20 @@ RSpec.describe Expenses::AccountMap do
       }.to raise_error(Expenses::AccountMap::UnknownExpenseKindError, /No accounting mapping defined/)
     end
   end
+
+  describe ".line_kind_label" do
+    it "capitalizes only the first word of a category" do
+      labels = described_class::LINE_KINDS.map { |kind| described_class.line_kind_label(kind) }
+
+      expect(labels).to eq([
+        "Advertising", "Auto and travel", "Cleaning and maintenance", "Commissions", "Insurance",
+        "Legal and professional", "Management", "Mortgage interest", "Other interest", "Repairs",
+        "Supplies", "Taxes", "Utilities", "Other", "Mortgage principal", "Lender escrow funding"
+      ])
+    end
+
+    it "accepts a symbol" do
+      expect(described_class.line_kind_label(:cleaning_and_maintenance)).to eq("Cleaning and maintenance")
+    end
+  end
 end

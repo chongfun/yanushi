@@ -28,8 +28,8 @@ module Expenses
     LINE_KINDS = LINE_MAPPING.keys.freeze
 
     LINE_LABELS = {
-      "mortgage_principal" => "Mortgage Principal",
-      "escrow_funding" => "Lender Escrow Funding"
+      "mortgage_principal" => "Mortgage principal",
+      "escrow_funding" => "Lender escrow funding"
     }.freeze
 
     def self.account_key_for(expense_kind)
@@ -41,7 +41,7 @@ module Expenses
 
     def self.line_kind_label(line_kind)
       key = line_kind.to_s
-      LINE_LABELS[key] || key.titleize
+      LINE_LABELS[key] || key.humanize
     end
   end
 end

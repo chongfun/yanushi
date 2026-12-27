@@ -85,7 +85,7 @@
           <% has_kind_error = rep.errors[:expense_kind].any? %>
           <label class="yn-label" for="expense_expense_kind">Category</label>
           <%= select_tag "expense[expense_kind]",
-                options_for_select(Expense::EXPENSE_KINDS.map { |k| [ k.humanize, k ] }, rep.expense_kind),
+                options_for_select(Expense::EXPENSE_KINDS.map { |k| [ Expenses::AccountMap.line_kind_label(k), k ] }, rep.expense_kind),
                 prompt: "Select a category",
                 class: "yn-select #{'yn-field-invalid' if has_kind_error}",
                 id: "expense_expense_kind",

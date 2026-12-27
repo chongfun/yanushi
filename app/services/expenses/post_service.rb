@@ -58,7 +58,7 @@ module Expenses
       end
 
       description = if (kind = expense.expense_kind.presence)
-        "#{kind.titleize} expense"
+        "#{AccountMap.line_kind_label(kind)} expense"
       else
         expense.description.presence || "Split expense"
       end

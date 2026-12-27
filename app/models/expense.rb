@@ -127,7 +127,7 @@ class Expense < ApplicationRecord
 
   def display_category
     if (kind = expense_kind.presence)
-      return kind.humanize
+      return Expenses::AccountMap.line_kind_label(kind)
     end
 
     lines = expense_lines.reject(&:marked_for_destruction?)

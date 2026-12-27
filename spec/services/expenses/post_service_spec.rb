@@ -37,6 +37,14 @@ RSpec.describe Expenses::PostService do
     expect(cr_posting.rentable_unit).to be_nil
   end
 
+  it "describes the entry with the category as the forms show it" do
+    expense = create(:expense, property: property, expense_kind: "cleaning_and_maintenance", amount_cents: 12_000, paid_on: Date.new(2026, 5, 10))
+
+    entry = described_class.call(expense: expense).value!.data[:journal_entry]
+
+    expect(entry.description).to eq("Cleaning and maintenance expense")
+  end
+
   it "posts double-entry Dr Expense / Cr Cash with unit dimensions for unit-scoped expense" do
     expense = create(:expense,
       property: property,

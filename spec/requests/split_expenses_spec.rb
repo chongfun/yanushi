@@ -15,6 +15,13 @@ RSpec.describe "Split Expenses Workflows", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Split this expense")
 
+    form = Nokogiri::HTML(response.body)
+    single_labels = form.css("#expense-kind option[value!='']").map(&:text)
+    split_labels = Nokogiri::HTML.fragment(form.at_css("template[data-expense-split-target=template]").inner_html)
+                           .css("[data-split-role=lineKind] option[value!='']").map(&:text)
+    expect(single_labels).to include("Cleaning and maintenance", "Auto and travel", "Legal and professional")
+    expect(split_labels).to eq(single_labels + [ "Mortgage principal", "Lender escrow funding" ])
+
     # 1. Create PITI mortgage split via HTTP
     post expenses_path, params: {
       expense: {
@@ -37,9 +44,9 @@ RSpec.describe "Split Expenses Workflows", type: :request do
     get expense_path(piti)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("How it was split")
-    expect(response.body).to include("Mortgage Principal")
-    expect(response.body).to include("Mortgage Interest")
-    expect(response.body).to include("Lender Escrow Funding")
+    expect(response.body).to include("Mortgage principal")
+    expect(response.body).to include("Mortgage interest")
+    expect(response.body).to include("Lender escrow funding")
 
     # 2. Create multi-property split expense via HTTP
     post expenses_path, params: {

@@ -90,7 +90,7 @@
       <% has_kind_error = expense_form.errors[:expense_kind].any? %>
       <%= form.label :expense_kind, "Category", class: "yn-label", for: "expense-kind" %>
       <%= form.select :expense_kind,
-            Expense::EXPENSE_KINDS.map { |k| [ k.humanize, k ] },
+            Expense::EXPENSE_KINDS.map { |k| [ Expenses::AccountMap.line_kind_label(k), k ] },
             { prompt: "Select category" },
             { class: "yn-select #{'yn-field-invalid' if has_kind_error}", id: "expense-kind", required: true,
               data: { expense_split_target: "singleKind" },
