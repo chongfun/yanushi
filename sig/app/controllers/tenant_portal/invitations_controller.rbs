@@ -16,6 +16,7 @@ module TenantPortal
 
     def prepare_form: (TenantPortalAccess access) -> void
     def invite_error_message: (ServiceResult[ServiceResult::failure_data?, String, Symbol] failure) -> String
+    def set_no_store_cache_headers: () -> void
     def load_invitation: () -> void
   end
 end

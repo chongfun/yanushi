@@ -1,6 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "TenantPortal Services", type: :service do
+  include ActiveJob::TestHelper
   let(:landlord) { create(:user) }
   let(:entity) { landlord.default_entity }
   let(:other_entity) { create(:entity) }
@@ -69,15 +70,25 @@ RSpec.describe "TenantPortal Services", type: :service do
       expect(TenantPortalAccess.where(party: tenant_party).sole).not_to be_revoked
     end
 
-    it "keeps the raw invitation token out of the job logs" do
+    it "keeps the raw invitation token out of the job logs and enqueued arguments" do
       log = StringIO.new
       original_logger = ActiveJob::Base.logger
       ActiveJob::Base.logger = ActiveSupport::Logger.new(log)
+      enqueued_jobs.clear
 
       raw_token = described_class.call(party: tenant_party, entity: entity, invited_by: landlord).value!.data[:raw_token]
 
       expect(log.string).to include("Enqueued TenantPortalDeliveryJob")
       expect(log.string).not_to include(raw_token)
+
+      enqueued = enqueued_jobs.last
+      expect(enqueued).to be_present
+      expect(enqueued[:args].to_json).not_to include(raw_token)
+
+      ActionMailer::Base.deliveries.clear
+      perform_enqueued_jobs
+      mail = ActionMailer::Base.deliveries.last
+      expect(mail.body.encoded).to include("/tenant/invitation?token=#{raw_token}")
     ensure
       ActiveJob::Base.logger = original_logger
     end

@@ -8,6 +8,7 @@ module TenantPortal
       redirect_to new_session_path, alert: "Try again later."
     }
 
+    before_action :set_no_store_cache_headers
     before_action :load_invitation
 
     # Names the form field each failure is about.
@@ -20,6 +21,7 @@ module TenantPortal
     def show
       access = @access
       unless access&.acceptable?
+        Rails.logger.warn("Invalid or expired tenant portal invitation attempt from #{request.remote_ip}")
         return render :invalid, status: :gone
       end
 
@@ -29,6 +31,7 @@ module TenantPortal
     def update
       access = @access
       unless access&.acceptable?
+        Rails.logger.warn("Invalid or expired tenant portal invitation attempt from #{request.remote_ip}")
         return render :invalid, status: :gone
       end
 
@@ -72,6 +75,10 @@ module TenantPortal
         return failure.error.to_s unless failure.code == :authentication_required && params[:password].present?
 
         "That password is not correct. Try again."
+      end
+
+      def set_no_store_cache_headers
+        response.headers["Cache-Control"] = "private, no-store"
       end
 
       def load_invitation

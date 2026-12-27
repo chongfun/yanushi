@@ -1,5 +1,7 @@
 class TenantPortalAccess < ApplicationRecord
   INVITATION_TTL = 7.days
+  DELIVERY_TOKEN_TTL = 1.hour
+  DELIVERY_TOKEN_PURPOSE = :tenant_portal_invitation_delivery
 
   belongs_to :entity
   belongs_to :party
@@ -27,6 +29,34 @@ class TenantPortalAccess < ApplicationRecord
 
     find_by(token_digest: digest_token(raw_token))
   end
+
+  def self.encrypt_delivery_token(raw_token)
+    delivery_token_encryptor.encrypt_and_sign(
+      raw_token.to_s,
+      expires_in: DELIVERY_TOKEN_TTL,
+      purpose: DELIVERY_TOKEN_PURPOSE
+    )
+  end
+
+  def self.decrypt_delivery_token(encrypted_token)
+    return nil if encrypted_token.blank?
+
+    delivery_token_encryptor.decrypt_and_verify(
+      encrypted_token,
+      purpose: DELIVERY_TOKEN_PURPOSE
+    )
+  rescue ActiveSupport::MessageEncryptor::InvalidMessage, ActiveSupport::MessageVerifier::InvalidSignature
+    nil
+  end
+
+  def self.delivery_token_encryptor
+    secret = Rails.application.key_generator.generate_key(
+      "tenant_portal_invitation_delivery",
+      ActiveSupport::MessageEncryptor.key_len
+    )
+    ActiveSupport::MessageEncryptor.new(secret)
+  end
+  private_class_method :delivery_token_encryptor
 
   def active?
     revoked_at.nil? && accepted_at.present?

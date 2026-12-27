@@ -59,7 +59,8 @@ module TenantPortal
       return failure_result if failure_result
 
       if (created_access = access) && (token = raw_token)
-        TenantPortalMailer.invitation(created_access, token).deliver_later
+        encrypted_token = TenantPortalAccess.encrypt_delivery_token(token)
+        TenantPortalMailer.invitation(created_access, encrypted_token: encrypted_token).deliver_later
         ServiceResult.success({ tenant_portal_access: created_access, raw_token: token }) #$ data
       else
         ServiceResult.failure(error: "Failed to create tenant portal invitation.", code: :invite_failed)
