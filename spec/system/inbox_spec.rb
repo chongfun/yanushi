@@ -2328,6 +2328,13 @@ RSpec.describe "Inbox", type: :system do
       expect(submit_btn["aria-busy"]).to eq("true")
       expect(submit_btn.value).to eq("Uploading…")
 
+      # A duplicate submit event while busy must not overwrite the saved label.
+      page.execute_script(<<~JS)
+        const form = document.querySelector("form[data-controller='file-upload']")
+        form.addEventListener("submit", (event) => event.preventDefault(), { once: true })
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+      JS
+
       # The browser's Back button can restore the page as it was left, and the
       # form must be usable again.
       page.execute_script("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")

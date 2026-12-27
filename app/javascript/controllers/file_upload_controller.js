@@ -67,7 +67,7 @@ export default class extends Controller {
   }
 
   submitting() {
-    if (!this.hasSubmitTarget) return
+    if (!this.hasSubmitTarget || this.submitTarget.disabled) return
 
     this._idleLabel = this.submitLabel
     this.submitTarget.disabled = true
