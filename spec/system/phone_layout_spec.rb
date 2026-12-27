@@ -196,4 +196,22 @@ RSpec.describe "Phone layout", type: :system, js: true do
     expect(page).to have_css(".yn-eyebrow .yn-crumb-sep[aria-hidden='true']", text: "/", visible: :all)
     expect(contrast_ratios(".yn-crumb-sep", "color")).to all(be >= 4.5)
   end
+
+  it "gives the mobile drawer close button a 44px target and wraps the entities header on 375px" do
+    resize_window_to(375, 667)
+    visit dashboard_path
+    page.execute_script("document.querySelector('header.lg\\\\:hidden button[aria-label=\"Open navigation\"]').click()")
+    expect(page).to have_css("#navigation-drawer[open]")
+
+    close_height = page.evaluate_script(
+      "Math.round(document.querySelector('#navigation-drawer button[aria-label=\"Close navigation\"]').getBoundingClientRect().height)"
+    )
+    expect(close_height).to be >= 44
+
+    visit entities_path
+    expect(page).to have_css("h1", text: "Entities")
+    expect(page).to have_link("New entity")
+    overflow = page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    expect(overflow).to be <= 0
+  end
 end

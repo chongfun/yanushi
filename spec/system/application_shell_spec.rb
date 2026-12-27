@@ -21,25 +21,33 @@ RSpec.describe "Application Shell Navigation", type: :system do
         expect(page).to have_link("Inbox", href: inbox_path)
         expect(page).to have_link("Reports", href: reports_path)
         expect(page).to have_link("Accounts", href: accounts_path)
+        expect(page).to have_link("Settings", href: settings_path)
 
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Overview")
         expect(page).to have_text(user.email)
+        expect(page).to have_no_link(user.email)
         expect(page).to have_button("Sign out")
       end
 
       # Navigate to Portfolio
       within("aside.yn-sidebar") { click_on "Portfolio" }
       expect(page).to have_current_path(portfolio_path)
+      expect(page).to have_title("Portfolio · Yanushi")
       within("aside.yn-sidebar") do
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Portfolio")
       end
 
-      # Navigate to Money
+      # Navigate to Money and verify distinct tab titles
       within("aside.yn-sidebar") { click_on "Money" }
       expect(page).to have_current_path(money_path)
+      expect(page).to have_title("Money · Activity · Yanushi")
       within("aside.yn-sidebar") do
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Money")
       end
+      within("nav[aria-label='Money sections']") { click_on "Receipts" }
+      expect(page).to have_title("Receipts · Yanushi")
+      within("nav[aria-label='Money sections']") { click_on "Expenses" }
+      expect(page).to have_title("Expenses · Yanushi")
 
       # Navigate to Inbox
       within("aside.yn-sidebar") { click_on "Inbox" }
@@ -60,6 +68,14 @@ RSpec.describe "Application Shell Navigation", type: :system do
       expect(page).to have_current_path(accounts_path)
       within("aside.yn-sidebar") do
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Accounts")
+      end
+
+      # Navigate to Settings
+      within("aside.yn-sidebar") { click_on "Settings" }
+      expect(page).to have_current_path(settings_path)
+      expect(page).to have_title("Settings · Yanushi")
+      within("aside.yn-sidebar") do
+        expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Settings")
       end
 
       # Sign out
@@ -335,6 +351,7 @@ RSpec.describe "Application Shell Navigation", type: :system do
         expect(page).to have_link("Inbox", href: inbox_path)
         expect(page).to have_link("Reports", href: reports_path)
         expect(page).to have_link("Accounts", href: accounts_path)
+        expect(page).to have_link("Settings", href: settings_path)
       end
 
       # Close drawer via close button and assert focus returns

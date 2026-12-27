@@ -561,6 +561,8 @@
  * Overflow menu (native <details> + .yn-menu, or Stimulus menu controller)
  * ------------------------------------------------------------------------ */
 
+details[data-controller="menu"] > summary::-webkit-details-marker { display: none; }
+
 .yn-menu {
   position: absolute;
   right: 0;

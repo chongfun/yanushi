@@ -1,12 +1,10 @@
 <% content_for :title, "Entities" %>
 
 <div class="max-w-3xl space-y-6">
-  <div class="flex items-center justify-between gap-4">
-    <%= render "shared/page_header",
-          title: "Entities",
-          meta: "Switch workspaces or manage your legal entities." %>
-    <%= link_to "New entity", new_entity_path, class: "yn-btn yn-btn-primary shrink-0" %>
-  </div>
+  <%= render "shared/page_header",
+        title: "Entities",
+        meta: "Switch workspaces or manage your legal entities.",
+        actions: link_to("New entity", new_entity_path, class: "yn-btn yn-btn-primary") %>
 
   <div class="yn-surface divide-y divide-stone-200">
     <% @memberships.each do |membership| %>

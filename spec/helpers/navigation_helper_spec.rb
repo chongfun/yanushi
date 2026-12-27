@@ -91,16 +91,27 @@ RSpec.describe NavigationHelper, type: :helper do
       end
     end
 
-    it "maps accounts and journal entries to :accounting" do
+    it "maps accounts, journal entries, transfers, and opening balances to :accounting" do
       %w[
         /accounts
         /accounts/123
         /journal_entries
         /journal_entries/456
+        /transfers
+        /transfers/789
+        /opening_balances
+        /opening_balances/new
       ].each do |path|
         set_path(path)
         expect(helper.active_primary_navigation_key).to eq(:accounting), "expected #{path} to map to :accounting"
       end
+    end
+
+    it "maps settings to :settings" do
+      set_path("/settings")
+      expect(helper.active_primary_navigation_key).to eq(:settings)
+      set_path("/e/42/settings")
+      expect(helper.active_primary_navigation_key).to eq(:settings)
     end
 
     it "returns nil for unmatched paths" do
