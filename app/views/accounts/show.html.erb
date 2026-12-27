@@ -53,12 +53,12 @@
   <% if @date_range.valid? %>
     <dl class="grid grid-cols-2 gap-x-8 gap-y-4 border-y border-stone-200 py-4 mb-6 max-w-xl">
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Opening balance</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Starting balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.opening_natural_balance_cents) %></dd>
         <dd class="text-[0.8125rem] text-stone-600 m-0">Before <%= @date_range.from&.strftime("%b %-d, %Y") || "the first entry" %></dd>
       </div>
       <div>
-        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Closing balance</dt>
+        <dt class="text-xs font-medium uppercase tracking-wider text-stone-600">Ending balance</dt>
         <dd class="mt-0.5 text-lg font-semibold tabular-nums m-0"><%= format_money_cents(result.closing_natural_balance_cents) %></dd>
         <dd class="text-[0.8125rem] text-stone-600 m-0">As of <%= (@date_range.through || Date.current).strftime("%b %-d, %Y") %></dd>
       </div>

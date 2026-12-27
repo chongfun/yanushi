@@ -50,8 +50,8 @@ RSpec.describe "Accounts", type: :request do
       get account_path(account)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(account.name)
-      expect(response.body).to include("Opening balance")
-      expect(response.body).to include("Closing balance")
+      expect(response.body).to include("Starting balance")
+      expect(response.body).to include("Ending balance")
     end
 
     it "filters by date range" do
@@ -101,8 +101,8 @@ RSpec.describe "Accounts", type: :request do
       doc = Nokogiri::HTML(response.body)
       expect(doc.css("#flash-messages [role='alert']")).to be_empty
       expect(doc.css("main [role='alert']").map { |alert| alert.text.strip }).to eq([ "From date cannot be after through date. Change the dates above to see the ledger." ])
-      expect(response.body).not_to include("Opening balance")
-      expect(response.body).not_to include("Closing balance")
+      expect(response.body).not_to include("Starting balance")
+      expect(response.body).not_to include("Ending balance")
     end
 
     it "fails closed (404) when filtering by non-existent or other user's property/tenancy" do
