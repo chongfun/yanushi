@@ -71,17 +71,6 @@
     <section aria-labelledby="party-portal-heading">
       <h2 id="party-portal-heading" class="text-sm font-semibold mb-3">Tenant portal access</h2>
 
-      <% if flash[:tenant_invite_url].present? %>
-        <div class="yn-surface p-4 mb-4 border-emerald-200 bg-emerald-50/50 space-y-2" data-controller="clipboard">
-          <p class="text-sm font-medium text-stone-900 m-0">Invitation link</p>
-          <p class="text-[13px] text-stone-600 m-0">This link was emailed too. It is shown only this once and expires in 7 days, so copy it now if you want to send it yourself.</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <input type="text" readonly value="<%= flash[:tenant_invite_url] %>" class="yn-input sm:text-xs flex-1 min-w-0 font-mono" aria-label="Tenant portal invitation link" data-clipboard-target="source">
-            <button type="button" class="yn-btn yn-btn-secondary yn-btn-sm" data-clipboard-target="button" data-action="click->clipboard#copy">Copy link</button>
-          </div>
-        </div>
-      <% end %>
-
       <% if @portal_access&.active? %>
         <div class="yn-surface p-4 flex flex-wrap items-center justify-between gap-4 max-w-xl">
           <div class="space-y-0.5">

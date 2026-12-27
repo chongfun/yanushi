@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Tenant Portal", type: :request do
   include ActiveSupport::Testing::TimeHelpers
+  include ActiveJob::TestHelper
   let(:landlord) { create(:user) }
   let(:entity) { landlord.default_entity }
   let(:property) { create(:property, entity: entity, address: "123 Maple St") }
@@ -47,20 +48,30 @@ RSpec.describe "Tenant Portal", type: :request do
   end
 
   it "runs the full invite -> accept -> view/download statement & receipt -> revoke lifecycle" do
-    # Landlord invites tenant from party page
+    # Landlord invites tenant from party page (delivered by email only, never shown to landlord)
     sign_in_as(landlord)
     get party_path(tenant_party)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Tenant portal access")
+    expect(response.body).to include('<meta name="turbo-cache-control" content="no-cache">')
 
-    post party_portal_access_path(tenant_party), params: { email: "alice@example.com" }
+    ActionMailer::Base.deliveries.clear
+    perform_enqueued_jobs do
+      post party_portal_access_path(tenant_party), params: { email: "alice@example.com" }
+    end
     expect(response).to redirect_to(party_path(tenant_party))
-    invite_url = flash[:tenant_invite_url]
+    expect(flash[:tenant_invite_url]).to be_nil
+
+    mail = ActionMailer::Base.deliveries.last
+    expect(mail).to be_present
+    expect(mail.to).to eq([ "alice@example.com" ])
+    invite_url = mail.text_part.body.to_s[%r{https?://[^\s]+/tenant/invitation\?token=\S+}]
+    expect(invite_url).to be_present
     raw_token = Rack::Utils.parse_query(URI.parse(invite_url).query).fetch("token")
-    expect(invite_url).to eq(tenant_invitation_url(token: raw_token))
 
     follow_redirect!
-    expect(response.body).to include("Invitation link")
+    expect(response.body).not_to include("Invitation link")
+    expect(response.body).not_to include(raw_token)
     toasts = Nokogiri::HTML(response.body).at_css("#flash-messages").text
     expect(toasts).to include("Tenant portal invitation sent.")
     expect(toasts).not_to include(raw_token)
@@ -74,6 +85,7 @@ RSpec.describe "Tenant Portal", type: :request do
     delete session_path
     get tenant_invitation_path(token: raw_token)
     expect(response).to have_http_status(:ok)
+    expect(response.headers["Cache-Control"]).to eq("private, no-store")
     expect(response.body).to include("Create a password")
 
     patch tenant_invitation_path(token: raw_token), params: { password: "short", password_confirmation: "short" }
@@ -97,6 +109,7 @@ RSpec.describe "Tenant Portal", type: :request do
 
     follow_redirect!
     expect(response).to have_http_status(:ok)
+    expect(response.body).to include('<meta name="turbo-cache-control" content="no-cache">')
     expect(response.body).to include("123 Maple St")
     expect(response.body).to include("$500.00")
     expect(response.body).to include("$1,500.00")

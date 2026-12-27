@@ -1,6 +1,7 @@
 require "rails_helper"
 
 RSpec.describe TenantPortalAccess, type: :model do
+  include ActiveSupport::Testing::TimeHelpers
   let(:entity) { create(:entity) }
   let(:other_entity) { create(:entity) }
   let(:party) { create(:party, entity: entity, email_address: "alice@example.com") }
@@ -86,6 +87,31 @@ RSpec.describe TenantPortalAccess, type: :model do
     end
   end
 
+
+  it "encrypts delivery tokens aligned to invitation expiry and rejects tampered or expired tokens" do
+    encrypted = described_class.encrypt_delivery_token("raw-delivery-token")
+    expect(encrypted).not_to include("raw-delivery-token")
+    expect(described_class.decrypt_delivery_token(encrypted)).to eq("raw-delivery-token")
+    expect(described_class.decrypt_delivery_token("#{encrypted}tampered")).to be_nil
+    expect(described_class.decrypt_delivery_token("")).to be_nil
+
+    travel(2.hours) do
+      expect(described_class.decrypt_delivery_token(encrypted)).to eq("raw-delivery-token")
+    end
+
+    travel(described_class::INVITATION_TTL + 1.minute) do
+      expect(described_class.decrypt_delivery_token(encrypted)).to be_nil
+    end
+
+    explicit_expiry = 3.hours.from_now
+    custom = described_class.encrypt_delivery_token("custom-token", expires_at: explicit_expiry)
+    travel(2.hours) do
+      expect(described_class.decrypt_delivery_token(custom)).to eq("custom-token")
+    end
+    travel(3.hours + 1.minute) do
+      expect(described_class.decrypt_delivery_token(custom)).to be_nil
+    end
+  end
 
   it "asks for what is missing instead of failing on an incomplete record" do
     access = described_class.new(invited_email: "alice@example.com")

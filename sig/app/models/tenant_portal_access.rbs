@@ -2,9 +2,13 @@ class TenantPortalAccess < ApplicationRecord
   type relation = ActiveRecord_Relation | ActiveRecord_Associations_CollectionProxy
 
   INVITATION_TTL: ActiveSupport::Duration
+  DELIVERY_TOKEN_PURPOSE: Symbol
 
   def self.digest_token: (String? raw_token) -> String
   def self.find_by_token: (String? raw_token) -> TenantPortalAccess?
+  def self.encrypt_delivery_token: (String raw_token, ?expires_at: (ActiveSupport::TimeWithZone | Time)?) -> String
+  def self.decrypt_delivery_token: (String? encrypted_token) -> String?
+  def self.delivery_token_encryptor: () -> ActiveSupport::MessageEncryptor
 
   def active?: () -> bool
   def pending?: () -> bool

@@ -28,4 +28,18 @@ RSpec.describe TenantPortalMailer, type: :mailer do
     expect(mail.text_part.body.to_s).to include("Oak Street Rentals")
     expect(mail.body.encoded).not_to include("Personal")
   end
+
+  it "decrypts an encrypted delivery token and rejects missing/invalid tokens" do
+    entity = create(:entity, name: "Oak Street Rentals")
+    party = create(:party, entity: entity, email_address: "alice@example.com")
+    access = create(:tenant_portal_access, entity: entity, party: party, invited_email: "alice@example.com")
+    encrypted = TenantPortalAccess.encrypt_delivery_token("secret-invite-token")
+
+    mail = described_class.invitation(access, encrypted_token: encrypted)
+    expect(mail.body.encoded).to include("/tenant/invitation?token=secret-invite-token")
+
+    expect {
+      described_class.invitation(access, encrypted_token: "bad-token").message
+    }.to raise_error(ArgumentError, /Missing or expired invitation delivery token/)
+  end
 end
