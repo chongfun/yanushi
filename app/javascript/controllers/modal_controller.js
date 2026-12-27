@@ -27,6 +27,7 @@ export default class extends Controller {
       if (targetFrame === modalFrame || (modalFrame && modalFrame.contains(targetFrame))) {
         this._closing = false
         this._clearPending()
+        this._clearFetchError()
         if (modalFrame && modalFrame.innerHTML.trim() !== "") {
           const title = modalFrame.dataset.modalTitle ||
                         modalFrame.getAttribute("data-modal-title") ||
@@ -101,6 +102,7 @@ export default class extends Controller {
       closeBtn.innerHTML = "&times;"
       alert.append(message, closeBtn)
       flash.appendChild(alert)
+      this._fetchErrorToast = alert
     }
     document.addEventListener("turbo:fetch-request-error", this._fetchErrorListener)
   }
@@ -143,6 +145,12 @@ export default class extends Controller {
   _clearPending() {
     this._awaitingFrame = false
     document.querySelectorAll("[data-turbo-frame='modal-frame'][aria-busy]").forEach((el) => el.removeAttribute("aria-busy"))
+  }
+
+  // The connection error stays until closed, so a retry that works removes it.
+  _clearFetchError() {
+    this._fetchErrorToast?.remove()
+    this._fetchErrorToast = null
   }
 
   _focusFirstInvalidOrAutofocus() {

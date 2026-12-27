@@ -504,6 +504,29 @@ RSpec.describe "UX Acceptance", type: :system do
       expect(page).to have_no_css("#combo-toast-2", wait: 3)
     end
 
+    it "shows one connection error however often the retry fails, and clears it once the dialog loads" do
+      visit tenancy_path(tenancy)
+      expect(page).to have_css("#confirm-modal[data-connected='true']", visible: :all)
+
+      # A plain button stands in for the dialog link, so no request is sent and
+      # only the failure event reaches the controller.
+      fail_dialog_request = <<~JS
+        const trigger = document.createElement("button")
+        trigger.type = "button"
+        trigger.dataset.turboFrame = "modal-frame"
+        document.querySelector("main").append(trigger)
+        trigger.click()
+        trigger.remove()
+        document.dispatchEvent(new CustomEvent("turbo:fetch-request-error"))
+      JS
+      2.times { page.execute_script(fail_dialog_request) }
+      expect(page).to have_css("#flash-messages [role='alert']", text: "That could not be loaded", count: 1)
+
+      page.execute_script("document.querySelector('a[data-turbo-frame=\"modal-frame\"]').click()")
+      expect(page).to have_css("dialog[open] #modal-frame form")
+      expect(page).to have_no_css("#flash-messages [role='alert']")
+    end
+
     it "restores focus to the triggering button when cancelling a confirmation dialog" do
       res = Receipts::CreateService.call(
         tenancy: tenancy,

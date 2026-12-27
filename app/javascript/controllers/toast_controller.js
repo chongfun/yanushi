@@ -15,7 +15,23 @@ export default class extends Controller {
     this.closed = false
     this.startedAt = null
     this.timeoutId = null
+    this.replaceRepeats()
     this.startTimer()
+  }
+
+  // A toast with no timeout stays until someone closes it, so an action that
+  // keeps failing the same way would stack copies. The newest one replaces the
+  // older ones, and as a new element it is announced again.
+  replaceRepeats() {
+    if (this.timeoutValue > 0) return
+
+    const text = this.element.textContent.replace(/\s+/g, " ").trim()
+    let older = this.element.previousElementSibling
+    while (older) {
+      const previous = older.previousElementSibling
+      if (older.dataset.toastTimeoutValue === "0" && older.textContent.replace(/\s+/g, " ").trim() === text) older.remove()
+      older = previous
+    }
   }
 
   get isPaused() {
