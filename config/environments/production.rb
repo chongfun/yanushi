@@ -57,9 +57,15 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
+  app_host = if ENV["SECRET_KEY_BASE_DUMMY"].present?
+    ENV.fetch("APP_HOST", "example.com")
+  else
+    ENV.fetch("APP_HOST")
+  end
+
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = {
-    host: ENV.fetch("APP_HOST", "example.com"),
+    host: app_host,
     protocol: "https"
   }
 
@@ -83,8 +89,6 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [ :id ]
 
   # Enable DNS rebinding protection and other `Host` header attacks.
-  if ENV["APP_HOST"].present?
-    config.hosts << ENV["APP_HOST"]
-    config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
-  end
+  config.hosts << app_host
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

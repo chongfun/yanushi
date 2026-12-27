@@ -145,7 +145,10 @@ Rails.application.routes.draw do
   scope defaults: { entity_id: nil } do
     resource :session, only: %i[new create destroy]
     resources :entities, only: %i[index new create edit update]
-    resources :passwords, param: :token, only: %i[new create edit update]
+    resources :passwords, only: %i[new create]
+    # The reset token travels in the query string on GET (where the log filter
+    # covers it) and in the request body on PUT/PATCH, never in a path segment.
+    resource :password, only: %i[edit update], controller: "passwords"
 
     namespace :tenant, module: :tenant_portal do
       root to: "tenancies#index"

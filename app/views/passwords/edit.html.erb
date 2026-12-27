@@ -1,7 +1,8 @@
 <% content_for :title, "Choose a new password" %>
 
 <%= render layout: "shared/auth_card", locals: { title: "Choose a new password", meta: "Use at least #{User::MIN_PASSWORD_LENGTH} characters." } do %>
-  <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-4" do |form| %>
+  <%= form_with url: password_path, method: :put, class: "space-y-4" do |form| %>
+    <%= form.hidden_field :token, value: params[:token] %>
     <div>
       <%= form.label :password, "New password", class: "yn-label", for: "password" %>
       <%= form.password_field :password, required: true, autofocus: true, autocomplete: "new-password",

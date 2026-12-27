@@ -27,4 +27,5 @@ module Authentication : ActionController::Base
   private
 
   def prefetch_request?: () -> bool
+  def safe_return_to_path?: (untyped path) -> bool
 end

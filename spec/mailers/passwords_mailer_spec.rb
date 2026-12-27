@@ -11,8 +11,9 @@ RSpec.describe PasswordsMailer, type: :mailer do
       expect(mail.from).to eq([ "from@example.com" ])
     end
 
-    it 'renders the body' do
+    it 'renders the body with token in query string' do
       expect(mail.body.encoded).to match("reset your password")
+      expect(mail.body.encoded).to include("/password/edit?token=")
     end
   end
 end
