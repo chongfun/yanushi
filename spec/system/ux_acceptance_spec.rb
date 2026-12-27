@@ -446,7 +446,7 @@ RSpec.describe "UX Acceptance", type: :system do
       page.execute_script(<<~JS)
         const flash = document.getElementById("flash-messages")
         flash.insertAdjacentHTML("beforeend", `
-          <div id="hover-toast" class="yn-alert yn-alert-ok" role="status" data-controller="toast" data-toast-timeout-value="250" data-action="mouseenter->toast#pause mouseleave->toast#resume">
+          <div id="hover-toast" class="yn-alert yn-alert-ok" role="status" data-controller="toast" data-toast-timeout-value="250" data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
             <span>Hover me</span>
           </div>
         `)
@@ -457,6 +457,51 @@ RSpec.describe "UX Acceptance", type: :system do
       expect(page).to have_css("#hover-toast")
       page.execute_script("document.getElementById('hover-toast').dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }))")
       expect(page).to have_no_css("#hover-toast", wait: 3)
+
+      # Status toast stays paused while either hover or focus remains active
+      page.execute_script(<<~JS)
+        const flash = document.getElementById("flash-messages")
+        flash.insertAdjacentHTML("beforeend", `
+          <div id="combo-toast" class="yn-alert yn-alert-ok" role="status" data-controller="toast" data-toast-timeout-value="250" data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
+            <span>Hover and focus</span>
+            <button type="button" id="combo-toast-close" data-action="toast#close">Close</button>
+          </div>
+        `)
+      JS
+      expect(page).to have_css("#combo-toast")
+      # Both hovered and focused -> mouseleave alone keeps it paused while focused
+      page.execute_script(<<~JS)
+        const toast = document.getElementById("combo-toast")
+        toast.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }))
+        toast.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+        toast.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }))
+      JS
+      sleep 1.2
+      expect(page).to have_css("#combo-toast")
+      # focusout resumes it and lets it dismiss
+      page.execute_script("document.getElementById('combo-toast').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))")
+      expect(page).to have_no_css("#combo-toast", wait: 3)
+
+      # Both hovered and focused -> focusout alone keeps it paused while hovered
+      page.execute_script(<<~JS)
+        const flash = document.getElementById("flash-messages")
+        flash.insertAdjacentHTML("beforeend", `
+          <div id="combo-toast-2" class="yn-alert yn-alert-ok" role="status" data-controller="toast" data-toast-timeout-value="250" data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
+            <span>Focus and hover</span>
+          </div>
+        `)
+      JS
+      expect(page).to have_css("#combo-toast-2")
+      page.execute_script(<<~JS)
+        const toast = document.getElementById("combo-toast-2")
+        toast.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+        toast.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }))
+        toast.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }))
+      JS
+      sleep 1.2
+      expect(page).to have_css("#combo-toast-2")
+      page.execute_script("document.getElementById('combo-toast-2').dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }))")
+      expect(page).to have_no_css("#combo-toast-2", wait: 3)
     end
 
     it "restores focus to the triggering button when cancelling a confirmation dialog" do

@@ -9,11 +9,17 @@ export default class extends Controller {
 
   connect() {
     this.remaining = this.timeoutValue
-    this.paused = false
+    this.hovered = false
+    this.focused = false
+    this.manualPaused = false
     this.closed = false
     this.startedAt = null
     this.timeoutId = null
     this.startTimer()
+  }
+
+  get isPaused() {
+    return this.hovered || this.focused || this.manualPaused
   }
 
   disconnect() {
@@ -22,7 +28,7 @@ export default class extends Controller {
 
   startTimer() {
     this.clearTimer()
-    if (this.closed || this.paused || this.timeoutValue <= 0 || this.remaining <= 0) return
+    if (this.closed || this.isPaused || this.timeoutValue <= 0 || this.remaining <= 0) return
 
     this.startedAt = Date.now()
     this.timeoutId = setTimeout(() => {
@@ -37,24 +43,46 @@ export default class extends Controller {
     }
   }
 
-  pause() {
-    if (this.closed || this.paused || this.timeoutValue <= 0) return
+  pause(event) {
+    if (this.closed || this.timeoutValue <= 0) return
 
-    this.paused = true
-    if (this.startedAt !== null) {
-      this.remaining = Math.max(this.remaining - (Date.now() - this.startedAt), 0)
-      this.startedAt = null
+    const wasPaused = this.isPaused
+    if (event?.type === "mouseenter") {
+      this.hovered = true
+    } else if (event?.type === "focusin") {
+      this.focused = true
+    } else {
+      this.manualPaused = true
     }
-    this.clearTimer()
+
+    if (!wasPaused) {
+      if (this.startedAt !== null) {
+        this.remaining = Math.max(this.remaining - (Date.now() - this.startedAt), 0)
+        this.startedAt = null
+      }
+      this.clearTimer()
+    }
   }
 
   resume(event) {
-    if (this.closed || !this.paused || this.timeoutValue <= 0) return
-    if (event?.type === "focusout" && event.relatedTarget && this.element.contains(event.relatedTarget)) return
+    if (this.closed || this.timeoutValue <= 0) return
 
-    this.paused = false
-    this.remaining = Math.max(this.remaining, MIN_RESUME_MS)
-    this.startTimer()
+    const wasPaused = this.isPaused
+    if (event?.type === "mouseleave") {
+      this.hovered = false
+    } else if (event?.type === "focusout") {
+      if (event.relatedTarget && this.element.contains(event.relatedTarget)) return
+      this.focused = false
+    } else {
+      this.hovered = false
+      this.focused = false
+      this.manualPaused = false
+    }
+
+    if (wasPaused && !this.isPaused) {
+      this.remaining = Math.max(this.remaining, MIN_RESUME_MS)
+      this.startTimer()
+    }
   }
 
   close() {
