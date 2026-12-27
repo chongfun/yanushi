@@ -1,6 +1,16 @@
-# ActiveJob::Base queue_as DSL method not covered by rbs_collection.
+# ActiveJob::Base and ActiveJob::Continuable methods missing or returning `untyped` in rbs_collection.
 module ActiveJob
   class Base
     def self.queue_as: (Symbol queue_name) -> void
+  end
+
+  module Continuable
+    module ClassMethods
+      def resume_errors_after_advancing=: (bool) -> bool
+    end
+
+    def step: (Symbol step_name, ?start: untyped, ?isolated: bool) ?{ (ActiveJob::Continuation::Step) -> void } -> void | ...
+    def serialize: () -> Hash[String, untyped] | ...
+    def deserialize: (Hash[String, untyped] job_data) -> void | ...
   end
 end
