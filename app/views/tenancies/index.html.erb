@@ -52,7 +52,7 @@
               balance_cents = @balances[tenancy.id] || 0
               status_label, status_tone =
                 if tenancy.upcoming?
-                  [ "Upcoming", :neutral ]
+                  [ "Upcoming", :warn ]
                 elsif tenancy.past?
                   [ "Ended", :neutral ]
                 else

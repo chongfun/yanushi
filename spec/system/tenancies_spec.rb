@@ -422,6 +422,8 @@ RSpec.describe "Tenancies", type: :system do
     expect(page).to have_css("#tenancy_#{tenancy.id}", text: "Active")
     expect(page).to have_css("#tenancy_#{upcoming.id}", text: "Upcoming")
     expect(page).to have_css("#tenancy_#{past.id}", text: "Ended")
+    # The same dot the tenancy header and search results give an upcoming tenancy
+    expect(page).to have_css("#tenancy_#{upcoming.id} .yn-dot-warn")
 
     select "Upcoming", from: "tn-status"
     expect(page).to have_current_path(/status=upcoming/)
