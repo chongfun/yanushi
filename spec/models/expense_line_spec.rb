@@ -28,14 +28,14 @@ RSpec.describe ExpenseLine, type: :model do
     draft_expense = build(:expense, entity: entity, property: property, expense_kind: "repairs", amount_cents: 10_000)
     draft_expense.expense_lines.clear
     bad_line = draft_expense.expense_lines.build(property: property, rentable_unit: other_unit, line_kind: "mortgage_principal", amount_cents: 5000, memo: "   ")
-    expect(bad_line.label).to eq("Mortgage Principal")
+    expect(bad_line.label).to eq("Mortgage principal")
     expect(bad_line.deductible_expense?).to be(false)
     expect(bad_line.memo).to be_nil
     expect(bad_line).not_to be_valid
     expect(bad_line.errors[:rentable_unit]).to include("must belong to the selected property")
 
     foreign_line = draft_expense.expense_lines.build(property: foreign_property, line_kind: "escrow_funding", amount_cents: 5000)
-    expect(foreign_line.label).to eq("Lender Escrow Funding")
+    expect(foreign_line.label).to eq("Lender escrow funding")
     expect(foreign_line).not_to be_valid
     expect(foreign_line.errors[:property]).to include("must belong to the same entity")
   end

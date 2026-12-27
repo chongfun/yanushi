@@ -759,7 +759,7 @@ RSpec.describe "Receipts", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(Nokogiri::HTML(response.body).css("[role=alert] li").map(&:text)).to eq([ "Payer was not found" ])
       expect(Nokogiri::HTML(response.body).css("#flash-messages [role=alert]")).to be_empty
-      expect(response.body).not_to include("selected=\"selected\" value=\"#{other_p.id}\"")
+      expect(Nokogiri::HTML(response.body).css("#receipt-payer option").map { |option| option["value"] }).not_to include(other_p.id.to_s)
       expect(response.body).not_to include("must belong to the receipt owner")
     end
 

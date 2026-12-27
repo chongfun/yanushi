@@ -50,7 +50,7 @@
               case source
               when Receipt then [ "Receipt · #{source.tenancy.property.address}", receipt_path(source) ]
               when SecurityDepositTransaction then [ "Security deposit · #{source.security_deposit.tenancy.property.address}", security_deposit_transaction_path(source) ]
-              when Expense then [ "Expense · #{source.property&.address || source.expense_kind.humanize}", expense_path(source) ]
+              when Expense then [ "Expense · #{source.property&.address || source.display_category}", expense_path(source) ]
               when Transfer then [ "Transfer · #{source.from_account.name} to #{source.to_account.name}", transfer_path(source) ]
               end
           %>
