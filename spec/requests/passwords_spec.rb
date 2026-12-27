@@ -5,6 +5,18 @@ RSpec.describe "Passwords", type: :request do
 
   let!(:user) { create(:user) }
 
+  describe "rate limiting callback order" do
+    it "runs rate_limit before set_user_by_token so invalid tokens consume the limit" do
+      callbacks = PasswordsController._process_action_callbacks.select { |cb| cb.kind == :before }
+      token_index = callbacks.index { |cb| cb.filter == :set_user_by_token }
+      rate_limit_index = callbacks.index { |cb| cb.filter.is_a?(Proc) && cb.filter.source_location&.first&.include?("rate_limiting.rb") }
+
+      expect(rate_limit_index).not_to be_nil
+      expect(token_index).not_to be_nil
+      expect(rate_limit_index).to be < token_index
+    end
+  end
+
   describe "GET /new" do
     it "renders a successful response" do
       get new_password_path

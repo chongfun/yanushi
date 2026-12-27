@@ -1,11 +1,11 @@
 class PasswordsController < ApplicationController
   allow_unauthenticated_access
-  before_action :set_no_store_cache_headers, only: %i[ edit update ]
-  before_action :set_user_by_token, only: %i[ edit update ]
   rate_limit to: 10, within: 3.minutes, only: %i[ create edit update ], unless: -> { Rails.env.test? }, with: -> {
     # @type self: ApplicationController
     redirect_to new_password_path, alert: "Try again later."
   }
+  before_action :set_no_store_cache_headers, only: %i[ edit update ]
+  before_action :set_user_by_token, only: %i[ edit update ]
 
   def new
   end
