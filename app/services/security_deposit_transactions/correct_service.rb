@@ -66,6 +66,7 @@ module SecurityDepositTransactions
       end
 
       # Resolve party for received/refunded
+      entity = deposit.accounting_entity
       res_party = nil # : Party?
       if transaction.received? || transaction.refunded?
         if party == :not_set && party_id == :not_set
@@ -73,7 +74,7 @@ module SecurityDepositTransactions
         elsif party.is_a?(Party)
           res_party = party
         elsif party_id != :not_set && party_id.present?
-          res_party = Party.find_by(id: party_id)
+          res_party = entity&.parties&.find_by(id: party_id)
           unless res_party
             return ServiceResult.failure(error: "Party not found", code: :invalid_party, field: :party_id)
           end
@@ -81,7 +82,7 @@ module SecurityDepositTransactions
           return ServiceResult.failure(error: "Party is required", code: :invalid_party, field: :party_id)
         end
 
-        if res_party && res_party.entity_id != deposit.accounting_entity&.id
+        if res_party && res_party.entity_id != entity&.id
           return ServiceResult.failure(error: "Party must belong to your entity", code: :party_entity_mismatch, field: :party_id)
         end
       end
@@ -93,13 +94,13 @@ module SecurityDepositTransactions
         elsif payment_account.is_a?(Account)
           res_account = payment_account
         elsif payment_account_id != :not_set && payment_account_id.present?
-          res_account = Account.find_by(id: payment_account_id)
+          res_account = entity&.accounts&.find_by(id: payment_account_id)
           return ServiceResult.failure(error: "Payment account not found", code: :invalid_input, field: :payment_account_id) unless res_account
         else
           res_account = transaction.payment_account
         end
 
-        if res_account && res_account.entity_id != deposit.accounting_entity&.id
+        if res_account && res_account.entity_id != entity&.id
           return ServiceResult.failure(error: "Payment account must belong to your entity", code: :ownership_mismatch, field: :payment_account_id)
         end
       end
@@ -112,12 +113,16 @@ module SecurityDepositTransactions
         elsif charge.is_a?(Charge)
           res_charge = charge
         elsif charge_id != :not_set && charge_id.present?
-          res_charge = Charge.find_by(id: charge_id)
+          res_charge = deposit.tenancy.charges.find_by(id: charge_id)
           unless res_charge
             return ServiceResult.failure(error: "Charge not found", code: :invalid_charge, field: :charge_id)
           end
         else
           return ServiceResult.failure(error: "Charge is required", code: :invalid_charge, field: :charge_id)
+        end
+
+        if res_charge && res_charge.tenancy_id != deposit.tenancy_id
+          return ServiceResult.failure(error: "Charge must belong to the same tenancy", code: :tenancy_mismatch, field: :charge_id)
         end
       end
 

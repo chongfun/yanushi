@@ -163,14 +163,17 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
 
     it "is named by each check on a received deposit" do
       foreign = create(:entity)
+      foreign_party = create(:party, entity: foreign)
 
       expect(failure_for(received, { amount: "0" }).field).to eq(:amount)
       expect(failure_for(received, { occurred_on: "bad-date" }).field).to eq(:occurred_on)
       expect(failure_for(received, { occurred_on: Date.current + 1.day }).field).to eq(:occurred_on)
       expect(failure_for(received, { party_id: "" }).field).to eq(:party_id)
       expect(failure_for(received, { party_id: 999_999 }).field).to eq(:party_id)
-      expect(failure_for(received, { party: create(:party, entity: foreign) }).field).to eq(:party_id)
+      expect(failure_for(received, { party_id: foreign_party.id })).to have_attributes(code: :invalid_party, error: "Party not found", field: :party_id)
+      expect(failure_for(received, { party: foreign_party }).field).to eq(:party_id)
       expect(failure_for(received, { payment_account_id: 999_999 }).field).to eq(:payment_account_id)
+      expect(failure_for(received, { payment_account_id: foreign.default_operating_account.id })).to have_attributes(code: :invalid_input, error: "Payment account not found", field: :payment_account_id)
       expect(failure_for(received, { payment_account: foreign.default_operating_account }).field).to eq(:payment_account_id)
 
       retired = create(:account, :operating_cash, entity: user, active: false)
@@ -384,9 +387,14 @@ RSpec.describe SecurityDepositTransactions::CorrectService do
       other_tenancy = create(:tenancy, rentable_unit: other_unit)
       other_charge = create(:charge, :posted, tenancy: other_tenancy, amount_cents: 50_000)
 
+      res_foreign_id = described_class.call(transaction: app_txn, charge_id: other_charge.id)
+      expect(res_foreign_id).to be_failure
+      expect(res_foreign_id.failure).to have_attributes(code: :invalid_charge, error: "Charge not found", field: :charge_id)
+
+      expect(other_charge).not_to receive(:lock!)
       res_mis = described_class.call(transaction: app_txn, charge: other_charge)
       expect(res_mis).to be_failure
-      expect(res_mis.failure.code).to eq(:tenancy_mismatch)
+      expect(res_mis.failure).to have_attributes(code: :tenancy_mismatch, field: :charge_id)
 
       voided_charge = Charges::CreateService.call(
         tenancy: tenancy,

@@ -73,6 +73,10 @@ module Expenses
 
         expense = unsaved_split
         expense.validate
+        if payment_account_id && payment_account.nil?
+          expense.errors.delete(:payment_account)
+          errors.add(:payment_account_id, "Payment account was not found")
+        end
         errors.merge!(expense.errors)
         super unless already_named?(failure)
       end

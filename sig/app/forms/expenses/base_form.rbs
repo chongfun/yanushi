@@ -9,6 +9,7 @@ module Expenses
 
     @property: Property?
     @rentable_unit: RentableUnit?
+    @payment_account: Account?
     @lines: Array[LineForm]?
 
     attr_accessor property_id: Integer?
@@ -33,6 +34,7 @@ module Expenses
     attr_reader entity: Entity
     def property: () -> Property?
     def rentable_unit: () -> RentableUnit?
+    def payment_account: () -> Account?
     def single_expense_is_valid: () -> void
     def unsaved_expense: () -> Expense
   end

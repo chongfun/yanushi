@@ -163,7 +163,7 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
       expect(flash[:alert]).to include("Failed to record tax treatment: Treatment cannot include an expense or non-cash/deposit entry in rental income")
     end
 
-    it "rejects resolving another user's JournalEntry with my property" do
+    it "returns 404 when resolving another user's JournalEntry with my property" do
       other_entry = create(:journal_entry, entity: other_user.default_entity, occurred_on: Date.new(2025, 5, 1), source: other_property)
       create(:posting, journal_entry: other_entry, property: other_property, amount_cents: 10_000, account: other_user.default_entity.accounts.find_by!(key: "cash"))
 
@@ -171,14 +171,25 @@ RSpec.describe "PropertyTaxReviewResolutions", type: :request do
         post property_tax_review_resolutions_path(property), params: {
           property_tax_review_resolution: {
             journal_entry_id: other_entry.id,
-            tax_year: 2025,
+            tax_year: 2026,
             treatment: "exclude"
           }
         }
       }.not_to change(PropertyTaxReviewResolution, :count)
 
-      expect(response).to redirect_to(schedule_e_property_path(property, year: 2025))
-      expect(flash[:alert]).to include("Failed to record tax treatment: Journal entry must belong to the same entity as the property")
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns 404 for a nonexistent JournalEntry" do
+      post property_tax_review_resolutions_path(property), params: {
+        property_tax_review_resolution: {
+          journal_entry_id: 999_999,
+          tax_year: 2025,
+          treatment: "exclude"
+        }
+      }
+
+      expect(response).to have_http_status(:not_found)
     end
 
     it "rejects resolving a JournalEntry for a mismatched tax year" do

@@ -88,7 +88,7 @@ RSpec.describe Expenses::CreateForm, type: :model do
       foreign = create(:account, :operating_cash, entity: other_entity)
       inactive = create(:account, :operating_cash, entity: entity, active: false)
 
-      expect_refusal single_form({ payment_account_id: foreign.id }), payment_account: [ "must belong to the expense entity" ]
+      expect_refusal single_form({ payment_account_id: foreign.id }), payment_account_id: [ "Payment account was not found" ]
       expect_refusal single_form({ payment_account_id: inactive.id }), payment_account: [ "must be active" ]
       expect_refusal single_form({ payment_account_id: 0 }), payment_account_id: [ "Payment account was not found" ]
     end
@@ -181,7 +181,7 @@ RSpec.describe Expenses::CreateForm, type: :model do
       foreign = create(:account, :operating_cash, entity: other_entity)
       inactive = create(:account, :operating_cash, entity: entity, active: false)
 
-      expect_refusal split_form([ line ], { payment_account_id: foreign.id }), payment_account: [ "must belong to the expense entity" ]
+      expect_refusal split_form([ line ], { payment_account_id: foreign.id }), payment_account_id: [ "Payment account was not found" ]
       expect_refusal split_form([ line ], { payment_account_id: inactive.id }), payment_account: [ "must be active" ]
       expect_refusal split_form([ line ], { payment_account_id: 0 }), payment_account_id: [ "Payment account was not found" ]
     end
