@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe Dashboards::OverviewQuery do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:entity) }
   let(:other_user) { create(:entity) }
 

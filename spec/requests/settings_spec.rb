@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Settings", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let(:entity) { user.default_entity }
 

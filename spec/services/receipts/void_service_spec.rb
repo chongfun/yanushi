@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe Receipts::VoidService, type: :service do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:entity) }
   let(:property) { create(:property, entity: user) }
   let(:unit) { create(:rentable_unit, property: property) }

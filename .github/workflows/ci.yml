@@ -145,13 +145,18 @@ jobs:
 
       - name: Check coverage threshold
         run: |
-          COVERAGE=$(ruby -e "
-            require 'json'
-            data = JSON.parse(File.read('coverage/.last_run.json'))
-            puts data['result']['line'].to_f.round(2)
-          ")
-          echo "Line coverage: ${COVERAGE}%"
-          if (( $(echo "$COVERAGE < 95" | bc -l) )); then
-            echo "::error::Coverage ${COVERAGE}% is below the 95% threshold"
+          read -r LINE_COV BRANCH_COV < <(ruby -e '
+            require "json"
+            result = JSON.parse(File.read("coverage/.last_run.json")).fetch("result")
+            puts "#{result.fetch("line").to_f.round(2)} #{result.fetch("branch").to_f.round(2)}"
+          ')
+          echo "Line coverage: ${LINE_COV}% (minimum 95%)"
+          echo "Branch coverage: ${BRANCH_COV}% (minimum 90%)"
+          if (( $(echo "$LINE_COV < 95" | bc -l) )); then
+            echo "::error::Line coverage ${LINE_COV}% is below the 95% threshold"
+            exit 1
+          fi
+          if (( $(echo "$BRANCH_COV < 90" | bc -l) )); then
+            echo "::error::Branch coverage ${BRANCH_COV}% is below the 90% threshold"
             exit 1
           fi

@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe Tenancy, type: :model do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe "associations" do
     it { is_expected.to belong_to(:rentable_unit) }
     it { is_expected.to have_one(:property).through(:rentable_unit) }

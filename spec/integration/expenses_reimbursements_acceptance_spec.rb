@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Expenses and Reimbursements Acceptance", type: :feature do
+RSpec.describe "Expenses and Reimbursements Acceptance" do
   let(:user) { create(:user) }
   let(:property) { create(:property, entity: user.default_entity) }
   let(:unit_a) { create(:rentable_unit, property: property, name: "Unit A") }

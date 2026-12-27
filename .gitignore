@@ -24,6 +24,7 @@
 # Ignore storage (uploaded files in development).
 /storage/*
 !/storage/.keep
+/tmp/storage*/
 /tmp/storage/*
 !/tmp/storage/
 !/tmp/storage/.keep
@@ -40,6 +41,9 @@
 /node_modules
 
 .DS_Store
+
+# Ignore RSpec status persistence file
+/spec/examples.txt
 
 # Ignore simplecov artifacts
 /coverage

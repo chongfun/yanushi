@@ -131,7 +131,7 @@ RSpec.describe SourceDocuments::UploadService do
       expect(res3.value!.data[:upload_status]).to eq(:retry_required)
     end
 
-    it "safely handles concurrent duplicate uploads returning the same SourceDocument" do
+    it "safely handles concurrent duplicate uploads returning the same SourceDocument", truncation: true do
       res1 = nil
       res2 = nil
 
@@ -205,18 +205,23 @@ RSpec.describe SourceDocuments::UploadService do
       expect(doc.reload.status).to eq("processing")
     end
 
-    it "handles concurrent duplicate upload where initial upload encounters enqueue failure" do
+    it "handles concurrent duplicate upload where initial upload encounters enqueue failure", truncation: true do
       res1 = nil
       res2 = nil
       q1 = Queue.new
 
+      allow(IngestSourceDocumentJob).to receive(:perform_later) do |*args|
+        if Thread.current[:fail_enqueue]
+          q1.push(:created)
+          raise StandardError, "Queue timeout"
+        end
+        nil
+      end
+
       t1 = Thread.new do
+        Thread.current[:fail_enqueue] = true
         ActiveRecord::Base.connection_pool.with_connection do
           pdf_file = fixture_file_upload("receipts/202604 Zelle.pdf", "application/pdf")
-          allow(IngestSourceDocumentJob).to receive(:perform_later) do
-            q1.push(:created)
-            raise StandardError, "Queue timeout"
-          end
           res1 = described_class.call(entity: user, pdf_param: pdf_file)
         end
       end

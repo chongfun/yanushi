@@ -100,8 +100,8 @@ RSpec.describe "Passwords", type: :request do
   describe "PUT /update" do
     it "resets password with matching password confirmation and disconnects existing sessions" do
       active_session = create(:session, user: user)
-      remote_connections = double("remote_connections")
-      scoped = double("scoped_connections")
+      remote_connections = instance_double(ActionCable::RemoteConnections)
+      scoped = instance_double(ActionCable::RemoteConnections::RemoteConnection)
       allow(ActionCable.server).to receive(:remote_connections).and_return(remote_connections)
       expect(remote_connections).to receive(:where).with(current_user: user, current_session: active_session).and_return(scoped)
       expect(scoped).to receive(:disconnect)

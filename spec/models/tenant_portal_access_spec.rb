@@ -1,7 +1,6 @@
 require "rails_helper"
 
 RSpec.describe TenantPortalAccess, type: :model do
-  include ActiveSupport::Testing::TimeHelpers
   let(:entity) { create(:entity) }
   let(:other_entity) { create(:entity) }
   let(:party) { create(:party, entity: entity, email_address: "alice@example.com") }

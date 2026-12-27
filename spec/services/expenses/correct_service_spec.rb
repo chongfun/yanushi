@@ -245,7 +245,7 @@ RSpec.describe Expenses::CorrectService do
   end
 
   describe "concurrency serialization" do
-    it "safely serializes concurrent corrections" do
+    it "safely serializes concurrent corrections", truncation: true do
       create_res = Expenses::CreateService.call(
         property: property,
         expense_kind: "utilities",

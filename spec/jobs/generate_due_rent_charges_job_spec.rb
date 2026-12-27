@@ -2,7 +2,6 @@ require "rails_helper"
 require "active_job/continuation/test_helper"
 
 RSpec.describe GenerateDueRentChargesJob, type: :job do
-  include ActiveSupport::Testing::TimeHelpers
   include ActiveJob::Continuation::TestHelper
 
   let(:user) { create(:user) }

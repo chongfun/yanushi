@@ -512,13 +512,7 @@ RSpec.describe Accounting::PostEntryService do
     end
   end
 
-  context "concurrency with ClosePeriodService" do
-    self.use_transactional_tests = false
-
-    after do
-      ActiveRecord::Tasks::DatabaseTasks.truncate_all
-    end
-
+  context "concurrency with ClosePeriodService", truncation: true do
     it "blocks ClosePeriodService until an in-flight open-period post commits" do
       actor = create(:user)
       source = dummy_source

@@ -83,7 +83,7 @@ RSpec.describe IngestSourceDocumentJob, type: :job do
     expect(doc.error_message).to eq("Unexpected worker error")
   end
 
-  it "preserves success status when a failing job races with a concurrently successful job" do
+  it "preserves success status when a failing job races with a concurrently successful job", truncation: true do
     pdf_text = <<~TEXT
       CHASE TOTAL CHECKING
       July 01, 2026 through July 31, 2026

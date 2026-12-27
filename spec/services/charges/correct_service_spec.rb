@@ -396,7 +396,7 @@ RSpec.describe Charges::CorrectService do
       expect(res_conflict_term.failure.code).to eq(:already_superseded)
     end
 
-    it "safely serializes concurrent reimbursement correction vs reimbursement creation against expense lock" do
+    it "safely serializes concurrent reimbursement correction vs reimbursement creation against expense lock", truncation: true do
       unit2 = create(:rentable_unit, property: property)
       tenancy2 = create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
 
@@ -436,7 +436,7 @@ RSpec.describe Charges::CorrectService do
       expect([ res_correct.success?, res_create.success? ].count(true)).to eq(1)
     end
 
-    it "safely serializes concurrent reimbursement correction vs another correction against expense lock" do
+    it "safely serializes concurrent reimbursement correction vs another correction against expense lock", truncation: true do
       unit2 = create(:rentable_unit, property: property)
       tenancy2 = create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
 

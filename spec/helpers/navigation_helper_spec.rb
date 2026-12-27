@@ -15,7 +15,7 @@ RSpec.describe NavigationHelper, type: :helper do
 
   describe "#active_primary_navigation_key" do
     def set_path(path)
-      allow(helper).to receive(:request).and_return(double(path: path))
+      allow(helper).to receive(:request).and_return(instance_double(ActionDispatch::Request, path: path))
     end
 
     it "maps / and /e/:entity_id to :overview" do
@@ -122,7 +122,7 @@ RSpec.describe NavigationHelper, type: :helper do
 
   describe "#primary_navigation_item_active?" do
     it "returns true when key matches active key" do
-      allow(helper).to receive(:request).and_return(double(path: "/portfolio"))
+      allow(helper).to receive(:request).and_return(instance_double(ActionDispatch::Request, path: "/portfolio"))
       expect(helper.primary_navigation_item_active?(:portfolio)).to be true
       expect(helper.primary_navigation_item_active?("portfolio")).to be true
       expect(helper.primary_navigation_item_active?(:money)).to be false

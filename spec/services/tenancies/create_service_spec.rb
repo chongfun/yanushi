@@ -291,24 +291,25 @@ RSpec.describe Tenancies::CreateService do
         }
       end
 
-      it "serializes concurrent creates and rejects the overlapping tenancy" do
-        results = []
+      it "serializes concurrent creates and rejects the overlapping tenancy", truncation: true do
+        results = Queue.new
         threads = [
           Thread.new {
             ActiveRecord::Base.connection_pool.with_connection do
-              results << described_class.call(entity: user, params: concurrent_params_1)
+              results.push(described_class.call(entity: user, params: concurrent_params_1))
             end
           },
           Thread.new {
             ActiveRecord::Base.connection_pool.with_connection do
-              results << described_class.call(entity: user, params: concurrent_params_2)
+              results.push(described_class.call(entity: user, params: concurrent_params_2))
             end
           }
         ]
         threads.each(&:join)
 
-        successes = results.select(&:success?)
-        failures = results.select(&:failure?)
+        collected = Array.new(2) { results.pop }
+        successes = collected.select(&:success?)
+        failures = collected.select(&:failure?)
 
         expect(successes.count).to eq(1)
         expect(failures.count).to eq(1)

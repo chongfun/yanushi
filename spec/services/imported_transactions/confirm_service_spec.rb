@@ -501,27 +501,28 @@ RSpec.describe ImportedTransactions::ConfirmService do
       )
     end
 
-    it "serializes concurrent confirmations safely without duplicate receipts" do
+    it "serializes concurrent confirmations safely without duplicate receipts", truncation: true do
       threads = []
-      results = []
+      results = Queue.new
 
       2.times do
         threads << Thread.new do
           ActiveRecord::Base.connection_pool.with_connection do
-            results << described_class.call(entity: user, transaction: transaction)
+            results.push(described_class.call(entity: user, transaction: ImportedTransaction.find(transaction.id)))
           end
         end
       end
 
       threads.each(&:join)
 
-      expect(results.all?(&:success?)).to be(true)
-      receipt_ids = results.map { |r| r.value!.data[:source].id }.uniq
+      collected = Array.new(2) { results.pop }
+      expect(collected.all?(&:success?)).to be(true)
+      receipt_ids = collected.map { |r| r.value!.data[:source].id }.uniq
       expect(receipt_ids.size).to eq(1)
       expect(Receipt.where(id: receipt_ids.first).count).to eq(1)
     end
 
-    it "serializes concurrent confirm vs update to unknown" do
+    it "serializes concurrent confirm vs update to unknown", truncation: true do
       t1_res = nil
       t2_res = nil
 
@@ -563,7 +564,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
       end
     end
 
-    it "serializes concurrent confirm vs update to security_deposit" do
+    it "serializes concurrent confirm vs update to security_deposit", truncation: true do
       create(:security_deposit, tenancy: tenancy, required_amount_cents: 200_000)
       t1_res = nil
       t2_res = nil
@@ -602,7 +603,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
       end
     end
 
-    it "serializes concurrent confirm vs clearing required tenancy" do
+    it "serializes concurrent confirm vs clearing required tenancy", truncation: true do
       t1_res = nil
       t2_res = nil
 
@@ -690,13 +691,7 @@ RSpec.describe ImportedTransactions::ConfirmService do
     end
   end
 
-  context "cross-document confirmation and period-lock concurrency" do
-    self.use_transactional_tests = false
-
-    after do
-      ActiveRecord::Tasks::DatabaseTasks.truncate_all
-    end
-
+  context "cross-document confirmation and period-lock concurrency", truncation: true do
     it "confirms concurrent receipts from different source documents for the same entity without deadlocking" do
       doc_1 = create(:source_document, entity: user, status: "success")
       doc_2 = create(:source_document, entity: user, status: "success")

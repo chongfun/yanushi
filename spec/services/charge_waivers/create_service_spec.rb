@@ -301,13 +301,7 @@ RSpec.describe ChargeWaivers::CreateService do
     expect(ChargeWaiver.count).to eq(0)
   end
 
-  context "concurrent requests" do
-    self.use_transactional_tests = false
-
-    after do
-      ActiveRecord::Tasks::DatabaseTasks.truncate_all
-    end
-
+  context "concurrent requests", truncation: true do
     it "serializes concurrent forgiveness across different charges against the tenancy balance" do
       charge_a = Charges::CreateService.call(
         tenancy: tenancy, charge_kind: "other", amount_cents: 10_000, charge_date: Date.new(2026, 11, 1), description: "Charge A"

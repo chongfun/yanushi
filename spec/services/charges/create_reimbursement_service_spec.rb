@@ -127,7 +127,7 @@ RSpec.describe Charges::CreateReimbursementService do
       expect(result.failure.code).to eq(:property_mismatch)
     end
 
-    it "safely serializes concurrent reimbursement creation against expense row lock" do
+    it "safely serializes concurrent reimbursement creation against expense row lock", truncation: true do
       unit2 = create(:rentable_unit, property: property)
       tenancy2 = create(:tenancy, rentable_unit: unit2, commencement_date: Date.new(2026, 1, 1), termination_date: Date.new(2026, 12, 31))
 

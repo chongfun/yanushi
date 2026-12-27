@@ -2,14 +2,8 @@
 
 require "rails_helper"
 
-RSpec.describe "db/seeds.rb" do
-  include ActiveSupport::Testing::TimeHelpers
-
+RSpec.describe "db/seeds.rb", truncation: true do
   anchor_date = Date.new(2026, 9, 15)
-
-  after(:all) do
-    ActiveRecord::Tasks::DatabaseTasks.truncate_all
-  end
 
   def verify_demonstration_states!(anchor_date)
     user = User.find_by!(email: "me@kylechong.com")

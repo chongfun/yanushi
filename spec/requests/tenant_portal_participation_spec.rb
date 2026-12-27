@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Tenant portal participation dates", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:entity) { create(:entity, timezone: "UTC") }
   let(:property) { create(:property, entity: entity, address: "123 Maple St") }
   let(:tenancy) do

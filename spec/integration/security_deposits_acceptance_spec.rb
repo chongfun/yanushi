@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Security Deposits Acceptance", type: :feature do
+RSpec.describe "Security Deposits Acceptance" do
   let(:user) { create(:user) }
   let(:property) { create(:property, entity: user.default_entity) }
   let(:unit) { create(:rentable_unit, property: property) }

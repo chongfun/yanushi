@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe Session, type: :model do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe "expiration defaults" do
     it "sets expires_at and last_active_at on create" do
       travel_to Time.utc(2026, 12, 18, 12, 0, 0) do
@@ -108,8 +106,8 @@ RSpec.describe Session, type: :model do
   describe "ActionCable disconnect on destroy" do
     it "disconnects remote ActionCable connections identified by the destroyed session" do
       session = create(:session)
-      remote_connections = double("remote_connections")
-      scoped = double("scoped_connections")
+      remote_connections = instance_double(ActionCable::RemoteConnections)
+      scoped = instance_double(ActionCable::RemoteConnections::RemoteConnection)
       allow(ActionCable.server).to receive(:remote_connections).and_return(remote_connections)
       expect(remote_connections).to receive(:where).with(current_user: session.user, current_session: session).and_return(scoped)
       expect(scoped).to receive(:disconnect)

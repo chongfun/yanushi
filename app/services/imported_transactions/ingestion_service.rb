@@ -162,11 +162,13 @@ module ImportedTransactions
         persisted_transactions = [] # : Array[ImportedTransaction]
         transactions.each do |txn|
           begin
-            txn.save!
+            ImportedTransaction.transaction(requires_new: true) do
+              txn.save!
+            end
             persisted_transactions << txn
           rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
             duplicate_error = e.is_a?(ActiveRecord::RecordNotUnique) ||
-                              txn.errors.added?(:external_reference, :taken)
+                              (txn.errors.of_kind?(:external_reference, :taken) && txn.errors.size == 1)
 
             if duplicate_error
               next

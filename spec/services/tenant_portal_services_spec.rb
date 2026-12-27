@@ -2,7 +2,6 @@ require "rails_helper"
 
 RSpec.describe "TenantPortal Services", type: :service do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
   let(:landlord) { create(:user) }
   let(:entity) { landlord.default_entity }
   let(:other_entity) { create(:entity) }

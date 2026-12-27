@@ -375,7 +375,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(txns[2].status).to eq("matched")
     end
 
-    it "safely handles concurrent duplicate upload without failing the document" do
+    it "safely handles concurrent duplicate upload without failing the document", truncation: true do
       pdf_text = <<~TEXT
         Completed                         Jane Doe
         In moments
@@ -504,7 +504,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(doc.imported_transactions.count).to eq(2)
     end
 
-    it "creates only one candidate set when same SourceDocument is processed concurrently" do
+    it "creates only one candidate set when same SourceDocument is processed concurrently", truncation: true do
       pdf_text = <<~TEXT
         CHASE TOTAL CHECKING
         July 01, 2026 through July 31, 2026
@@ -523,13 +523,13 @@ RSpec.describe ImportedTransactions::IngestionService do
 
       t1 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res1 = described_class.call(entity: user, pdf_path_or_io: doc)
+          res1 = described_class.call(entity: user, pdf_path_or_io: SourceDocument.find(doc.id))
         end
       end
 
       t2 = Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          res2 = described_class.call(entity: user, pdf_path_or_io: doc)
+          res2 = described_class.call(entity: user, pdf_path_or_io: SourceDocument.find(doc.id))
         end
       end
 
@@ -634,7 +634,7 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(ImportedTransaction.where(entity: user).count).to eq(2)
     end
 
-    it "creates only one SourceDocument and one candidate set when same Chase PDF is ingested concurrently" do
+    it "creates only one SourceDocument and one candidate set when same Chase PDF is ingested concurrently", truncation: true do
       pdf_text = <<~TEXT
         CHASE TOTAL CHECKING
         July 01, 2026 through July 31, 2026

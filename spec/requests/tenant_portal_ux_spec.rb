@@ -3,8 +3,6 @@ require "rails_helper"
 # What a tenant reads and hears in the portal: where errors show, how links
 # are named, and how a lease that has ended is worded.
 RSpec.describe "Tenant portal wording and errors", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:landlord) { create(:user) }
   let(:entity) { landlord.default_entity }
   let(:property) { create(:property, entity: entity, address: "123 Maple St") }

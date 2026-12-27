@@ -152,22 +152,25 @@ RSpec.describe Receipts::CorrectService, type: :service do
       expect(result.failure.code).to eq(:already_voided)
     end
 
-    it "serializes concurrent corrections under row lock" do
-      results = []
+    it "serializes concurrent corrections under row lock", truncation: true do
+      results = Queue.new
       threads = 2.times.map do |i|
         Thread.new do
           ActiveRecord::Base.connection_pool.with_connection do
-            results << described_class.call(
-              receipt: receipt,
-              amount_cents: 210_000 + (i * 10_000)
+            results.push(
+              described_class.call(
+                receipt: Receipt.find(receipt.id),
+                amount_cents: 210_000 + (i * 10_000)
+              )
             )
           end
         end
       end
       threads.each(&:join)
 
-      successes = results.select(&:success?)
-      failures = results.select(&:failure?)
+      collected = Array.new(2) { results.pop }
+      successes = collected.select(&:success?)
+      failures = collected.select(&:failure?)
 
       expect(successes.count).to eq(1)
       expect(failures.count).to eq(1)
