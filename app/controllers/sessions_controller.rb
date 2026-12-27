@@ -13,6 +13,7 @@ class SessionsController < ApplicationController
       start_new_session_for user
       redirect_to after_authentication_url
     else
+      Rails.logger.warn("Failed sign-in attempt from #{request.remote_ip}")
       @sign_in_error = "Try another email address or password."
       render :new, formats: [ :html ], content_type: "text/html", status: :unprocessable_content
     end

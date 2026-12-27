@@ -67,13 +67,13 @@ module Authentication
     end
 
     def request_authentication
-      session[:return_to_after_authenticating] = request.url
+      session[:return_to_after_authenticating] = request.fullpath
       redirect_to new_session_path
     end
 
     def after_authentication_url
       return_to = session.delete(:return_to_after_authenticating)
-      return return_to if return_to
+      return return_to if safe_return_to_path?(return_to)
 
       if (entity_id = Current.session&.current_entity_id)
         dashboard_url(entity_id: entity_id)
@@ -85,6 +85,10 @@ module Authentication
     end
 
     def start_new_session_for(user)
+      return_to = session[:return_to_after_authenticating]
+      reset_session
+      session[:return_to_after_authenticating] = return_to if safe_return_to_path?(return_to)
+
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
         Current.entity = session.current_entity
@@ -93,6 +97,7 @@ module Authentication
           value: session.id,
           expires: session.expires_at,
           httponly: true,
+          secure: Rails.env.production?,
           same_site: :lax
         }
       end
@@ -104,6 +109,11 @@ module Authentication
       Current.entity = nil
       Current.membership = nil
       cookies.delete(:session_id)
+      reset_session
+    end
+
+    def safe_return_to_path?(path)
+      path.is_a?(String) && path.start_with?("/") && !path.start_with?("//")
     end
 
     def prefetch_request?

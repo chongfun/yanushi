@@ -18,12 +18,12 @@ RSpec.describe "Sessions", type: :request do
         expect(cookies[:session_id]).to be_present
       end
 
-      it "redirects to stored return_to URL after authentication" do
+      it "redirects to stored return_to path after authentication" do
         get properties_url
         expect(response).to redirect_to(new_session_path)
 
         post session_path, params: { email: user.email, password: "password" }
-        expect(response).to redirect_to(properties_url)
+        expect(response).to redirect_to(properties_path)
       end
 
       it "redirects to root_url when user has no memberships" do
@@ -45,6 +45,20 @@ RSpec.describe "Sessions", type: :request do
         expect(doc.at_css("form [role='alert']").text.strip).to eq("Try another email address or password.")
         expect(doc.css("#flash-messages [role='alert']")).to be_empty
         expect(doc.at_css("#email")["value"]).to eq(user.email)
+      end
+
+      it "logs a warning without credentials on failed sign-in" do
+        log = StringIO.new
+        original_logger = Rails.logger
+        Rails.logger = ActiveSupport::Logger.new(log)
+
+        post session_path, params: { email: user.email, password: "wrong-secret-password" }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(log.string).to include("Failed sign-in attempt")
+        expect(log.string).not_to include("wrong-secret-password")
+      ensure
+        Rails.logger = original_logger
       end
 
       it "answers a Turbo form submit with the same page, not a toast" do
