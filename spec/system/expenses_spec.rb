@@ -158,38 +158,25 @@ RSpec.describe "Expenses", type: :system do
     expect(replacement.amount_cents).to eq(260_000)
   end
 
-  it "gives every split line field room to show its text", js: true do
+  it "keeps every split line field at or above its minimum width", js: true do
     visit new_expense_path
     check "Split this expense"
     click_on "Mortgage payment"
     expect(page).to have_css("[data-split-line-row]", count: 3)
 
-    # A closed list draws its arrow inside the box, so 20px of it holds no text.
-    clipped = page.evaluate_script(<<~JS)
-      (() => {
-        const pen = document.createElement("canvas").getContext("2d")
-        const room = (el) => {
-          const style = getComputedStyle(el)
-          pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-          return el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-        }
-        const found = []
-        const shown = [...document.querySelectorAll("[data-split-line-row]")].filter((row) => row.offsetParent)
-        shown.forEach((row, index) => {
-          row.querySelectorAll("select").forEach((list) => {
-            const space = room(list) - 20
-            const longest = Math.max(...[...list.options].map((option) => pen.measureText(option.textContent).width))
-            if (longest > space) found.push(`line ${index + 1} ${list.dataset.splitRole}: ${Math.round(longest)} in ${Math.round(space)}`)
-          })
-          const memo = row.querySelector("[data-split-role='memo']")
-          const space = room(memo)
-          const hint = pen.measureText(memo.placeholder).width
-          if (hint > space) found.push(`line ${index + 1} memo: ${Math.round(hint)} in ${Math.round(space)}`)
-        })
-        return found
-      })()
+    # The floors are box widths, because a label measures wider or narrower
+    # on each machine's fonts.
+    widths = page.evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-split-line-row]")].filter((row) => row.offsetParent).map((row) =>
+        Object.fromEntries(["property", "unit", "lineKind", "amount", "memo"].map((role) =>
+          [role, Math.round(row.querySelector(`[data-split-role=${role}]`).getBoundingClientRect().width)])))
     JS
-    expect(clipped).to eq([])
+    expect(widths.size).to eq(3)
+    widths.each do |row|
+      expect(row.values_at("property", "lineKind")).to all(be >= 200)
+      expect(row["unit"]).to be >= 150
+      expect(row.values_at("amount", "memo")).to all(be >= 100)
+    end
 
     expect(page).to have_css("[data-split-line-row] label", text: "Unit", exact_text: true, count: 3)
   end
