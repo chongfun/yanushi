@@ -143,6 +143,7 @@ RSpec.describe "Reports", type: :request do
       get reports_schedule_e_pdf_url(year: 2025)
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("application/pdf")
+      expect(response.headers["Cache-Control"]).to eq("private, no-store")
       expect(response.body).to start_with("%PDF")
     end
   end

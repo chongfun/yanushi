@@ -157,6 +157,8 @@ RSpec.describe "SourceDocuments", type: :request do
       expect(response.content_type).to eq("application/pdf")
       expect(response.headers["Content-Disposition"]).to start_with("attachment")
       expect(response.headers["X-Content-Type-Options"]).to eq("nosniff")
+      expect(response.headers["Content-Security-Policy"]).to eq("default-src 'none'; sandbox")
+      expect(response.headers["Cache-Control"]).to eq("private, no-store")
     end
 
     it "redirects with alert if attachment is missing" do

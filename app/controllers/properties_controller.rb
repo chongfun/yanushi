@@ -50,6 +50,7 @@ class PropertiesController < ApplicationController
     year = tax_year_obj.to_i
     pdf_data = ScheduleEGenerator.new(@property, year).call
 
+    response.headers["Cache-Control"] = "private, no-store"
     send_data pdf_data,
               filename: "Schedule_E_Worksheet_#{@property.address.parameterize}_#{year}.pdf",
               type: "application/pdf",

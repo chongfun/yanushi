@@ -25,14 +25,16 @@ class DocumentAttachmentsController < ApplicationController
   end
 
   def download
-    if @document_attachment.file.attached?
-      bytes = @document_attachment.file.download
+    blob = @document_attachment.file.blob if @document_attachment.file.attached?
+    if blob && blob.service.exist?(blob.key)
+      response.headers["Content-Type"] = @document_attachment.content_type
+      response.headers["Content-Disposition"] = ActionDispatch::Http::ContentDisposition.format(disposition: "attachment", filename: @document_attachment.filename)
+      response.headers["Cache-Control"] = "private, no-store"
       response.headers["X-Content-Type-Options"] = "nosniff"
       response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
-      send_data bytes,
-                type: @document_attachment.content_type,
-                disposition: "attachment",
-                filename: @document_attachment.filename
+      self.response_body = Enumerator.new do |yielder|
+        blob.download { |chunk| yielder << chunk }
+      end
     else
       redirect_to redirect_location_for(@document_attachment.attachable, @document_attachment),
                   alert: "Document attachment data is missing.",

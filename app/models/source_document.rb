@@ -28,6 +28,8 @@ class SourceDocument < ApplicationRecord
 
   has_one_attached :file
 
+  normalizes :attachment_filename, with: ->(v) { File.basename(v.to_s.strip).gsub(/[\x00-\x1f\x7f]/, "") }
+
   before_validation :compute_attachment_sha256, on: :create
 
   validates :attachment_filename, presence: true

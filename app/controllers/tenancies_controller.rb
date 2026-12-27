@@ -42,6 +42,7 @@ class TenanciesController < ApplicationController
       format.html
       format.pdf do
         unless statement_export_blocked?
+          response.headers["Cache-Control"] = "private, no-store"
           send_data statement_pdf,
                     filename: statement_export_filename("pdf"),
                     type: "application/pdf",
@@ -50,6 +51,7 @@ class TenanciesController < ApplicationController
       end
       format.csv do
         unless statement_export_blocked?
+          response.headers["Cache-Control"] = "private, no-store"
           send_data statement_csv,
                     filename: statement_export_filename("csv"),
                     type: "text/csv",

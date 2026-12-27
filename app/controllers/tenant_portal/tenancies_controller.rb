@@ -57,6 +57,7 @@ module TenantPortal
               statement: @statement,
               names_as_of: @as_of
             )
+            response.headers["Cache-Control"] = "private, no-store"
             send_data pdf_data,
                       filename: statement_export_filename("pdf"),
                       type: "application/pdf",
@@ -71,6 +72,7 @@ module TenantPortal
               statement: @statement,
               names_as_of: @as_of
             )
+            response.headers["Cache-Control"] = "private, no-store"
             send_data csv_data,
                       filename: statement_export_filename("csv"),
                       type: "text/csv",

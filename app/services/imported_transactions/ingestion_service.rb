@@ -3,6 +3,10 @@ require "hexapdf"
 
 module ImportedTransactions
   class IngestionService
+    MAX_PDF_PAGES = 50
+    MAX_EXTRACTED_TEXT_BYTES = 5.megabytes
+    MAX_PARSED_TRANSACTIONS = 2_000
+
     def self.call(entity:, pdf_path_or_io:, source: "pdf_upload")
       new.call(entity: entity, pdf_path_or_io: pdf_path_or_io, source: source)
     end
@@ -21,14 +25,14 @@ module ImportedTransactions
           end
 
           Time.use_zone(entity.timezone) do
-            _bytes, _filename, page_count, raw_text, format, _ = extract_source_data(source_document, entity)
+            _bytes, _filename, page_count, raw_text, format, _, limit_error = extract_source_data(source_document, entity)
             effective_source = default_source_name(source, format)
-            process_document(entity: entity, source: effective_source, raw_text: raw_text, page_count: page_count, format: format, source_document: source_document)
+            process_document(entity: entity, source: effective_source, raw_text: raw_text, page_count: page_count, format: format, source_document: source_document, limit_error: limit_error)
           end
         end
       else
         Time.use_zone(entity.timezone) do
-          file_bytes, _filename, page_count, raw_text, format, source_document = extract_source_data(pdf_path_or_io, entity)
+          file_bytes, _filename, page_count, raw_text, format, source_document, limit_error = extract_source_data(pdf_path_or_io, entity)
 
           if source_document.new_record?
             begin
@@ -56,7 +60,7 @@ module ImportedTransactions
             end
 
             effective_source = default_source_name(source, format)
-            process_document(entity: entity, source: effective_source, raw_text: raw_text, page_count: page_count, format: format, source_document: source_document)
+            process_document(entity: entity, source: effective_source, raw_text: raw_text, page_count: page_count, format: format, source_document: source_document, limit_error: limit_error)
           end
         end
       end
@@ -74,7 +78,23 @@ module ImportedTransactions
         end
       end
 
-      def process_document(entity:, source:, raw_text:, page_count:, format:, source_document:)
+      def process_document(entity:, source:, raw_text:, page_count:, format:, source_document:, limit_error: nil)
+        if limit_error
+          message = case limit_error
+          when :too_many_pages
+            "PDF exceeds the maximum of #{MAX_PDF_PAGES} pages"
+          when :document_too_large
+            "Extracted PDF text exceeds the maximum allowed size"
+          else
+            "Document exceeds processing limits"
+          end
+          source_document.status = "failed"
+          source_document.error_message = message
+          source_document.save!
+          entity.increment_inbox_revision!
+          return ServiceResult.failure(error: message, code: limit_error)
+        end
+
         doc_type = case format
         when :csv then "csv_statement"
         when :ofx then "ofx_statement"
@@ -102,6 +122,15 @@ module ImportedTransactions
         empty_results = [] # : Array[IngestionResult::parsed | IngestionResult::unparsed]
         res = parser ? parser.parse(raw_text) : empty_results
         parser_results = res.is_a?(Array) ? res : [ res ]
+
+        if parser_results.size > MAX_PARSED_TRANSACTIONS
+          message = "Document exceeds the maximum of #{MAX_PARSED_TRANSACTIONS} transactions per upload"
+          source_document.status = "failed"
+          source_document.error_message = message
+          source_document.save!
+          entity.increment_inbox_revision!
+          return ServiceResult.failure(error: message, code: :too_many_transactions)
+        end
 
         transactions = build_transactions(
           entity: entity,
@@ -207,16 +236,33 @@ module ImportedTransactions
           end
         end
 
+        limit_error = nil # : Symbol?
         if format == :pdf
-          doc = HexaPDF::Document.new(io: StringIO.new(bytes))
-          page_count = doc.pages.count
-          raw_text = doc.pages.map { |page| page.extract_text rescue "" }.join("\n")
+          page_count, raw_text, limit_error = extract_pdf_text(bytes)
         else
           page_count = 1
           raw_text = bytes.dup.force_encoding("UTF-8")
         end
 
-        [ bytes, filename || "receipt.pdf", page_count, raw_text, format, source_document ]
+        [ bytes, filename || "receipt.pdf", page_count, raw_text, format, source_document, limit_error ]
+      end
+
+      def extract_pdf_text(bytes)
+        doc = HexaPDF::Document.new(io: StringIO.new(bytes))
+        page_count = doc.pages.count
+        return [ page_count, "", :too_many_pages ] if page_count > MAX_PDF_PAGES
+
+        chunks = [] # : Array[String]
+        total_bytes = 0
+        doc.pages.each do |page|
+          text = page.extract_text rescue ""
+          total_bytes += text.bytesize
+          return [ page_count, "", :document_too_large ] if total_bytes > MAX_EXTRACTED_TEXT_BYTES
+
+          chunks << text
+        end
+
+        [ page_count, chunks.join("\n"), nil ]
       end
 
       def infer_format_from_io(path_or_io, filename, bytes)

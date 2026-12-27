@@ -31,6 +31,7 @@ class ReportsController < ApplicationController
     end
 
     pdf_data = ScheduleEGenerator.for_portfolio(current_entity, year).call
+    response.headers["Cache-Control"] = "private, no-store"
     send_data pdf_data,
               filename: "Schedule_E_Portfolio_#{year}.pdf",
               type: "application/pdf",

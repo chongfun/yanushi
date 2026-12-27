@@ -25,6 +25,7 @@ class ReceiptsController < ApplicationController
       format.html
       format.pdf do
         pdf_data = Receipts::ReceiptPdfService.call(receipt: @receipt)
+        response.headers["Cache-Control"] = "private, no-store"
         send_data pdf_data,
                   filename: "receipt-#{@receipt.id}.pdf",
                   type: "application/pdf",

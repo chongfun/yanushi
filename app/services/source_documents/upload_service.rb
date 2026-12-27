@@ -26,6 +26,7 @@ module SourceDocuments
       file_bytes = pdf_param.read
       pdf_param.rewind if pdf_param.respond_to?(:rewind)
       sha256 = Digest::SHA256.hexdigest(file_bytes)
+      filename = File.basename(pdf_param.original_filename.to_s.strip).gsub(/[\x00-\x1f\x7f]/, "").presence || "statement"
 
       existing = entity.source_documents.find_by(attachment_sha256: sha256)
       if existing
@@ -35,7 +36,7 @@ module SourceDocuments
       begin
         source_document = entity.source_documents.transaction do
           doc = entity.source_documents.create!(
-            attachment_filename: pdf_param.original_filename,
+            attachment_filename: filename,
             attachment_content_type: detected_content_type,
             attachment_sha256: sha256,
             payment_account: payment_account,
@@ -43,7 +44,7 @@ module SourceDocuments
             document_type: "unknown",
             file: {
               io: StringIO.new(file_bytes),
-              filename: pdf_param.original_filename,
+              filename: filename,
               content_type: detected_content_type
             }
           )
