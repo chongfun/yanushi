@@ -271,6 +271,32 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(result.failure.code).to eq(:unsupported_pages)
     end
 
+    it "classifies multi-page Chase statements whose TRANSACTION DETAIL starts after page 1 even if page 1 mentions Zelle" do
+      doc = HexaPDF::Document.new
+      page1 = doc.pages.add
+      c1 = page1.canvas
+      c1.font("Helvetica", size: 10)
+      c1.text("CHASE TOTAL CHECKING", at: [ 50, 700 ])
+      c1.text("March 18, 2026 through April 16, 2026", at: [ 50, 685 ])
+      c1.text("Send money quickly with Zelle.", at: [ 50, 670 ])
+
+      page2 = doc.pages.add
+      c2 = page2.canvas
+      c2.font("Helvetica", size: 10)
+      c2.text("TRANSACTION DETAIL", at: [ 50, 700 ])
+      c2.text("03/24     Zelle Payment From Jane Doe Pncaa0Yqh12Q   1,250.00   2,850.00", at: [ 50, 685 ])
+
+      io = StringIO.new
+      doc.write(io)
+      io.rewind
+
+      result = described_class.call(entity: user, pdf_path_or_io: io)
+      expect(result).to be_success
+      source_doc = result.value!.data[:source_document]
+      expect(source_doc.document_type).to eq("chase_statement")
+      expect(result.value!.data[:imported_transactions].size).to eq(1)
+    end
+
     it "rejects PDFs exceeding MAX_PDF_PAGES without extracting page text" do
       stub_const("#{described_class}::MAX_PDF_PAGES", 2)
       io = create_pdf_io("Page text", pages: 3)

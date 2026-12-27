@@ -85,8 +85,6 @@ module ImportedTransactions
             "PDF exceeds the maximum of #{MAX_PDF_PAGES} pages"
           when :document_too_large
             "Extracted PDF text exceeds the maximum allowed size"
-          when :unsupported_pages
-            "Multi-page statement PDFs are not supported"
           else
             "Document exceeds processing limits"
           end
@@ -256,16 +254,12 @@ module ImportedTransactions
 
         chunks = [] # : Array[String]
         total_bytes = 0
-        doc.pages.each_with_index do |page, index|
+        doc.pages.each do |page|
           text = page.extract_text rescue ""
           total_bytes += text.bytesize
           return [ page_count, "", :document_too_large ] if total_bytes > MAX_EXTRACTED_TEXT_BYTES
 
           chunks << text
-          if index.zero? && page_count > 1
-            detected = Parsers::Registry.detect_pdf_type(text)
-            return [ page_count, "", :unsupported_pages ] if detected != "unknown" && detected != "chase_statement"
-          end
         end
 
         [ page_count, chunks.join("\n"), nil ]
