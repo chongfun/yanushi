@@ -55,6 +55,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
 
     def validate_not_a_reversal
       return unless journal_entry
+      return if property && journal_entry.entity_id != property.entity_id
 
       if journal_entry.reversal? || journal_entry.reversal_of_id.present? || journal_entry.event_type == "reversal"
         errors.add(:journal_entry, "is a reversal; tax treatment is automatically derived from the original event")
@@ -63,6 +64,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
 
     def validate_entry_requires_review
       return unless journal_entry
+      return if property && journal_entry.entity_id != property.entity_id
 
       unless TaxReporting::ScheduleEEventMap.reviewable?(journal_entry, property: property)
         errors.add(:journal_entry, "does not require tax review; resolution cannot be attached")
@@ -71,6 +73,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
 
     def validate_single_unmapped_expense_account
       return unless journal_entry && property
+      return if journal_entry.entity_id != property.entity_id
 
       unmapped_account_ids = journal_entry.postings
         .select { |p| posting_belongs_to_property?(p, property) && p.account.account_type == "expense" && TaxReporting::ScheduleEAccountMap.category_for(p.account.key).nil? }
@@ -88,6 +91,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
 
       if journal_entry.entity_id != property.entity_id
         errors.add(:journal_entry, "must belong to the same entity as the property")
+        return
       end
 
       unless property_postings_exist?
@@ -113,6 +117,7 @@ class PropertyTaxReviewResolution < ApplicationRecord
 
     def validate_treatment_compatibility
       return unless journal_entry
+      return if property && journal_entry.entity_id != property.entity_id
 
       prop_postings = property ? journal_entry.postings.select { |p| posting_belongs_to_property?(p, property) } : journal_entry.postings
 

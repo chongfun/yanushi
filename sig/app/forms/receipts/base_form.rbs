@@ -2,6 +2,7 @@ module Receipts
   class BaseForm < ApplicationForm
     @tenancy: Tenancy?
     @payer_party: Party?
+    @payment_account: Account?
 
     attr_accessor tenancy_id: Integer?
     attr_accessor payer_party_id: Integer?
@@ -19,5 +20,6 @@ module Receipts
     attr_reader entity: Entity
     def tenancy: () -> Tenancy?
     def payer_party: () -> Party?
+    def payment_account: () -> Account?
   end
 end

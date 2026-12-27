@@ -67,11 +67,14 @@ RSpec.describe PropertyTaxReviewResolution, type: :model do
       expect(res_future).not_to be_valid
     end
 
-    it "validates that journal_entry must belong to the same user as property" do
-      entry_other_user = create(:journal_entry, entity: other_user, occurred_on: Date.new(2025, 6, 1))
+    it "validates that journal_entry must belong to the same user as property without leaking entry metadata" do
+      orig_other = create(:journal_entry, entity: other_user, occurred_on: Date.new(2024, 6, 1))
+      entry_other_user = create(:journal_entry, entity: other_user, occurred_on: Date.new(2024, 6, 1), event_type: "reversal", reversal_of: orig_other)
       subject.journal_entry = entry_other_user
       expect(subject).not_to be_valid
-      expect(subject.errors[:journal_entry]).to include("must belong to the same entity as the property")
+      expect(subject.errors[:journal_entry]).to eq([ "must belong to the same entity as the property" ])
+      expect(subject.errors[:tax_year]).to be_empty
+      expect(subject.errors[:treatment]).to be_empty
     end
 
     it "validates that journal_entry must have postings for the property" do

@@ -554,16 +554,19 @@ RSpec.describe "Expenses", type: :request do
       foreign = create(:account, :operating_cash, entity: other_user.default_entity)
       inactive = create(:account, :operating_cash, entity: user.default_entity, active: false)
 
-      { foreign => "must belong to the expense entity", inactive => "must be active" }.each do |account, message|
+      {
+        foreign => [ "Payment account was not found", "Payment account was not found" ],
+        inactive => [ "Payment account must be active", "must be active" ]
+      }.each do |account, (summary_message, field_message)|
         post expenses_url(format: :html), params: {
           expense: { amount: "100.00", expense_kind: "repairs", paid_on: Date.today, property_id: property.id, payment_account_id: account.id }
         }
 
         expect(response).to have_http_status(:unprocessable_content)
         page = Nokogiri::HTML(response.body)
-        expect(page.css("[role=alert] li").map(&:text)).to eq([ "Payment account #{message}" ])
+        expect(page.css("[role=alert] li").map(&:text)).to eq([ summary_message ])
         expect(page.at_css("#expense-payment-account")["aria-invalid"]).to eq("true")
-        expect(page.at_css("#expense-payment-account-error").text).to eq(message)
+        expect(page.at_css("#expense-payment-account-error").text).to eq(field_message)
       end
     end
 

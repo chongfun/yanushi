@@ -63,7 +63,7 @@ RSpec.describe Receipts::CorrectForm, type: :model do
       foreign = create(:account, :operating_cash, entity: other_entity)
 
       expect_refusal form_with({ payment_account_id: foreign.id }),
-                     payment_account: [ "must belong to the receipt entity" ]
+                     payment_account_id: [ "Payment account was not found" ]
     end
 
     it "refuses a deposit account that doesn't exist" do

@@ -66,6 +66,10 @@ module Expenses
         @rentable_unit ||= property&.rentable_units&.find_by(id: rentable_unit_id) if rentable_unit_id
       end
 
+      def payment_account
+        @payment_account ||= entity.accounts.find_by(id: payment_account_id) if payment_account_id
+      end
+
       # Asks the model about every field at once. The services stop at the first
       # one they can't use.
       def single_expense_is_valid
@@ -77,6 +81,10 @@ module Expenses
           expense = unsaved_expense
           expense.assign_attributes(property: property, rentable_unit: rentable_unit, expense_kind: expense_kind)
           expense.validate
+          if payment_account_id && payment_account.nil?
+            expense.errors.delete(:payment_account)
+            errors.add(:payment_account_id, "Payment account was not found")
+          end
           errors.merge!(expense.errors)
         end
       end
@@ -85,7 +93,7 @@ module Expenses
       def unsaved_expense
         Expense.new(
           entity: entity,
-          payment_account_id: payment_account_id,
+          payment_account: payment_account,
           amount: amount,
           paid_on: DateParser.parse(paid_on),
           vendor_name: vendor_name,

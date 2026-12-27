@@ -96,9 +96,13 @@ RSpec.describe Expenses::CorrectForm, type: :model do
                      rentable_unit_id: [ "must belong to the selected property" ]
     end
 
-    it "puts an account that doesn't exist on the account's field" do
-      expect_refusal form_for(single, { payment_account_id: 0 }), single,
-                     payment_account_id: [ "Payment account was not found" ]
+    it "puts an account that doesn't exist or belongs to another entity on the account's field" do
+      foreign = create(:account, :operating_cash, entity: other_entity)
+
+      [ 0, foreign.id ].each do |id|
+        expect_refusal form_for(single, { payment_account_id: id }), single,
+                       payment_account_id: [ "Payment account was not found" ]
+      end
     end
 
     it "puts an error about the expense itself on the form as a whole" do

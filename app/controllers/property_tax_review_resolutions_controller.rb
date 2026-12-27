@@ -11,7 +11,14 @@ class PropertyTaxReviewResolutionsController < ApplicationController
       end
     end
 
-    @resolution = @property.tax_review_resolutions.build(resolution_params)
+    journal_entry = current_entity.journal_entries.find_by(id: resolution_params[:journal_entry_id])
+    unless journal_entry
+      return head :not_found
+    end
+
+    @resolution = @property.tax_review_resolutions.build(
+      resolution_params.except(:journal_entry_id).merge(journal_entry: journal_entry)
+    )
     @year = parse_return_to_year(default_year: @resolution.tax_year)
 
     saved, is_update = begin
@@ -23,7 +30,7 @@ class PropertyTaxReviewResolutionsController < ApplicationController
     rescue ActiveRecord::RecordNotUnique
       existing = @property.tax_review_resolutions.find_by(
         tax_year: resolution_params[:tax_year],
-        journal_entry_id: resolution_params[:journal_entry_id]
+        journal_entry_id: journal_entry.id
       )
       if existing
         updated = existing.update(

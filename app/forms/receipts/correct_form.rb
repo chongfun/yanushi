@@ -2,6 +2,7 @@ module Receipts
   class CorrectForm < BaseForm
     validate :tenancy_is_chosen
     validate :payer_is_chosen
+    validate :payment_account_is_known
     validate :replacement_is_valid
 
     # Starts from the original receipt, so a field the request leaves out keeps
@@ -60,6 +61,10 @@ module Receipts
         errors.add(:payer_party_id, payer_party_id ? "Payer was not found" : "must be selected") if payer_party.nil?
       end
 
+      def payment_account_is_known
+        errors.add(:payment_account_id, "Payment account was not found") if payment_account_id && payment_account.nil?
+      end
+
       # Asks the model about every field at once. The service stops at the first
       # one it can't use.
       def replacement_is_valid
@@ -67,7 +72,7 @@ module Receipts
           entity: entity,
           tenancy: tenancy,
           payer_party: payer_party,
-          payment_account_id: payment_account_id,
+          payment_account: payment_account,
           amount: amount,
           received_on: received_on,
           payment_method: payment_method,
@@ -79,6 +84,7 @@ module Receipts
         # The checks above have already reported these.
         replacement.errors.delete(:tenancy) if tenancy.nil?
         replacement.errors.delete(:payer_party) if payer_party.nil?
+        replacement.errors.delete(:payment_account) if payment_account_id && payment_account.nil?
 
         # The model says "is not a number" about a blank amount.
         if amount.blank?

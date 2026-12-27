@@ -37,5 +37,9 @@ module Receipts
       def payer_party
         @payer_party ||= entity.parties.find_by(id: payer_party_id) if payer_party_id
       end
+
+      def payment_account
+        @payment_account ||= entity.accounts.find_by(id: payment_account_id) if payment_account_id
+      end
   end
 end
