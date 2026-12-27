@@ -3,6 +3,31 @@
 <div class="max-w-5xl">
   <%= render "portfolio/header", current_tab: :parties %>
 
+  <!-- GET filters -->
+  <%= form_with url: parties_path, method: :get, data: { controller: "autosubmit" }, class: "yn-filters mb-6" do |f| %>
+    <div>
+      <%= f.label :party_type, "Type", class: "yn-label", for: "pt-type" %>
+      <%= f.select :party_type,
+            options_for_select(Party::PARTY_TYPES.map { |t| [ t.humanize, t ] }, @filters[:party_type]),
+            { include_blank: "All types" },
+            class: "yn-select w-40",
+            id: "pt-type",
+            data: { action: "change->autosubmit#submit" } %>
+    </div>
+    <div>
+      <%= f.label :search, "Search", class: "yn-label", for: "pt-search" %>
+      <%= f.text_field :search,
+            value: @filters[:search],
+            placeholder: "Name, alias, email, or phone",
+            class: "yn-input w-64",
+            id: "pt-search" %>
+    </div>
+    <%= f.submit "Apply", class: "yn-btn yn-btn-secondary" %>
+    <% if @filters.any? %>
+      <%= link_to "Clear filters", parties_path, class: "yn-btn yn-btn-ghost" %>
+    <% end %>
+  <% end %>
+
   <% if @parties.any? %>
     <%= render layout: "shared/table_scroll", locals: { label: "Parties" } do %>
       <table class="yn-table">
@@ -38,7 +63,12 @@
 
     <%= render "shared/pagination",
           page: @page, per_page: @per_page, total_count: @total_count, total_pages: @total_pages,
-          page_url: ->(p) { parties_path(page: p) } %>
+          page_url: ->(p) { parties_path(@filters.merge(page: p)) } %>
+  <% elsif @filters.any? %>
+    <%= render "shared/empty_state",
+          title: "No parties match these filters",
+          body: "Try another type or search term.",
+          action: link_to("Clear filters", parties_path, class: "yn-btn yn-btn-secondary yn-btn-sm mt-3") %>
   <% else %>
     <%= render "shared/empty_state",
           title: "No parties yet",

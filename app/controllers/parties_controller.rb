@@ -4,7 +4,21 @@ class PartiesController < ApplicationController
   before_action :set_party, only: %i[show edit update destroy]
 
   def index
+    raw_type = params[:party_type].to_s
+    party_type = Party::PARTY_TYPES.include?(raw_type) ? raw_type : nil
+    search = params[:search].to_s.strip.presence
+    @filters = { party_type: party_type, search: search }.compact # : filters
+
     scope = current_entity.parties.includes(:party_aliases, :tenancy_parties).order(:display_name)
+    scope = scope.where(party_type: party_type) if party_type
+    if search
+      pattern = "%#{ActiveRecord::Base.sanitize_sql_like(search)}%"
+      scope = scope.where(
+        "parties.display_name ILIKE :q OR parties.email_address ILIKE :q OR parties.phone_number ILIKE :q " \
+        "OR EXISTS (SELECT 1 FROM party_aliases WHERE party_aliases.party_id = parties.id AND party_aliases.alias_name ILIKE :q)",
+        q: pattern
+      )
+    end
     @parties = paginate(scope).to_a
   end
 

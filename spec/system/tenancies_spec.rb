@@ -410,4 +410,29 @@ RSpec.describe "Tenancies", type: :system do
     expect(page).to have_content("Future Tenant")
     expect(page).to have_content("$1,000.00")
   end
+
+  it "shows tenancy status badges and auto-submits status filter dropdown", js: true do
+    upcoming_unit = create(:rentable_unit, property: property, name: "Upcoming Unit")
+    upcoming = create(:tenancy, :month_to_month, rentable_unit: upcoming_unit, commencement_date: Date.current + 1.month)
+    past_unit = create(:rentable_unit, property: property, name: "Past Unit")
+    past = create(:tenancy, rentable_unit: past_unit, agreement_type: "fixed_term",
+      commencement_date: Date.current - 1.year, termination_date: Date.current - 1.month)
+
+    visit tenancies_path
+    expect(page).to have_css("#tenancy_#{tenancy.id}", text: "Active")
+    expect(page).to have_css("#tenancy_#{upcoming.id}", text: "Upcoming")
+    expect(page).to have_css("#tenancy_#{past.id}", text: "Ended")
+    # The same dot the tenancy header and search results give an upcoming tenancy
+    expect(page).to have_css("#tenancy_#{upcoming.id} .yn-dot-warn")
+
+    select "Upcoming", from: "tn-status"
+    expect(page).to have_current_path(/status=upcoming/)
+    expect(page).to have_css("#tenancy_#{upcoming.id}")
+    expect(page).to have_no_css("#tenancy_#{tenancy.id}")
+    expect(page).to have_no_css("#tenancy_#{past.id}")
+
+    click_on "Clear filters"
+    expect(page).to have_css("#tenancy_#{tenancy.id}")
+    expect(page).to have_css("#tenancy_#{upcoming.id}")
+  end
 end

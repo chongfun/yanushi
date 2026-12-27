@@ -46,9 +46,9 @@ RSpec.describe "Money", type: :system do
     expect(page).to have_link("Receipts")
     expect(page).to have_link("Expenses")
 
-    # Select year 2025
+    # Select year 2025 (auto-submits without clicking Apply)
     select "2025", from: "ma-year"
-    click_on "Apply"
+    expect(page).to have_current_path(/year=2025/)
 
     expect(page).to have_text("742 Evergreen Terrace")
     expect(page).to have_text("Payment")
@@ -56,9 +56,9 @@ RSpec.describe "Money", type: :system do
     expect(page).to have_text("1,200.00")
     expect(page).to have_text("450.00")
 
-    # Filter by property
+    # Filter by property (auto-submits without clicking Apply)
     select "742 Evergreen Terrace", from: "ma-property"
-    click_on "Apply"
+    expect(page).to have_current_path(/property_id=#{property.id}/)
 
     expect(page).to have_text("742 Evergreen Terrace")
 
@@ -164,5 +164,29 @@ RSpec.describe "Money", type: :system do
     expect(page).to have_text("Ace Plumbing")
     expect(page).to have_text("Total paid")
     expect(page).to have_text("$450.00")
+  end
+
+  it "keeps account ledger property and tenancy filters compatible when auto-submitting", :js do
+    property_b = create(:property, entity: user.default_entity, address: "200 Oak Ave")
+    cash = user.default_entity.accounts.find_by!(key: "cash")
+
+    visit account_path(cash, property_id: property.id, tenancy_id: tenancy.id)
+    expect(page).to have_css("h1", text: cash.name)
+    expect(find("#acct-property").value).to eq(property.id.to_s)
+    expect(find("#acct-tenancy").value).to eq(tenancy.id.to_s)
+
+    # Switching to property B clears the incompatible tenancy from property A instead of 404ing
+    select "200 Oak Ave", from: "acct-property"
+    expect(page).to have_current_path(/property_id=#{property_b.id}/)
+    expect(page).to have_css("h1", text: cash.name)
+    expect(find("#acct-property").value).to eq(property_b.id.to_s)
+    expect(find("#acct-tenancy").value).to eq("")
+
+    # Selecting property A's tenancy while property B is active syncs property back to A instead of 404ing
+    select "742 Evergreen Terrace · #{unit.display_name}", from: "acct-tenancy"
+    expect(page).to have_current_path(/tenancy_id=#{tenancy.id}/)
+    expect(page).to have_css("h1", text: cash.name)
+    expect(find("#acct-property").value).to eq(property.id.to_s)
+    expect(find("#acct-tenancy").value).to eq(tenancy.id.to_s)
   end
 end

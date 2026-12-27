@@ -1,7 +1,10 @@
 class PartiesController < ApplicationController
+  type filters = { ?party_type: String?, ?search: String? }
+
   include Pagination
   @parties: Array[Party]
   @party: Party
+  @filters: filters
   @tenancy_participations: TenancyParty::relation
   @portal_access: TenantPortalAccess?
   @can_invite_to_portal: bool

@@ -116,4 +116,32 @@ RSpec.describe "Constant query counts", type: :request do
       expect_constant_queries(expenses_path(property_id: property.id, expense_kind: "insurance")) { 3.times { add_split_expense } }
     end
   end
+
+  describe "Portfolio lists" do
+    def add_tenancy_row
+      unit = create(:rentable_unit, property: property)
+      t = create(:tenancy, :month_to_month, rentable_unit: unit, commencement_date: Date.current - 1.month)
+      create(:tenancy_party, tenancy: t, party: create(:party, entity: entity))
+      create(:rent_term, tenancy: t, amount_cents: 120_000, effective_from: t.commencement_date)
+    end
+
+    def add_party_row
+      p = create(:party, entity: entity, display_name: "Tenant #{SecureRandom.hex(3)}")
+      create(:party_alias, party: p, alias_name: "Alias #{SecureRandom.hex(3)}")
+    end
+
+    it "keeps the tenancies list constant, filtered or not" do
+      add_tenancy_row
+
+      expect_constant_queries(tenancies_path) { 3.times { add_tenancy_row } }
+      expect_constant_queries(tenancies_path(status: "active", property_id: property.id)) { 3.times { add_tenancy_row } }
+    end
+
+    it "keeps the parties list constant, filtered or not" do
+      add_party_row
+
+      expect_constant_queries(parties_path) { 3.times { add_party_row } }
+      expect_constant_queries(parties_path(party_type: "individual", search: "Tenant")) { 3.times { add_party_row } }
+    end
+  end
 end

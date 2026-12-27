@@ -3,12 +3,39 @@
 <div class="max-w-5xl">
   <%= render "portfolio/header", current_tab: :tenancies %>
 
+  <!-- GET filters -->
+  <%= form_with url: tenancies_path, method: :get, data: { controller: "autosubmit" }, class: "yn-filters mb-6" do |f| %>
+    <div>
+      <%= f.label :status, "Status", class: "yn-label", for: "tn-status" %>
+      <%= f.select :status,
+            options_for_select([ [ "Active", "active" ], [ "Upcoming", "upcoming" ], [ "Ended", "past" ] ], @filters[:status]),
+            { include_blank: "All statuses" },
+            class: "yn-select w-36",
+            id: "tn-status",
+            data: { action: "change->autosubmit#submit" } %>
+    </div>
+    <div>
+      <%= f.label :property_id, "Property", class: "yn-label", for: "tn-property" %>
+      <%= f.select :property_id,
+            options_from_collection_for_select(@properties, :id, :address, @filters[:property_id]),
+            { include_blank: "All properties" },
+            class: "yn-select w-52",
+            id: "tn-property",
+            data: { action: "change->autosubmit#submit" } %>
+    </div>
+    <%= f.submit "Apply", class: "yn-btn yn-btn-secondary" %>
+    <% if @filters.any? %>
+      <%= link_to "Clear filters", tenancies_path, class: "yn-btn yn-btn-ghost" %>
+    <% end %>
+  <% end %>
+
   <% if @tenancies.any? %>
     <%= render layout: "shared/table_scroll", locals: { label: "Tenancies" } do %>
       <table class="yn-table">
         <thead>
           <tr>
             <th scope="col">Property and unit</th>
+            <th scope="col" class="max-sm:hidden">Status</th>
             <th scope="col" class="max-sm:hidden">Agreement</th>
             <th scope="col" class="max-sm:hidden">Period</th>
             <th scope="col" class="max-sm:hidden">Tenants</th>
@@ -23,6 +50,14 @@
                              tenancy.ordered_tenancy_parties.filter_map { |tp| tp.party&.display_name }.presence
               rent_term = tenancy.primary_rent_term
               balance_cents = @balances[tenancy.id] || 0
+              status_label, status_tone =
+                if tenancy.upcoming?
+                  [ "Upcoming", :warn ]
+                elsif tenancy.past?
+                  [ "Ended", :neutral ]
+                else
+                  [ "Active", :ok ]
+                end
             %>
             <tr id="<%= dom_id tenancy %>">
               <td>
@@ -31,8 +66,11 @@
                 <% end %>
                 <span class="yn-cell-sub"><%= tenancy.rentable_unit.display_name %></span>
                 <span class="yn-cell-sub sm:hidden">
-                  <%= [ tenant_names&.to_sentence, (rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : nil) ].compact.join(" · ") %>
+                  <%= [ status_label, tenant_names&.to_sentence, (rent_term ? "#{format_money_cents(rent_term.amount_cents)}/mo" : nil) ].compact.join(" · ") %>
                 </span>
+              </td>
+              <td class="max-sm:hidden">
+                <%= render "shared/status", text: status_label, tone: status_tone, size: :sm %>
               </td>
               <td class="max-sm:hidden"><%= tenancy.agreement_type.humanize %></td>
               <td class="text-stone-600 whitespace-nowrap text-sm max-sm:hidden">
@@ -61,7 +99,12 @@
 
     <%= render "shared/pagination",
           page: @page, per_page: @per_page, total_count: @total_count, total_pages: @total_pages,
-          page_url: ->(p) { tenancies_path(page: p) } %>
+          page_url: ->(p) { tenancies_path(@filters.merge(page: p)) } %>
+  <% elsif @filters.any? %>
+    <%= render "shared/empty_state",
+          title: "No tenancies match these filters",
+          body: "Try another status or property.",
+          action: link_to("Clear filters", tenancies_path, class: "yn-btn yn-btn-secondary yn-btn-sm mt-3") %>
   <% else %>
     <%= render "shared/empty_state",
           title: "No tenancies yet",
