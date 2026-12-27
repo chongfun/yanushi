@@ -43,7 +43,7 @@
           comes first, so a page without a queue skips it and takes the replace. %>
       <% new_rows = reviewable_transactions.select { |txn| txn.source_document_id == document.id } %>
       <% if new_rows.any? %>
-        <%= turbo_stream.prepend "inbox_review_queue_list" do %>
+        <%= turbo_stream.action :inbox_add_rows, "inbox_review_queue_list" do %>
           <%= render partial: "imported_transactions/review_row", collection: new_rows, as: :transaction, locals: { selected: false } %>
         <% end %>
       <% end %>

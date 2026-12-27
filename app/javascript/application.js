@@ -26,6 +26,15 @@ Turbo.StreamActions.inbox_settle = function () {
   }
 }
 
+// <turbo-stream action="inbox_add_rows" target="inbox_review_queue_list">
+// Sent when a statement finishes. Puts the statement's rows on top of the
+// queue and skips each row the page already shows. A page that loaded after
+// the rows were saved then keeps its row order and its selected row.
+Turbo.StreamActions.inbox_add_rows = function () {
+  const rows = Array.from(this.templateContent.children).filter((row) => !document.getElementById(row.id))
+  this.targetElements.forEach((list) => list.prepend(...rows))
+}
+
 // Turbo Drive swaps the <body> without moving focus, so after clicking a tab
 // or a sidebar link a keyboard user starts tabbing from the top of the
 // document again. Move focus to the new page's heading instead, quietly
