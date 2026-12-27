@@ -38,6 +38,16 @@
     <% end %>
 
     <% if review_count.positive? %>
+      <%# A queue that already has rows gets the statement's rows on top, the
+          place the newest ones hold. The open review form is left alone. This
+          comes first, so a page without a queue skips it and takes the replace. %>
+      <% new_rows = reviewable_transactions.select { |txn| txn.source_document_id == document.id } %>
+      <% if new_rows.any? %>
+        <%= turbo_stream.prepend "inbox_review_queue_list" do %>
+          <%= render partial: "imported_transactions/review_row", collection: new_rows, as: :transaction, locals: { selected: false } %>
+        <% end %>
+      <% end %>
+
       <%= turbo_stream.replace "inbox_review_empty",
                                partial: "imported_transactions/review_view",
                                locals: {

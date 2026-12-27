@@ -1,5 +1,6 @@
 <%# Every Inbox mutation and broadcast refreshes the same count surfaces:
-    the three global badges, the three tab badges, and the sync revision.
+    the three global badges, the three tab badges, the queue total, and the
+    sync revision.
     Locals: review_count, processing_count, failed_count, history_count, inbox_revision %>
 <%= turbo_stream.update "sidebar_inbox_badge",
                         partial: "shared/inbox_badge_content",
@@ -24,6 +25,8 @@
 <%= turbo_stream.replace "tab_history_count",
                          partial: "imported_transactions/tab_badge",
                          locals: { target_id: "tab_history_count", count: history_count, neutral: true } %>
+
+<%= turbo_stream.update "inbox_review_queue_total", review_count.to_s %>
 
 <%= turbo_stream.replace "inbox_sync",
                          partial: "imported_transactions/sync_target",

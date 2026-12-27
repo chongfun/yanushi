@@ -4,7 +4,7 @@ RSpec.describe ImportedTransactions::InboxBroadcastService do
   let(:user) { create(:entity) }
 
   describe ".call" do
-    it "broadcasts replacement of inbox_processing_view and inbox_review_empty without prepending to active queue when new review items arrive" do
+    it "broadcasts the counts and the reviewable rows when new review items arrive" do
       doc = create(:source_document, entity: user, status: "success")
       create(:imported_transaction, entity: user, source_document: doc, status: "unmatched")
 

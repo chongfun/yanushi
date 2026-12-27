@@ -903,7 +903,7 @@ RSpec.describe "Inbox", type: :system do
       # Badges update to reflect new total items (2)
       expect(page).to have_css("#sidebar_inbox_badge", text: "2")
 
-      # txn1 form and user's unsaved edits remain completely intact, and active reviewer queue is untouched
+      # txn1 form and user's unsaved edits remain completely intact, and txn1 stays the selected row
       expect(page).to have_css("#review_form_#{txn1.id}")
       expect(find_field("Reference").value).to eq("UNSAVED-DRAFT-REF")
       expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
@@ -922,6 +922,88 @@ RSpec.describe "Inbox", type: :system do
       within("#inbox_review") do
         expect(page).to have_content("$500.00")
         expect(page).to have_css("#review_form_#{txn2.id}")
+      end
+    end
+
+    describe "a statement that finishes while the queue has rows" do
+      let(:matched) { { entity: user.default_entity, status: "matched", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, payment_method: "zelle" } }
+      let(:processing_doc) { create(:source_document, entity: user.default_entity, status: "processing", attachment_filename: "second_doc.pdf") }
+
+      def finish(document, amounts)
+        rows = amounts.map do |cents|
+          create(:imported_transaction, **matched, source_document: document, amount_cents: cents, occurred_on: Date.new(2026, 8, 21))
+        end
+        document.update!(status: "success")
+        user.default_entity.increment_inbox_revision!
+        ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: document)
+        rows
+      end
+
+      # A statement that finishes before the page is listening reloads the page.
+      # These examples are about the page that is listening.
+      def open_inbox
+        visit inbox_path
+        expect(page).to have_css("turbo-cable-stream-source[connected]", visible: :all)
+      end
+
+      def queue_row_ids
+        page.all("#inbox_review_queue_list a[id^='imported_transaction_']").map { |row| row[:id].delete_prefix("imported_transaction_").to_i }
+      end
+
+      it "puts its rows on top of the queue and leaves the open item alone" do
+        resize_window_to(1280, 800)
+        txn1 = create(:imported_transaction, **matched, source_document: source_document, amount_cents: 100_000, occurred_on: Date.new(2026, 8, 20))
+        processing_doc
+
+        open_inbox
+        expect(page).to have_css("#review_form_#{txn1.id}")
+        fill_in "Reference", with: "UNSAVED-DRAFT-REF"
+
+        older, newer = finish(processing_doc, [ 50_000, 75_000 ])
+
+        expect(page).to have_css("#imported_transaction_#{newer.id}")
+        expect(queue_row_ids).to eq([ newer.id, older.id, txn1.id ])
+        expect(page).to have_css("#inbox_review_queue_list a[aria-current='true']", count: 1)
+        expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
+        expect(page).to have_css("#review_form_#{txn1.id}")
+        expect(find_field("Reference").value).to eq("UNSAVED-DRAFT-REF")
+
+        find("#imported_transaction_#{older.id}").click
+
+        within("#inbox_review") do
+          expect(page).to have_css("#review_form_#{older.id}")
+          expect(page).to have_content("$500.00")
+        end
+        expect(page).to have_css("#imported_transaction_#{older.id}[aria-current='true']")
+        expect(page).to have_current_path(inbox_path(selected_id: older.id))
+      end
+
+      it "keeps the count line in step when the queue shows only part of the work" do
+        stub_const("ImportedTransactions::InboxQuery::QUEUE_LIMIT", 2)
+        3.times { |n| create(:imported_transaction, **matched, source_document: source_document, amount_cents: 10_000 + n, occurred_on: Date.new(2026, 8, 20)) }
+        processing_doc
+
+        open_inbox
+        expect(page).to have_css("#inbox_review_queue_list", text: "Showing 2 of 3. Confirm these to see the rest.")
+
+        added = finish(processing_doc, [ 50_000 ]).first
+
+        expect(page).to have_css("#imported_transaction_#{added.id}")
+        expect(page).to have_css("#inbox_review_queue_list", text: "Showing 3 of 4. Confirm these to see the rest.")
+      end
+
+      it "shows the count line once a statement brings more rows than the queue adds" do
+        stub_const("ImportedTransactions::InboxQuery::QUEUE_LIMIT", 2)
+        create(:imported_transaction, **matched, source_document: source_document, amount_cents: 100_000, occurred_on: Date.new(2026, 8, 20))
+        processing_doc
+
+        open_inbox
+        expect(page).to have_css("#inbox_review_queue_list a[id^='imported_transaction_']", count: 1)
+        expect(page).to have_no_content("Confirm these to see the rest.")
+
+        finish(processing_doc, [ 50_000, 60_000, 70_000 ])
+
+        expect(page).to have_css("#inbox_review_queue_list", text: "Showing 3 of 4. Confirm these to see the rest.")
       end
     end
 
@@ -1647,50 +1729,24 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_no_css("#inbox_review_workspace")
     end
 
-    it "reconciles and reloads the canonical queue when background work arrives and the only visible row is removed remotely" do
+    it "reloads the canonical queue when the only visible row is removed remotely and hidden work remains" do
+      stub_const("ImportedTransactions::InboxQuery::QUEUE_LIMIT", 1)
+      attrs = { entity: user.default_entity, status: "matched", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, payment_method: "zelle" }
       doc1 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc1.pdf")
-      txn1 = create(
-        :imported_transaction,
-        entity: user.default_entity,
-        source_document: doc1,
-        status: "matched",
-        transaction_kind: "tenant_receipt",
-        matched_party: party,
-        matched_tenancy: tenancy,
-        amount_cents: 100_000,
-        occurred_on: Date.new(2026, 8, 20),
-        payment_method: "zelle"
-      )
+      doc2 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc2.pdf")
+      txn2 = create(:imported_transaction, **attrs, source_document: doc2, amount_cents: 200_000, occurred_on: Date.new(2026, 8, 22), created_at: 1.hour.ago)
+      txn1 = create(:imported_transaction, **attrs, source_document: doc1, amount_cents: 100_000, occurred_on: Date.new(2026, 8, 20))
 
-      # User loads Inbox with only txn1 in the workspace
+      # The page shows only the newest row. The queue holds one more.
       visit inbox_path
       expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
-
-      # Background ingestion creates txn2 without replacing the existing active workspace
-      doc2 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc2.pdf")
-      txn2 = create(
-        :imported_transaction,
-        entity: user.default_entity,
-        source_document: doc2,
-        status: "matched",
-        transaction_kind: "tenant_receipt",
-        matched_party: party,
-        matched_tenancy: tenancy,
-        amount_cents: 200_000,
-        occurred_on: Date.new(2026, 8, 22),
-        payment_method: "zelle"
-      )
-      ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: doc2)
-
-      # Tab 1 badge becomes 2, while queue list still has only txn1
-      expect(page).to have_css("#sidebar_inbox_badge", text: "2")
-      expect(page).to have_css("#imported_transaction_#{txn1.id}")
       expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
+      expect(page).to have_css("#inbox_review_queue_list", text: "Showing 1 of 2.")
 
-      # Another tab deletes doc1 (which removes txn1 remotely)
+      # Another tab deletes doc1, which removes txn1 remotely
       SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc1)
 
-      # Tab 1 observes 0 remaining visible rows, automatically reloads canonical inbox, and surfaces txn2!
+      # The list is empty while work remains, so the page reloads and shows txn2
       expect(page).to have_no_css("#imported_transaction_#{txn1.id}")
       expect(page).to have_css("#imported_transaction_#{txn2.id}[aria-current='true']")
       within("#inbox_review") do

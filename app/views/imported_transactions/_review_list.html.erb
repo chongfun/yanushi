@@ -8,12 +8,13 @@
   <% transactions.each do |txn| %>
     <%= render "imported_transactions/review_row", transaction: txn, selected: (txn.id == selected_transaction&.id) %>
   <% end %>
+  <%# Shown when the queue holds more work than the rows above. A live update
+      can change either number, so the responsive-frame controller recounts the
+      rows and shows or hides this line. %>
   <% total = local_assigns[:total_count].to_i %>
-  <% if total > transactions.size %>
-    <p class="px-4 py-3 text-[13px] text-stone-600 m-0">
-      Showing the first <span class="tabular-nums"><%= transactions.size %></span> of <span class="tabular-nums"><%= total %></span>. Confirm these to see the rest.
-    </p>
-  <% end %>
+  <p class="<%= "hidden " unless total > transactions.size %>px-4 py-3 text-[13px] text-stone-600 m-0" data-responsive-frame-target="countLine">
+    Showing <span class="tabular-nums" data-responsive-frame-target="shownCount"><%= transactions.size %></span> of <span class="tabular-nums" id="inbox_review_queue_total" data-responsive-frame-target="total"><%= total %></span>. Confirm these to see the rest.
+  </p>
   <%# Revealed by the responsive-frame controller at lg and up; hidden without
       JavaScript, where the shortcuts do not exist. %>
   <p class="hidden px-4 py-3 text-[13px] text-stone-600 m-0" data-responsive-frame-target="hint">
