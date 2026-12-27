@@ -1,7 +1,13 @@
 class TenanciesController < ApplicationController
+  type filters = { ?status: String?, ?property_id: Integer? }
+
+  STATUS_FILTERS: Array[String]
+
+  include IndexFilters
   include Pagination
   @tenancies: Array[Tenancy]
   @balances: Hash[Integer, Integer]
+  @filters: filters
   @tenancy: Tenancy
   @submitted_tenancy: ActionController::Parameters?
   @properties: Property::relation

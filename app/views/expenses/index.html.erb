@@ -4,14 +4,15 @@
   <%= render "money/header", current_tab: :expenses %>
 
   <!-- GET filters -->
-  <%= form_with url: expenses_path, method: :get, class: "yn-filters mb-6" do |f| %>
+  <%= form_with url: expenses_path, method: :get, data: { controller: "autosubmit" }, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :property_id, "Property", class: "yn-label", for: "ex-property" %>
       <%= f.select :property_id,
             options_from_collection_for_select(@properties, :id, :address, @filters[:property_id]),
             { include_blank: "All properties" },
             class: "yn-select w-52",
-            id: "ex-property" %>
+            id: "ex-property",
+            data: { action: "change->autosubmit#submit" } %>
     </div>
     <div>
       <%= f.label :year, "Year", class: "yn-label", for: "ex-year" %>
@@ -19,7 +20,8 @@
             options_for_select(@active_years, @filters[:year]),
             { include_blank: "All years" },
             class: "yn-select w-32",
-            id: "ex-year" %>
+            id: "ex-year",
+            data: { action: "change->autosubmit#submit" } %>
     </div>
     <div>
       <%= f.label :expense_kind, "Category", class: "yn-label", for: "ex-category" %>
@@ -27,7 +29,8 @@
             options_for_select(Expenses::AccountMap::LINE_KINDS.map { |kind| [ Expenses::AccountMap.line_kind_label(kind), kind ] }, @filters[:expense_kind]),
             { include_blank: "All categories" },
             class: "yn-select w-48",
-            id: "ex-category" %>
+            id: "ex-category",
+            data: { action: "change->autosubmit#submit" } %>
     </div>
     <div>
       <%= f.label :search, "Search", class: "yn-label", for: "ex-search" %>

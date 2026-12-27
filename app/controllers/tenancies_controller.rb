@@ -1,13 +1,29 @@
 class TenanciesController < ApplicationController
+  include IndexFilters
   include Pagination
+
+  STATUS_FILTERS = %w[active upcoming past].freeze
 
   before_action :set_tenancy, only: %i[show edit update destroy statement]
   before_action :set_form_data, only: %i[new edit create update]
 
   def index
+    @properties = current_entity.properties.order(:address)
+    status = STATUS_FILTERS.include?(params[:status].to_s) ? params[:status].to_s : nil
+    property_id = filter_property_id(@properties)
+    @filters = { status: status, property_id: property_id }.compact # : filters
+
     scope = current_entity.tenancies
                               .includes({ rentable_unit: :property }, { tenancy_parties: :party }, :rent_terms)
                               .order(commencement_date: :desc, id: :desc)
+    scope = scope.joins(:rentable_unit).where(rentable_units: { property_id: property_id }) if property_id
+    scope = case status
+    when "active" then scope.active
+    when "upcoming" then scope.upcoming
+    when "past" then scope.past
+    else scope
+    end
+
     @tenancies = paginate(scope).to_a
     @balances = Accounting::TenancyBalancesQuery.call(tenancies: @tenancies)
   end

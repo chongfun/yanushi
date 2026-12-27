@@ -25,4 +25,27 @@ RSpec.describe "Parties", type: :system do
     expect(page).to have_text("Party created")
     expect(page).to have_text("Jane Doe")
   end
+
+  it "filters parties by type automatically and searches by name", js: true do
+    create(:party, entity: user.default_entity, display_name: "Alice Tenant", party_type: "individual")
+    create(:party, entity: user.default_entity, display_name: "Acme Plumbing Co", party_type: "organization")
+
+    visit parties_path
+    expect(page).to have_text("Alice Tenant")
+    expect(page).to have_text("Acme Plumbing Co")
+
+    select "Organization", from: "pt-type"
+    expect(page).to have_current_path(/party_type=organization/)
+    expect(page).to have_text("Acme Plumbing Co")
+    expect(page).to have_no_text("Alice Tenant")
+
+    click_on "Clear filters"
+    expect(page).to have_current_path(parties_path)
+    expect(page).to have_text("Alice Tenant")
+    fill_in "pt-search", with: "Alice"
+    click_on "Apply"
+    expect(page).to have_current_path(/search=Alice/)
+    expect(page).to have_text("Alice Tenant")
+    expect(page).to have_no_text("Acme Plumbing Co")
+  end
 end

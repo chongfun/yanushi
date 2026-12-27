@@ -1,7 +1,7 @@
 <% filters = local_assigns[:filters] || {} %>
 
 <div class="mb-4 max-w-4xl">
-  <%= form_with url: inbox_path, method: :get, class: "flex flex-wrap items-center gap-3" do |f| %>
+  <%= form_with url: inbox_path, method: :get, data: { controller: "autosubmit" }, class: "flex flex-wrap items-center gap-3" do |f| %>
     <%= f.hidden_field :view, value: "history" %>
     <div class="flex-1 min-w-[200px]">
       <%= f.text_field :search,
@@ -15,7 +15,8 @@
                    options_for_select([ [ "All payment methods", "" ] ] + payment_method_options(filters[:payment_method]), filters[:payment_method]),
                    {},
                    class: "yn-select",
-                   "aria-label": "Filter by payment method" %>
+                   "aria-label": "Filter by payment method",
+                   data: { action: "change->autosubmit#submit" } %>
     </div>
     <%= f.submit "Apply", class: "yn-btn yn-btn-secondary" %>
     <% if filters.present? && filters.values.any?(&:present?) %>

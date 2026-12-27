@@ -13,6 +13,27 @@ RSpec.describe "Parties", type: :request do
       get parties_url
       expect(response).to be_successful
     end
+
+    it "filters by party type and searches name, alias, email, and phone without duplicates" do
+      alice = create(:party, entity: user.default_entity, display_name: "Alice Walker", party_type: "individual", email_address: "alice@example.com", phone_number: "555-0199")
+      create(:party_alias, party: alice, alias_name: "A. Walker")
+      create(:party_alias, party: alice, alias_name: "Walker Holdings")
+      org = create(:party, entity: user.default_entity, display_name: "Acme Maintenance LLC", party_type: "organization")
+
+      get parties_url(party_type: "organization")
+      expect(response.body).to include("Acme Maintenance LLC")
+      expect(response.body).not_to include("Alice Walker")
+
+      [ "Alice", "walker", "alice@example.com", "555-0199", "A. Walker" ].each do |term|
+        get parties_url(search: term)
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.css("#party_#{alice.id}").size).to eq(1), "expected exactly one row for #{term}"
+        expect(doc.at_css("#party_#{org.id}")).to be_nil
+      end
+
+      get parties_url(search: "nonexistent-xyz")
+      expect(response.body).to include("No parties match these filters")
+    end
   end
 
   describe "GET /parties/new" do

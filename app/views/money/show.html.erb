@@ -4,14 +4,15 @@
   <%= render "money/header", current_tab: :activity %>
 
   <!-- GET filters -->
-  <%= form_with url: money_path, method: :get, class: "yn-filters mb-6" do |f| %>
+  <%= form_with url: money_path, method: :get, data: { controller: "autosubmit" }, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :property_id, "Property", class: "yn-label", for: "ma-property" %>
       <%= f.select :property_id,
             options_from_collection_for_select(@properties, :id, :address, @selected_property_id),
             { include_blank: "All properties" },
             class: "yn-select w-52",
-            id: "ma-property" %>
+            id: "ma-property",
+            data: { action: "change->autosubmit#submit" } %>
     </div>
     <div>
       <%= f.label :year, "Year", class: "yn-label", for: "ma-year" %>
@@ -19,7 +20,8 @@
             options_for_select(@active_years, @date_range.year),
             {},
             class: "yn-select w-32",
-            id: "ma-year" %>
+            id: "ma-year",
+            data: { action: "change->autosubmit#submit" } %>
     </div>
     <%= f.submit "Apply", class: "yn-btn yn-btn-secondary" %>
     <% if @selected_property_id.present? || params[:year].present? || params[:from].present? || params[:through].present? %>

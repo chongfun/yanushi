@@ -21,20 +21,22 @@
         actions: (link_to("Edit", edit_account_path(account), class: "yn-btn yn-btn-secondary") if account.financial?) %>
 
   <!-- GET filters -->
-  <%= form_with url: account_path(account), method: :get, class: "yn-filters mb-6" do |f| %>
+  <%= form_with url: account_path(account), method: :get, data: { controller: "autosubmit" }, class: "yn-filters mb-6" do |f| %>
     <div>
       <%= f.label :property_id, "Property", class: "yn-label", for: "acct-property" %>
       <%= f.select :property_id,
             options_from_collection_for_select(@properties, :id, :address, params[:property_id]),
             { include_blank: "All properties" },
-            class: "yn-select w-52", id: "acct-property" %>
+            class: "yn-select w-52", id: "acct-property",
+            data: { action: "change->autosubmit#submit" } %>
     </div>
     <div>
       <%= f.label :tenancy_id, "Tenancy", class: "yn-label", for: "acct-tenancy" %>
       <%= f.select :tenancy_id,
             options_for_select(@tenancies.map { |t| [ "#{t.property.address} · #{t.rentable_unit.display_name}", t.id ] }, params[:tenancy_id]),
             { include_blank: "All tenancies" },
-            class: "yn-select w-52", id: "acct-tenancy" %>
+            class: "yn-select w-52", id: "acct-tenancy",
+            data: { action: "change->autosubmit#submit" } %>
     </div>
     <div>
       <%= f.label :from, "From", class: "yn-label", for: "acct-from" %>

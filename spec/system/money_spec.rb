@@ -46,9 +46,9 @@ RSpec.describe "Money", type: :system do
     expect(page).to have_link("Receipts")
     expect(page).to have_link("Expenses")
 
-    # Select year 2025
+    # Select year 2025 (auto-submits without clicking Apply)
     select "2025", from: "ma-year"
-    click_on "Apply"
+    expect(page).to have_current_path(/year=2025/)
 
     expect(page).to have_text("742 Evergreen Terrace")
     expect(page).to have_text("Payment")
@@ -56,9 +56,9 @@ RSpec.describe "Money", type: :system do
     expect(page).to have_text("1,200.00")
     expect(page).to have_text("450.00")
 
-    # Filter by property
+    # Filter by property (auto-submits without clicking Apply)
     select "742 Evergreen Terrace", from: "ma-property"
-    click_on "Apply"
+    expect(page).to have_current_path(/property_id=#{property.id}/)
 
     expect(page).to have_text("742 Evergreen Terrace")
 

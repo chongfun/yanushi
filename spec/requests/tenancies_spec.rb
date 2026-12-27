@@ -43,6 +43,57 @@ RSpec.describe "Tenancies", type: :request do
       get tenancies_url
       expect(response).to be_successful
     end
+
+    it "filters by status and property and ignores bogus or foreign property ids" do
+      other_prop = create(:property, entity: user.default_entity, address: "200 Oak Ave")
+      upcoming_unit = create(:rentable_unit, property: other_prop, name: "Upcoming Unit")
+      upcoming = create(:tenancy, :month_to_month, rentable_unit: upcoming_unit, commencement_date: Date.current + 1.month)
+      past_unit = create(:rentable_unit, property: other_prop, name: "Past Unit")
+      past = create(:tenancy, rentable_unit: past_unit, agreement_type: "fixed_term",
+        commencement_date: Date.current - 1.year, termination_date: Date.current - 1.month)
+
+      get tenancies_url(status: "active")
+      expect(response.body).to include("tenancy_#{tenancy.id}")
+      expect(response.body).not_to include("tenancy_#{upcoming.id}")
+      expect(response.body).not_to include("tenancy_#{past.id}")
+
+      get tenancies_url(status: "upcoming")
+      expect(response.body).to include("tenancy_#{upcoming.id}")
+      expect(response.body).not_to include("tenancy_#{tenancy.id}")
+      expect(response.body).not_to include("tenancy_#{past.id}")
+
+      get tenancies_url(status: "past")
+      expect(response.body).to include("tenancy_#{past.id}")
+      expect(response.body).not_to include("tenancy_#{tenancy.id}")
+      expect(response.body).not_to include("tenancy_#{upcoming.id}")
+
+      get tenancies_url(property_id: other_prop.id)
+      expect(response.body).to include("tenancy_#{upcoming.id}")
+      expect(response.body).to include("tenancy_#{past.id}")
+      expect(response.body).not_to include("tenancy_#{tenancy.id}")
+
+      get tenancies_url(property_id: other_property.id, status: "bogus")
+      expect(response.body).to include("tenancy_#{tenancy.id}")
+      expect(response.body).to include("tenancy_#{upcoming.id}")
+      expect(response.body).to include("tenancy_#{past.id}")
+
+      get tenancies_url(property_id: property.id, status: "past")
+      expect(response.body).to include("No tenancies match these filters")
+    end
+
+    it "preserves active filters in pagination links" do
+      Pagination::PER_PAGE.times do
+        u = create(:rentable_unit, property: property)
+        create(:tenancy, :month_to_month, rentable_unit: u, commencement_date: Date.current - 1.month)
+      end
+
+      get tenancies_url(status: "active", property_id: property.id)
+      doc = Nokogiri::HTML(response.body)
+      next_href = doc.at_css("nav[aria-label='Pagination'] a[rel='next']")["href"]
+      expect(next_href).to include("status=active")
+      expect(next_href).to include("property_id=#{property.id}")
+      expect(next_href).to include("page=2")
+    end
   end
 
   describe "GET /tenancies/new" do
