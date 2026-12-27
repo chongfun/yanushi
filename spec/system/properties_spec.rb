@@ -206,7 +206,11 @@ RSpec.describe "Properties", type: :system do
     expect(page).to have_selector("details[data-controller='menu'][open]")
     expect(page).to have_link("Edit property")
 
-    page.driver.browser.action.send_keys(:escape).perform
+    # Dispatch keydown from the page rather than through WebDriver: headless
+    # Chrome intermittently drops synthesized input (see
+    # spec/support/capybara_click_delivery.rb), so a native Escape keystroke can
+    # be swallowed right after a recovered click.
+    page.execute_script("document.querySelector('details[data-controller=\"menu\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
     expect(page).to have_no_selector("details[data-controller='menu'][open]")
     expect(page.evaluate_script("document.activeElement === document.querySelector('details[data-controller=\"menu\"] > summary')")).to be true
   end
