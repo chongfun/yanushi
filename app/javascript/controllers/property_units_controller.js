@@ -13,6 +13,7 @@ export default class extends Controller {
   }
 
   propertyChanged() {
+    this.unitSelectTarget.dataset.currentUnitId = ""
     this.updateUnits()
   }
 

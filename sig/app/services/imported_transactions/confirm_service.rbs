@@ -42,6 +42,7 @@ module ImportedTransactions
     attr_reader vendor_rule_pattern: String?
 
     def apply_matched_status: () -> void
+    def attach_confirmability_errors: () -> void
     def confirm_receipt: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)
     def confirm_security_deposit_receive: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)
     def confirm_security_deposit_refund: () -> (ServiceResult::succeeded[recorded] | ServiceResult::failed)

@@ -26,7 +26,7 @@
     <% when "matched" %>
       <span class="yn-dot yn-dot-ok"></span>Security deposit · Matched<% if transaction.matched_tenancy&.property %> · <%= transaction.matched_tenancy.property.address %><% end %>
     <% when "ambiguous" %>
-      <span class="yn-dot yn-dot-warn"></span>Security deposit · Ambiguous · 2 possible tenancies
+      <span class="yn-dot yn-dot-warn"></span>Security deposit · <%= transaction.matched_party_id.present? ? "Ambiguous · Multiple tenancies" : "Ambiguous · Multiple matching payers" %>
     <% when "unmatched" %>
       <span class="yn-dot yn-dot-warn"></span>Security deposit · Unmatched payer
     <% else %>
@@ -37,7 +37,7 @@
     <% when "matched" %>
       <span class="yn-dot yn-dot-ok"></span>Tenant receipt · Matched<% if transaction.matched_tenancy&.property %> · <%= transaction.matched_tenancy.property.address %><% end %>
     <% when "ambiguous" %>
-      <span class="yn-dot yn-dot-warn"></span>Tenant receipt · Ambiguous · 2 possible tenancies
+      <span class="yn-dot yn-dot-warn"></span>Tenant receipt · <%= transaction.matched_party_id.present? ? "Ambiguous · Multiple tenancies" : "Ambiguous · Multiple matching payers" %>
     <% when "unmatched" %>
       <span class="yn-dot yn-dot-warn"></span>Tenant receipt · Unmatched payer
     <% else %>

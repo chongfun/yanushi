@@ -2234,4 +2234,99 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_content("Showing 1–20 of 25")
     end
   end
+
+  describe "Inbox expense workflow, ambiguous labels, and statement upload UX", js: true do
+    it "cascades unit options by property and focuses the first invalid expense field on confirm failure" do
+      other_property = create(:property, entity: user.default_entity, address: "200 Pine Street")
+      create(:rentable_unit, property: other_property, unit_identifier: "Unit B1")
+
+      outflow = create(
+        :imported_transaction,
+        entity: user.default_entity,
+        source_document: source_document,
+        source: "csv_upload",
+        direction: "outflow",
+        status: "unmatched",
+        transaction_kind: "expense",
+        vendor_name: "Hardware Store",
+        amount_cents: 9_500,
+        occurred_on: Date.new(2026, 8, 22),
+        payment_method: "bank_transfer"
+      )
+
+      visit inbox_path
+      expect(page).to have_css("#review_form_#{outflow.id}")
+
+      # Confirming without property/category marks and focuses property field
+      page.execute_script("document.querySelector('#review_form_#{outflow.id}').requestSubmit()")
+      expect(page).to have_css("#rev-property-#{outflow.id}[aria-invalid='true']:focus")
+      expect(page).to have_css("#rev-expense-kind-#{outflow.id}[aria-invalid='true']")
+
+      # Selecting a property filters the unit dropdown to that property's units
+      select "742 Evergreen Terrace", from: "rev-property-#{outflow.id}"
+      unit_select = find("#rev-unit-#{outflow.id}")
+      expect(unit_select).to have_content("Main")
+      expect(unit_select).to have_no_content("Unit B1")
+
+      select "200 Pine Street", from: "rev-property-#{outflow.id}"
+      expect(unit_select).to have_content("Unit B1")
+      expect(unit_select).to have_no_content("Main")
+    end
+
+    it "shows accurate ambiguous match labels instead of a hardcoded tenancy count" do
+      ambiguous_tenancy = create(
+        :imported_transaction,
+        entity: user.default_entity,
+        source_document: source_document,
+        status: "ambiguous",
+        transaction_kind: "tenant_receipt",
+        matched_party: party,
+        payer_name: "Homer Simpson",
+        amount_cents: 150_000,
+        occurred_on: Date.new(2026, 8, 23),
+        payment_method: "zelle"
+      )
+      ambiguous_payer = create(
+        :imported_transaction,
+        entity: user.default_entity,
+        source_document: source_document,
+        status: "ambiguous",
+        transaction_kind: "tenant_receipt",
+        matched_party: nil,
+        payer_name: "J. Smith",
+        amount_cents: 160_000,
+        occurred_on: Date.new(2026, 8, 24),
+        payment_method: "zelle"
+      )
+
+      visit inbox_path
+      within("#imported_transaction_#{ambiguous_tenancy.id}") do
+        expect(page).to have_text("Ambiguous · Multiple tenancies")
+        expect(page).to have_no_text("2 possible tenancies")
+      end
+      within("#imported_transaction_#{ambiguous_payer.id}") do
+        expect(page).to have_text("Ambiguous · Multiple matching payers")
+        expect(page).to have_no_text("2 possible tenancies")
+      end
+    end
+
+    it "shows selected filename and sets busy state when uploading a statement" do
+      visit new_source_document_path
+      expect(page).to have_css("form[data-controller='file-upload']")
+
+      attach_file "source_document_pdf_file", Rails.root.join("spec/fixtures/files/receipts/202604 Zelle.pdf")
+      expect(page).to have_css("[data-file-upload-target='filename']", text: "Selected: 202604 Zelle.pdf")
+
+      # Trigger submitting state directly without leaving the page to verify busy UI
+      page.execute_script(<<~JS)
+        const form = document.querySelector("form[data-controller='file-upload']")
+        form.addEventListener("submit", (event) => event.preventDefault(), { once: true })
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+      JS
+      submit_btn = find("[data-file-upload-target='submit']", visible: :all)
+      expect(submit_btn[:disabled]).to be_present
+      expect(submit_btn["aria-busy"]).to eq("true")
+      expect(submit_btn.value).to eq("Uploading…")
+    end
+  end
 end
