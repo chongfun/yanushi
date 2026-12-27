@@ -1307,6 +1307,60 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_no_css("#inbox_review_workspace")
     end
 
+    describe "when the live connection comes back" do
+      let(:doc1) { create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc1.pdf") }
+      let(:doc2) { create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc2.pdf") }
+      let(:matched) { { entity: user.default_entity, status: "matched", transaction_kind: "tenant_receipt", matched_party: party, matched_tenancy: tenancy, payment_method: "zelle" } }
+      let!(:txn1) { create(:imported_transaction, **matched, source_document: doc1, amount_cents: 100_000, occurred_on: Date.new(2026, 8, 20)) }
+      let!(:txn2) { create(:imported_transaction, **matched, source_document: doc2, amount_cents: 50_000, occurred_on: Date.new(2026, 8, 21)) }
+
+      def revision_requests
+        page.evaluate_script("performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/inbox/revision')).length")
+      end
+
+      def reopen_live_connection
+        asked = revision_requests
+        page.execute_script("document.querySelector('turbo-cable-stream-source').subscription.consumer.connection.reopen()")
+        page.document.synchronize do
+          raise Capybara::ElementNotFound, "the page did not ask for the revision again" unless revision_requests > asked
+        end
+      end
+
+      before do
+        visit inbox_path
+        expect(page).to have_css("#imported_transaction_#{txn2.id}[aria-current='true']")
+        expect(page).to have_css("turbo-cable-stream-source[connected]", visible: :all)
+        page.document.synchronize do
+          raise Capybara::ElementNotFound, "the page did not ask for the revision" unless revision_requests == 1
+        end
+      end
+
+      it "reloads a page that missed an update while it was not listening" do
+        # The deletion is sent to nobody, as it is while a connection is down.
+        allow(ImportedTransactions::InboxBroadcastService).to receive(:call)
+        SourceDocuments::DestroyService.call(entity: user.default_entity, document: doc2)
+        expect(page).to have_css("#imported_transaction_#{txn2.id}")
+
+        reopen_live_connection
+
+        expect(page).to have_no_css("#imported_transaction_#{txn2.id}")
+        expect(page).to have_css("#imported_transaction_#{txn1.id}[aria-current='true']")
+        expect(page).to have_css("#review_form_#{txn1.id}")
+      end
+
+      it "leaves a page alone when it shows the current revision" do
+        page.execute_script("window.inboxVisits = 0; document.addEventListener('turbo:visit', () => { window.inboxVisits += 1 })")
+        fill_in "Reference (optional)", with: "typed before the reconnect"
+
+        reopen_live_connection
+        wait_for_animation_frame
+
+        expect(page.evaluate_script("window.inboxVisits")).to eq(0)
+        expect(page).to have_field("Reference (optional)", with: "typed before the reconnect")
+        expect(page).to have_css("#imported_transaction_#{txn2.id}[aria-current='true']")
+      end
+    end
+
     it "reconciles and surfaces background review items if a stale confirm response arrives after newer ingestion" do
       doc1 = create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "doc1.pdf")
       txn1 = create(

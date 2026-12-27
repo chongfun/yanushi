@@ -1,0 +1,3 @@
+class InboxRevisionsController < ApplicationController
+  def show: () -> void
+end

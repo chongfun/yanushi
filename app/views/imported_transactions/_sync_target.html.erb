@@ -1,7 +1,11 @@
+<%# Holds the Inbox revision the page shows. `stale_recovery` makes the page
+    reload itself, for a page that asked and learned it is behind.
+    Locals: revision, review_count (optional), stale_recovery (optional) %>
 <div id="inbox_sync"
      class="hidden"
      aria-hidden="true"
      data-controller="inbox-sync"
      data-inbox-sync-revision-value="<%= revision %>"
-     data-inbox-sync-review-count-value="<%= review_count %>">
+     <% if local_assigns[:stale_recovery] %>data-inbox-sync-stale-recovery-value="true"<% end %>
+     <% if local_assigns[:review_count].present? %>data-inbox-sync-review-count-value="<%= review_count %>"<% end %>>
 </div>
