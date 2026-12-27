@@ -1005,6 +1005,53 @@ RSpec.describe "Inbox", type: :system do
 
         expect(page).to have_css("#inbox_review_queue_list", text: "Showing 3 of 4. Confirm these to see the rest.")
       end
+
+      describe "when the page already shows the statement's rows" do
+        let(:finished_doc) { create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "second_doc.pdf") }
+        let(:later_doc) { create(:source_document, entity: user.default_entity, status: "success", attachment_filename: "third_doc.pdf") }
+        let!(:oldest) { create(:imported_transaction, **matched, source_document: source_document, amount_cents: 100_000, occurred_on: Date.new(2026, 8, 20), created_at: 4.hours.ago) }
+        let!(:statement_rows) do
+          [ 3, 2 ].map { |hours| create(:imported_transaction, **matched, source_document: finished_doc, amount_cents: hours * 10_000, occurred_on: Date.new(2026, 8, 21), created_at: hours.hours.ago) }
+        end
+        let!(:newest) { create(:imported_transaction, **matched, source_document: later_doc, amount_cents: 90_000, occurred_on: Date.new(2026, 8, 22), created_at: 1.hour.ago) }
+        let(:open_row) { statement_rows.last }
+        let(:shown_order) { [ newest.id, open_row.id, statement_rows.first.id, oldest.id ] }
+
+        # The page loaded after the rows were saved, so the update for the
+        # statement brings rows that are already in the queue.
+        def receive_statement_update
+          page.execute_script("document.getElementById('inbox_sync').dataset.shownBefore = 'true'")
+          ImportedTransactions::InboxBroadcastService.call(entity: user.default_entity, document: finished_doc)
+          expect(page).to have_no_css("#inbox_sync[data-shown-before]", visible: :all)
+        end
+
+        it "keeps the row order and the open item" do
+          resize_window_to(1280, 800)
+          visit inbox_path(selected_id: open_row.id)
+          expect(page).to have_css("turbo-cable-stream-source[connected]", visible: :all)
+          expect(page).to have_css("#review_form_#{open_row.id}")
+          expect(queue_row_ids).to eq(shown_order)
+          fill_in "Reference", with: "UNSAVED-DRAFT-REF"
+
+          receive_statement_update
+
+          expect(queue_row_ids).to eq(shown_order)
+          expect(page).to have_css("#imported_transaction_#{open_row.id}[aria-current='true']")
+          expect(find_field("Reference").value).to eq("UNSAVED-DRAFT-REF")
+        end
+
+        it "keeps the selected row marked on a phone" do
+          resize_window_to(375, 667)
+          visit inbox_path(selected_id: open_row.id)
+          expect(page).to have_css("turbo-cable-stream-source[connected]", visible: :all)
+          expect(page).to have_css("#imported_transaction_#{open_row.id}[aria-current='true']")
+
+          receive_statement_update
+
+          expect(queue_row_ids).to eq(shown_order)
+          expect(page).to have_css("#imported_transaction_#{open_row.id}[aria-current='true']")
+        end
+      end
     end
 
     it "updates the document row to failed in real time when processing fails" do
