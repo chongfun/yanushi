@@ -271,6 +271,51 @@ RSpec.describe ImportedTransactions::IngestionService do
       expect(result.failure.code).to eq(:unsupported_pages)
     end
 
+    it "rejects PDFs exceeding MAX_PDF_PAGES without extracting page text" do
+      stub_const("#{described_class}::MAX_PDF_PAGES", 2)
+      io = create_pdf_io("Page text", pages: 3)
+
+      result = described_class.call(entity: user, pdf_path_or_io: io)
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:too_many_pages)
+      doc = SourceDocument.order(:id).last
+      expect(doc.status).to eq("failed")
+      expect(doc.error_message).to include("maximum of 2 pages")
+      expect(ImportedTransaction.count).to eq(0)
+    end
+
+    it "rejects PDFs whose extracted text exceeds MAX_EXTRACTED_TEXT_BYTES" do
+      stub_const("#{described_class}::MAX_EXTRACTED_TEXT_BYTES", 20)
+      io = create_pdf_io("A" * 100, pages: 1)
+
+      result = described_class.call(entity: user, pdf_path_or_io: io)
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:document_too_large)
+      doc = SourceDocument.order(:id).last
+      expect(doc.status).to eq("failed")
+      expect(doc.error_message).to include("maximum allowed size")
+      expect(ImportedTransaction.count).to eq(0)
+    end
+
+    it "rejects statements exceeding MAX_PARSED_TRANSACTIONS" do
+      stub_const("#{described_class}::MAX_PARSED_TRANSACTIONS", 2)
+      csv = StringIO.new(<<~CSV)
+        Date,Description,Amount
+        2026-04-01,Vendor A,-10.00
+        2026-04-02,Vendor B,-20.00
+        2026-04-03,Vendor C,-30.00
+      CSV
+      csv.define_singleton_method(:original_filename) { "many_rows.csv" }
+
+      result = described_class.call(entity: user, pdf_path_or_io: csv)
+      expect(result).to be_failure
+      expect(result.failure.code).to eq(:too_many_transactions)
+      doc = SourceDocument.order(:id).last
+      expect(doc.status).to eq("failed")
+      expect(doc.error_message).to include("maximum of 2 transactions")
+      expect(ImportedTransaction.count).to eq(0)
+    end
+
     it "ingests all 3 distinct Chase P2P credits sharing the same Web ID" do
       pdf_text = <<~TEXT
         CHASE TOTAL CHECKING

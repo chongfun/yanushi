@@ -38,6 +38,18 @@ RSpec.describe SourceDocuments::UploadService do
       expect(no_file.failure).to have_attributes(code: :missing_file, field: :pdf_file)
     end
 
+    it "sanitizes directory traversal and control characters in uploaded filenames" do
+      pdf_file = StringIO.new("%PDF-1.4\nsample")
+      pdf_file.define_singleton_method(:original_filename) { "../../etc/passwd\r\n.pdf" }
+      pdf_file.define_singleton_method(:content_type) { "application/pdf" }
+      pdf_file.define_singleton_method(:size) { pdf_file.string.bytesize }
+
+      result = described_class.call(entity: user, pdf_param: pdf_file)
+      expect(result).to be_success
+      doc = result.value!.data[:source_document]
+      expect(doc.attachment_filename).to eq("passwd.pdf")
+    end
+
     it "rejects non-PDF file header" do
       file = StringIO.new("not a real pdf header")
       def file.original_filename; "test.txt"; end

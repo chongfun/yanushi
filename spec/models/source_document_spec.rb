@@ -38,6 +38,11 @@ RSpec.describe SourceDocument, type: :model do
       expect(oversized_doc.errors[:file]).to include("must be 10 MB or smaller")
     end
 
+    it "normalizes attachment_filename by stripping paths and control characters" do
+      doc = create(:source_document, entity: user, attachment_filename: "../../etc/passwd\r\n.pdf")
+      expect(doc.attachment_filename).to eq("passwd.pdf")
+    end
+
     it "computes attachment_sha256 from attachment_file automatically" do
       doc = create(:source_document, entity: user, attachment_file: "my sample pdf")
       expect(doc.attachment_sha256).to eq(Digest::SHA256.hexdigest("my sample pdf"))
