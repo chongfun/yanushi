@@ -1,12 +1,13 @@
 class GenerateDueRentChargesJob < ApplicationJob
   include ActiveJob::Continuable
-
-  def self.resume_errors_after_advancing=: (bool) -> bool
+  extend ActiveJob::Continuable::ClassMethods
 
   class GenerationError < StandardError
   end
 
   @failures: Array[String]?
+  @carried_failed_tenancy_ids: Array[Integer]?
+  @run_failed_tenancy_ids: Array[Integer]?
 
   def perform: (?(Date | String | nil) as_of) -> void
   def serialize: () -> Hash[String, untyped]
@@ -15,5 +16,11 @@ class GenerateDueRentChargesJob < ApplicationJob
   private
 
   def failures: () -> Array[String]
+  def carried_failed_tenancy_ids: () -> Array[Integer]
+  def run_failed_tenancy_ids: () -> Array[Integer]
+  def generate_for_date: (Date through_date, ActiveJob::Continuation::Step step) -> void
+  def generate_for_entities: (ActiveJob::Continuation::Step step) -> void
+  def generate_for_entity: (Entity entity, ?start_tenancy_id: Integer, ?step: ActiveJob::Continuation::Step?, ?tenancy_ids: Array[Integer]?) -> void
+  def recheck_carried_failures: ((Date | String | nil) as_of) -> void
   def generate_for_tenancy: (Tenancy tenancy, Date through_date) -> void
 end

@@ -5,6 +5,10 @@ module ActiveJob
   end
 
   module Continuable
+    module ClassMethods
+      def resume_errors_after_advancing=: (bool) -> bool
+    end
+
     def step: (Symbol step_name, ?start: untyped, ?isolated: bool) ?{ (ActiveJob::Continuation::Step) -> void } -> void | ...
     def serialize: () -> Hash[String, untyped] | ...
     def deserialize: (Hash[String, untyped] job_data) -> void | ...
