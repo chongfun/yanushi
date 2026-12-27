@@ -1,6 +1,8 @@
 <% content_for :title, "Inbox" %>
 
-<%= tag.turbo_cable_stream_source channel: "EntityInboxChannel", data: { entity_id: Current.entity.id } %>
+<div hidden data-controller="inbox-catch-up" data-inbox-catch-up-url-value="<%= inbox_revision_path %>">
+  <%= tag.turbo_cable_stream_source channel: "EntityInboxChannel", data: { entity_id: Current.entity.id } %>
+</div>
 
 <%= render "imported_transactions/sync_target", revision: @inbox_revision, review_count: @review_count %>
 
