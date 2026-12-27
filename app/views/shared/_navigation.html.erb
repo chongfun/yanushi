@@ -28,12 +28,15 @@
   <% end %>
 </nav>
 
-<nav class="px-3 mt-8 space-y-0.5" aria-label="Accounting">
+<nav class="px-3 mt-8" aria-label="Accounting">
   <p class="yn-nav-heading">Accounting</p>
   <%= link_to accounts_path, class: "yn-nav-link", "aria-current": (primary_navigation_item_active?(:accounting) ? "page" : nil) do %>
     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 3.75C1 2.784 1.784 2 2.75 2h10.5c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 13.25 14H2.75A1.75 1.75 0 0 1 1 12.25v-8.5Zm1.5 1.5v7c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-7h-11ZM4 8h4v1.5H4V8Zm6 0h2v1.5h-2V8Zm-6 3h2v1.5H4V11Z"/></svg>
     Accounts
   <% end %>
+</nav>
+
+<nav class="px-3 mt-8" aria-label="Settings">
   <%= link_to settings_path, class: "yn-nav-link", "aria-current": (primary_navigation_item_active?(:settings) ? "page" : nil) do %>
     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.455 1.45A.75.75 0 0 1 7.194.8h1.612a.75.75 0 0 1 .74.65l.154 1.153c.357.116.697.274 1.015.469l.925-.71a.75.75 0 0 1 .985.064l1.14 1.14a.75.75 0 0 1 .064.985l-.71.925c.195.318.353.658.47 1.015l1.152.154a.75.75 0 0 1 .65.74v1.612a.75.75 0 0 1-.65.74l-1.153.154a5.28 5.28 0 0 1-.469 1.015l.71.925a.75.75 0 0 1-.064.985l-1.14 1.14a.75.75 0 0 1-.985.064l-.925-.71a5.28 5.28 0 0 1-1.015.47l-.154 1.152a.75.75 0 0 1-.74.65H7.194a.75.75 0 0 1-.74-.65l-.154-1.153a5.28 5.28 0 0 1-1.015-.469l-.925.71a.75.75 0 0 1-.985-.064l-1.14-1.14a.75.75 0 0 1-.064-.985l.71-.925a5.28 5.28 0 0 1-.47-1.015L1.45 9.545A.75.75 0 0 1 .8 8.806V7.194a.75.75 0 0 1 .65-.74l1.153-.154c.116-.357.274-.697.469-1.015l-.71-.925a.75.75 0 0 1 .064-.985l1.14-1.14a.75.75 0 0 1 .985-.064l.925.71c.318-.195.658-.353 1.015-.47l.154-1.152ZM8 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
     Settings

@@ -21,7 +21,9 @@ RSpec.describe "Application Shell Navigation", type: :system do
         expect(page).to have_link("Inbox", href: inbox_path)
         expect(page).to have_link("Reports", href: reports_path)
         expect(page).to have_link("Accounts", href: accounts_path)
-        expect(page).to have_link("Settings", href: settings_path)
+        # Settings covers the whole entity, so it stays out of the Accounting group
+        within("nav[aria-label='Settings']") { expect(page).to have_link("Settings", href: settings_path) }
+        within("nav[aria-label='Accounting']") { expect(page).to have_no_link("Settings") }
 
         expect(page).to have_css("a.yn-nav-link[aria-current='page']", text: "Overview")
         expect(page).to have_text(user.email)
