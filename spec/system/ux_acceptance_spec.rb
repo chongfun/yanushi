@@ -421,8 +421,136 @@ RSpec.describe "UX Acceptance", type: :system do
       select "Commercial", from: "Asset type"
       click_on "Add property"
 
-      # Expect flash toast with role="status" and message
-      expect(page).to have_css("div[role='status'].yn-alert", text: "Property created.")
+      # Expect flash toast with role="status", message, and 4s auto-dismiss timeout
+      expect(page).to have_css("div[role='status'].yn-alert[data-toast-timeout-value='4000']", text: "Property created.")
+    end
+
+    it "keeps error toasts persistent until dismissed and pauses status toasts on hover" do
+      visit dashboard_path
+
+      # Error toast (timeout 0) stays open until manually dismissed
+      page.execute_script(<<~JS)
+        const flash = document.getElementById("flash-messages")
+        flash.insertAdjacentHTML("beforeend", `
+          <div class="yn-alert yn-alert-danger flex items-center justify-between gap-3" role="alert" data-controller="toast" data-toast-timeout-value="0" data-action="mouseenter->toast#pause mouseleave->toast#resume">
+            <span>Persistent error</span>
+            <button type="button" class="yn-btn yn-btn-ghost yn-btn-sm" data-action="toast#close" aria-label="Close notification">&times;</button>
+          </div>
+        `)
+      JS
+      expect(page).to have_css("#flash-messages div[role='alert'][data-toast-timeout-value='0']", text: "Persistent error")
+      page.execute_script("document.querySelector('#flash-messages div[role=\"alert\"] button[aria-label=\"Close notification\"]').click()")
+      expect(page).to have_no_css("#flash-messages div[role='alert']", text: "Persistent error")
+
+      # Status toast pauses timer on hover and resumes on leave
+      page.execute_script(<<~JS)
+        const flash = document.getElementById("flash-messages")
+        flash.insertAdjacentHTML("beforeend", `
+          <div id="hover-toast" class="yn-alert yn-alert-ok" role="status" data-controller="toast" data-toast-timeout-value="250" data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
+            <span>Hover me</span>
+          </div>
+        `)
+      JS
+      expect(page).to have_css("#hover-toast")
+      page.execute_script("document.getElementById('hover-toast').dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }))")
+      sleep 0.35
+      expect(page).to have_css("#hover-toast")
+      page.execute_script("document.getElementById('hover-toast').dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }))")
+      expect(page).to have_no_css("#hover-toast", wait: 3)
+
+      # Status toast stays paused while either hover or focus remains active
+      page.execute_script(<<~JS)
+        const flash = document.getElementById("flash-messages")
+        flash.insertAdjacentHTML("beforeend", `
+          <div id="combo-toast" class="yn-alert yn-alert-ok" role="status" data-controller="toast" data-toast-timeout-value="250" data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
+            <span>Hover and focus</span>
+            <button type="button" id="combo-toast-close" data-action="toast#close">Close</button>
+          </div>
+        `)
+      JS
+      expect(page).to have_css("#combo-toast")
+      # Both hovered and focused -> mouseleave alone keeps it paused while focused
+      page.execute_script(<<~JS)
+        const toast = document.getElementById("combo-toast")
+        toast.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }))
+        toast.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+        toast.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }))
+      JS
+      sleep 1.2
+      expect(page).to have_css("#combo-toast")
+      # focusout resumes it and lets it dismiss
+      page.execute_script("document.getElementById('combo-toast').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))")
+      expect(page).to have_no_css("#combo-toast", wait: 3)
+
+      # Both hovered and focused -> focusout alone keeps it paused while hovered
+      page.execute_script(<<~JS)
+        const flash = document.getElementById("flash-messages")
+        flash.insertAdjacentHTML("beforeend", `
+          <div id="combo-toast-2" class="yn-alert yn-alert-ok" role="status" data-controller="toast" data-toast-timeout-value="250" data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
+            <span>Focus and hover</span>
+          </div>
+        `)
+      JS
+      expect(page).to have_css("#combo-toast-2")
+      page.execute_script(<<~JS)
+        const toast = document.getElementById("combo-toast-2")
+        toast.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+        toast.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }))
+        toast.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }))
+      JS
+      sleep 1.2
+      expect(page).to have_css("#combo-toast-2")
+      page.execute_script("document.getElementById('combo-toast-2').dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }))")
+      expect(page).to have_no_css("#combo-toast-2", wait: 3)
+    end
+
+    it "shows one connection error however often the retry fails, and clears it once the dialog loads" do
+      visit tenancy_path(tenancy)
+      expect(page).to have_css("#confirm-modal[data-connected='true']", visible: :all)
+
+      # A plain button stands in for the dialog link, so no request is sent and
+      # only the failure event reaches the controller.
+      fail_dialog_request = <<~JS
+        const trigger = document.createElement("button")
+        trigger.type = "button"
+        trigger.dataset.turboFrame = "modal-frame"
+        document.querySelector("main").append(trigger)
+        trigger.click()
+        trigger.remove()
+        document.dispatchEvent(new CustomEvent("turbo:fetch-request-error"))
+      JS
+      2.times { page.execute_script(fail_dialog_request) }
+      expect(page).to have_css("#flash-messages [role='alert']", text: "That could not be loaded", count: 1)
+
+      page.execute_script("document.querySelector('a[data-turbo-frame=\"modal-frame\"]').click()")
+      expect(page).to have_css("dialog[open] #modal-frame form")
+      expect(page).to have_no_css("#flash-messages [role='alert']")
+    end
+
+    it "restores focus to the triggering button when cancelling a confirmation dialog" do
+      res = Receipts::CreateService.call(
+        tenancy: tenancy,
+        payer_party: party,
+        amount_cents: 100_000,
+        received_on: Date.today,
+        payment_method: "zelle"
+      )
+      receipt = res.value!.data[:receipt]
+
+      visit receipt_path(receipt)
+      expect(page).to have_css("#confirm-modal[data-connected='true']", visible: :all)
+
+      # Open the More menu containing the Void receipt… button
+      page.execute_script("document.querySelector('details[data-controller=\"menu\"] > summary').click()")
+      page.execute_script("document.querySelector('button[data-turbo-confirm]').click()")
+      expect(page).to have_css("#confirm-modal[open]")
+
+      page.execute_script("document.querySelector('#confirm-modal [data-action*=\"turbo-confirm#cancel\"]').click()")
+      expect(page).to have_no_css("#confirm-modal[open]")
+      wait_for_animation_frame
+      # Clicking Cancel inside the modal closes the surrounding overflow menu,
+      # so focus restores to its "More" summary trigger instead of dropping to body.
+      expect(page.evaluate_script("document.activeElement.textContent.trim()")).to eq("More")
     end
   end
 

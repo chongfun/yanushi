@@ -18,14 +18,26 @@ export default class extends Controller {
 
   // The panel hangs from the right edge of its button. That runs it off the
   // left of a phone screen when the button sits at the left, so the panel
-  // hangs from the left edge there.
+  // hangs from the left edge there. If a wide panel would then pass the right
+  // edge too, nudge it back inside the viewport.
   keepOnScreen() {
     const panel = this.element.querySelector(".yn-menu")
     if (!panel) return
 
     panel.removeAttribute("data-align")
-    if (this.element.open && panel.getBoundingClientRect().left < 0) {
+    panel.style.left = ""
+    if (!this.element.open) return
+
+    const viewportWidth = document.documentElement.clientWidth
+    const rect = panel.getBoundingClientRect()
+    if (rect.left < 0 || rect.right > viewportWidth - 8) {
       panel.setAttribute("data-align", "start")
+      const flipped = panel.getBoundingClientRect()
+      if (flipped.right > viewportWidth - 8) {
+        const shift = viewportWidth - 8 - flipped.right
+        const minShift = 8 - flipped.left
+        panel.style.left = `${Math.max(shift, minShift)}px`
+      }
     }
   }
 

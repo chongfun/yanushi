@@ -16,7 +16,7 @@
   aria_role = is_error ? "alert" : "status"
 %>
 
-<div class="yn-alert <%= alert_class %> shadow-lg pointer-events-auto flex items-center justify-between gap-3" role="<%= aria_role %>" data-controller="toast">
+<div class="yn-alert <%= alert_class %> shadow-lg pointer-events-auto flex items-center justify-between gap-3" role="<%= aria_role %>" data-controller="toast" data-toast-timeout-value="<%= is_error ? 0 : 4000 %>" data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
   <div class="flex items-center gap-2 min-w-0">
     <% if is_ok %>
       <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">

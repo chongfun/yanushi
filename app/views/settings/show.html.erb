@@ -80,7 +80,13 @@
           </div>
         </div>
         <div class="yn-form-actions">
-          <%= f.submit "Close accounting period", class: "yn-btn yn-btn-secondary" %>
+          <%= f.submit "Close accounting period",
+                class: "yn-btn yn-btn-secondary",
+                data: {
+                  turbo_confirm: "Close the books through the selected date? Entries, voids, corrections, and tax edits on or before that date will be blocked until reopened.",
+                  confirm_label: "Close period",
+                  confirm_tone: "primary"
+                } %>
         </div>
       <% end %>
 

@@ -27,6 +27,7 @@ export default class extends Controller {
       if (targetFrame === modalFrame || (modalFrame && modalFrame.contains(targetFrame))) {
         this._closing = false
         this._clearPending()
+        this._clearFetchError()
         if (modalFrame && modalFrame.innerHTML.trim() !== "") {
           const title = modalFrame.dataset.modalTitle ||
                         modalFrame.getAttribute("data-modal-title") ||
@@ -86,11 +87,22 @@ export default class extends Controller {
       const flash = document.getElementById("flash-messages")
       if (!flash) return
       const alert = document.createElement("div")
-      alert.className = "yn-alert yn-alert-danger shadow-lg pointer-events-auto"
+      alert.className = "yn-alert yn-alert-danger shadow-lg pointer-events-auto flex items-center justify-between gap-3"
       alert.setAttribute("role", "alert")
       alert.dataset.controller = "toast"
-      alert.textContent = "That could not be loaded. Check your connection and try again."
+      alert.dataset.toastTimeoutValue = "0"
+      const message = document.createElement("span")
+      message.className = "break-words font-medium"
+      message.textContent = "That could not be loaded. Check your connection and try again."
+      const closeBtn = document.createElement("button")
+      closeBtn.type = "button"
+      closeBtn.className = "yn-btn yn-btn-ghost yn-btn-sm shrink-0 -mr-1"
+      closeBtn.dataset.action = "toast#close"
+      closeBtn.setAttribute("aria-label", "Close notification")
+      closeBtn.innerHTML = "&times;"
+      alert.append(message, closeBtn)
       flash.appendChild(alert)
+      this._fetchErrorToast = alert
     }
     document.addEventListener("turbo:fetch-request-error", this._fetchErrorListener)
   }
@@ -133,6 +145,12 @@ export default class extends Controller {
   _clearPending() {
     this._awaitingFrame = false
     document.querySelectorAll("[data-turbo-frame='modal-frame'][aria-busy]").forEach((el) => el.removeAttribute("aria-busy"))
+  }
+
+  // The connection error stays until closed, so a retry that works removes it.
+  _clearFetchError() {
+    this._fetchErrorToast?.remove()
+    this._fetchErrorToast = null
   }
 
   _focusFirstInvalidOrAutofocus() {
