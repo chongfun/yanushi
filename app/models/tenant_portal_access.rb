@@ -1,6 +1,5 @@
 class TenantPortalAccess < ApplicationRecord
   INVITATION_TTL = 7.days
-  DELIVERY_TOKEN_TTL = 1.hour
   DELIVERY_TOKEN_PURPOSE = :tenant_portal_invitation_delivery
 
   belongs_to :entity
@@ -30,12 +29,20 @@ class TenantPortalAccess < ApplicationRecord
     find_by(token_digest: digest_token(raw_token))
   end
 
-  def self.encrypt_delivery_token(raw_token)
-    delivery_token_encryptor.encrypt_and_sign(
-      raw_token.to_s,
-      expires_in: DELIVERY_TOKEN_TTL,
-      purpose: DELIVERY_TOKEN_PURPOSE
-    )
+  def self.encrypt_delivery_token(raw_token, expires_at: nil)
+    if expires_at
+      delivery_token_encryptor.encrypt_and_sign(
+        raw_token.to_s,
+        expires_at: expires_at,
+        purpose: DELIVERY_TOKEN_PURPOSE
+      )
+    else
+      delivery_token_encryptor.encrypt_and_sign(
+        raw_token.to_s,
+        expires_in: INVITATION_TTL,
+        purpose: DELIVERY_TOKEN_PURPOSE
+      )
+    end
   end
 
   def self.decrypt_delivery_token(encrypted_token)

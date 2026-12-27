@@ -88,15 +88,28 @@ RSpec.describe TenantPortalAccess, type: :model do
   end
 
 
-  it "encrypts delivery tokens with expiry and rejects tampered or expired tokens" do
+  it "encrypts delivery tokens aligned to invitation expiry and rejects tampered or expired tokens" do
     encrypted = described_class.encrypt_delivery_token("raw-delivery-token")
     expect(encrypted).not_to include("raw-delivery-token")
     expect(described_class.decrypt_delivery_token(encrypted)).to eq("raw-delivery-token")
     expect(described_class.decrypt_delivery_token("#{encrypted}tampered")).to be_nil
     expect(described_class.decrypt_delivery_token("")).to be_nil
 
-    travel(described_class::DELIVERY_TOKEN_TTL + 1.minute) do
+    travel(2.hours) do
+      expect(described_class.decrypt_delivery_token(encrypted)).to eq("raw-delivery-token")
+    end
+
+    travel(described_class::INVITATION_TTL + 1.minute) do
       expect(described_class.decrypt_delivery_token(encrypted)).to be_nil
+    end
+
+    explicit_expiry = 3.hours.from_now
+    custom = described_class.encrypt_delivery_token("custom-token", expires_at: explicit_expiry)
+    travel(2.hours) do
+      expect(described_class.decrypt_delivery_token(custom)).to eq("custom-token")
+    end
+    travel(3.hours + 1.minute) do
+      expect(described_class.decrypt_delivery_token(custom)).to be_nil
     end
   end
 

@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "TenantPortal Services", type: :service do
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
   let(:landlord) { create(:user) }
   let(:entity) { landlord.default_entity }
   let(:other_entity) { create(:entity) }
@@ -86,7 +87,9 @@ RSpec.describe "TenantPortal Services", type: :service do
       expect(enqueued[:args].to_json).not_to include(raw_token)
 
       ActionMailer::Base.deliveries.clear
-      perform_enqueued_jobs
+      travel(2.hours) do
+        perform_enqueued_jobs
+      end
       mail = ActionMailer::Base.deliveries.last
       expect(mail.body.encoded).to include("/tenant/invitation?token=#{raw_token}")
     ensure
