@@ -7,7 +7,7 @@
         meta: "Yanushi reads the transactions in a bank export or payment receipt, skips files it has already seen, and matches each one to a tenant or vendor for you to confirm." %>
 
   <div class="yn-surface p-6">
-    <%= form_with(model: @source_document, data: { turbo: false, controller: "file-upload", action: "submit->file-upload#submitting" }, class: "space-y-5") do |f| %>
+    <%= form_with(model: @source_document, data: { turbo: false, controller: "file-upload", action: "submit->file-upload#submitting pageshow@window->file-upload#pageRestored" }, class: "space-y-5") do |f| %>
       <% if @source_document.errors.any? %>
         <%= render "shared/form_errors", lead: "Statement couldn't be uploaded", errors: @source_document.errors %>
       <% end %>

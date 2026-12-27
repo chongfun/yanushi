@@ -69,12 +69,31 @@ export default class extends Controller {
   submitting() {
     if (!this.hasSubmitTarget) return
 
+    this._idleLabel = this.submitLabel
     this.submitTarget.disabled = true
     this.submitTarget.setAttribute("aria-busy", "true")
+    this.submitLabel = "Uploading…"
+  }
+
+  // The browser's Back button can restore this page exactly as it was left,
+  // with the button still disabled and no connect() call to reset it.
+  pageRestored(event) {
+    if (!event.persisted || !this.hasSubmitTarget || !this._idleLabel) return
+
+    this.submitTarget.disabled = false
+    this.submitTarget.removeAttribute("aria-busy")
+    this.submitLabel = this._idleLabel
+  }
+
+  get submitLabel() {
+    return this.submitTarget.tagName === "INPUT" ? this.submitTarget.value : this.submitTarget.textContent
+  }
+
+  set submitLabel(label) {
     if (this.submitTarget.tagName === "INPUT") {
-      this.submitTarget.value = "Uploading…"
+      this.submitTarget.value = label
     } else {
-      this.submitTarget.textContent = "Uploading…"
+      this.submitTarget.textContent = label
     }
   }
 

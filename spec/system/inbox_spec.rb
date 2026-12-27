@@ -2324,9 +2324,36 @@ RSpec.describe "Inbox", type: :system do
         form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
       JS
       submit_btn = find("[data-file-upload-target='submit']", visible: :all)
-      expect(submit_btn[:disabled]).to be_present
+      expect(submit_btn).to be_disabled
       expect(submit_btn["aria-busy"]).to eq("true")
       expect(submit_btn.value).to eq("Uploading…")
+
+      # The browser's Back button can restore the page as it was left, and the
+      # form must be usable again.
+      page.execute_script("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+      submit_btn = find("[data-file-upload-target='submit']")
+      expect(submit_btn).not_to be_disabled
+      expect(submit_btn["aria-busy"]).to be_nil
+      expect(submit_btn.value).to eq("Upload statement")
+    end
+
+    it "takes a file dropped on the upload area" do
+      visit new_source_document_path
+      expect(page).to have_css("form[data-controller='file-upload']")
+
+      page.execute_script(<<~JS)
+        const dropzone = document.querySelector("[data-file-upload-target='dropzone']")
+        const dataTransfer = new DataTransfer()
+        dataTransfer.items.add(new File(["Date,Description,Amount"], "april.csv", { type: "text/csv" }))
+        dropzone.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer }))
+        window.highlightedOnDrag = dropzone.classList.contains("border-indigo-500")
+        dropzone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }))
+      JS
+
+      expect(page.evaluate_script("window.highlightedOnDrag")).to be(true)
+      expect(page).to have_css("[data-file-upload-target='filename']", text: "Selected: april.csv")
+      expect(page).to have_no_css("[data-file-upload-target='dropzone'].border-indigo-500")
+      expect(page.evaluate_script("document.getElementById('source_document_pdf_file').files[0].name")).to eq("april.csv")
     end
   end
 end
