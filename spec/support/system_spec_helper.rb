@@ -112,6 +112,50 @@ module SystemWindowHelper
     end
 end
 
+# Waiting for importmap JavaScript (Turbo and Stimulus controllers) to finish
+# booting after a full browser page load.
+#
+# `eagerLoadControllersFrom` loads each Stimulus controller asynchronously via
+# dynamic `import()`. When a JS system spec runs first in a worker (cold cache),
+# server-rendered HTML assertions pass before Turbo and Stimulus finish booting,
+# causing immediate scripted clicks to bypass Turbo or run without connected
+# controllers.
+module SystemJsReadyHelper
+  def visit(...)
+    super
+    wait_for_js_ready
+  end
+
+  def wait_for_js_ready
+    return unless page.driver.is_a?(Capybara::Selenium::Driver)
+
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + Capybara.default_max_wait_time
+
+    loop do
+      ready = page.evaluate_script(<<~JS)
+        (() => {
+          if (!document.querySelector('script[type="importmap"]')) return true
+          if (document.documentElement.dataset.turboConfirmReady !== "true") return false
+          if (!window.Stimulus) return false
+
+          for (const el of document.querySelectorAll("[data-controller]")) {
+            for (const id of el.getAttribute("data-controller").trim().split(/\\s+/)) {
+              if (id && !window.Stimulus.getControllerForElementAndIdentifier(el, id)) return false
+            }
+          }
+          return true
+        })()
+      JS
+      return if ready
+      return if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.05
+    end
+  rescue StandardError
+    nil
+  end
+end
+
 # Up from 2 seconds, because CI runs several browsers at once and they share the
 # cores. A spec that passes doesn't wait any longer for it.
 Capybara.default_max_wait_time = 5
@@ -119,6 +163,7 @@ Capybara.default_max_wait_time = 5
 RSpec.configure do |config|
   config.include SystemFrameHelper, type: :system
   config.include SystemWindowHelper, type: :system
+  config.include SystemJsReadyHelper, type: :system
 
   # JavaScript system specs render the real stylesheet. Without a Tailwind build
   # the page is unstyled and visibility assertions (status dots, hidden

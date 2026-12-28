@@ -2197,11 +2197,11 @@ RSpec.describe "Inbox", type: :system do
       expect(page).to have_content("Showing 1–20 of 25")
       expect(page).to have_link("Next")
 
-      # Filter by payment method Zelle
+      # Filter by payment method Zelle (auto-submits without clicking Apply)
       select "Zelle", from: "payment_method"
-      click_button "Apply"
 
       # Tab badge retains total count while text shows filtered count
+      expect(page).to have_current_path(/payment_method=zelle/)
       expect(page).to have_css("#tab_history_count", text: "25")
       expect(page).to have_content("Showing 1–20 of 22")
       expect(page).to have_link("Next")
