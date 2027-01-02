@@ -1,6 +1,14 @@
 require "rails_helper"
 
 RSpec.describe "UX Acceptance", type: :system do
+  # The Overview changes with the calendar: net income restarts each January,
+  # and activity in an earlier year raises that year's Schedule E reminder. The
+  # date is ahead of today because the browser keeps the real time and would
+  # drop a session cookie that expired in the past.
+  around do |example|
+    travel_to(Time.utc(Date.current.year + 1, 9, 15, 12)) { example.run }
+  end
+
   let!(:user) { create(:user) }
   let!(:property) { create(:property, entity: user.default_entity, address: "100 Elm Street") }
   let!(:unit) { create(:rentable_unit, property: property, name: "Unit A") }
