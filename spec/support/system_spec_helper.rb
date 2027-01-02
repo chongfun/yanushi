@@ -40,6 +40,18 @@ module SystemFrameHelper
   end
 end
 
+# Keeping the page focused.
+#
+# On GitHub's runners, Chrome's first page can report that its window has no
+# focus. document.activeElement is then right, but the CSS `:focus` selector
+# matches nothing, so a spec that checks `:focus` fails when it runs first.
+# Focus emulation makes the page act as though its window is always focused.
+module SystemPageFocusHelper
+  def emulate_page_focus
+    page.driver.browser.execute_cdp("Emulation.setFocusEmulationEnabled", enabled: true)
+  end
+end
+
 # Window sizing for the browser-backed specs.
 #
 # A resize is asynchronous in two directions: the browser has to apply the new
@@ -162,6 +174,7 @@ Capybara.default_max_wait_time = 5
 
 RSpec.configure do |config|
   config.include SystemFrameHelper, type: :system
+  config.include SystemPageFocusHelper, type: :system
   config.include SystemWindowHelper, type: :system
   config.include SystemJsReadyHelper, type: :system
 
@@ -189,6 +202,7 @@ RSpec.configure do |config|
 
   config.before(:each, type: :system, js: true) do
     driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+    emulate_page_focus
     resize_window_to(1400, 1400)
   end
 
