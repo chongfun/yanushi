@@ -60,7 +60,7 @@ group :development, :test do
 
   gem "ruby-lsp", "~> 0.26.11", require: false
   gem "ruby-lsp-rspec", "~> 0.1.29", require: false
-  gem "rbs", "~> 4.3.0", require: false
+  gem "rbs", "~> 4.4.1", require: false
   gem "rbs_rails", require: false
   gem "steep", "~> 2.2.1", require: false
 end
