@@ -91,4 +91,4 @@ gem "hexapdf", "~> 1.13"
 
 gem "tailwindcss-rails", "~> 4.7"
 
-gem "aws-sdk-s3", "~> 1.249", require: false
+gem "aws-sdk-s3", "~> 1.251", require: false
