@@ -51,7 +51,7 @@ module SecurityDepositTransactions
         return ServiceResult.failure(error: "Amount must be greater than zero", code: :invalid_input, field: :amount)
       end
 
-      occ_date = if raw_occurred_on.is_a?(Symbol)
+      occ_date = if Symbol === raw_occurred_on
                    transaction.occurred_on
       else
                    DateParser.parse(raw_occurred_on)

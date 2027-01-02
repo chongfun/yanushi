@@ -80,7 +80,7 @@ module CapitalAssets
           description: description,
           asset_class: asset_class,
           placed_in_service_on: placed_in_service_on,
-          disposed_on: disposed_on.is_a?(Symbol) ? capital_asset.disposed_on : disposed_on,
+          disposed_on: Symbol === disposed_on ? capital_asset.disposed_on : disposed_on,
           cost: cost,
           cost_cents: use_original_cost ? capital_asset.cost_cents : cost_cents,
           land_basis: land_basis,

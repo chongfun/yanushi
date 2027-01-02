@@ -88,7 +88,7 @@ module Charges
         raw_rent_term
       end
 
-      resolved_service_start = if raw_service_period_start.is_a?(Symbol)
+      resolved_service_start = if Symbol === raw_service_period_start
         charge.service_period_start
       elsif raw_service_period_start.present?
         parsed = DateParser.parse(raw_service_period_start)
@@ -97,7 +97,7 @@ module Charges
         parsed
       end
 
-      resolved_service_end = if raw_service_period_end.is_a?(Symbol)
+      resolved_service_end = if Symbol === raw_service_period_end
         charge.service_period_end
       elsif raw_service_period_end.present?
         parsed = DateParser.parse(raw_service_period_end)
