@@ -42,6 +42,11 @@ Rails.application.configure do
   # Print deprecation notices to the stderr.
   config.active_support.deprecation = :stderr
 
+  # Keep the query cache off in specs, as it is outside a request. The executor
+  # would turn it on for a whole example, so a repeated page load would run no
+  # queries and a read after another thread's write would return the old row.
+  config.active_support.executor_around_test_case = false
+
   # Raises error for missing translations.
   config.i18n.raise_on_missing_translations = true
 
