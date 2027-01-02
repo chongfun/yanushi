@@ -58,7 +58,9 @@ FactoryBot.define do
 
   factory :rentable_unit do
     association :property
-    sequence(:name) { |n| "Unit #{n}" }
+    # Specs name their own units "Unit 2" or "Unit A", and a property cannot
+    # have two units with the same name.
+    sequence(:name) { |n| "Generated unit #{n}" }
     sequence(:unit_identifier) { |n| "#{100 + n}" }
     square_footage { 1200 }
     active { true }

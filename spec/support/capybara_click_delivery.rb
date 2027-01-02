@@ -43,8 +43,10 @@ module CapybaraClickDelivery
   # driver, which never goes through `click` above.
   def set(value, **options)
     if verifiable_text?(value, options)
+      before = self.value.to_s
       result = super
-      set_from_page(value) unless reached? { |field| field.value.to_s != "" }
+      # A prefilled field that lost the text still holds its old value.
+      set_from_page(value) unless reached? { |field| [ before, "" ].exclude?(field.value.to_s) || field.value == value }
       return result
     end
     return super unless verifiable_toggle?(value)
